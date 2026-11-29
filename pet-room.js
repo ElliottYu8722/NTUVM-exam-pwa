@@ -1,9 +1,10 @@
-/* pet-room.js  我的房間：走動、寵物跟隨、魚缸、睡覺 */
+/* pet-room.js  我的房間：走動、寵物跟隨、魚缸、睡覺、書桌（讀書／玩手機計時） */
 (function (root) {
   'use strict';
   var T = null, I = null, AV = null, SH = null;
   var WALK = 2.2, RUN = 4.2, RW = 12, RD = 9, HW = RW / 2, HD = RD / 2;
 
+  function fmt(s) { s = Math.floor(s); var h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; function p(n) { return (n < 10 ? '0' : '') + n; } return (h ? h + ':' : '') + p(m) + ':' + p(x); }
   function div(css, text) { var e = document.createElement('div'); e.style.cssText = css; if (text != null) e.textContent = text; return e; }
   function shadow(r, op) {
     var s = new T.Mesh(new T.CircleGeometry(r, 20), new T.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: op }));
@@ -44,11 +45,11 @@
     desk.add(M(B(2.6, 0.1, 1.1), '#a8703a', 0, 0.78, 0, 1, 1, 1, 0.03));
     [[-1.2, -0.45], [1.2, -0.45], [-1.2, 0.45], [1.2, 0.45]].forEach(function (q) { desk.add(M(B(0.1, 0.76, 0.1), '#7a4e26', q[0], 0.38, q[1])); });
     boxes.push({ x0: 2.1, x1: 4.7, z0: -4.45, z1: -3.25 });
-    var chair = new T.Group(); chair.position.set(3.4, 0, -2.5); g.add(chair);
+    var chair = new T.Group(); chair.position.set(3.4, 0, -2.8); g.add(chair);
     chair.add(M(B(0.6, 0.08, 0.6), '#e8833a', 0, 0.46, 0, 1, 1, 1, 0.04));
     chair.add(M(B(0.6, 0.65, 0.08), '#e8833a', 0, 0.82, 0.3, 1, 1, 1, 0.04));
     [[-0.25, -0.25], [0.25, -0.25], [-0.25, 0.25], [0.25, 0.25]].forEach(function (q) { chair.add(M(B(0.06, 0.44, 0.06), '#7a4e26', q[0], 0.22, q[1])); });
-    boxes.push({ x0: 3.1, x1: 3.7, z0: -2.8, z1: -2.2 });
+    boxes.push({ x0: 3.1, x1: 3.7, z0: -3.1, z1: -2.5 });
 
     fishPets.forEach(function (fp, i) {
       var x = 5.0, z = -2.4 + i * 1.45, tb = new T.Group(); tb.position.set(x, 0, z); g.add(tb);
@@ -61,7 +62,8 @@
     });
     return {
       group: g, boxes: boxes, tanks: tanks,
-      bed: { side: { x: -3.0, z: -2.4 }, lie: { x: -4.6, y: 0.9, z: -2.78 }, pet: { x: -3.0, z: -1.85 } }
+      bed: { side: { x: -3.0, z: -2.4 }, lie: { x: -4.6, y: 0.9, z: -2.78 }, pet: { x: -3.0, z: -1.85 } },
+      desk: { seat: { x: 3.4, z: -2.8, ry: Math.PI }, out: { x: 3.4, z: -1.7 }, pet: { x: 2.45, z: -2.6 } }
     };
   }
 
@@ -95,7 +97,7 @@
 
   function Room(petId) {
     this.petId = petId; this.keys = {}; this.jx = 0; this.jy = 0; this.yaw = 0; this.pitch = 0.7; this.tt = 0; this.state = 'load';
-    this.mode = 'free'; this.dim = 1;
+    this.mode = 'free'; this.dim = 1; this.sess = null; this.want = ''; this.statusKey = '';
   }
   Room.prototype.S = function () { return root.PetUI.state(); };
   Room.prototype.petData = function () { return root.PetCore.findPet(this.S(), this.petId); };
@@ -131,7 +133,7 @@
     this.me = { root: AV.build(o.look), A: AV.newAnim() };
     this.me.root.position.set(0, 0, 2.6); this.me.root.rotation.y = Math.PI;
     var lb = AV.label(o.name || '玩家', { bg: 'rgba(232,131,58,.9)' }); lb.position.y = 1.95; this.me.root.add(lb);
-    this.me.root.add(shadow(0.42, 0.22)); this.scene.add(this.me.root);
+    this.me.shadow = shadow(0.42, 0.22); this.me.root.add(this.me.shadow); this.scene.add(this.me.root);
     if (C.spOf(p) !== 'fish') {
       this.pet = I.buildPet(p, 0.9); this.ps = { t: 0, phase: 0, leg: [0, 0, 0, 0], lean: 0, blink: 3 };
       var sc = this.pet.userData.scale, ps = shadow(0.5, 0.2); ps.scale.set(1 / sc, 1.4 / sc, 1); this.pet.add(ps);
@@ -161,25 +163,73 @@
     controls(this.el, this);
     this.side = div('position:absolute;right:14px;bottom:calc(30px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px;align-items:flex-end;z-index:3');
     this.sleepBtn = SH.mkBtn('睡覺', 'background:#5a6fb8;min-width:96px', function () { self.toggleSleep(); });
-    this.side.appendChild(this.sleepBtn); this.el.appendChild(this.side);
-    this.updCoins();
+    this.studyBtn = SH.mkBtn('讀書', 'background:#3f8f63;min-width:96px', function () { self.pickDesk('study'); });
+    this.phoneBtn = SH.mkBtn('玩手機', 'background:#8d6bd1;min-width:96px', function () { self.pickDesk('phone'); });
+    this.pauseBtn = SH.mkBtn('暫停', 'background:#d9822b;min-width:96px', function () { self.togglePause(); });
+    this.endBtn = SH.mkBtn('結束', 'background:#c0392b;min-width:96px', function () { self.endSession(); });
+    [this.sleepBtn, this.studyBtn, this.phoneBtn, this.pauseBtn, this.endBtn].forEach(function (b) { self.side.appendChild(b); });
+    this.el.appendChild(this.side);
+    this.syncBtns(); this.updCoins();
   };
   Room.prototype.updCoins = function () { if (this.coinEl) this.coinEl.textContent = this.S().coins + ' 金幣'; };
   Room.prototype.setStatus = function (text, bg) {
+    var key = text + '|' + (bg || ''); if (key === this.statusKey) return; this.statusKey = key;
     this.statusEl.textContent = text; this.statusEl.style.display = text ? 'block' : 'none';
     if (bg) this.statusEl.style.background = bg;
     if (text && this.hint) { this.hint.remove(); this.hint = null; }
+  };
+  Room.prototype.setMode = function (m) { this.mode = m; this.syncBtns(); };
+  Room.prototype.syncBtns = function () {
+    var m = this.mode, bed = m === 'toBed' || m === 'sleep', desk = m === 'desk', k = this.sess ? this.sess.kind : this.want;
+    this.sleepBtn.textContent = bed ? '起床' : '睡覺';
+    this.sleepBtn.style.display = (m === 'free' || bed) ? '' : 'none';
+    this.studyBtn.style.display = this.phoneBtn.style.display = bed ? 'none' : '';
+    this.pauseBtn.style.display = this.endBtn.style.display = desk ? '' : 'none';
+    this.pauseBtn.textContent = this.sess && !this.sess.run ? '繼續' : '暫停';
+    this.studyBtn.style.outline = (desk || m === 'toDesk') && k === 'study' ? '3px solid #fff' : 'none';
+    this.phoneBtn.style.outline = (desk || m === 'toDesk') && k === 'phone' ? '3px solid #fff' : 'none';
   };
   Room.prototype.toggleSleep = function () {
     if (this.mode !== 'free') { this.wake(); return; }
     var b = this.world.bed.side, p = this.me.root.position;
     if (Math.hypot(b.x - p.x, b.z - p.z) > 3.5) { this.toast('走到床旁邊再按睡覺'); return; }
-    this.mode = 'toBed'; this.sleepBtn.textContent = '起床';
+    this.setMode('toBed');
   };
   Room.prototype.wake = function () {
     var s = this.world.bed.side, r = this.me.root;
     if (this.mode === 'sleep') r.position.set(s.x, r.position.y, s.z);
-    this.mode = 'free'; this.sleepBtn.textContent = '睡覺'; this.setStatus('');
+    this.setMode('free'); this.setStatus('');
+  };
+  Room.prototype.pickDesk = function (kind) {
+    if (this.mode === 'desk') { this.sess.kind = kind; this.syncBtns(); return; }
+    if (this.mode === 'toDesk') { this.want = kind; this.syncBtns(); return; }
+    var s = this.world.desk.seat, p = this.me.root.position;
+    if (Math.hypot(s.x - p.x, s.z - p.z) > 4) { this.toast('走到書桌旁邊再按'); return; }
+    this.want = kind; this.setMode('toDesk');
+  };
+  Room.prototype.tick = function () {
+    var s = this.sess; if (!s) return;
+    var now = Date.now();
+    if (s.run) {
+      s.sec[s.kind] += (now - s.last) / 1000;
+      var n = Math.floor(s.sec.study / 600) - s.paid;
+      if (n > 0) {
+        var S = this.S(); s.paid += n; S.coins += n; root.PetStore.save(S); this.updCoins();
+        this.toast('讀書滿 ' + (s.paid * 10) + ' 分鐘，+' + n + ' 金幣');
+      }
+    }
+    s.last = now;
+  };
+  Room.prototype.togglePause = function () {
+    if (!this.sess) return;
+    this.tick(); this.sess.run = !this.sess.run; this.sess.last = Date.now(); this.syncBtns();
+  };
+  Room.prototype.endSession = function () {
+    var s = this.sess; if (!s) return;
+    this.tick(); this.sess = null;
+    if (this.mode === 'desk') { var o = this.world.desk.out, p = this.me.root.position; p.x = o.x; p.z = o.z; this.setMode('free'); }
+    this.setStatus('');
+    this.toast('讀書 ' + fmt(s.sec.study) + '・玩手機 ' + fmt(s.sec.phone) + (s.paid ? '・+' + s.paid + ' 金幣' : ''));
   };
   Room.prototype.collide = function (p, rad) {
     var b = this.world.boxes, i;
@@ -193,16 +243,18 @@
   };
   Room.prototype.step = function (dt) {
     this.tt += dt;
-    var self = this, k = this.keys, r = this.me.root, bed = this.world.bed, jx = this.jx, jy = this.jy, act = 'idle';
+    this.tick();
+    var self = this, k = this.keys, r = this.me.root, bed = this.world.bed, desk = this.world.desk, jx = this.jx, jy = this.jy, act = 'idle';
     var kx = ((k.arrowright || k.d) ? 1 : 0) - ((k.arrowleft || k.a) ? 1 : 0), kz = ((k.arrowdown || k.s) ? 1 : 0) - ((k.arrowup || k.w) ? 1 : 0);
     if (k.q) this.yaw += dt * 1.8;
     if (k.e) this.yaw -= dt * 1.8;
     if (kx || kz) { var kl = Math.sqrt(kx * kx + kz * kz), kp = k.shift ? 1 : 0.6; jx = kx / kl * kp; jy = kz / kl * kp; }
     var len = Math.sqrt(jx * jx + jy * jy), mag = Math.min(1, len);
-    if (mag > 0.1 && this.mode !== 'free') this.wake();
+    if (mag > 0.1 && (this.mode === 'toBed' || this.mode === 'sleep')) this.wake();
+    if (mag > 0.1 && this.mode === 'toDesk') this.setMode('free');
+    if (this.mode !== 'sleep') r.position.y += -r.position.y * Math.min(1, dt * 8);
 
     if (this.mode === 'free') {
-      r.position.y += -r.position.y * Math.min(1, dt * 8);
       if (mag > 0.1) {
         act = mag > 0.75 ? 'run' : 'walk';
         var sp = act === 'run' ? RUN : WALK * (0.5 + mag * 0.6), cs = Math.cos(this.yaw), sn = Math.sin(this.yaw);
@@ -218,7 +270,23 @@
         r.position.x += ax / ad * sp0 * dt; r.position.z += az / ad * sp0 * dt;
         r.rotation.y += SH.angDiff(Math.atan2(ax, az), r.rotation.y) * Math.min(1, dt * 10);
         act = 'walk';
-      } else { this.mode = 'sleep'; this.setStatus('睡覺中…（移動或按起床）', 'rgba(60,70,130,.85)'); }
+      } else { this.setMode('sleep'); this.setStatus('睡覺中…（移動或按起床）', 'rgba(60,70,130,.85)'); }
+    } else if (this.mode === 'toDesk') {
+      var qx = desk.seat.x - r.position.x, qz = desk.seat.z - r.position.z, qd = Math.sqrt(qx * qx + qz * qz);
+      if (qd > 0.08) {
+        var sp1 = Math.min(WALK * 1.2, qd * 4);
+        r.position.x += qx / qd * sp1 * dt; r.position.z += qz / qd * sp1 * dt;
+        r.rotation.y += SH.angDiff(Math.atan2(qx, qz), r.rotation.y) * Math.min(1, dt * 10);
+        act = 'walk';
+      } else { this.sess = { kind: this.want, sec: { study: 0, phone: 0 }, paid: 0, run: true, last: Date.now() }; this.setMode('desk'); }
+    }
+    if (this.mode === 'desk') {
+      var ss = this.sess, dk = Math.min(1, dt * 6);
+      r.position.x += (desk.seat.x - r.position.x) * dk; r.position.z += (desk.seat.z - r.position.z) * dk;
+      r.rotation.y += SH.angDiff(desk.seat.ry, r.rotation.y) * Math.min(1, dt * 8);
+      act = ss.kind === 'phone' ? 'phone' : 'study';
+      this.setStatus((ss.kind === 'phone' ? '玩手機 ' : '讀書中 ') + fmt(ss.sec[ss.kind]) + (ss.run ? '' : '（暫停）') + (ss.kind === 'study' && ss.paid ? '・+' + ss.paid + ' 金幣' : ''),
+        !ss.run ? 'rgba(90,90,100,.85)' : ss.kind === 'phone' ? 'rgba(110,80,180,.85)' : 'rgba(63,143,99,.85)');
     }
     if (this.mode === 'sleep') {
       var l = bed.lie, kk = Math.min(1, dt * 4);
@@ -227,11 +295,12 @@
       act = 'sleep';
     }
     AV.animate(r, this.me.A, dt, act);
+    this.me.shadow.visible = this.mode !== 'sleep';
 
-    var pet = this.pet, sleeping = this.mode === 'sleep';
+    var pet = this.pet, sleeping = this.mode === 'sleep', rest = sleeping ? { t: bed.pet, f: bed.lie } : (this.mode === 'desk' ? { t: desk.pet, f: desk.seat } : null);
     if (pet) {
       var bk = r.rotation.y + 2.4, ptx = r.position.x + Math.sin(bk) * 1.1, ptz = r.position.z + Math.cos(bk) * 1.1;
-      if (sleeping) { ptx = bed.pet.x; ptz = bed.pet.z; }
+      if (rest) { ptx = rest.t.x; ptz = rest.t.z; }
       var dx = ptx - pet.position.x, dz = ptz - pet.position.z, dd = Math.sqrt(dx * dx + dz * dz), pact = 'idle', arrived = dd <= 0.25;
       if (!arrived) {
         pact = dd > 3 ? 'run' : 'walk';
@@ -239,11 +308,11 @@
         pet.position.x += dx / dd * psp * dt; pet.position.z += dz / dd * psp * dt;
         pet.rotation.y += SH.angDiff(Math.atan2(dx, dz), pet.rotation.y) * Math.min(1, dt * 8);
       } else {
-        var fx = sleeping ? bed.lie.x : r.position.x, fz = sleeping ? bed.lie.z : r.position.z;
+        var fx = rest ? rest.f.x : r.position.x, fz = rest ? rest.f.z : r.position.z;
         pet.rotation.y += SH.angDiff(Math.atan2(fx - pet.position.x, fz - pet.position.z), pet.rotation.y) * Math.min(1, dt * 3);
       }
       this.collide(pet.position, 0.2 + pet.userData.scale * 0.2);
-      SH.petPose(pet, this.ps, dt, pact, sleeping && arrived);
+      SH.petPose(pet, this.ps, dt, pact, !!rest && arrived);
     }
     this.world.tanks.forEach(function (t) { var U = t.g.userData; if (U.swimFn) U.swimFn(self.tt, false); });
 
@@ -259,7 +328,8 @@
     if (this.hint && this.tt > 7) { this.hint.remove(); this.hint = null; }
   };
   Room.prototype.close = function () {
-    if (this.state === 'closed') return; this.state = 'closed';
+    if (this.state === 'closed') return;
+    this.endSession(); this.state = 'closed';
     if (this.raf) cancelAnimationFrame(this.raf);
     window.removeEventListener('keydown', this.kd); window.removeEventListener('keyup', this.ku);
     if (this.onResize) window.removeEventListener('resize', this.onResize);
