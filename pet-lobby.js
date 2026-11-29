@@ -559,5 +559,5 @@
     if (root.PetUI && root.PetUI.close) root.PetUI.close();
     current = new Lobby(petId); current.open();
   }
-  root.PetLobby = { shared: { petPose: petPose, mkBtn: mkBtn, angDiff: angDiff, clamp: clamp },
+  root.PetLobby = { shared: { petPose: petPose, mkBtn: mkBtn, angDiff: angDiff, clamp: clamp }, start: start, current: function () { return current; } };
 })(typeof window !== 'undefined' ? window : globalThis);
