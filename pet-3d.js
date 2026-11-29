@@ -26,6 +26,7 @@
     akita: D({ s: 1.25, w: 1.05, head: 1.05, snout: 0.22, tail: 'curl', col: '#d9a066', col2: '#fff3e0', chest: true }),
     doberman: D({ s: 1.2, w: 0.85, leg: 1.25, head: 0.95, snout: 0.34, es: 1.2, tail: 'stub', col: '#2a2a2e', col2: '#b8692a' }),
     labrador: D({ s: 1.15, w: 1.05, snout: 0.25, ear: 'floppy', col: '#e6c26b', col2: '#e6c26b' }),
+    blacklab: D({ s: 1.15, w: 1.05, snout: 0.25, ear: 'floppy', col: '#262224', col2: '#262224' }),
     golden: D({ s: 1.15, w: 1.05, snout: 0.25, ear: 'floppy', tail: 'fluffy', col: '#d9992f', col2: '#efc37a', fluffy: true }),
     samoyed: D({ s: 1.12, w: 1.05, head: 1.05, snout: 0.2, tail: 'curl', col: '#fbf8f2', col2: '#ffffff', fluffy: true }),
     gsd: D({ s: 1.2, leg: 1.15, snout: 0.3, es: 1.2, tail: 'fluffy', col: '#c68a45', col2: '#2c2c2c', col3: '#2f2a26', saddle: true }),
@@ -91,7 +92,7 @@
   function sph(r) { return new T.SphereGeometry(r, 20, 14); }
 
   var SIZE = { L: 1.1, M: 0.85, S: 0.55, C: 0.65 };
-  var SIZE_OF = { akita: 'L', doberman: 'L', labrador: 'L', golden: 'L', samoyed: 'L', gsd: 'L',
+  var SIZE_OF = { akita: 'L', doberman: 'L', labrador: 'L', blacklab: 'L', golden: 'L', samoyed: 'L', gsd: 'L',
     twnative: 'M', shiba: 'M', mixdog: 'M', twdog: 'M', corgi: 'M', beagle: 'M',
     maltese: 'S', pom: 'S', yorkie: 'S', schnauzer: 'S', chihuahua: 'S' };
   for (var pk in PARAMS) PARAMS[pk].s = SIZE[PARAMS[pk].sp === 'cat' ? 'C' : (SIZE_OF[pk] || 'M')];
@@ -113,7 +114,8 @@
     tielw: B({ s: 0.52, col: '#fbfaf4', col2: '#ffffff', col3: '#f1efe6', hc: '#ffffff', crest: '#fbfaf4', crestN: 3, bk: '#e8d8c8', tc: '#f1efe6', tail: 1.0, eye: '#5a1f2a' }),
     tiely: B({ s: 0.52, col: '#f6eab0', col2: '#fbf2c8', col3: '#efdf98', hc: '#f9e66a', ck: '#f08a3a', crest: '#f6e06a', crestN: 3, bk: '#e8d8c8', tc: '#efdf98', tail: 1.0, eye: '#5a1f2a' }),
     slider: { sp: 'turtle', s: 0.62, col: '#5f8a3a', col2: '#e3d27a', col3: '#3f5f2a', skin: '#6f9a4a', ear: '#d9332b' },
-    leo: { sp: 'gecko', s: 0.58, col: '#f2c54a', col2: '#fbe9b0', col3: '#3a2a22', skin: '#f2c54a' }
+    leo: { sp: 'gecko', s: 0.58, col: '#f2c54a', col2: '#fbe9b0', col3: '#3a2a22', skin: '#f2c54a' },
+    tai: { sp: 'fish', s: 0.6, col: '#ef8a86', col2: '#fbe3da', col3: '#5ab4ec', fin: '#f4a6a0' }
   };
   for (var ek in EXO) PARAMS[ek] = EXO[ek];
   PARAMS.munchkin = D({ sp: 'cat', s: SIZE.C, w: 0.95, leg: 0.42, snout: 0.03, ear: 'cat', col: '#f2c26b', col2: '#fbe3b0', col3: '#d99a3a', stripes: true });
@@ -250,10 +252,64 @@
     g.scale.setScalar(pr.s); U.scale = pr.s; g.userData = U;
     return g;
   }
+  function finMesh(w, h, col) {
+    var sh = new T.Shape(); sh.moveTo(0, 0); sh.lineTo(-w, h * 0.5); sh.quadraticCurveTo(-w * 0.8, 0, -w, -h * 0.5); sh.lineTo(0, 0);
+    var m = new T.Mesh(new T.ShapeGeometry(sh), toon(col, { side: T.DoubleSide })); return m;
+  }
+  function buildFish(p, pr) {
+    var bc = p.bcs || 5, bw = 0.7 + 0.06 * bc;
+    var tw = 0.11 * bw, th = 0.2 * (0.9 + 0.02 * bc), tl = 0.3, hr = 0.15, y0 = 0.62;
+    var g = new T.Group();
+    var U = { pr: pr, th: th, tl: tl, tw: tw, leg: 0.05, hr: hr, legs: [], ears: [], brows: [], cheeks: [], eyes: [], fish: true, claws: [[], []], pawY: 0, legR: 0.03, legLen: 0.1 };
+    var tank = new T.Group(); g.add(tank); U.tank = tank;
+    var W = 1.3, H = 1.15, Dp = 1.75;
+    tank.add(mesh(new T.BoxGeometry(W + 0.06, 0.08, Dp + 0.06), '#3a3f4a', 0, 0.04, 0, 1, 1, 1, 0.03));
+    tank.add(mesh(new T.BoxGeometry(W * 0.96, 0.08, Dp * 0.96), '#d9c6a0', 0, 0.12, 0));
+    var wat = new T.Mesh(new T.BoxGeometry(W * 0.97, H * 0.85, Dp * 0.97), new T.MeshToonMaterial({ color: 0x8fd0f0, gradientMap: grad(), transparent: true, opacity: 0.25, depthWrite: false }));
+    wat.position.y = 0.08 + H * 0.425; tank.add(wat);
+    var gl = new T.MeshToonMaterial({ color: 0xe6f6ff, gradientMap: grad(), transparent: true, opacity: 0.16, depthWrite: false, side: T.DoubleSide });
+    [[0, Dp / 2, 0], [0, -Dp / 2, 0], [W / 2, 0, 1], [-W / 2, 0, 1]].forEach(function (q) {
+      var pl = new T.Mesh(new T.PlaneGeometry(q[2] ? Dp : W, H), gl); pl.position.set(q[2] ? q[0] : 0, H / 2 + 0.04, q[2] ? 0 : q[1]); if (q[2]) pl.rotation.y = Math.PI / 2; tank.add(pl);
+    });
+    tank.add(mesh(new T.BoxGeometry(W + 0.06, 0.05, Dp + 0.06), '#3a3f4a', 0, H + 0.06, 0, 1, 1, 1, 0.03).translateY(0));
+    tank.children[tank.children.length - 1].scale.set(1, 1, 1);
+    [[-0.4, -0.55, 0.5], [0.42, -0.6, 0.38], [-0.45, 0.6, 0.3]].forEach(function (q) {
+      for (var j = 0; j < 3; j++) { var lf = mesh(new T.ConeGeometry(0.04, q[2], 5), j % 2 ? '#3f9a4e' : '#5fb85a', q[0] + (j - 1) * 0.06, 0.15 + q[2] / 2, q[1] + (j - 1) * 0.03); lf.rotation.z = (j - 1) * 0.25; tank.add(lf); }
+    });
+    tank.add(mesh(new T.DodecahedronGeometry(0.13, 0), '#8a8a90', 0.35, 0.2, 0.55, 1.2, 0.8, 1));
+    var upper = new T.Group(); upper.position.y = y0; g.add(upper); U.upper = upper; U.upperBase = y0;
+    var torso = mesh(sph(1), pr.col, 0, 0, 0, tw, th, tl, 0.035); upper.add(torso); U.torso = torso;
+    upper.add(mesh(sph(1), pr.col2, 0, -th * 0.4, tl * 0.05, tw * 0.9, th * 0.6, tl * 0.85));
+    [[0.4, 0.3], [0.2, -0.1], [0.55, -0.35], [0.1, 0.45], [0.35, 0.1], [0.25, -0.5]].forEach(function (q) {
+      [-1, 1].forEach(function (sd) { upper.add(mesh(sph(0.018), pr.col3, sd * tw * 0.93, q[0] * th, q[1] * tl, 0.4, 1, 1)); });
+    });
+    var df = finMesh(tl * 0.9, th * 0.5, pr.fin); df.rotation.set(0, Math.PI / 2, Math.PI / 2 + 0.15); df.position.set(0, th * 0.9, tl * 0.35); df.scale.set(1, 1, 1); upper.add(df);
+    [-1, 1].forEach(function (sd) {
+      var pf = finMesh(0.12, 0.08, pr.fin); pf.position.set(sd * tw * 0.9, -th * 0.2, tl * 0.25); pf.rotation.set(0, sd * 1.9, 0); upper.add(pf); U['pf' + sd] = pf;
+    });
+    var tail = new T.Group(); tail.position.set(0, 0, -tl * 0.92); tail.rotation.order = 'YXZ'; upper.add(tail); U.tail = tail;
+    var tf = finMesh(0.24, 0.3, pr.fin); tf.rotation.y = Math.PI / 2; tail.add(tf);
+    U.tailBase = 0;
+    for (var i = 0; i < 4; i++) { var d0 = new T.Group(); g.add(d0); U.legs.push(d0); }
+    var head = new T.Group(); head.position.set(0, th * 0.05, tl * 0.72); upper.add(head); U.head = head; U.headBase = head.position.y;
+    head.add(mesh(sph(hr), pr.col, 0, 0, 0, 0.75, 1.05, 1.0, 0.035));
+    var jaw = mesh(sph(hr * 0.22), '#b8505a', 0, -hr * 0.3, hr * 0.92, 1, 0.01, 0.6); head.add(jaw); U.jaw = jaw; U.jawR = hr * 0.22;
+    faceKit(head, U, hr, [hr * 0.6, hr * 0.25, hr * 0.42], hr * 0.24, '#1a1410', null, '#f6e7a0');
+    U.swimFn = function (t, still) {
+      var a = t * 0.55, rx = still ? 0.04 : 0.3, rz = still ? 0.06 : 0.48;
+      upper.position.x = Math.sin(a) * rx; upper.position.z = Math.cos(a) * rz;
+      upper.position.y = U.upperBase + Math.sin(t * 1.7) * 0.05;
+      upper.rotation.y = still ? 0 : Math.atan2(Math.cos(a) * rx, -Math.sin(a) * rz);
+      tail.rotation.y = Math.sin(t * 9) * 0.45;
+      if (U['pf-1']) { U['pf-1'].rotation.z = Math.sin(t * 7) * 0.4; U.pf1.rotation.z = -Math.sin(t * 7) * 0.4; }
+    };
+    g.scale.setScalar(pr.s); U.scale = pr.s; g.userData = U;
+    return g;
+  }
   function buildPet(p, ageF) {
     var pr = PARAMS[p.breedId] || PARAMS.mixdog, eg0;
-    if (pr.sp === 'bird' || pr.sp === 'turtle' || pr.sp === 'gecko') {
-      eg0 = pr.sp === 'bird' ? buildBird(p, pr) : (pr.sp === 'turtle' ? buildTurtle(p, pr) : buildGecko(p, pr));
+    if (pr.sp === 'bird' || pr.sp === 'turtle' || pr.sp === 'gecko' || pr.sp === 'fish') {
+      eg0 = pr.sp === 'bird' ? buildBird(p, pr) : (pr.sp === 'turtle' ? buildTurtle(p, pr) : (pr.sp === 'fish' ? buildFish(p, pr) : buildGecko(p, pr)));
       var s0 = pr.s * ageF; eg0.scale.setScalar(s0); eg0.userData.scale = s0; return eg0;
     }
     var bc = p.bcs || 5, mus = p.muscle || 0;
@@ -328,6 +384,7 @@
       var e = mesh(sph(r), '#14100e', sd * hr * 0.43, hr * 0.12, hr * 0.86, 1, 1, 0.6);
       e.add(mesh(sph(r * 0.38), '#ffffff', r * 0.3, r * 0.36, r * 0.62, 1, 1, 0.6));
       e.add(mesh(sph(r * 0.18), '#ffffff', -r * 0.3, -r * 0.3, r * 0.65, 1, 1, 0.6));
+      if (luma(pr.col) < 80) { e.scale.setScalar(0.85); e.add(mesh(sph(r * 1.3), '#8a5a32', 0, 0, -r * 0.25, 1, 1, 0.45)); }
       head.add(e); U.eyes.push(e);
       var bg = new T.Group(); bg.position.set(sd * hr * 0.43, hr * 0.42, hr * 0.8);
       var cap2 = new T.CapsuleGeometry(hr * 0.035, hr * 0.2, 4, 8); cap2.rotateZ(Math.PI / 2);
@@ -479,6 +536,17 @@
       }
       cageMesh(g, w, h, d, L ? '#e8e8f0' : '#c9a96a', y);
       g.userData = { seatY: y + 0.06, w: w, d: d, perchY: y + h * 0.35 };
+    } else if (k === 'tankS' || k === 'tankL') {
+      var TL = k === 'tankL', tw2 = TL ? 0.85 : 0.7, th2 = TL ? 0.62 : 0.5, td2 = TL ? 1.15 : 0.95;
+      boxMesh(g, tw2, th2, td2, y, glass(0.16), TL ? '#c9ced6' : '#3a3f4a', '');
+      var wb = new T.Mesh(new T.BoxGeometry(tw2 * 0.96, th2 * 0.86, td2 * 0.96), new T.MeshToonMaterial({ color: 0x8fd0f0, gradientMap: grad(), transparent: true, opacity: 0.28, depthWrite: false }));
+      wb.position.y = y + 0.05 + th2 * 0.43; g.add(wb);
+      g.add(mesh(new T.BoxGeometry(tw2 * 0.94, 0.04, td2 * 0.94), '#d9c6a0', 0, y + 0.07, 0));
+      if (TL) {
+        for (var j2 = 0; j2 < 4; j2++) { var lf2 = mesh(new T.ConeGeometry(0.03, 0.32, 5), j2 % 2 ? '#3f9a4e' : '#5fb85a', -0.25 + j2 * 0.04, y + 0.24, -0.35); g.add(lf2); }
+        g.add(mesh(new T.CylinderGeometry(0.03, 0.03, th2 * 0.8, 8), '#e8e8f0', 0.3, y + th2 * 0.45, -0.42));
+      }
+      g.userData = { seatY: y + 0.04 };
     } else if (k === 'tub') {
       boxMesh(g, 0.75, 0.4, 1.0, y, new T.MeshToonMaterial({ color: 0x9ad0f0, gradientMap: grad(), transparent: true, opacity: 0.45, depthWrite: false, side: T.DoubleSide }), '#4a8ac8', home ? 'water' : '');
       g.userData = { seatY: y + 0.05 + (home ? 0.06 : 0) };
@@ -493,7 +561,7 @@
       boxMesh(g, 0.8, 0.5, 1.05, y, glass(0.22), '#2f2f33', 'soil');
       g.userData = { seatY: y + 0.11 };
     }
-    if (!home) wheelBase(g, k === 'cageL' ? 1.05 : 0.85, k === 'cageL' ? 0.85 : 1.1, y, true);
+    if (!home) wheelBase(g, k === 'cageL' ? 1.05 : 0.85, k === 'cageL' ? 0.85 : (k === 'tankL' ? 1.2 : 1.1), y, true);
     if (!home) g.userData.handleZ = -(k === 'cageL' ? 0.85 : 1.1) / 2 - 0.3;
     return g;
   }
@@ -608,6 +676,14 @@
       var wg = new T.CapsuleGeometry(0.02 * ws, 0.14 * ws, 4, 8); wg.rotateZ(Math.PI / 2);
       var wm = mesh(wg, wc, 0, 0.022 * ws, 0, 1, 1, 1, 0.08); g.add(wm);
       for (var b2 = 0; b2 < 4; b2++) wm.add(mesh(new T.TorusGeometry(0.021 * ws, 0.004, 4, 10), '#7a5a3a', (-0.05 + b2 * 0.033) * ws, 0, 0, 1, 1, 1).rotateY(Math.PI / 2));
+    } else if (id === 'bloodworm') {
+      for (var r3 = 0; r3 < 3; r3++) { var bwm = mesh(new T.CapsuleGeometry(0.007, 0.08, 3, 6), '#c0392b', (r3 - 1) * 0.03, 0.01, 0); bwm.rotation.x = Math.PI / 2; bwm.rotation.z = r3 * 0.6; g.add(bwm); }
+    } else if (id === 'brine') {
+      for (var r4 = 0; r4 < 6; r4++) g.add(mesh(sph(0.015), '#f4a08a', Math.cos(r4) * 0.04, 0.012, Math.sin(r4 * 1.7) * 0.04));
+    } else if (id === 'krill') {
+      var kr = mesh(new T.TorusGeometry(0.04, 0.016, 6, 12, Math.PI * 1.3), '#e8704a', 0, 0.02, 0, 1, 1, 1, 0.08); kr.rotation.x = Math.PI / 2; g.add(kr);
+    } else if (id === 'algae') {
+      g.add(mesh(new T.CylinderGeometry(0.06, 0.06, 0.012, 12), '#4f9a3c', 0, 0.01, 0, 1, 1, 1, 0.08));
     } else if (id === 'dubia') {
       g.add(mesh(sph(0.06), '#5a3a22', 0, 0.025, 0, 0.8, 0.35, 1.2, 0.08));
     } else {
@@ -887,6 +963,12 @@
       } else this.act = 'idle';
     } else if (mode === 'sleep') { this.act = 'sleep'; }
 
+    if (U.fish) {
+      if (this.mode === 'toBowl') { this.mode = 'eating'; this.eatT = 4.2; this.eatTot = 4.2; this.act = 'eat'; this.crumbT = 0; }
+      if (this.tr) this.tr.walking = false;
+      if (this.act === 'walk' || this.act === 'run') this.act = 'idle';
+      moving = false;
+    }
     if (moving) {
       speed = (this.act === 'run' ? 2.2 : 1.1) * (0.6 + U.scale * 0.4);
       var dd = Math.sqrt(dx * dx + dz * dz);
@@ -916,7 +998,7 @@
     var breath = Math.sin(t * (act === 'sleep' ? 1.2 : 2.2)) * 0.02;
     U.upper.position.y = U.upperBase + bob - this.sleepK * U.leg * 0.75;
     U.torso.scale.y = U.th * (1 + breath);
-    if (this.jumpT > 0) { this.jumpT -= dt; g.position.y = Math.abs(Math.sin(t * 8)) * 0.28 * Math.min(1, this.jumpT); } else g.position.y = 0;
+    if (this.jumpT > 0 && !U.fish) { this.jumpT -= dt; g.position.y = Math.abs(Math.sin(t * 8)) * 0.28 * Math.min(1, this.jumpT); } else g.position.y = 0;
     this.blob.position.x = g.position.x; this.blob.position.z = g.position.z;
     var bs = 1 - Math.min(0.4, g.position.y); this.blob.material.opacity = 0.22 * bs;
 
@@ -949,6 +1031,7 @@
     U.tail.rotation.y = Math.sin(t * freq) * wagAmp;
     U.tail.rotation.x = U.tailBase + c.sad * 0.6 + this.sleepK * 0.3 - c.excited * 0.15;
     this.pose(dt);
+    if (U.swimFn) { U.swimFn(t * (1 + c.excited), this.mode === 'eating' || this.mode === 'sleep'); U.tail.rotation.x = 0; }
   };
   Stage.prototype.pose = function (dt) {
     var g = this.pet, U = g.userData, tr = this.mode === 'trick' ? this.tr : null, i;
@@ -1097,6 +1180,7 @@
       else if (d.type === 'nails') stage.trick('nails');
       else if (d.type === 'toy') stage.trick('toy');
       else if (d.type === 'scratch') stage.trick('scratch');
+      else if (d.type === 'bubble') { var hp0 = stage.headPos(); for (var bi = 0; bi < 14; bi++) { var bm = new T.Mesh(sph(0.02 + Math.random() * 0.025), new T.MeshToonMaterial({ color: 0xffffff, gradientMap: grad(), transparent: true, opacity: 0.7 })); bm.position.set(hp0.x + (Math.random() - 0.5) * 0.2, hp0.y - 0.2, hp0.z + (Math.random() - 0.5) * 0.2); stage.spawn(bm, { noGrav: true, vy: 0.25 + Math.random() * 0.25, vx: (Math.random() - 0.5) * 0.1, life: 1.4 + Math.random(), delay: Math.random() * 1.2 }); } stage.hearts(3, hp0.add(new T.Vector3(0, 0.4, 0))); }
       else if (d.type === 'bask') { stage.jump(); stage.hearts(3, stage.headPos().add(new T.Vector3(0, 0.3, 0))); }
       else if (d.type === 'play') stage.jump();
     });

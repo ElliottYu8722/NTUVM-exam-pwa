@@ -203,6 +203,7 @@
     U.jaw.scale.y = 0.01 + open; U.jaw.visible = open > 0.06; U.mouth.visible = open < 0.5; U.mouth.scale.set(1, 1, 1);
     U.tail.rotation.y = Math.sin(S.t * (run ? 16 : 9)) * (run ? 0.7 : 0.5);
     U.tail.rotation.x = U.tailBase - (run ? 0.25 : 0);
+    if (U.swimFn) U.swimFn(S.t, false);
   }
 
   function Game(petId, opts) {
@@ -284,6 +285,7 @@
       var o = root.PetUI.state().owner;
       this.owner = root.PetAvatar.build(o && o.look); this.owner.position.set(0, 0, cart.userData.handleZ * ks - 0.35); rig.add(this.owner);
       this.ownA = root.PetAvatar.newAnim(); this.rig = rig; this.cartK = ks; this.inCart = true;
+      if (U.tank) { U.tank.visible = false; this.pet.position.y = this.seatY - U.upperBase * U.scale * 0.35; }
       this.petBlob = this.blob.scale.clone();
       this.blob.scale.set(0.8 * ks, 1.3 * ks, 1);
     } else if (this.sp === 'bird' && root.PetAvatar) {
@@ -325,7 +327,7 @@
     var mp = document.createElement('div'); mp.style.cssText = 'position:absolute;right:10px;top:calc(max(10px,env(safe-area-inset-top)) + 108px);width:min(46vw,220px);aspect-ratio:1;border-radius:50%;overflow:hidden;background:rgba(30,26,22,.55);border:2px solid rgba(255,255,255,.7);box-shadow:0 6px 18px rgba(0,0,0,.25);display:none;pointer-events:none';
     var mc = document.createElement('canvas'); mc.width = 440; mc.height = 440; mc.style.cssText = 'display:block;width:100%;height:100%'; mp.appendChild(mc);
     el.appendChild(mp); this.mapEl = mp; this.mapCv = mc;
-    if (this.owner && this.opts.stroller) {
+    if (this.owner && this.opts.stroller && this.opts.go) {
       var go = this.opts.go || ['下推車', '上推車'];
       var gb = btn(go[0], 'rgba(232,131,58,.92)', function () { self.toggleCart(); });
       gb.style.cssText += ';position:absolute;right:18px;bottom:calc(40px + env(safe-area-inset-bottom));margin:0;padding:14px 20px;font-size:16px;border-radius:18px;box-shadow:0 6px 16px rgba(0,0,0,.25)';

@@ -21,14 +21,16 @@
     cat: [{ id: 'cbiscuit', name: '貓餅乾' }, { id: 'catgrass', name: '貓草' }, { id: 'puree', name: '貓肉泥' }, { id: 'cdental', name: '貓潔牙骨' }],
     bird: [{ id: 'sunseed', name: '葵花籽' }, { id: 'mineral', name: '鳥類礦物棒' }, { id: 'millet', name: '小米穗' }, { id: 'fruit', name: '蘋果丁' }],
     turtle: [{ id: 'shrimp', name: '乾燥蝦乾' }, { id: 'leaf', name: '地瓜葉' }, { id: 'worm', name: '蚯蚓' }, { id: 'mealworm', name: '麵包蟲' }],
-    gecko: [{ id: 'mealworm', name: '麵包蟲' }, { id: 'dubia', name: '杜比亞蟑螂' }, { id: 'superworm', name: '大麥蟲' }, { id: 'silkworm', name: '蠶寶寶' }]
+    gecko: [{ id: 'mealworm', name: '麵包蟲' }, { id: 'dubia', name: '杜比亞蟑螂' }, { id: 'superworm', name: '大麥蟲' }, { id: 'silkworm', name: '蠶寶寶' }],
+    fish: [{ id: 'bloodworm', name: '紅蟲' }, { id: 'brine', name: '豐年蝦' }, { id: 'krill', name: '磷蝦乾' }, { id: 'algae', name: '藻片' }]
   };
   var FOOD = {
     dog: { meal: '狗飼料', canned: '高級罐頭' },
     cat: { meal: '貓飼料', canned: '高級罐頭' },
     bird: { meal: '滋養丸', canned: '新鮮蔬果盤' },
     turtle: { meal: '烏龜浮水飼料', canned: '新鮮小魚蝦' },
-    gecko: { meal: '蟋蟀（灑鈣粉）', canned: '蜂蠟蟲大餐' }
+    gecko: { meal: '蟋蟀（灑鈣粉）', canned: '蜂蠟蟲大餐' },
+    fish: { meal: '魚飼料', canned: '冷凍鮮蝦' }
   };
   var GEAR = {
     dog: { base: { name: '初級項圈', desc: '一開始就有，可以直接出門散步' },
@@ -42,16 +44,20 @@
       stroller: { name: '不鏽鋼玻璃高級推車', price: 40, ride: true, model: 'steel', desc: '不鏽鋼框配玻璃的高級推車' } },
     gecko: { base: { name: '小外出箱', ride: true, model: 'box', desc: '一開始就有，可以裝著出門' },
       harness: null,
-      stroller: { name: '小生態箱', price: 30, ride: true, model: 'terra', desc: '有造景和躲避屋的小生態箱，也能帶出門' } }
+      stroller: { name: '小生態箱', price: 30, ride: true, model: 'terra', desc: '有造景和躲避屋的小生態箱，也能帶出門' } },
+    fish: { base: { name: '初級水族箱', ride: true, model: 'tankS', desc: '一開始就有，住在這裡，也能放推車上帶出門' },
+      harness: null,
+      stroller: { name: '高級外出水族箱', price: 40, ride: true, model: 'tankL', desc: '有打氣和水草的大水族箱推車，出門更舒服' } }
   };
   GEAR.cat = GEAR.dog;
   var GO = {
-    dog: ['下推車', '上推車'], cat: ['下推車', '上推車'], bird: ['出籠子', '回籠子'], turtle: ['下推車', '回推車'], gecko: ['出箱子', '回箱子']
+    dog: ['下推車', '上推車'], cat: ['下推車', '上推車'], bird: ['出籠子', '回籠子'], turtle: ['下推車', '回推車'], gecko: ['出箱子', '回箱子'], fish: null
   };
   var TRICK_SP = { shake: ['dog', 'cat', 'bird'], down: ['dog', 'cat'], spin: ['dog', 'cat', 'bird'], grin: ['dog', 'cat'], nails: ['dog', 'cat', 'bird'] };
   var TOYS = {
     toy: { name: '藏食玩具', price: 15, sp: ['dog', 'cat', 'bird'], desc: '把飼料藏在裡面，每天玩一次開心 +' + 8 },
     scratcher: { name: '貓抓板', price: 15, sp: ['cat'], desc: '每天抓一次開心 +' + 5 },
+    bubble: { name: '打氣石', price: 15, sp: ['fish'], desc: '每天開一次，看泡泡開心 +' + 5 },
     uvb: { name: 'UVB 曬背燈', price: 15, sp: ['turtle', 'gecko'], desc: '每天曬一次開心 +' + 5 + '，爬蟲類需要 UVB 幫助鈣質代謝' }
   };
   var TRICKS = {
@@ -89,6 +95,7 @@
     { id: 'akita', name: '大秋田', sp: 'dog', tier: 'hard' },
     { id: 'doberman', name: '杜賓', sp: 'dog', tier: 'hard' },
     { id: 'labrador', name: '拉布拉多', sp: 'dog', tier: 'hard' },
+    { id: 'blacklab', name: '黑色拉布拉多', sp: 'dog', tier: 'hard' },
     { id: 'golden', name: '黃金獵犬', sp: 'dog', tier: 'hard' },
     { id: 'samoyed', name: '薩摩耶', sp: 'dog', tier: 'hard' },
     { id: 'gsd', name: '德國牧羊犬', sp: 'dog', tier: 'hard' },
@@ -127,9 +134,10 @@
     { id: 'tielw', name: '玄鳳鸚鵡・白', sp: 'bird', tier: 'easy' },
     { id: 'tiely', name: '玄鳳鸚鵡・黃', sp: 'bird', tier: 'easy' },
     { id: 'slider', name: '巴西龜', sp: 'turtle', tier: 'mid' },
-    { id: 'leo', name: '守宮（豹紋守宮）', sp: 'gecko', tier: 'easy' }
+    { id: 'leo', name: '守宮（豹紋守宮）', sp: 'gecko', tier: 'easy' },
+    { id: 'tai', name: '鯛魚', sp: 'fish', tier: 'easy' }
   ];
-  var SPECIES = [['dog', '狗'], ['cat', '貓'], ['bird', '鳥'], ['turtle', '烏龜'], ['gecko', '守宮']];
+  var SPECIES = [['dog', '狗'], ['cat', '貓'], ['bird', '鳥'], ['turtle', '烏龜'], ['gecko', '守宮'], ['fish', '魚']];
 
   function breed(id) { for (var i = 0; i < BREEDS.length; i++) if (BREEDS[i].id === id) return BREEDS[i]; return null; }
   function spOf(p) { var b = breed(p && p.breedId); return b ? b.sp : 'dog'; }
@@ -141,7 +149,7 @@
     if (G.harness && it.harness && eq.harness) return { key: 'harness', name: G.harness.name, ride: false, model: '' };
     return { key: 'base', name: G.base.name, ride: !!G.base.ride, model: G.base.model || '' };
   }
-  function goText(p) { return GO[spOf(p)] || GO.dog; }
+  function goText(p) { var k = spOf(p); return k in GO ? GO[k] : GO.dog; }
   function trickOk(p, k) { return (TRICK_SP[k] || []).indexOf(spOf(p)) >= 0; }
   function mammal(p) { var sp = spOf(p); return sp === 'dog' || sp === 'cat'; }
   function pad(n) { return (n < 10 ? '0' : '') + n; }
@@ -172,6 +180,7 @@
     if (p.items.toy == null) p.items.toy = false;
     if (p.items.scratcher == null) p.items.scratcher = false;
     if (p.items.uvb == null) p.items.uvb = false;
+    if (p.items.bubble == null) p.items.bubble = false;
     if (!p.tricks) p.tricks = {};
     if (!p.daily) p.daily = {};
     if (p.nailTs == null) p.nailTs = p.adoptTs || Date.now();
@@ -188,6 +197,24 @@
     if (s.owner && !s.owner.look) s.owner.look = defaultLook('m');
     (s.pets || []).forEach(migratePet);
     return s;
+  }
+  var DAY = 86400000;
+  function waitText(ms) { var h = Math.ceil(ms / 3600000); return h > 24 ? Math.ceil(h / 24) + ' 天' : h + ' 小時'; }
+  function renamePet(s, id, name, now) {
+    var p = findPet(s, id); if (!p) return { ok: false, msg: '找不到寵物' };
+    name = String(name || '').trim().slice(0, 12); if (!name) return { ok: false, msg: '請輸入名字' };
+    if (name === p.name) return { ok: false, msg: '名字沒有改變' };
+    var left = (p.renameTs || 0) + 7 * DAY - now;
+    if (left > 0) return { ok: false, msg: '寵物名字一週只能改一次，還要 ' + waitText(left) };
+    p.name = name; p.renameTs = now; return { ok: true, msg: '改名為 ' + name };
+  }
+  function renameOwner(s, name, now) {
+    if (!s.owner) return { ok: false, msg: '請先建立飼主資料' };
+    name = String(name || '').trim().slice(0, 12); if (!name) return { ok: false, msg: '請輸入名字' };
+    if (name === s.owner.name) return { ok: false, msg: '名字沒有改變' };
+    var left = (s.owner.renameTs || 0) + DAY - now;
+    if (left > 0) return { ok: false, msg: '飼主名字一天只能改一次，還要 ' + waitText(left) };
+    s.owner.name = name; s.owner.renameTs = now; return { ok: true, msg: '改名為 ' + name };
   }
   function createOwner(s, name) {
     s.owner = {
@@ -372,6 +399,7 @@
     p.daily[item] = 1;
     var g = item === 'toy' ? CFG.toyGain : CFG.scratchGain; gain(p, g, now);
     if (item === 'uvb') return { ok: true, msg: '曬了 UVB 燈，開心 +' + g };
+    if (item === 'bubble') return { ok: true, msg: '打氣石冒出好多泡泡，開心 +' + g };
     return { ok: true, msg: TOYS[item].name + '，開心 +' + g };
   }
   function learn(s, id, trick) {
@@ -436,7 +464,7 @@
 
   root.PetCore = {
     CFG: CFG, CLOTHES: CLOTHES, BREEDS: BREEDS, MUSCLE: MUSCLE, MEALS: MEALS, SNACKS: SNACKS, TOYS: TOYS,
-    TRICKS: TRICKS, ACH: ACH, FOOD: FOOD, GEAR: GEAR, SPECIES: SPECIES, spOf: spOf, food: food, gearSet: gearSet, gearOf: gearOf,
+    TRICKS: TRICKS, ACH: ACH, renamePet: renamePet, renameOwner: renameOwner, FOOD: FOOD, GEAR: GEAR, SPECIES: SPECIES, spOf: spOf, food: food, gearSet: gearSet, gearOf: gearOf,
     goText: goText, trickOk: trickOk, mammal: mammal, LOOK: LOOK, defaultLook: defaultLook, migrate: migrate, snackList: snackList,
     equip: equip, useToy: useToy, learn: learn, perform: perform, trimNails: trimNails, nailDue: nailDue, rid: rid,
     breed: breed, dayKey: dayKey, monthKey: monthKey, newState: newState, createOwner: createOwner,

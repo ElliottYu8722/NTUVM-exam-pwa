@@ -27,6 +27,15 @@
   function saveThreads() { lsSet(mineKey('vetpet_threads'), threads); }
   function loadThreads() { threads = lsGet(mineKey('vetpet_threads')); }
   function cleared() { return lsGet(mineKey('vetpet_cleared')); }
+  function clearThread(code) { var o = me(); if (!o) return; clearChat(code, pairOf(o.friendCode, code)); }
+  function removed() { return lsGet(mineKey('vetpet_unfriend')); }
+  function removeFriend(code) {
+    var s = S(); if (!s) return;
+    s.friends = s.friends.filter(function (f) { return f.code !== code; });
+    var rm = removed(); rm[code] = Date.now(); lsSet(mineKey('vetpet_unfriend'), rm);
+    var sn = sent(); if (sn[code]) { delete sn[code]; lsSet(mineKey('vetpet_sent'), sn); }
+    root.PetUI.save(); rer();
+  }
   function clearChat(code, pair) {
     var c = cleared(), t = threads[code]; c[pair] = t && t.ts ? t.ts : Date.now(); lsSet(mineKey('vetpet_cleared'), c);
     delete threads[code]; saveThreads(); closeChat(); toast('已刪除對話紀錄');
@@ -44,6 +53,7 @@
   function addLocal(code, name) {
     var s = S(); if (!s || !s.owner || code === s.owner.friendCode) return false;
     if (hasFriend(code)) return false;
+    var rm = removed(); if (rm[code]) { delete rm[code]; lsSet(mineKey('vetpet_unfriend'), rm); }
     s.friends.push({ code: code, name: clean(name, 20) || code, ts: Date.now() }); root.PetUI.save(); return true;
   }
   function sendFriendDoc(code, kind) {
@@ -111,7 +121,8 @@
           sendFriendDoc(v.from, 'ok').catch(function () {});
         } else {
           var s2 = sent(); if (s2[v.from]) { delete s2[v.from]; lsSet(mineKey('vetpet_sent'), s2); }
-          if (addLocal(v.from, nm)) toast(nm + ' 接受了你的好友邀請');
+          var rmv = removed()[v.from];
+          if (!(rmv && (v.ts || 0) <= rmv) && addLocal(v.from, nm)) toast(nm + ' 接受了你的好友邀請');
         }
         rer();
         doc.ref.delete().catch(function () {});
@@ -270,7 +281,7 @@
   }
   root.PetSocial = {
     status: function () { if (!db()) return 'off'; return st; }, publish: publish, profile: profile, fetchProfiles: fetchProfiles,
-    addFriend: addFriend, addFriendByCode: addFriendByCode, hasFriend: hasFriend, openChat: openChat, closeChat: closeChat,
+    addFriend: addFriend, removeFriend: removeFriend, clearThread: clearThread, addFriendByCode: addFriendByCode, hasFriend: hasFriend, openChat: openChat, closeChat: closeChat,
     unread: unread, reqList: reqList, acceptReq: acceptReq, declineReq: declineReq, threadList: threadList,
     pending: function (c) { return !!sent()[c]; }, joinLobby: joinLobby, setPresence: setPresence, leaveLobby: leaveLobby, start: start, stop: stop, petSummary: petSummary
   };

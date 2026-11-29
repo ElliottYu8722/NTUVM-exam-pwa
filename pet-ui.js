@@ -145,6 +145,7 @@
       '#petModal .m b{display:block;font-size:17px;margin-bottom:6px}',
       '#petModal .m p{margin:0 0 16px;color:#6f655a;font-size:14px;line-height:1.5}',
       '#petModal .m .r{display:flex;gap:8px}',
+      '#petModal .m input{width:100%;box-sizing:border-box;font-size:16px;padding:10px 12px;border:1px solid #ece4d8;border-radius:12px;margin:0 0 14px;background:#fbf7f1;color:#2b2620;outline:none;font-family:inherit}',
       '#petModal .m button{flex:1;border:0;border-radius:12px;padding:11px;font-size:15px;font-weight:600;cursor:pointer}'
     ].join('\n');
     document.head.appendChild(st);
@@ -172,6 +173,24 @@
     });
   }
   root.PetAsk = ask;
+  function askText(title, text, val, okText) {
+    return new Promise(function (res) {
+      if (modalEl) modalEl.remove();
+      var inp = h('input', { type: 'text', maxlength: '12', autocomplete: 'off', value: val || '' });
+      function done(v) { modalEl.remove(); modalEl = null; res(v); }
+      inp.addEventListener('keydown', function (e) { e.stopPropagation(); if (e.key === 'Enter' && !e.isComposing) done(inp.value); });
+      modalEl = h('div', { id: 'petModal', onclick: function (e) { if (e.target === modalEl) done(null); } }, [
+        h('div', { class: 'm' }, [
+          h('b', { text: title }), h('p', { text: text }), inp,
+          h('div', { class: 'r' }, [
+            h('button', { text: '取消', style: 'background:#f1ebe3;color:#2b2620', onclick: function () { done(null); } }),
+            h('button', { text: okText || '確定', style: 'color:#fff;background:#e8833a', onclick: function () { done(inp.value); } })
+          ])
+        ])
+      ]);
+      document.body.appendChild(modalEl); setTimeout(function () { inp.focus(); inp.select(); }, 50);
+    });
+  }
 
   function emit(name, detail) { try { root.dispatchEvent(new CustomEvent(name, { detail: detail })); } catch (e) {} }
   function commit() { C.tick(S, now()); ST.save(S); if (isOpen()) render(); }
@@ -270,7 +289,7 @@
     body.appendChild(h('div', { class: 'welcome' }, [
       h('div', { class: 'paw', html: svg('pet', 44) }),
       h('div', { class: 'big', text: '開始養寵物' }),
-      h('p', { class: 'muted', text: '答對國考題換金幣，用金幣照顧你的狗狗、貓咪、鳥兒、烏龜或守宮。' }),
+      h('p', { class: 'muted', text: '答對國考題換金幣，用金幣照顧你的狗狗、貓咪、鳥兒、烏龜、守宮或小魚。' }),
       h('div', { style: 'margin:22px 0 12px' }, [nm]),
       h('button', { class: 'btn block', text: '開始', onclick: go }),
       h('button', { class: 'link', text: '我有備份檔，從備份還原', onclick: function () { restoring = true; render(); } })
@@ -320,7 +339,9 @@
 
     var happyCap = C.overdueCare(p, t);
     var card = h('div', { class: 'card' }, [
-      h('div', { class: 'name' }, [p.name]),
+      h('div', { class: 'name', style: 'display:flex;align-items:center;gap:8px' }, [p.name, h('button', { class: 'link', style: 'font-size:13px;font-weight:500', text: '改名', onclick: function () {
+        askText('幫 ' + p.name + ' 改名', '寵物名字一週只能改一次。', p.name, '改名').then(function (v) { if (v != null) act(C.renamePet(S, p.id, v, now())); });
+      } })]),
       h('div', { class: 'muted', text: b.name + '・' + C.ageText(p, t) + '・' + C.dayKey(p.adoptTs) + ' 領養' + (p.neutered ? '・已結紮' : '') }),
       stat('開心', Math.round(p.happy) + ' / ' + (happyCap ? C.CFG.capNoCare : 100), bar(p.happy, 'var(--pink)')),
       stat('今日' + (C.mammal(p) ? '飼料' : '食物'), p.fed + ' / ' + N + ' 單位・' + p.meals + ' 餐', bar(p.fed / N * 100, p.fed > N ? 'var(--warn)' : 'var(--ok)')),
@@ -357,6 +378,7 @@
     var ac = h('div', { class: 'acts', style: 'margin-top:8px' });
     function aBtn(label, sub, fn, cls) { ac.appendChild(h('button', { class: 'btn ' + (cls || 'ghost'), onclick: fn }, [label, sub ? h('small', { text: sub }) : null])); }
     if (p.items.toy) aBtn('藏食玩具', p.daily.toy ? '今天玩過了' : '+' + C.CFG.toyGain + ' 開心', function () { doAct(p, function () { return C.useToy(S, p.id, 'toy', now()); }, { type: 'toy' }); });
+    if (p.items.bubble && b.sp === 'fish') aBtn('開打氣石', p.daily.bubble ? '今天開過了' : '+' + C.CFG.scratchGain + ' 開心', function () { doAct(p, function () { return C.useToy(S, p.id, 'bubble', now()); }, { type: 'bubble' }); });
     if (p.items.uvb && C.TOYS.uvb.sp.indexOf(b.sp) >= 0) aBtn('曬 UVB 燈', p.daily.uvb ? '今天曬過了' : '+' + C.CFG.scratchGain + ' 開心', function () { doAct(p, function () { return C.useToy(S, p.id, 'uvb', now()); }, { type: 'bask' }); });
     if (p.items.scratcher && cat) aBtn('貓抓板', p.daily.scratcher ? '今天抓過了' : '+' + C.CFG.scratchGain + ' 開心', function () { doAct(p, function () { return C.useToy(S, p.id, 'scratcher', now()); }, { type: 'scratch' }); });
     ['shake', 'down', 'spin', 'grin'].forEach(function (k) {
@@ -455,7 +477,7 @@
     var tc = h('div', { class: 'card' });
     Object.keys(C.TOYS).forEach(function (k) {
       var it = C.TOYS[k]; if (it.sp.indexOf(C.spOf(p)) < 0) return;
-      row(tc, k === 'toy' ? '藏' : (k === 'uvb' ? '燈' : '抓'), it.name, it.desc, p.items[k] ? h('span', { class: 'done', text: '已擁有' }) : buyBtn(it.price, function () { act(C.buyItem(S, p.id, k)); }), 'background:#e3f1fb;color:#2e78b7');
+      row(tc, k === 'toy' ? '藏' : (k === 'uvb' ? '燈' : (k === 'bubble' ? '泡' : '抓')), it.name, it.desc, p.items[k] ? h('span', { class: 'done', text: '已擁有' }) : buyBtn(it.price, function () { act(C.buyItem(S, p.id, k)); }), 'background:#e3f1fb;color:#2e78b7');
     });
     body.appendChild(h('div', { class: 'sec', text: '玩具' }));
     body.appendChild(tc);
@@ -574,7 +596,12 @@
       h('div', { class: 'lvl' }, [
         h('div', { class: 'n' }, [h('small', { text: 'LV' }), String(lv)]),
         h('div', { style: 'flex:1' }, [
-          h('div', { class: 'name', text: o.name }),
+          h('div', { class: 'name', style: 'display:flex;align-items:center;gap:8px' }, [o.name, h('button', { class: 'link', style: 'font-size:13px;font-weight:500', text: '改名', onclick: function () {
+            askText('修改飼主名字', '飼主名字一天只能改一次，好友看到的名字也會更新。', o.name, '改名').then(function (v) {
+              if (v == null) return; var r = C.renameOwner(S, v, now()); act(r);
+              if (r.ok && root.PetSocial && root.PetSocial.publish) root.PetSocial.publish();
+            });
+          } })]),
           h('div', { class: 'muted', text: '可養 ' + lv + ' 隻・目前 ' + S.pets.length + ' 隻・累計答對 ' + S.stats.quizCorrect + ' 題' })
         ])
       ]),
@@ -671,7 +698,10 @@
       list.appendChild(h('div', { class: 'item' }, [
         h('span', { class: 'on-dot' + (live ? ' live' : '') }),
         h('div', { class: 'tx' }, [h('b', { text: (info && info.name) || f.name }), h('span', { text: info && info.pet ? '帶著 ' + info.pet.name + '（' + ((C.breed(info.pet.breedId) || {}).name || '') + '）' : f.code })]),
-        h('button', { class: 'btn ' + (unread ? '' : 'ghost'), text: unread ? '新訊息' : '聊天', onclick: function () { if (SO) SO.openChat(f.code, (info && info.name) || f.name); } })
+        h('button', { class: 'btn ' + (unread ? '' : 'ghost'), text: unread ? '新訊息' : '聊天', onclick: function () { if (SO) SO.openChat(f.code, (info && info.name) || f.name); } }),
+        h('button', { class: 'btn ghost', style: 'color:#c0392b', text: '刪除', onclick: function () {
+          ask('刪除好友？', '要把 ' + ((info && info.name) || f.name) + ' 從好友名單移除嗎？之後可以再用好友碼加回來。', '刪除', true).then(function (ok) { if (ok && SO && SO.removeFriend) { SO.removeFriend(f.code); toast('已刪除好友'); render(); } });
+        } })
       ]));
     });
     body.appendChild(list);
@@ -683,7 +713,10 @@
       var fr = SO.hasFriend(t.code), d = new Date(t.ts), when = t.ts ? (d.getMonth() + 1) + '/' + d.getDate() + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') : '';
       tc.appendChild(h('div', { class: 'item' }, [
         h('div', { class: 'tx' }, [h('b', { text: t.name + (fr ? '' : '（非好友）') }), h('span', { text: (t.from === S.owner.friendCode ? '你：' : '') + t.last.slice(0, 40) + (when ? '・' + when : '') })]),
-        h('button', { class: 'btn ' + (t.unread ? '' : 'ghost'), text: t.unread ? '新訊息' : '開啟', onclick: function () { SO.openChat(t.code, t.name); } })
+        h('button', { class: 'btn ' + (t.unread ? '' : 'ghost'), text: t.unread ? '新訊息' : '開啟', onclick: function () { SO.openChat(t.code, t.name); } }),
+        h('button', { class: 'btn ghost', style: 'color:#c0392b', text: '刪除', onclick: function () {
+          ask('刪除對話紀錄？', '只會刪除你這邊和 ' + t.name + ' 的紀錄，對方那邊不受影響。', '刪除', true).then(function (ok) { if (ok && SO.clearThread) SO.clearThread(t.code); });
+        } })
       ]));
     });
     body.appendChild(tc);
