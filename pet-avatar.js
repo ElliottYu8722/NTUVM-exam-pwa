@@ -115,21 +115,25 @@
     var page = new T.Group(); page.position.set(0, 0.03, 0); book.add(page);
     var pg = M(new T.BoxGeometry(0.16, 0.004, 0.21), '#ffffff', 0.08, 0, 0); page.add(pg);
     book.rotation.x = 0.5; U.book = book; U.page = page;
+    var phone = new T.Group(); phone.visible = false; phone.position.set(0, 0.36, 0.3); phone.rotation.x = 0.93; torso.add(phone);
+    phone.add(M(new T.BoxGeometry(0.08, 0.15, 0.012), '#2b2b33', 0, 0, 0, 1, 1, 1, 0.05));
+    phone.add(M(new T.BoxGeometry(0.068, 0.13, 0.004), '#7fd0ff', 0, 0, -0.0065));
+    U.phone = phone;
     g.userData = U;
     return g;
   }
 
-  function newAnim() { return { t: 0, ph: 0, k: { sit: 0, study: 0, wave: 0, push: 0, sleep: 0 } }; }
+  function newAnim() { return { t: 0, ph: 0, k: { sit: 0, study: 0, wave: 0, push: 0, sleep: 0, phone: 0 } }; }
   function animate(g, A, dt, act) {
     var U = g.userData, i, k = Math.min(1, dt * 8);
     A.t += dt;
     var walk = act === 'walk' || act === 'run' || act === 'push';
     A.ph += dt * (act === 'run' ? 13 : (walk ? 8 : 0));
-    ['sit', 'study', 'wave', 'push', 'sleep'].forEach(function (n) {
-      var on = n === act || (n === 'sit' && act === 'study');
+    ['sit', 'study', 'wave', 'push', 'sleep', 'phone'].forEach(function (n) {
+      var on = n === act || (n === 'sit' && (act === 'study' || act === 'phone')) || (n === 'study' && act === 'phone');
       A.k[n] += ((on ? 1 : 0) - A.k[n]) * k;
     });
-    var sit = A.k.sit, st = A.k.study, wv = A.k.wave, ps = A.k.push, sl = A.k.sleep;
+    var sit = A.k.sit, st = A.k.study, wv = A.k.wave, ps = A.k.push, sl = A.k.sleep, pn = A.k.phone ;
     var amp = act === 'run' ? 0.9 : (walk ? 0.55 : 0), s = Math.sin(A.ph) * amp;
     for (i = 0; i < 2; i++) {
       var sd = i === 0 ? 1 : -1;
@@ -150,7 +154,9 @@
     U.head.rotation.x = 0.3 * st + Math.sin(A.t * 1.5) * 0.03 + Math.sin(A.t * 0.9) * 0.08 * st;
     U.head.rotation.y = Math.sin(A.t * 0.6) * 0.15 * (1 - st) * (walk ? 0.2 : 1);
     U.head.position.y = 0.5 + 0.72 + Math.sin(A.t * 2) * 0.006;
-    U.book.visible = st > 0.4;
+    U.book.visible = st > 0.4 && pn < 0.4;
+    U.phone.visible = pn > 0.4;
+
     if (U.book.visible) {
       var cyc = (A.t % 4) / 4;
       U.page.rotation.z = cyc > 0.85 ? -Math.PI * (cyc - 0.85) / 0.15 : 0;
