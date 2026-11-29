@@ -114,7 +114,7 @@
     book.add(M(new T.BoxGeometry(0.32, 0.025, 0.22), '#fffdf5', 0, 0.015, 0));
     var page = new T.Group(); page.position.set(0, 0.03, 0); book.add(page);
     var pg = M(new T.BoxGeometry(0.16, 0.004, 0.21), '#ffffff', 0.08, 0, 0); page.add(pg);
-    book.rotation.x = 0.4; U.book = book; U.page = page;
+    book.rotation.x = -0.4; U.book = book; U.page = page;
     var phone = new T.Group(); phone.visible = false; phone.position.set(0, 0.36, 0.3); phone.rotation.x = 0.93; torso.add(phone);
     phone.add(M(new T.BoxGeometry(0.08, 0.15, 0.012), '#2b2b33', 0, 0, 0, 1, 1, 1, 0.05));
     phone.add(M(new T.BoxGeometry(0.068, 0.13, 0.004), '#7fd0ff', 0, 0, -0.0065));
