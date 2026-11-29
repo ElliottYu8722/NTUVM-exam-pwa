@@ -1,3 +1,5 @@
+C.MEALS.forEach(function (x) { add(x.name, x.price + ' 金幣', function () { self.doFeed(C.feed(self.S(), p.id, x.id, Date.now()), 'kibble'); }); });
+add(C.food(p).canned, C.CFG.cannedPrice + ' 金幣', function () { self.doFeed(C.feed(self.S(), p.id, 'canned', Date.now()), 'canned'); }, '#c48a2c');
 /* pet-lobby.js  椰林大廳：多人、讀書、餵食 */
 (function (root) {
   'use strict';
@@ -340,20 +342,18 @@
     m.appendChild(g); this.el.appendChild(m); this.menuEl = m;
   };
   Lobby.prototype.doFeed = function (r, kind, snackId) {
+    var C = root.PetCore;
     this.toast(r.msg);
     if (this.menuEl) { this.menuEl.remove(); this.menuEl = null; }
     if (!r.ok) return;
     root.PetStore.save(this.S()); this.updCoins();
     var pet = this.me.pet, U = pet.userData, fy = pet.rotation.y, reach = (U.tl * 0.85 + U.hr * 0.8) * U.scale;
     if (this.feedObj) this.scene.remove(this.feedObj);
-    var obj;
-    if (kind === 'snack') obj = I.snackMesh(snackId);
-    else {
-      obj = new T.Group();
-      obj.add(I.mesh(new T.CylinderGeometry(0.28, 0.2, 0.16, 20), '#e8e8f0', 0, 0.08, 0, 1, 1, 1, 0.06));
-      obj.add(I.mesh(I.sph(0.22), kind === 'canned' ? '#d98a7a' : '#8b5a2b', 0, 0.17, 0, 1, 0.35, 1));
-    }
-    obj.position.set(pet.position.x + Math.sin(fy) * reach, 0, pet.position.z + Math.cos(fy) * reach);
+    var st = C.feedStyle(this.petData()), obj = I.feedProp(st, kind === 'snack' ? null : kind, kind === 'snack' ? snackId : null);
+    var hy = (U.upperBase + U.headBase) * U.scale;
+    if (st === 'flake') obj.position.set(pet.position.x, U.scale * 1.02, pet.position.z);
+    else obj.position.set(pet.position.x + Math.sin(fy) * reach, st === 'tongs' ? hy : 0, pet.position.z + Math.cos(fy) * reach);
+    if (st === 'tongs') obj.rotation.y = fy;
     this.scene.add(obj); this.feedObj = obj; this.feedT = kind === 'snack' ? 2.2 : 3.6; this.feedTot = this.feedT; this.feedFace = fy;
     var mp = pet.position, fx = (obj.position.x + mp.x) / 2, fz = (obj.position.z + mp.z) / 2, from = new T.Vector3(fx, 0.35, fz);
     var rc = new T.Raycaster(); rc.camera = this.cam; var best = fy + 0.8, cands = [0.8, -0.8, 1.6, -1.6, 2.4, -2.4, 0];
@@ -479,8 +479,7 @@
       pet.rotation.y += angDiff(this.feedFace, pet.rotation.y) * Math.min(1, dt * 6);
       if (this.feedObj) {
         var fo = this.feedObj, left = Math.max(0, this.feedT / this.feedTot);
-        if (fo.children.length > 1 && fo.children[1].scale) fo.children[1].scale.set(Math.max(0.2, left), 0.35 * left + 0.01, Math.max(0.2, left));
-        else fo.scale.setScalar(Math.max(0.05, left));
+        var ff = fo.userData.food; if (ff) ff.scale.setScalar(Math.max(0.05, left)); else fo.scale.setScalar(Math.max(0.05, left));
       }
       if (this.feedT <= 0 && this.feedObj) { this.scene.remove(this.feedObj); this.feedObj = null; this.toast(this.petData().name + ' 吃飽了'); }
     } else {
