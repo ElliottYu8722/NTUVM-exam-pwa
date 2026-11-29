@@ -1,4 +1,4 @@
-/* pet-room.js  我的房間：走動、寵物跟隨、魚缸、睡覺、書桌（讀書／玩手機計時） */
+/* pet-room.js  我的房間：走動、寵物跟隨、魚缸、睡覺、書桌（讀書／玩手機計時）、右側抽屜（餵食／玩具／技能） */
 (function (root) {
   'use strict';
   var T = null, I = null, AV = null, SH = null;
@@ -16,6 +16,14 @@
     if (d2 > 1e-8) { var d = Math.sqrt(d2), k = (rad - d) / d; p.x += dx * k; p.z += dz * k; return; }
     var l = p.x - b.x0, r = b.x1 - p.x, t = p.z - b.z0, u = b.z1 - p.z, m = Math.min(l, r, t, u);
     if (m === l) p.x = b.x0 - rad; else if (m === r) p.x = b.x1 + rad; else if (m === t) p.z = b.z0 - rad; else p.z = b.z1 + rad;
+  }
+  function dbtn(label, sub, fn, bg, off) {
+    var b = document.createElement('button');
+    b.style.cssText = 'border:0;border-radius:12px;padding:9px 6px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;color:' + (bg ? '#fff' : '#b8611f') + ';background:' + (bg || '#fdeedd') + (off ? ';opacity:.45' : '');
+    b.appendChild(document.createTextNode(label));
+    if (sub) { var sm = document.createElement('small'); sm.style.cssText = 'display:block;font-weight:500;font-size:11px;opacity:.85'; sm.textContent = sub; b.appendChild(sm); }
+    b.addEventListener('click', function (e) { e.stopPropagation(); fn(); });
+    return b;
   }
 
   function buildRoom(fishPets) {
@@ -98,6 +106,7 @@
   function Room(petId) {
     this.petId = petId; this.keys = {}; this.jx = 0; this.jy = 0; this.yaw = 0; this.pitch = 0.7; this.tt = 0; this.state = 'load';
     this.mode = 'free'; this.dim = 1; this.sess = null; this.want = ''; this.statusKey = '';
+    this.feed = null; this.fx = null; this.dOpen = false; this.dTab = 'feed';
   }
   Room.prototype.S = function () { return root.PetUI.state(); };
   Room.prototype.petData = function () { return root.PetCore.findPet(this.S(), this.petId); };
@@ -157,7 +166,7 @@
     top.appendChild(SH.mkBtn('離開', 'background:rgba(255,255,255,.18);padding:8px 14px;box-shadow:none', function () { self.close(); }));
     this.el.appendChild(top);
     var tip = 'position:absolute;left:50%;transform:translateX(-50%);top:calc(max(10px,env(safe-area-inset-top)) + 66px);font-size:13px;padding:8px 14px;border-radius:999px;pointer-events:none;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis;z-index:3;';
-    this.hint = div(tip + 'background:rgba(30,26,22,.55)', ('ontouchstart' in window) ? '左下搖桿移動，右邊滑動轉視角' : 'WASD 移動，拖曳畫面轉視角');
+    this.hint = div(tip + 'background:rgba(30,26,22,.55)', ('ontouchstart' in window) ? '左下搜桿移動，右邊滑動轉視角' : 'WASD 移動，拖曳畫面轉視角');
     this.el.appendChild(this.hint);
     this.statusEl = div(tip + 'display:none;font-size:15px;font-weight:700;font-variant-numeric:tabular-nums'); this.el.appendChild(this.statusEl);
     controls(this.el, this);
@@ -169,9 +178,140 @@
     this.endBtn = SH.mkBtn('結束', 'background:#c0392b;min-width:96px', function () { self.endSession(); });
     [this.sleepBtn, this.studyBtn, this.phoneBtn, this.pauseBtn, this.endBtn].forEach(function (b) { self.side.appendChild(b); });
     this.el.appendChild(this.side);
+    this.buildDrawer();
     this.syncBtns(); this.updCoins();
   };
   Room.prototype.updCoins = function () { if (this.coinEl) this.coinEl.textContent = this.S().coins + ' 金幣'; };
+
+  /* ---------- 右側抽屜：餵食／玩具／技能 ---------- */
+  Room.prototype.buildDrawer = function () {
+    var self = this;
+    this.dHandle = SH.mkBtn('抽屜', 'position:absolute;right:0;top:50%;transform:translateY(-50%);z-index:4;border-radius:14px 0 0 14px;padding:14px 8px;background:rgba(30,26,22,.65);box-shadow:none;font-size:14px', function () { self.toggleDrawer(true); });
+    this.el.appendChild(this.dHandle);
+    var pn = div('position:absolute;right:0;top:calc(max(10px,env(safe-area-inset-top)) + 66px);bottom:calc(14px + env(safe-area-inset-bottom));width:min(300px,78vw);background:rgba(255,255,255,.97);color:#2b2620;border-radius:18px 0 0 18px;padding:10px;z-index:5;display:flex;flex-direction:column;box-shadow:-6px 0 24px rgba(0,0,0,.28);transform:translateX(110%);transition:transform .22s ease;pointer-events:none');
+    pn.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+    var tabs = div('display:flex;gap:6px;align-items:center;margin-bottom:8px');
+    this.dTabBtns = {};
+    [['feed', '餵食'], ['toy', '玩具'], ['skill', '技能']].forEach(function (t) {
+      var b = document.createElement('button'); b.textContent = t[1];
+      b.style.cssText = 'flex:1;border:0;border-radius:10px;padding:8px 4px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit';
+      b.addEventListener('click', function (e) { e.stopPropagation(); self.dTab = t[0]; self.renderDrawer(); });
+      self.dTabBtns[t[0]] = b; tabs.appendChild(b);
+    });
+    var cl = document.createElement('button'); cl.textContent = '✕';
+    cl.style.cssText = 'border:0;background:#f1ebe3;color:#2b2620;border-radius:10px;padding:8px 10px;font-size:14px;font-weight:700;cursor:pointer';
+    cl.addEventListener('click', function (e) { e.stopPropagation(); self.toggleDrawer(false); });
+    tabs.appendChild(cl);
+    this.dBody = div('flex:1;overflow:auto;-webkit-overflow-scrolling:touch');
+    pn.appendChild(tabs); pn.appendChild(this.dBody);
+    this.dPanel = pn; this.el.appendChild(pn);
+  };
+  Room.prototype.toggleDrawer = function (on) {
+    this.dOpen = on == null ? !this.dOpen : !!on;
+    this.dPanel.style.transform = this.dOpen ? 'translateX(0)' : 'translateX(110%)';
+    this.dPanel.style.pointerEvents = this.dOpen ? 'auto' : 'none';
+    this.dHandle.style.display = this.dOpen ? 'none' : '';
+    if (this.dOpen) this.renderDrawer();
+  };
+  Room.prototype.renderDrawer = function () {
+    if (!this.dOpen || !this.dBody) return;
+    var self = this, p = this.petData(), C = root.PetCore, body = this.dBody, k;
+    while (body.firstChild) body.removeChild(body.firstChild);
+    for (k in this.dTabBtns) {
+      var on = k === this.dTab;
+      this.dTabBtns[k].style.background = on ? '#2b2620' : '#f1ebe3';
+      this.dTabBtns[k].style.color = on ? '#fff' : '#2b2620';
+    }
+    if (!p) return;
+    if (this.dTab === 'feed') this.drawFeed(p, C, body);
+    else if (this.dTab === 'toy') this.drawToy(p, C, body);
+    else this.drawSkill(p, C, body);
+  };
+  function head(text) { return div('font-weight:800;font-size:15px;margin:2px 4px 8px', text); }
+  function grid() { return div('display:grid;grid-template-columns:1fr 1fr;gap:6px'); }
+  Room.prototype.drawFeed = function (p, C, body) {
+    var self = this, g = grid();
+    body.appendChild(head('餵 ' + p.name + '（今天 ' + p.meals + ' 餐，零食 ' + p.snacks + ' 個）'));
+    C.MEALS.forEach(function (x) {
+      g.appendChild(dbtn(x.name, x.price + ' 金幣', function () { if (!self.canAct()) return; self.doFeed(C.feed(self.S(), p.id, x.id, Date.now()), 'kibble'); }));
+    });
+    g.appendChild(dbtn(C.food(p).canned, C.CFG.cannedPrice + ' 金幣', function () { if (!self.canAct()) return; self.doFeed(C.feed(self.S(), p.id, 'canned', Date.now()), 'canned'); }, '#c48a2c'));
+    C.snackList(p).forEach(function (x) {
+      g.appendChild(dbtn(x.name, C.CFG.snackPrice + ' 金幣', function () { if (!self.canAct()) return; self.doFeed(C.snack(self.S(), p.id, Date.now(), x.id), 'snack', x.id); }));
+    });
+    body.appendChild(g);
+  };
+  Room.prototype.drawToy = function (p, C, body) {
+    var self = this, g = grid(), n = 0;
+    body.appendChild(head(p.name + ' 的玩具'));
+    Object.keys(C.TOYS).forEach(function (k) {
+      var it = C.TOYS[k];
+      if (it.sp.indexOf(C.spOf(p)) < 0) return;
+      n++;
+      var owned = p.items && p.items[k], done = p.daily && p.daily[k], gain = k === 'toy' ? C.CFG.toyGain : C.CFG.scratchGain;
+      if (!owned) { g.appendChild(dbtn(it.name, '未購買（商店）', function () { self.toast('先到商店買 ' + it.name); }, '#9a9186', true)); return; }
+      g.appendChild(dbtn(it.name, done ? '今天玩過了' : '+' + gain + ' 開心', function () {
+        if (!self.canAct()) return;
+        var r = C.useToy(self.S(), p.id, k, Date.now());
+        self.afterAct(r, 'jump');
+      }, '#2e78b7', done));
+    });
+    if (!n) body.appendChild(div('color:#8a7f72;font-size:13px;padding:6px', '這隻寵物沒有適合的玩具'));
+    else body.appendChild(g);
+  };
+  Room.prototype.drawSkill = function (p, C, body) {
+    var self = this, g = grid(), n = 0, tr = p.tricks || {};
+    body.appendChild(head(p.name + ' 的技能'));
+    ['shake', 'down', 'spin', 'grin', 'nails'].forEach(function (k) {
+      if (!C.trickOk(p, k)) return;
+      n++;
+      if (!tr[k]) { g.appendChild(dbtn(k === 'nails' ? '剪指甲' : C.TRICKS[k].name, '未學會（商店）', function () { self.toast('先到商店學技能'); }, '#9a9186', true)); return; }
+      if (k === 'nails') {
+        g.appendChild(dbtn('剪指甲', C.nailDue(p, Date.now()) ? '該剪了' : '還不用', function () {
+          if (!self.canAct()) return;
+          self.afterAct(C.trimNails(self.S(), p.id, Date.now()), 'jump');
+        }, '#8a4bb8'));
+        return;
+      }
+      g.appendChild(dbtn(C.TRICKS[k].name, p.tricksToday >= C.CFG.trickMax ? '今天練夠了' : '+' + C.CFG.trickGain + ' 開心', function () {
+        if (!self.canAct()) return;
+        self.afterAct(C.perform(self.S(), p.id, k, Date.now()), k === 'spin' ? 'spin' : k === 'down' ? 'down' : 'jump');
+      }, '#8a4bb8'));
+    });
+    if (!n) body.appendChild(div('color:#8a7f72;font-size:13px;padding:6px', '這隻寵物沒有技能可練'));
+    else body.appendChild(g);
+  };
+  Room.prototype.canAct = function () {
+    if (this.mode !== 'free') { this.toast(this.mode === 'desk' || this.mode === 'toDesk' ? '先離開書桌再操作' : '先起床再操作'); return false; }
+    if (this.feed || this.fx) { this.toast('等牲忙完再試'); return false; }
+    return true;
+  };
+  Room.prototype.afterAct = function (r, kind) {
+    this.toast(r.msg);
+    if (!r.ok) return;
+    root.PetStore.save(this.S()); this.updCoins();
+    if (this.pet) this.fx = { kind: kind, t: kind === 'down' ? 2.5 : kind === 'spin' ? 1.6 : 1.3 };
+    this.renderDrawer();
+  };
+  Room.prototype.doFeed = function (r, kind, snackId) {
+    var C = root.PetCore;
+    this.toast(r.msg);
+    if (!r.ok) return;
+    root.PetStore.save(this.S()); this.updCoins();
+    var p = this.petData(), st = C.feedStyle(p), obj = I.feedProp(st, kind === 'snack' ? null : kind, kind === 'snack' ? snackId : null), dur = kind === 'snack' ? 2.2 : 3.6, fy = 0;
+    if (this.pet) {
+      var pet = this.pet, U = pet.userData, reach = (U.tl * 0.85 + U.hr * 0.8) * U.scale, hy = (U.upperBase + U.headBase) * U.scale;
+      fy = pet.rotation.y;
+      if (st === 'flake') obj.position.set(pet.position.x, U.scale * 1.02, pet.position.z);
+      else obj.position.set(pet.position.x + Math.sin(fy) * reach, st === 'tongs' ? hy : 0, pet.position.z + Math.cos(fy) * reach);
+      if (st === 'tongs') obj.rotation.y = fy;
+    } else {
+      var tk = null; this.world.tanks.forEach(function (t) { if (t.pet.id === p.id) tk = t; });
+      if (tk) { var tp = tk.g.parent.position; obj.position.set(tp.x, 0.64 + tk.g.userData.scale * 1.02, tp.z); }
+    }
+    this.scene.add(obj); this.feed = { obj: obj, t: dur, tot: dur, face: fy };
+    this.renderDrawer();
+  };
   Room.prototype.setStatus = function (text, bg) {
     var key = text + '|' + (bg || ''); if (key === this.statusKey) return; this.statusKey = key;
     this.statusEl.textContent = text; this.statusEl.style.display = text ? 'block' : 'none';
@@ -298,21 +438,39 @@
     this.me.shadow.visible = this.mode !== 'sleep';
 
     var pet = this.pet, sleeping = this.mode === 'sleep', rest = sleeping ? { t: bed.pet, f: bed.lie } : (this.mode === 'desk' ? { t: desk.pet, f: desk.seat } : null);
+    var fd = this.feed, fx = this.fx;
+    if (fd) {
+      fd.t -= dt;
+      var ff = fd.obj.userData && fd.obj.userData.food, lf = Math.max(0.05, fd.t / fd.tot);
+      if (ff) ff.scale.setScalar(lf); else fd.obj.scale.setScalar(lf);
+      if (fd.t <= 0) { this.scene.remove(fd.obj); this.feed = null; fd = null; }
+    }
+    if (fx) { fx.t -= dt; if (fx.t <= 0) { this.fx = null; fx = null; } }
     if (pet) {
-      var bk = r.rotation.y + 2.4, ptx = r.position.x + Math.sin(bk) * 1.1, ptz = r.position.z + Math.cos(bk) * 1.1;
-      if (rest) { ptx = rest.t.x; ptz = rest.t.z; }
-      var dx = ptx - pet.position.x, dz = ptz - pet.position.z, dd = Math.sqrt(dx * dx + dz * dz), pact = 'idle', arrived = dd <= 0.25;
-      if (!arrived) {
-        pact = dd > 3 ? 'run' : 'walk';
-        var psp = Math.min(dd * 2.2, pact === 'run' ? RUN : WALK * 1.05);
-        pet.position.x += dx / dd * psp * dt; pet.position.z += dz / dd * psp * dt;
-        pet.rotation.y += SH.angDiff(Math.atan2(dx, dz), pet.rotation.y) * Math.min(1, dt * 8);
+      var pact = 'idle', arrived = false, hold = !!fd || (!!fx && (fx.kind === 'spin' || fx.kind === 'down'));
+      if (fd) {
+        pact = 'eat';
+        pet.rotation.y += SH.angDiff(fd.face, pet.rotation.y) * Math.min(1, dt * 6);
+      } else if (hold) {
+        if (fx.kind === 'spin') pet.rotation.y += dt * 4;
       } else {
-        var fx = rest ? rest.f.x : r.position.x, fz = rest ? rest.f.z : r.position.z;
-        pet.rotation.y += SH.angDiff(Math.atan2(fx - pet.position.x, fz - pet.position.z), pet.rotation.y) * Math.min(1, dt * 3);
+        var bk = r.rotation.y + 2.4, ptx = r.position.x + Math.sin(bk) * 1.1, ptz = r.position.z + Math.cos(bk) * 1.1;
+        if (rest) { ptx = rest.t.x; ptz = rest.t.z; }
+        var dx = ptx - pet.position.x, dz = ptz - pet.position.z, dd = Math.sqrt(dx * dx + dz * dz);
+        arrived = dd <= 0.25;
+        if (!arrived) {
+          pact = dd > 3 ? 'run' : 'walk';
+          var psp = Math.min(dd * 2.2, pact === 'run' ? RUN : WALK * 1.05);
+          pet.position.x += dx / dd * psp * dt; pet.position.z += dz / dd * psp * dt;
+          pet.rotation.y += SH.angDiff(Math.atan2(dx, dz), pet.rotation.y) * Math.min(1, dt * 8);
+        } else {
+          var fx2 = rest ? rest.f.x : r.position.x, fz = rest ? rest.f.z : r.position.z;
+          pet.rotation.y += SH.angDiff(Math.atan2(fx2 - pet.position.x, fz - pet.position.z), pet.rotation.y) * Math.min(1, dt * 3);
+        }
       }
+      pet.position.y = fx && fx.kind === 'jump' ? Math.abs(Math.sin(this.tt * 9)) * 0.25 : 0;
       this.collide(pet.position, 0.2 + pet.userData.scale * 0.2);
-      SH.petPose(pet, this.ps, dt, pact, !!rest && arrived);
+      SH.petPose(pet, this.ps, dt, pact, (!!rest && arrived) || (!!fx && fx.kind === 'down'));
     }
     this.world.tanks.forEach(function (t) { var U = t.g.userData; if (U.swimFn) U.swimFn(self.tt, false); });
 
