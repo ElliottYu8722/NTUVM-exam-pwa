@@ -41,10 +41,10 @@
     bed.add(M(B(2.1, 0.95, 0.12), '#7a4e26', 0, 0.7, -1.44, 1, 1, 1, 0.03));
     boxes.push({ x0: -5.65, x1: -3.55, z0: -4.45, z1: -1.45 });
 
-    var desk = new T.Group(); desk.position.set(3.4, 0, -3.8); g.add(desk);
-    desk.add(M(B(2.6, 0.1, 1.1), '#a8703a', 0, 0.78, 0, 1, 1, 1, 0.03));
-    [[-1.2, -0.45], [1.2, -0.45], [-1.2, 0.45], [1.2, 0.45]].forEach(function (q) { desk.add(M(B(0.1, 0.76, 0.1), '#7a4e26', q[0], 0.38, q[1])); });
-    boxes.push({ x0: 2.1, x1: 4.7, z0: -4.45, z1: -3.25 });
+    var desk = new T.Group(); desk.position.set(3.4, 0, -3.55); g.add(desk);
+    desk.add(M(B(2.6, 0.1, 1.1), '#a8703a', 0, 0.64, 0, 1, 1, 1, 0.03));
+    [[-1.2, -0.45], [1.2, -0.45], [-1.2, 0.45], [1.2, 0.45]].forEach(function (q) { desk.add(M(B(0.1, 0.6, 0.1), '#7a4e26', q[0], 0.3, q[1])); });
+    boxes.push({ x0: 2.1, x1: 4.7, z0: -4.45, z1: -3.0 });
     var chair = new T.Group(); chair.position.set(3.4, 0, -2.8); g.add(chair);
     chair.add(M(B(0.6, 0.08, 0.6), '#e8833a', 0, 0.46, 0, 1, 1, 1, 0.04));
     chair.add(M(B(0.6, 0.65, 0.08), '#e8833a', 0, 0.82, 0.3, 1, 1, 1, 0.04));
@@ -63,7 +63,7 @@
     return {
       group: g, boxes: boxes, tanks: tanks,
       bed: { side: { x: -3.0, z: -2.4 }, lie: { x: -4.6, y: 0.9, z: -2.78 }, pet: { x: -3.0, z: -1.85 } },
-      desk: { seat: { x: 3.4, z: -2.8, ry: Math.PI }, out: { x: 3.4, z: -1.7 }, pet: { x: 2.45, z: -2.6 } }
+      desk: { seat: { x: 3.4, z: -2.8, ry: Math.PI }, out: { x: 3.4, z: -1.7 }, pet: { x: 2.3, z: -2.5 } }
     };
   }
 
