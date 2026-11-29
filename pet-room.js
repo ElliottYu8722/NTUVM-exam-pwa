@@ -1,0 +1,232 @@
+/* pet-room.js  我的房間：走動、寵物跟隨、魚缸 */
+(function (root) {
+  'use strict';
+  var T = null, I = null, AV = null, SH = null;
+  var WALK = 2.2, RUN = 4.2, RW = 12, RD = 9, HW = RW / 2, HD = RD / 2;
+
+  function div(css, text) { var e = document.createElement('div'); e.style.cssText = css; if (text != null) e.textContent = text; return e; }
+  function shadow(r, op) {
+    var s = new T.Mesh(new T.CircleGeometry(r, 20), new T.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: op }));
+    s.rotation.x = -Math.PI / 2; s.position.y = 0.03; return s;
+  }
+  function pushOut(p, rad, b) {
+    var cx = SH.clamp(p.x, b.x0, b.x1), cz = SH.clamp(p.z, b.z0, b.z1), dx = p.x - cx, dz = p.z - cz, d2 = dx * dx + dz * dz;
+    if (d2 >= rad * rad) return;
+    if (d2 > 1e-8) { var d = Math.sqrt(d2), k = (rad - d) / d; p.x += dx * k; p.z += dz * k; return; }
+    var l = p.x - b.x0, r = b.x1 - p.x, t = p.z - b.z0, u = b.z1 - p.z, m = Math.min(l, r, t, u);
+    if (m === l) p.x = b.x0 - rad; else if (m === r) p.x = b.x1 + rad; else if (m === t) p.z = b.z0 - rad; else p.z = b.z1 + rad;
+  }
+
+  function buildRoom(fishPets) {
+    var g = new T.Group(), boxes = [], tanks = [], M = I.mesh, toon = I.toon;
+    function B(w, h, d) { return new T.BoxGeometry(w, h, d); }
+    var floor = new T.Mesh(new T.PlaneGeometry(RW, RD), toon('#d9b88a')); floor.rotation.x = -Math.PI / 2; g.add(floor);
+    function wall(w, x, z, ry, col) { var m = new T.Mesh(new T.PlaneGeometry(w, 3.6), toon(col)); m.position.set(x, 1.8, z); m.rotation.y = ry; g.add(m); }
+    wall(RW, 0, -HD, 0, '#f6e7cf'); wall(RW, 0, HD, Math.PI, '#f6e7cf');
+    wall(RD, -HW, 0, Math.PI / 2, '#f1dfc4'); wall(RD, HW, 0, -Math.PI / 2, '#f1dfc4');
+    g.add(M(B(RW, 0.2, 0.1), '#c9a27a', 0, 0.1, -HD + 0.05));
+
+    var win = new T.Group(); win.position.set(-1.2, 2.2, -HD + 0.04); g.add(win);
+    win.add(M(B(2.4, 1.6, 0.06), '#ffffff', 0, 0, 0));
+    var sky = new T.Mesh(new T.PlaneGeometry(2.1, 1.3), new T.MeshBasicMaterial({ color: 0xbfe6ff })); sky.position.z = 0.04; win.add(sky);
+    win.add(M(B(0.06, 1.3, 0.06), '#ffffff', 0, 0, 0.06)); win.add(M(B(2.1, 0.06, 0.06), '#ffffff', 0, 0, 0.06));
+    g.add(M(new T.CylinderGeometry(1.8, 1.8, 0.03, 36), '#eab5a8', 0, 0.02, 0.6));
+
+    var bed = new T.Group(); bed.position.set(-4.6, 0, -2.95); g.add(bed);
+    bed.add(M(B(2.1, 0.4, 3.0), '#a8703a', 0, 0.2, 0, 1, 1, 1, 0.03));
+    bed.add(M(B(1.9, 0.22, 2.8), '#fff5e0', 0, 0.5, 0, 1, 1, 1, 0.03));
+    bed.add(M(B(1.95, 0.14, 1.7), '#7da7d9', 0, 0.66, 0.55, 1, 1, 1, 0.03));
+    bed.add(M(B(1.2, 0.16, 0.55), '#ffffff', 0, 0.68, -1.05, 1, 1, 1, 0.04));
+    bed.add(M(B(2.1, 0.95, 0.12), '#7a4e26', 0, 0.7, -1.44, 1, 1, 1, 0.03));
+    boxes.push({ x0: -5.65, x1: -3.55, z0: -4.45, z1: -1.45 });
+
+    var desk = new T.Group(); desk.position.set(3.4, 0, -3.8); g.add(desk);
+    desk.add(M(B(2.6, 0.1, 1.1), '#a8703a', 0, 0.78, 0, 1, 1, 1, 0.03));
+    [[-1.2, -0.45], [1.2, -0.45], [-1.2, 0.45], [1.2, 0.45]].forEach(function (q) { desk.add(M(B(0.1, 0.76, 0.1), '#7a4e26', q[0], 0.38, q[1])); });
+    boxes.push({ x0: 2.1, x1: 4.7, z0: -4.45, z1: -3.25 });
+    var chair = new T.Group(); chair.position.set(3.4, 0, -2.5); g.add(chair);
+    chair.add(M(B(0.6, 0.08, 0.6), '#e8833a', 0, 0.46, 0, 1, 1, 1, 0.04));
+    chair.add(M(B(0.6, 0.65, 0.08), '#e8833a', 0, 0.82, 0.3, 1, 1, 1, 0.04));
+    [[-0.25, -0.25], [0.25, -0.25], [-0.25, 0.25], [0.25, 0.25]].forEach(function (q) { chair.add(M(B(0.06, 0.44, 0.06), '#7a4e26', q[0], 0.22, q[1])); });
+    boxes.push({ x0: 3.1, x1: 3.7, z0: -2.8, z1: -2.2 });
+
+    fishPets.forEach(function (fp, i) {
+      var x = 5.0, z = -2.4 + i * 1.45, tb = new T.Group(); tb.position.set(x, 0, z); g.add(tb);
+      tb.add(M(B(1.2, 0.08, 1.2), '#a8703a', 0, 0.6, 0, 1, 1, 1, 0.03));
+      [[-0.5, -0.5], [0.5, -0.5], [-0.5, 0.5], [0.5, 0.5]].forEach(function (q) { tb.add(M(B(0.08, 0.58, 0.08), '#7a4e26', q[0], 0.29, q[1])); });
+      var f = I.buildPet(fp, 0.9); f.position.set(0, 0.64, 0); tb.add(f);
+      var lb = AV.label(fp.name, { h: 0.2 }); lb.position.set(0, 1.9, 0); tb.add(lb);
+      boxes.push({ x0: x - 0.6, x1: x + 0.6, z0: z - 0.6, z1: z + 0.6 });
+      tanks.push({ pet: fp, g: f });
+    });
+    return { group: g, boxes: boxes, tanks: tanks };
+  }
+
+  function controls(parent, host) {
+    var look = div('position:absolute;inset:0;z-index:1;touch-action:none'); parent.appendChild(look);
+    var drag = null;
+    look.addEventListener('pointerdown', function (e) { drag = { id: e.pointerId, x: e.clientX, y: e.clientY, yaw: host.yaw, pitch: host.pitch }; look.setPointerCapture(e.pointerId); });
+    look.addEventListener('pointermove', function (e) {
+      if (!drag || e.pointerId !== drag.id) return;
+      host.yaw = drag.yaw - (e.clientX - drag.x) * 0.008;
+      host.pitch = SH.clamp(drag.pitch + (e.clientY - drag.y) * 0.004, 0.25, 1.2);
+    });
+    function lu(e) { if (drag && e.pointerId === drag.id) drag = null; }
+    look.addEventListener('pointerup', lu); look.addEventListener('pointercancel', lu);
+
+    var zone = div('position:absolute;left:0;bottom:0;width:48%;height:48%;touch-action:none;z-index:2');
+    var base = div('position:absolute;left:24px;bottom:calc(30px + env(safe-area-inset-bottom));width:132px;height:132px;border-radius:50%;background:rgba(255,255,255,.2);border:2px solid rgba(255,255,255,.55)');
+    var thumb = div('position:absolute;left:37px;top:37px;width:58px;height:58px;border-radius:50%;background:rgba(255,255,255,.8)');
+    base.appendChild(thumb); zone.appendChild(base); parent.appendChild(zone);
+    var on = false, pid = null;
+    function move(e) {
+      var rc = base.getBoundingClientRect(), cx = rc.left + rc.width / 2, cy = rc.top + rc.height / 2;
+      var dx = e.clientX - cx, dy = e.clientY - cy, d = Math.sqrt(dx * dx + dy * dy), mx = 66, k = d > mx ? mx / d : 1; dx *= k; dy *= k;
+      thumb.style.left = (37 + dx) + 'px'; thumb.style.top = (37 + dy) + 'px'; host.jx = dx / mx; host.jy = dy / mx;
+    }
+    zone.addEventListener('pointerdown', function (e) { on = true; pid = e.pointerId; zone.setPointerCapture(pid); move(e); e.preventDefault(); e.stopPropagation(); });
+    zone.addEventListener('pointermove', function (e) { if (on && e.pointerId === pid) move(e); });
+    function up(e) { if (e.pointerId !== pid) return; on = false; host.jx = 0; host.jy = 0; thumb.style.left = '37px'; thumb.style.top = '37px'; }
+    zone.addEventListener('pointerup', up); zone.addEventListener('pointercancel', up);
+  }
+
+  function Room(petId) {
+    this.petId = petId; this.keys = {}; this.jx = 0; this.jy = 0; this.yaw = 0; this.pitch = 0.7; this.tt = 0; this.state = 'load';
+  }
+  Room.prototype.S = function () { return root.PetUI.state(); };
+  Room.prototype.petData = function () { return root.PetCore.findPet(this.S(), this.petId); };
+  Room.prototype.open = function () {
+    var self = this, el = div('position:fixed;inset:0;z-index:10001;background:#f1dfc4;color:#fff;font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC",sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;overflow:hidden');
+    el.id = 'petRoomRoot';
+    this.ld = div('position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#6b4a2a;font-size:16px;font-weight:600', '走進房間…');
+    el.appendChild(this.ld); this.el = el; document.body.appendChild(el);
+    this.prevOverflow = document.body.style.overflow; document.body.style.overflow = 'hidden';
+    this.kd = function (e) { if (e.target && e.target.tagName === 'INPUT') return; self.keys[e.key.toLowerCase()] = true; };
+    this.ku = function (e) { self.keys[e.key.toLowerCase()] = false; };
+    window.addEventListener('keydown', this.kd); window.addEventListener('keyup', this.ku);
+    root.Pet3D.loadThree().then(function () {
+      I = root.Pet3D._i(); T = I.T; AV = root.PetAvatar; self.build();
+    }, function () { self.ld.textContent = '3D 載入失敗，請連線後再試'; setTimeout(function () { self.close(); }, 1800); });
+  };
+  Room.prototype.build = function () {
+    var self = this, C = root.PetCore, p = this.petData(), S = this.S(), o = S.owner;
+    if (!p) { this.close(); return; }
+    var st = root.Pet3D.stage && root.Pet3D.stage(); if (st) st.setActive(false);
+    this.ld.remove();
+    this.ren = new T.WebGLRenderer({ antialias: true }); this.ren.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    this.ren.domElement.style.cssText = 'position:absolute;inset:0;display:block;width:100%;height:100%';
+    this.el.appendChild(this.ren.domElement);
+    this.scene = new T.Scene(); this.scene.background = new T.Color('#f1dfc4');
+    this.cam = new T.PerspectiveCamera(50, 1.6, 0.1, 80);
+    this.scene.add(new T.HemisphereLight(0xffffff, 0xd9c2a0, 1.15));
+    var dl = new T.DirectionalLight(0xffffff, 1.3); dl.position.set(4, 9, 6); this.scene.add(dl);
+    this.world = buildRoom(S.pets.filter(function (x) { return C.spOf(x) === 'fish'; }));
+    this.scene.add(this.world.group);
+
+    this.me = { root: AV.build(o.look), A: AV.newAnim() };
+    this.me.root.position.set(0, 0, 2.6); this.me.root.rotation.y = Math.PI;
+    var lb = AV.label(o.name || '玩家', { bg: 'rgba(232,131,58,.9)' }); lb.position.y = 1.95; this.me.root.add(lb);
+    this.me.root.add(shadow(0.42, 0.22)); this.scene.add(this.me.root);
+    if (C.spOf(p) !== 'fish') {
+      this.pet = I.buildPet(p, 0.9); this.ps = { t: 0, phase: 0, leg: [0, 0, 0, 0], lean: 0, blink: 3 };
+      var sc = this.pet.userData.scale, ps = shadow(0.5, 0.2); ps.scale.set(1 / sc, 1.4 / sc, 1); this.pet.add(ps);
+      this.pet.position.set(-0.8, 0, 3.6); this.scene.add(this.pet);
+    }
+    this.camPos = new T.Vector3(0, 5, 8); this.lookAt = new T.Vector3(0, 1, 2.6);
+    this.hud(); this.resize();
+    this.onResize = function () { self.resize(); }; window.addEventListener('resize', this.onResize);
+    this.state = 'play'; this.last = 0;
+    this.onFrame = function (ts) { self.frame(ts); }; this.raf = requestAnimationFrame(this.onFrame);
+  };
+  Room.prototype.resize = function () {
+    if (!this.ren) return; var w = window.innerWidth, h = window.innerHeight;
+    this.ren.setSize(w, h, false); this.cam.aspect = w / h; this.cam.fov = w / h < 1 ? 64 : 50; this.cam.updateProjectionMatrix();
+  };
+  Room.prototype.hud = function () {
+    var self = this;
+    var top = div('position:absolute;left:10px;right:10px;top:max(10px,env(safe-area-inset-top));padding:8px 8px 8px 14px;display:flex;align-items:center;gap:10px;background:rgba(30,26,22,.55);border-radius:18px;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);z-index:3');
+    top.appendChild(div('flex:1;min-width:0;font-weight:800;font-size:16px', '我的房間'));
+    this.coinEl = div('font-weight:700;font-size:14px;background:rgba(255,255,255,.16);padding:6px 10px;border-radius:999px'); top.appendChild(this.coinEl);
+    top.appendChild(SH.mkBtn('離開', 'background:rgba(255,255,255,.18);padding:8px 14px;box-shadow:none', function () { self.close(); }));
+    this.el.appendChild(top);
+    this.hint = div('position:absolute;left:50%;transform:translateX(-50%);top:calc(max(10px,env(safe-area-inset-top)) + 66px);font-size:13px;background:rgba(30,26,22,.55);padding:8px 14px;border-radius:999px;pointer-events:none;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis;z-index:3',
+      ('ontouchstart' in window) ? '左下搖桿移動，右邊滑動轉視角' : 'WASD 移動，拖曳畫面轉視角');
+    this.el.appendChild(this.hint);
+    controls(this.el, this);
+    this.updCoins();
+  };
+  Room.prototype.updCoins = function () { if (this.coinEl) this.coinEl.textContent = this.S().coins + ' 金幣'; };
+  Room.prototype.collide = function (p, rad) {
+    var b = this.world.boxes, i;
+    for (i = 0; i < b.length; i++) pushOut(p, rad, b[i]);
+    p.x = SH.clamp(p.x, -HW + 0.4, HW - 0.4); p.z = SH.clamp(p.z, -HD + 0.4, HD - 0.4);
+  };
+  Room.prototype.frame = function (ts) {
+    if (this.state !== 'play') return;
+    var dt = this.last ? Math.min(0.1, (ts - this.last) / 1000) : 0.016; this.last = ts;
+    this.step(dt); this.ren.render(this.scene, this.cam); this.raf = requestAnimationFrame(this.onFrame);
+  };
+  Room.prototype.step = function (dt) {
+    this.tt += dt;
+    var self = this, k = this.keys, r = this.me.root, jx = this.jx, jy = this.jy, act = 'idle';
+    var kx = ((k.arrowright || k.d) ? 1 : 0) - ((k.arrowleft || k.a) ? 1 : 0), kz = ((k.arrowdown || k.s) ? 1 : 0) - ((k.arrowup || k.w) ? 1 : 0);
+    if (k.q) this.yaw += dt * 1.8;
+    if (k.e) this.yaw -= dt * 1.8;
+    if (kx || kz) { var kl = Math.sqrt(kx * kx + kz * kz), kp = k.shift ? 1 : 0.6; jx = kx / kl * kp; jy = kz / kl * kp; }
+    var len = Math.sqrt(jx * jx + jy * jy), mag = Math.min(1, len);
+    if (mag > 0.1) {
+      act = mag > 0.75 ? 'run' : 'walk';
+      var sp = act === 'run' ? RUN : WALK * (0.5 + mag * 0.6), cs = Math.cos(this.yaw), sn = Math.sin(this.yaw);
+      var nx = (jx * cs + jy * sn) / len, nz = (-jx * sn + jy * cs) / len;
+      r.position.x += nx * sp * dt; r.position.z += nz * sp * dt;
+      r.rotation.y += SH.angDiff(Math.atan2(nx, nz), r.rotation.y) * Math.min(1, dt * 10);
+      this.collide(r.position, 0.35);
+    }
+    AV.animate(r, this.me.A, dt, act);
+
+    var pet = this.pet;
+    if (pet) {
+      var bk = r.rotation.y + 2.4, ptx = r.position.x + Math.sin(bk) * 1.1, ptz = r.position.z + Math.cos(bk) * 1.1;
+      var dx = ptx - pet.position.x, dz = ptz - pet.position.z, dd = Math.sqrt(dx * dx + dz * dz), pact = 'idle';
+      if (dd > 0.25) {
+        pact = dd > 3 ? 'run' : 'walk';
+        var psp = Math.min(dd * 2.2, pact === 'run' ? RUN : WALK * 1.05);
+        pet.position.x += dx / dd * psp * dt; pet.position.z += dz / dd * psp * dt;
+        pet.rotation.y += SH.angDiff(Math.atan2(dx, dz), pet.rotation.y) * Math.min(1, dt * 8);
+      } else {
+        pet.rotation.y += SH.angDiff(Math.atan2(r.position.x - pet.position.x, r.position.z - pet.position.z), pet.rotation.y) * Math.min(1, dt * 3);
+      }
+      this.collide(pet.position, 0.2 + pet.userData.scale * 0.2);
+      SH.petPose(pet, this.ps, dt, pact, false);
+    }
+    this.world.tanks.forEach(function (t) { var U = t.g.userData; if (U.swimFn) U.swimFn(self.tt, false); });
+
+    var focus = r.position, dist = 5.2, ph = this.pitch, fh = 1.0;
+    var cx = focus.x + Math.sin(this.yaw) * Math.cos(ph) * dist, cz = focus.z + Math.cos(this.yaw) * Math.cos(ph) * dist, cy = fh + Math.sin(ph) * dist;
+    var a = 1 - Math.exp(-dt * 5);
+    this.camPos.x += (cx - this.camPos.x) * a; this.camPos.y += (cy - this.camPos.y) * a; this.camPos.z += (cz - this.camPos.z) * a;
+    this.lookAt.x += (focus.x - this.lookAt.x) * a; this.lookAt.y += (fh - this.lookAt.y) * a; this.lookAt.z += (focus.z - this.lookAt.z) * a;
+    this.cam.position.copy(this.camPos); this.cam.lookAt(this.lookAt);
+    if (this.hint && this.tt > 7) { this.hint.remove(); this.hint = null; }
+  };
+  Room.prototype.close = function () {
+    if (this.state === 'closed') return; this.state = 'closed';
+    if (this.raf) cancelAnimationFrame(this.raf);
+    window.removeEventListener('keydown', this.kd); window.removeEventListener('keyup', this.ku);
+    if (this.onResize) window.removeEventListener('resize', this.onResize);
+    if (this.ren) { this.ren.dispose(); if (this.ren.forceContextLoss) this.ren.forceContextLoss(); }
+    this.el.remove(); document.body.style.overflow = this.prevOverflow;
+    current = null;
+    if (root.PetUI) root.PetUI.open();
+  };
+
+  var current = null;
+  function start(petId) {
+    if (current) return;
+    SH = root.PetLobby && root.PetLobby.shared;
+    if (!SH) { if (root.PetUI) root.PetUI.toast('房間需要先更新 pet-lobby.js（shared 匯出）'); return; }
+    if (root.PetUI) root.PetUI.close();
+    current = new Room(petId); current.open();
+  }
+  root.PetRoom = { start: start, current: function () { return current; } };
+})(typeof window !== 'undefined' ? window : globalThis);
