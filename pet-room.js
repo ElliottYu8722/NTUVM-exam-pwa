@@ -111,11 +111,28 @@
   Room.prototype.S = function () { return root.PetUI.state(); };
   Room.prototype.petData = function () { return root.PetCore.findPet(this.S(), this.petId); };
   Room.prototype.toast = function (t) { if (root.PetUI) root.PetUI.toast(t); };
+  var TOUCH_EVS = ['touchstart', 'touchmove', 'touchend', 'touchcancel'];
+  Room.prototype.blockUi = function () {
+    var self = this;
+    this.cssEl = document.createElement('style');
+    this.cssEl.textContent = '.left.panel,.right.panel{display:none !important}';
+    document.head.appendChild(this.cssEl);
+    document.body.classList.remove('show-left-panel'); document.body.classList.remove('show-right-panel');
+    this.stopTouch = function (e) { if (self.el && e.target && self.el.contains(e.target)) e.stopPropagation(); };
+    TOUCH_EVS.forEach(function (n) { window.addEventListener(n, self.stopTouch, true); });
+  };
+  Room.prototype.unblockUi = function () {
+    var self = this;
+    if (this.cssEl) { this.cssEl.remove(); this.cssEl = null; }
+    if (this.stopTouch) { TOUCH_EVS.forEach(function (n) { window.removeEventListener(n, self.stopTouch, true); }); this.stopTouch = null; }
+    document.body.classList.remove('show-left-panel'); document.body.classList.remove('show-right-panel');
+  };
   Room.prototype.open = function () {
     var self = this, el = div('position:fixed;inset:0;z-index:10001;background:#f1dfc4;color:#fff;font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC",sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;overflow:hidden');
     el.id = 'petRoomRoot';
     this.ld = div('position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#6b4a2a;font-size:16px;font-weight:600', '走進房間…');
     el.appendChild(this.ld); this.el = el; document.body.appendChild(el);
+    this.blockUi();
     this.prevOverflow = document.body.style.overflow; document.body.style.overflow = 'hidden';
     this.kd = function (e) { if (e.target && e.target.tagName === 'INPUT') return; self.keys[e.key.toLowerCase()] = true; };
     this.ku = function (e) { self.keys[e.key.toLowerCase()] = false; };
@@ -213,6 +230,10 @@
     this.dHandle.style.display = this.dOpen ? 'none' : '';
     if (this.dOpen) this.renderDrawer();
   };
+  Room.prototype.go = function (fn) {
+    var self = this;
+    return function () { self.toggleDrawer(false); fn(); };
+  };
   Room.prototype.renderDrawer = function () {
     if (!this.dOpen || !this.dBody) return;
     var self = this, p = this.petData(), C = root.PetCore, body = this.dBody, k;
@@ -233,11 +254,11 @@
     var self = this, g = grid();
     body.appendChild(head('餵 ' + p.name + '（今天 ' + p.meals + ' 餐，零食 ' + p.snacks + ' 個）'));
     C.MEALS.forEach(function (x) {
-      g.appendChild(dbtn(x.name, x.price + ' 金幣', function () { if (!self.canAct()) return; self.doFeed(C.feed(self.S(), p.id, x.id, Date.now()), 'kibble'); }));
+      g.appendChild(dbtn(x.name, x.price + ' 金幣', self.go(function () { if (!self.canAct()) return; self.doFeed(C.feed(self.S(), p.id, x.id, Date.now()), 'kibble'); })));
     });
-    g.appendChild(dbtn(C.food(p).canned, C.CFG.cannedPrice + ' 金幣', function () { if (!self.canAct()) return; self.doFeed(C.feed(self.S(), p.id, 'canned', Date.now()), 'canned'); }, '#c48a2c'));
+    g.appendChild(dbtn(C.food(p).canned, C.CFG.cannedPrice + ' 金幣', self.go(function () { if (!self.canAct()) return; self.doFeed(C.feed(self.S(), p.id, 'canned', Date.now()), 'canned'); }), '#c48a2c'));
     C.snackList(p).forEach(function (x) {
-      g.appendChild(dbtn(x.name, C.CFG.snackPrice + ' 金幣', function () { if (!self.canAct()) return; self.doFeed(C.snack(self.S(), p.id, Date.now(), x.id), 'snack', x.id); }));
+      g.appendChild(dbtn(x.name, C.CFG.snackPrice + ' 金幣', self.go(function () { if (!self.canAct()) return; self.doFeed(C.snack(self.S(), p.id, Date.now(), x.id), 'snack', x.id); })));
     });
     body.appendChild(g);
   };
@@ -250,11 +271,11 @@
       n++;
       var owned = p.items && p.items[k], done = p.daily && p.daily[k], gain = k === 'toy' ? C.CFG.toyGain : C.CFG.scratchGain;
       if (!owned) { g.appendChild(dbtn(it.name, '未購買（商店）', function () { self.toast('先到商店買 ' + it.name); }, '#9a9186', true)); return; }
-      g.appendChild(dbtn(it.name, done ? '今天玩過了' : '+' + gain + ' 開心', function () {
+      g.appendChild(dbtn(it.name, done ? '今天玩過了' : '+' + gain + ' 開心', self.go(function () {
         if (!self.canAct()) return;
         var r = C.useToy(self.S(), p.id, k, Date.now());
         self.afterAct(r, 'jump');
-      }, '#2e78b7', done));
+      }), '#2e78b7', done));
     });
     if (!n) body.appendChild(div('color:#8a7f72;font-size:13px;padding:6px', '這隻寵物沒有適合的玩具'));
     else body.appendChild(g);
@@ -267,16 +288,16 @@
       n++;
       if (!tr[k]) { g.appendChild(dbtn(k === 'nails' ? '剪指甲' : C.TRICKS[k].name, '未學會（商店）', function () { self.toast('先到商店學技能'); }, '#9a9186', true)); return; }
       if (k === 'nails') {
-        g.appendChild(dbtn('剪指甲', C.nailDue(p, Date.now()) ? '該剪了' : '還不用', function () {
+        g.appendChild(dbtn('剪指甲', C.nailDue(p, Date.now()) ? '該剪了' : '還不用', self.go(function () {
           if (!self.canAct()) return;
           self.afterAct(C.trimNails(self.S(), p.id, Date.now()), 'jump');
-        }, '#8a4bb8'));
+        }), '#8a4bb8'));
         return;
       }
-      g.appendChild(dbtn(C.TRICKS[k].name, p.tricksToday >= C.CFG.trickMax ? '今天練夠了' : '+' + C.CFG.trickGain + ' 開心', function () {
+      g.appendChild(dbtn(C.TRICKS[k].name, p.tricksToday >= C.CFG.trickMax ? '今天練夠了' : '+' + C.CFG.trickGain + ' 開心', self.go(function () {
         if (!self.canAct()) return;
         self.afterAct(C.perform(self.S(), p.id, k, Date.now()), k === 'spin' ? 'spin' : k === 'down' ? 'down' : 'jump');
-      }, '#8a4bb8'));
+      }), '#8a4bb8'));
     });
     if (!n) body.appendChild(div('color:#8a7f72;font-size:13px;padding:6px', '這隻寵物沒有技能可練'));
     else body.appendChild(g);
@@ -491,6 +512,7 @@
     if (this.raf) cancelAnimationFrame(this.raf);
     window.removeEventListener('keydown', this.kd); window.removeEventListener('keyup', this.ku);
     if (this.onResize) window.removeEventListener('resize', this.onResize);
+    this.unblockUi();
     if (this.ren) { this.ren.dispose(); if (this.ren.forceContextLoss) this.ren.forceContextLoss(); }
     this.el.remove(); document.body.style.overflow = this.prevOverflow;
     current = null;
