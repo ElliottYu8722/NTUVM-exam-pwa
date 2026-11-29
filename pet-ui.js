@@ -375,6 +375,7 @@
     var ck = C.canPlay(p);
     var gear = C.gearOf(p).name;
     body.appendChild(h('button', { class: 'btn block', style: 'background:#3f8f63', onclick: function () { startPlay(p); } }, ['出門玩' + (gear ? '（' + gear + '）' : ''), h('small', { text: ck.ok ? '10 分鐘 +' + C.CFG.playGain + ' 開心' : ck.msg })]));
+    body.appendChild(h('button', { class: 'btn block', style: 'background:#8d6bd1;margin-top:8px', onclick: function () { if (root.PetRoom) root.PetRoom.start(p.id); else toast('房間載入失敗，請重新整理'); } }, ['進入房間', h('small', { text: '在房間裡走動、陪牠玩' })]));    
     var ac = h('div', { class: 'acts', style: 'margin-top:8px' });
     function aBtn(label, sub, fn, cls) { ac.appendChild(h('button', { class: 'btn ' + (cls || 'ghost'), onclick: fn }, [label, sub ? h('small', { text: sub }) : null])); }
     if (p.items.toy) aBtn('藏食玩具', p.daily.toy ? '今天玩過了' : '+' + C.CFG.toyGain + ' 開心', function () { doAct(p, function () { return C.useToy(S, p.id, 'toy', now()); }, { type: 'toy' }); });

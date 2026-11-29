@@ -1,5 +1,3 @@
-C.MEALS.forEach(function (x) { add(x.name, x.price + ' 金幣', function () { self.doFeed(C.feed(self.S(), p.id, x.id, Date.now()), 'kibble'); }); });
-add(C.food(p).canned, C.CFG.cannedPrice + ' 金幣', function () { self.doFeed(C.feed(self.S(), p.id, 'canned', Date.now()), 'canned'); }, '#c48a2c');
 /* pet-lobby.js  椰林大廳：多人、讀書、餵食 */
 (function (root) {
   'use strict';
@@ -336,8 +334,8 @@ add(C.food(p).canned, C.CFG.cannedPrice + ' 金幣', function () { self.doFeed(C
       b.innerHTML = ''; b.appendChild(document.createTextNode(label)); var sm = document.createElement('small'); sm.style.cssText = 'display:block;font-weight:500;font-size:11px;opacity:.85'; sm.textContent = sub; b.appendChild(sm);
       b.onclick = function () { fn(); }; g.appendChild(b);
     }
-    C.MEALS.forEach(function (x) { add(x.name, x.price + ' 金幣', function () { self.doFeed(C.feed(self.S(), p.id, x.id, Date.now()), x.id === 'big' ? 'kibble' : 'kibble'); }); });
-    add('高級罐頭', C.CFG.cannedPrice + ' 金幣', function () { self.doFeed(C.feed(self.S(), p.id, 'canned', Date.now()), 'canned'); }, '#c48a2c');
+    C.MEALS.forEach(function (x) { add(x.name, x.price + ' 金幣', function () { self.doFeed(C.feed(self.S(), p.id, x.id, Date.now()), 'kibble'); }); });
+    add(C.food(p).canned, C.CFG.cannedPrice + ' 金幣', function () { self.doFeed(C.feed(self.S(), p.id, 'canned', Date.now()), 'canned'); }, '#c48a2c');
     C.snackList(p).forEach(function (x) { add(x.name, C.CFG.snackPrice + ' 金幣', function () { self.doFeed(C.snack(self.S(), p.id, Date.now(), x.id), 'snack', x.id); }); });
     m.appendChild(g); this.el.appendChild(m); this.menuEl = m;
   };
@@ -561,5 +559,5 @@ add(C.food(p).canned, C.CFG.cannedPrice + ' 金幣', function () { self.doFeed(C
     if (root.PetUI && root.PetUI.close) root.PetUI.close();
     current = new Lobby(petId); current.open();
   }
-  root.PetLobby = { start: start, current: function () { return current; } };
+  root.PetLobby = { shared: { petPose: petPose, mkBtn: mkBtn, angDiff: angDiff, clamp: clamp },
 })(typeof window !== 'undefined' ? window : globalThis);
