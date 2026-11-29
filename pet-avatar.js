@@ -108,7 +108,7 @@
         [-1, 1].forEach(function (sd) { head.add(M(S(0.1), hm, sd * 0.22, -0.1, 0.02, 0.6, 1.1, 1)); });
       }
     }
-    var book = new T.Group(); book.visible = false; book.position.set(0, 0.24, 0.32); torso.add(book);
+    var book = new T.Group(); book.visible = false; book.position.set(0, 0.33, 0.32); torso.add(book);
     var cover = col(['#c0392b', '#2e86c1', '#27ae60', '#8e44ad'], (look.topCol | 0) % 4);
     book.add(M(new T.BoxGeometry(0.34, 0.02, 0.24), cover, 0, 0, 0));
     book.add(M(new T.BoxGeometry(0.32, 0.025, 0.22), '#fffdf5', 0, 0.015, 0));
