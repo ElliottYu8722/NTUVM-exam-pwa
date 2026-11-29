@@ -115,6 +115,7 @@
     tiely: B({ s: 0.52, col: '#f6eab0', col2: '#fbf2c8', col3: '#efdf98', hc: '#f9e66a', ck: '#f08a3a', crest: '#f6e06a', crestN: 3, bk: '#e8d8c8', tc: '#efdf98', tail: 1.0, eye: '#5a1f2a' }),
     slider: { sp: 'turtle', s: 0.62, col: '#5f8a3a', col2: '#e3d27a', col3: '#3f5f2a', skin: '#6f9a4a', ear: '#d9332b' },
     leo: { sp: 'gecko', s: 0.58, col: '#f2c54a', col2: '#fbe9b0', col3: '#3a2a22', skin: '#f2c54a' },
+    horned: { sp: 'frog', s: 0.62, col: '#8cc04a', col2: '#f3ecd2', col3: '#4f7a2c', col4: '#a5532e', skin: '#8cc04a' },
     tai: { sp: 'fish', s: 0.6, col: '#ef8a86', col2: '#fbe3da', col3: '#5ab4ec', fin: '#f4a6a0' }
   };
   for (var ek in EXO) PARAMS[ek] = EXO[ek];
@@ -252,6 +253,50 @@
     g.scale.setScalar(pr.s); U.scale = pr.s; g.userData = U;
     return g;
   }
+  function buildFrog(p, pr) {
+    var bc = p.bcs || 5, bw = 0.72 + 0.06 * bc;
+    var tw = 0.3 * bw, th = 0.17 * (0.85 + 0.035 * bc), tl = 0.27, leg = 0.09, hr = 0.24;
+    var g = new T.Group();
+    var U = { pr: pr, th: th, tl: tl, tw: tw, leg: leg, hr: hr, legs: [], ears: [], brows: [], cheeks: [], eyes: [], reptile: true, frog: true };
+    var upper = new T.Group(); upper.position.y = leg * 0.6 + th * 0.85; g.add(upper); U.upper = upper; U.upperBase = upper.position.y;
+    var torso = mesh(sph(1), pr.col, 0, 0, -tl * 0.15, tw, th, tl, 0.04); upper.add(torso); U.torso = torso;
+    upper.add(mesh(sph(1), pr.col2, 0, -th * 0.42, 0, tw * 0.92, th * 0.62, tl * 1.05));
+    [[0.5, -0.1, 0.2, 3], [-0.45, -0.3, 0.18, 3], [0.05, -0.55, 0.16, 4], [0.3, 0.3, 0.13, 4], [-0.25, 0.15, 0.12, 3]].forEach(function (q) {
+      var pc = mesh(sph(1), q[3] === 4 ? pr.col4 : pr.col3, q[0] * tw * 0.7, th * 0.78, q[1] * tl - tl * 0.15, q[2] * tw * 1.2, q[2] * th * 0.5, q[2] * tl * 1.3); upper.add(pc);
+    });
+    [[-1, 1], [1, 1], [-1, -1], [1, -1]].forEach(function (lp) {
+      var hind = lp[1] < 0, pv = limb(g, U, pr, lp[0] * tw * (hind ? 0.85 : 0.7), leg + 0.02, lp[1] * tl * (hind ? 0.75 : 0.55), leg + 0.02, hind ? 0.05 : 0.035, pr.skin, !hind, [-0.9, -0.3, 0.3, 0.9]);
+      pv.children[0].rotation.z = -lp[0] * 0.55; pv.children[0].position.x = lp[0] * leg * 0.25;
+      if (hind) pv.add(mesh(sph(0.075), pr.skin, lp[0] * 0.02, 0.0, -0.02, 1, 0.75, 1.4, 0.05));
+      pv.children.forEach(function (c) { if (c.geometry && c.geometry.type === 'ConeGeometry') { c.material = toon(pr.col3); c.scale.set(1.3, 0.6, 1.3); } });
+    });
+    U.claws = [[], []];
+    var head = new T.Group(); head.position.set(0, th * 0.12, tl * 0.55); upper.add(head); U.head = head; U.headBase = head.position.y;
+    head.add(mesh(sph(hr), pr.col, 0, 0, 0, 1.18, 0.62, 0.95, 0.045));
+    head.add(mesh(sph(hr), pr.col2, 0, -hr * 0.2, hr * 0.05, 1.12, 0.38, 0.9));
+    var lip = mesh(new T.TorusGeometry(hr * 1.02, hr * 0.025, 4, 30, Math.PI * 1.05), '#3d5a22', 0, -hr * 0.12, hr * 0.02, 1.1, 0.9, 1);
+    lip.rotation.set(Math.PI / 2, 0, -Math.PI * 0.025); head.add(lip);
+    var jaw = mesh(sph(hr * 0.75), '#e88a9a', 0, -hr * 0.2, hr * 0.15, 1.35, 0.01, 0.85); head.add(jaw); U.jaw = jaw; U.jawR = hr * 0.75;
+    [-1, 1].forEach(function (sd) { head.add(mesh(sph(hr * 0.26), pr.col, sd * hr * 0.42, hr * 0.4, hr * 0.08, 1, 0.85, 1, 0.045)); });
+    faceKit(head, U, hr * 0.8, [hr * 0.42, hr * 0.58, hr * 0.2], hr * 0.18, '#2a1a10', null, '#e8c84a');
+    [-1, 1].forEach(function (sd) {
+      var hn = mesh(new T.ConeGeometry(hr * 0.11, hr * 0.32, 6), pr.col3, sd * hr * 0.5, hr * 0.68, -hr * 0.1, 1, 1, 1, 0.06);
+      hn.rotation.x = -0.35; hn.rotation.z = -sd * 0.25; head.add(hn);
+    });
+    var tail = new T.Group(); tail.visible = false; upper.add(tail); U.tail = tail; U.tailBase = 0;
+    var tongue = mesh(new T.CapsuleGeometry(hr * 0.09, 1, 4, 8), '#ef7a8f', 0, -hr * 0.15, hr * 0.55); tongue.rotation.x = Math.PI / 2;
+    tongue.geometry.translate(0, 0.5, 0); tongue.scale.set(1, 0.001, 1); tongue.visible = false; head.add(tongue); U.tongue = tongue;
+    var legY = U.legs.map(function (l) { return l.position.y; });
+    U.hopFn = function (ph, amp) {
+      var h = amp > 0 ? Math.max(0, Math.sin(ph * 0.5)) : 0, k = Math.min(1, amp * 2), lift = h * 0.16 * k;
+      for (var i = 0; i < 4; i++) U.legs[i].position.y = legY[i] + lift;
+      if (amp <= 0) return;
+      upper.position.y += lift; upper.rotation.x = -h * 0.25 * k;
+      U.legs[2].rotation.x = U.legs[3].rotation.x = h * 1.1 * k; U.legs[0].rotation.x = U.legs[1].rotation.x = -h * 0.6 * k;
+    };
+    g.scale.setScalar(pr.s); U.scale = pr.s; g.userData = U;
+    return g;
+  }
   function finMesh(w, h, col) {
     var sh = new T.Shape(); sh.moveTo(0, 0); sh.lineTo(-w, h * 0.5); sh.quadraticCurveTo(-w * 0.8, 0, -w, -h * 0.5); sh.lineTo(0, 0);
     var m = new T.Mesh(new T.ShapeGeometry(sh), toon(col, { side: T.DoubleSide })); return m;
@@ -308,8 +353,9 @@
   }
   function buildPet(p, ageF) {
     var pr = PARAMS[p.breedId] || PARAMS.mixdog, eg0;
-    if (pr.sp === 'bird' || pr.sp === 'turtle' || pr.sp === 'gecko' || pr.sp === 'fish') {
-      eg0 = pr.sp === 'bird' ? buildBird(p, pr) : (pr.sp === 'turtle' ? buildTurtle(p, pr) : (pr.sp === 'fish' ? buildFish(p, pr) : buildGecko(p, pr)));
+    var EXB = { bird: buildBird, turtle: buildTurtle, gecko: buildGecko, frog: buildFrog, fish: buildFish };
+    if (EXB[pr.sp]) {
+      eg0 = EXB[pr.sp](p, pr);
       var s0 = pr.s * ageF; eg0.scale.setScalar(s0); eg0.userData.scale = s0; return eg0;
     }
     var bc = p.bcs || 5, mus = p.muscle || 0;
@@ -603,7 +649,7 @@
     bowl1.add(mesh(sph(0.22), '#8b5a2b', 0, 0.09, 0, 1, 0.35, 1));
     var bowl2 = mesh(new T.CylinderGeometry(0.28, 0.2, 0.16, 20), '#e8e8f0', 3.2, 0.08, -0.6, 1, 1, 1, 0.06);
     bowl2.add(mesh(new T.CylinderGeometry(0.22, 0.22, 0.02, 20), '#6fc3ff', 0, 0.07, 0));
-    r.add(bowl1); r.add(bowl2);
+    r.add(bowl1); r.add(bowl2); r.userData.water = bowl2;
     var pot = mesh(new T.CylinderGeometry(0.4, 0.3, 0.55, 16), '#c0714a', 5.4, 0.28, -2.6, 1, 1, 1, 0.04);
     [[0, 0.55, 0], [0.2, 0.75, 0.1], [-0.2, 0.7, -0.1]].forEach(function (q) { pot.add(mesh(sph(0.3), '#4caf50', q[0], q[1], q[2], 1, 1.2, 1)); });
     r.add(pot);
@@ -671,8 +717,9 @@
       else { var lf = mesh(sph(0.1), '#5fa84a', 0, 0.015, 0, 1, 0.12, 1.6, 0.06); g.add(lf); g.add(mesh(sph(0.06), '#4f9a3c', 0.07, 0.02, 0.05, 1, 0.12, 1.4)); }
     } else if (id === 'shrimp') {
       var sh = mesh(new T.TorusGeometry(0.05, 0.022, 6, 12, Math.PI * 1.3), '#ef8a4a', 0, 0.025, 0, 1, 1, 1, 0.08); sh.rotation.x = Math.PI / 2; g.add(sh);
-    } else if (id === 'worm' || id === 'mealworm' || id === 'superworm' || id === 'silkworm') {
-      var wc = { worm: '#d98a8a', mealworm: '#d9a85a', superworm: '#b8823a', silkworm: '#f2efe6' }[id], ws = id === 'superworm' ? 1.4 : (id === 'mealworm' ? 0.9 : 1.1);
+    } else if (id === 'worm' || id === 'mealworm' || id === 'superworm' || id === 'silkworm' || id === 'waxworm' || id === 'bsfl' || id === 'nightcrawler') {
+      var wc = { worm: '#d98a8a', mealworm: '#d9a85a', superworm: '#b8823a', silkworm: '#f2efe6', waxworm: '#f3e6c8', bsfl: '#5a5048', nightcrawler: '#b8606a' }[id];
+      var ws = { superworm: 1.4, mealworm: 0.9, waxworm: 0.8, bsfl: 0.75, nightcrawler: 1.8 }[id] || 1.1;
       var wg = new T.CapsuleGeometry(0.02 * ws, 0.14 * ws, 4, 8); wg.rotateZ(Math.PI / 2);
       var wm = mesh(wg, wc, 0, 0.022 * ws, 0, 1, 1, 1, 0.08); g.add(wm);
       for (var b2 = 0; b2 < 4; b2++) wm.add(mesh(new T.TorusGeometry(0.021 * ws, 0.004, 4, 10), '#7a5a3a', (-0.05 + b2 * 0.033) * ws, 0, 0, 1, 1, 1).rotateY(Math.PI / 2));
@@ -684,11 +731,63 @@
       var kr = mesh(new T.TorusGeometry(0.04, 0.016, 6, 12, Math.PI * 1.3), '#e8704a', 0, 0.02, 0, 1, 1, 1, 0.08); kr.rotation.x = Math.PI / 2; g.add(kr);
     } else if (id === 'algae') {
       g.add(mesh(new T.CylinderGeometry(0.06, 0.06, 0.012, 12), '#4f9a3c', 0, 0.01, 0, 1, 1, 1, 0.08));
+    } else if (id === 'cricket') {
+      g.add(mesh(new T.CapsuleGeometry(0.018, 0.07, 4, 8).rotateX(Math.PI / 2), '#6a4a2a', 0, 0.025, 0, 1, 1, 1, 0.08));
+      g.add(mesh(sph(0.02), '#4a3220', 0, 0.028, 0.055, 1, 1, 1, 0.08));
+      [-1, 1].forEach(function (sd) {
+        var hl = mesh(new T.CylinderGeometry(0.005, 0.004, 0.08, 4), '#5a3a22', sd * 0.022, 0.035, -0.02); hl.rotation.x = 1.1; hl.rotation.z = sd * 0.5; g.add(hl);
+        var an = mesh(new T.CylinderGeometry(0.0025, 0.0025, 0.09, 3), '#4a3220', sd * 0.01, 0.05, 0.1); an.rotation.x = 1.2; an.rotation.z = sd * 0.25; g.add(an);
+      });
+      for (var cd = 0; cd < 6; cd++) g.add(mesh(sph(0.005), '#ffffff', Math.cos(cd * 2.1) * 0.012, 0.045, -0.03 + cd * 0.012));
     } else if (id === 'dubia') {
       g.add(mesh(sph(0.06), '#5a3a22', 0, 0.025, 0, 0.8, 0.35, 1.2, 0.08));
     } else {
       g.add(mesh(new T.CylinderGeometry(0.07, 0.07, 0.03, 12), id === 'cbiscuit' ? '#e8b35a' : '#c98a3a', 0, 0.02, 0, 1, 1, 1, 0.08));
     }
+    return g;
+  }
+
+  function tongsMesh() {
+    var g = new T.Group(), c = '#c9ced6';
+    [-1, 1].forEach(function (sd) {
+      var a = mesh(new T.BoxGeometry(0.014, 0.01, 0.46), c, sd * 0.014, 0, 0.23, 1, 1, 1, 0.08); a.rotation.y = -sd * 0.03; g.add(a);
+      g.add(mesh(new T.BoxGeometry(0.02, 0.014, 0.12), '#2f7de1', sd * 0.02, 0, 0.4));
+    });
+    g.add(mesh(new T.TorusGeometry(0.018, 0.006, 4, 10), c, 0, 0, 0.47).rotateY(Math.PI / 2));
+    return g;
+  }
+  function feedProp(style, kind, snackId) {
+    var g = new T.Group(), food = new T.Group(), canned = kind === 'canned', i;
+    if (style === 'tongs') {
+      g.add(tongsMesh());
+      var it = snackMesh(snackId || (canned ? 'nightcrawler' : 'cricket')); it.position.y = -0.025; food.add(it); g.add(food);
+    } else if (style === 'flake') {
+      for (i = 0; i < 12; i++) {
+        var a = i * 2.4, r = 0.03 + (i % 4) * 0.035, fl;
+        if (snackId) { fl = snackMesh(snackId); fl.scale.setScalar(0.55); }
+        else if (canned) { fl = mesh(new T.TorusGeometry(0.022, 0.009, 5, 10, Math.PI * 1.3), '#f29a8a', 0, 0, 0); fl.rotation.x = Math.PI / 2; }
+        else fl = mesh(new T.CylinderGeometry(0.022, 0.022, 0.004, 6), ['#e8833a', '#f6c343', '#c0392b', '#7fb34a'][i % 4], 0, 0, 0);
+        fl.position.set(Math.cos(a) * r, 0, Math.sin(a) * r); fl.rotation.y = a; food.add(fl);
+      }
+      g.add(food);
+    } else if (style === 'dish' || style === 'float') {
+      var fw = style === 'float';
+      g.add(mesh(new T.CylinderGeometry(fw ? 0.3 : 0.18, fw ? 0.28 : 0.14, fw ? 0.06 : 0.07, 20), fw ? '#4a8ac8' : '#f2e6c8', 0, fw ? 0.03 : 0.035, 0, 1, 1, 1, 0.06));
+      if (fw) g.add(mesh(new T.CylinderGeometry(0.27, 0.27, 0.02, 20), toon('#8fd0f0', { transparent: true, opacity: 0.8 }), 0, 0.055, 0));
+      for (i = 0; i < 9; i++) {
+        var b = i * 2.2, rr = 0.02 + (i % 3) * (fw ? 0.07 : 0.04), pc;
+        if (fw && canned) { pc = mesh(new T.TorusGeometry(0.03, 0.012, 5, 10, Math.PI * 1.3), '#ef8a4a', 0, 0, 0); pc.rotation.x = Math.PI / 2; }
+        else if (fw) { pc = mesh(new T.CapsuleGeometry(0.012, 0.04, 3, 6), '#b8783a', 0, 0, 0); pc.rotation.z = Math.PI / 2; }
+        else if (canned) pc = mesh(new T.BoxGeometry(0.035, 0.035, 0.035), ['#e74c3c', '#7fc98a', '#f2a53a'][i % 3], 0, 0, 0);
+        else pc = mesh(sph(0.02), ['#e8833a', '#7fb34a', '#f2d36a'][i % 3], 0, 0, 0);
+        pc.position.set(Math.cos(b) * rr, fw ? 0.07 : 0.075, Math.sin(b) * rr); pc.rotation.y = b; food.add(pc);
+      }
+      g.add(food);
+    } else {
+      g.add(mesh(new T.CylinderGeometry(0.28, 0.2, 0.16, 20), '#e8e8f0', 0, 0.08, 0, 1, 1, 1, 0.06));
+      food = mesh(sph(0.22), canned ? '#d98a7a' : '#8b5a2b', 0, 0.17, 0, 1, 0.35, 1); g.add(food);
+    }
+    g.userData = { style: style, food: food };
     return g;
   }
 
@@ -747,9 +846,11 @@
     R.toy.visible = !!(p.items && p.items.toy); R.scr.visible = !!(p.items && p.items.scratcher && cat);
     var sp = (PARAMS[p.breedId] || {}).sp || 'dog', it = p.items || {};
     R.bed.visible = sp === 'dog' || sp === 'cat';
+    R.bowl.visible = R.water.visible = sp === 'dog' || sp === 'cat';
     R.cageS.visible = sp === 'bird' && !it.stroller; R.cageL.visible = sp === 'bird' && !!it.stroller;
     R.perch.visible = sp === 'bird' && !!it.harness;
-    R.tub.visible = sp === 'turtle'; R.box.visible = sp === 'gecko' && !it.stroller; R.terra.visible = sp === 'gecko' && !!it.stroller;
+    var lizard = sp === 'gecko' || sp === 'frog';
+    R.tub.visible = sp === 'turtle'; R.box.visible = lizard && !it.stroller; R.terra.visible = lizard && !!it.stroller;
     R.uvb.visible = !!it.uvb && (sp === 'turtle' || sp === 'gecko');
     if (this.tr && this.tr.kind === 'nails') return;
     if (U.claws && root.PetCore) {
@@ -762,8 +863,13 @@
     for (i = 0; i < MOOD_KEYS.length; i++) this.tar[MOOD_KEYS[i]] = src[MOOD_KEYS[i]] || 0;
     this.baseTar = {}; for (i = 0; i < MOOD_KEYS.length; i++) this.baseTar[MOOD_KEYS[i]] = this.tar[MOOD_KEYS[i]];
   };
+  Stage.prototype.style = function () { return root.PetCore && this.petData ? root.PetCore.feedStyle(this.petData) : 'bowl'; };
   Stage.prototype.eat = function (food) {
     if (!this.pet) return;
+    var st = this.style(); this.feedStyle = st;
+    if (st === 'flake') return this.feedFish(food, null);
+    if (st === 'tongs') return this.feedTongs(food, null);
+    if (st === 'dish' || st === 'float') return this.feedTray(st, food);
     var U = this.pet.userData, R = this.room.userData, bw = R.bowl.position, reach = (U.tl * 0.85 + U.hr * 0.75) * U.scale;
     this.food = food || 'kibble'; this.tr = null;
     this.mode = 'toBowl'; this.tx = bw.x - reach - 0.05; this.tz = bw.z; this.act = 'walk';
@@ -787,8 +893,41 @@
     }
   };
   Stage.prototype.headPos = function () { var v = new T.Vector3(); this.pet.userData.head.getWorldPosition(v); return v; };
+  Stage.prototype.clearProp = function () { if (this.prop) { this.scene.remove(this.prop); this.prop = null; } };
+  Stage.prototype.feedFish = function (food, snackId) {
+    var g = this.pet, S = g.userData.scale, top = S * 1.02, self = this;
+    this.clearProp(); this.tr = null; this.fill = null; this.feedStyle = 'flake';
+    var pr = feedProp('flake', food, snackId); pr.position.set(g.position.x, top, g.position.z); this.scene.add(pr); this.prop = pr;
+    pr.userData.food.children.forEach(function (f, i) { f.userData.y0 = f.position.y; f.position.y = 0.5 + i * 0.04; });
+    this.mode = 'eating'; this.act = 'eat'; this.eatT = 4.6; this.eatTot = 4.6;
+    this.camGoal = { p: new T.Vector3(g.position.x + 1.1, top * 0.9 + 0.35, g.position.z + 1.9), l: new T.Vector3(g.position.x, top * 0.75, g.position.z) }; this.camK = 2.4;
+  };
+  Stage.prototype.feedTongs = function (food, snackId) {
+    var g = this.pet, U = g.userData, S = U.scale;
+    this.clearProp(); this.fill = null; this.feedStyle = 'tongs';
+    var fy = Math.atan2(this.camP.x - g.position.x, this.camP.z - g.position.z);
+    var pr = feedProp('tongs', food, snackId); pr.rotation.y = fy; this.scene.add(pr); this.prop = pr;
+    var reach = (U.tl * 0.6 + U.hr * 1.3) * S + 0.14, hy = U.headBase * S + U.upperBase * S;
+    this.mode = 'trick'; this.tr = { kind: 'tongs', t: 0, dur: 3.2, face: fy, reach: reach, hy: hy };
+    pr.scale.setScalar(0.6 + 0.4 * S);
+    this.camGoal = { p: new T.Vector3(g.position.x + Math.sin(fy + 1.25) * (0.75 + 0.8 * S), hy + 0.25 + 0.2 * S, g.position.z + Math.cos(fy + 1.25) * (0.75 + 0.8 * S)), l: new T.Vector3(g.position.x + Math.sin(fy) * reach * 0.6, hy * 0.85, g.position.z + Math.cos(fy) * reach * 0.6) };
+    this.camK = 3;
+  };
+  Stage.prototype.feedTray = function (st, food) {
+    var g = this.pet, U = g.userData, S = U.scale;
+    this.clearProp(); this.fill = null; this.feedStyle = st;
+    var fy = Math.atan2(this.camP.x - g.position.x, this.camP.z - g.position.z), reach = (U.tl * 0.85 + U.hr * 0.9) * S + 0.05;
+    var pr = feedProp(st, food); pr.position.set(g.position.x + Math.sin(fy) * reach, 0, g.position.z + Math.cos(fy) * reach); this.scene.add(pr); this.prop = pr;
+    this.mode = 'trick'; this.tr = { kind: 'snack', t: 0, dur: 3.4, face: fy, eatEnd: 3.0 };
+    this.camGoal = { p: new T.Vector3(g.position.x + Math.sin(fy + 0.5) * (1.4 + S), 0.6 + 0.5 * S, g.position.z + Math.cos(fy + 0.5) * (1.4 + S)), l: new T.Vector3(pr.position.x * 0.6 + g.position.x * 0.4, 0.2 + 0.25 * S, pr.position.z * 0.6 + g.position.z * 0.4) };
+    this.camK = 3;
+  };
   Stage.prototype.snack = function (id) {
     if (!this.pet) return;
+    var st = this.style();
+    if (st === 'flake') return this.feedFish(null, id);
+    if (st === 'tongs') return this.feedTongs(null, id);
+    this.clearProp();
     var g = this.pet, U = g.userData, S = U.scale;
     this.mode = 'trick'; this.tr = { kind: 'snack', t: 0, dur: 2.6 };
     var fy = Math.atan2(this.camP.x - g.position.x, this.camP.z - g.position.z); this.tr.face = fy;
@@ -944,14 +1083,22 @@
       this.eatT -= dt;
       if (this.fill != null && this.eatT < this.eatTot - 0.6) this.fill = Math.max(0, Math.min(this.fill, this.eatT / (this.eatTot - 0.6)));
       this.crumbT -= dt;
-      if (this.crumbT <= 0) {
+      if (this.prop && this.feedStyle === 'flake') {
+        var el = this.eatTot - this.eatT, fc = this.prop.userData.food.children;
+        for (var fi = 0; fi < fc.length; fi++) {
+          var ff = fc[fi]; ff.position.y = Math.max(0, ff.position.y - dt * 0.9); if (ff.position.y <= 0) ff.position.y = Math.sin(this.t * 2 + fi) * 0.004;
+          ff.visible = el < 1.3 + fi * 0.22;
+        }
+        this.crumbT = 1;
+      }
+      if (this.crumbT <= 0 && this.feedStyle !== 'flake') {
         this.crumbT = 0.22 + Math.random() * 0.25;
         var bw = this.room.userData.bowl.position;
         var cm = mesh(sph(0.018), this.food === 'canned' ? '#c97a6a' : '#8b5a2b', bw.x - 0.15, 0.2, bw.z + (Math.random() - 0.5) * 0.2);
         this.spawn(cm, { vx: -0.3 - Math.random() * 0.4, vy: 0.9 + Math.random() * 0.6, vz: (Math.random() - 0.5) * 0.6, life: 1.6, floor: 0.04, bounce: 0.4 });
       }
       if (this.eatT <= 0) {
-        this.mode = 'wander'; this.act = 'idle'; this.wait = 2.2; this.boost = 2.5; this.fill = 0;
+        this.mode = 'wander'; this.act = 'idle'; this.wait = 2.2; this.boost = 2.5; this.fill = 0; this.clearProp();
         this.hearts(4, this.headPos().add(new T.Vector3(0, 0.25, 0)));
         var self = this; setTimeout(function () { if (!self.busy()) self.camGoal = null; }, 1300);
       }
@@ -997,6 +1144,7 @@
     var bob = (act === 'run' ? Math.abs(Math.sin(this.phase)) * 0.06 : (act === 'walk' ? Math.abs(Math.sin(this.phase)) * 0.03 : 0));
     var breath = Math.sin(t * (act === 'sleep' ? 1.2 : 2.2)) * 0.02;
     U.upper.position.y = U.upperBase + bob - this.sleepK * U.leg * 0.75;
+    if (U.hopFn && this.sleepK < 0.1) U.hopFn(this.phase, amp);
     U.torso.scale.y = U.th * (1 + breath);
     if (this.jumpT > 0 && !U.fish) { this.jumpT -= dt; g.position.y = Math.abs(Math.sin(t * 8)) * 0.28 * Math.min(1, this.jumpT); } else g.position.y = 0;
     this.blob.position.x = g.position.x; this.blob.position.z = g.position.z;
@@ -1031,7 +1179,11 @@
     U.tail.rotation.y = Math.sin(t * freq) * wagAmp;
     U.tail.rotation.x = U.tailBase + c.sad * 0.6 + this.sleepK * 0.3 - c.excited * 0.15;
     this.pose(dt);
-    if (U.swimFn) { U.swimFn(t * (1 + c.excited), this.mode === 'eating' || this.mode === 'sleep'); U.tail.rotation.x = 0; }
+    if (U.swimFn) {
+      U.swimFn(t * (1 + c.excited), this.mode === 'eating' || this.mode === 'sleep'); U.tail.rotation.x = 0;
+      this.riseK = (this.riseK || 0) + ((this.mode === 'eating' ? 1 : 0) - (this.riseK || 0)) * Math.min(1, dt * 2.5);
+      U.upper.position.y += this.riseK * 0.28; U.upper.rotation.x = -this.riseK * 0.45; U.head.rotation.x = -this.riseK * 0.2;
+    }
   };
   Stage.prototype.pose = function (dt) {
     var g = this.pet, U = g.userData, tr = this.mode === 'trick' ? this.tr : null, i;
@@ -1102,7 +1254,7 @@
       if (tt > 5.3) this.clip.visible = false;
     }
     if (kind === 'snack') {
-      var ch = tt > 0.7 && tt < 2.3 ? 1 : 0;
+      var ch = tt > 0.7 && tt < (tr.eatEnd || 2.3) ? 1 : 0;
       this.snK = (this.snK || 0) + (ch - (this.snK || 0)) * k;
       U.head.position.y -= this.snK * U.th * 0.5; U.head.rotation.x += this.snK * (0.55 + Math.sin(this.t * 10) * 0.12);
       U.jaw.visible = true; U.jaw.scale.y = 0.01 + this.snK * (0.5 + 0.5 * Math.sin(this.t * 12)); U.mouth.visible = this.snK < 0.3;
@@ -1110,6 +1262,25 @@
         var hp = this.headPos(), cr = mesh(sph(0.015), '#c98a3a', hp.x, Math.max(0.1, hp.y - 0.2), hp.z);
         this.spawn(cr, { vx: (Math.random() - 0.5) * 0.7, vy: 0.6, vz: (Math.random() - 0.5) * 0.7, life: 1.2, floor: 0.03 });
       }
+    }
+    if (kind === 'snack' && this.prop && tr.eatEnd) {
+      var fd2 = this.prop.userData.food, lf2 = clamp(1 - (tt - 0.8) / (tr.eatEnd - 0.8), 0, 1);
+      fd2.scale.setScalar(Math.max(0.01, lf2)); fd2.visible = lf2 > 0.02;
+    }
+    if (kind === 'tongs' && this.prop) {
+      var P2 = this.prop, F2 = P2.userData.food, fs = Math.sin(tr.face), fc2 = Math.cos(tr.face), gp = g.position;
+      var app = clamp(tt / 0.9, 0, 1), back = clamp((tt - 1.5) / 0.8, 0, 1), dist = tr.reach + 0.35 * (1 - app) + 0.5 * back;
+      P2.position.set(gp.x + fs * dist, tr.hy + Math.sin(this.t * 9) * 0.01 * (1 - back) + 0.2 * back, gp.z + fc2 * dist);
+      var strike = tt > 0.9 && tt < 1.35 ? Math.sin((tt - 0.9) / 0.45 * Math.PI) : 0;
+      U.head.rotation.x -= strike * 0.25; U.upper.position.z = strike * U.hr * 0.5;
+      U.jaw.visible = true; U.jaw.scale.y = 0.01 + Math.max(strike, tt > 1.35 && tt < 2.6 ? 0.25 + 0.25 * Math.sin(this.t * 12) : 0);
+      U.mouth.visible = strike < 0.2;
+      if (U.tongue) { U.tongue.visible = strike > 0.05; U.tongue.scale.y = Math.max(0.001, strike * (tr.reach / U.scale - U.hr * 0.6)); }
+      if (tt > 1.15) F2.visible = false;
+      if (tt > 2.4) P2.visible = false;
+    } else {
+      if (U.tongue) U.tongue.visible = false;
+      if (!U.fish) U.upper.position.z = 0;
     }
     if (kind === 'toy' && tr.obj) {
       var ob = tr.obj, home = tr.home, ph2 = Math.max(0, tt - 0.2);
@@ -1123,7 +1294,7 @@
       if (tt > 5.2) { ob.position.copy(home); ob.rotation.set(0, 0, 0); }
     }
     if (tr && !tr.walking && tt >= tr.dur) {
-      var done = tr.kind; this.tr = null; this.mode = 'wander'; this.act = 'idle'; this.wait = 2; this.boost = 2;
+      var done = tr.kind; this.tr = null; this.clearProp(); this.mode = 'wander'; this.act = 'idle'; this.wait = 2; this.boost = 2;
       if (done !== 'snack') this.hearts(3, this.headPos().add(new T.Vector3(0, 0.3, 0)));
       if (this.clip) this.clip.visible = false; if (this.hand) this.hand.visible = false;
       var self = this; setTimeout(function () { if (!self.busy()) self.camGoal = null; }, done === 'snack' ? 300 : 900);
@@ -1194,7 +1365,7 @@
   }
 
   root.Pet3D = { mount: mount, autoMood: autoMood, loadThree: loadThree, PARAMS: PARAMS, _setThree: function (m) { T = m; },
-    _i: function () { return { T: T, container: container, buildPet: buildPet, toon: toon, mesh: mesh, sph: sph, snackMesh: snackMesh, heartGeo: heartGeo }; } };
+    _i: function () { return { T: T, container: container, buildPet: buildPet, toon: toon, mesh: mesh, sph: sph, snackMesh: snackMesh, heartGeo: heartGeo, feedProp: feedProp }; } };
   if (typeof document !== 'undefined') {
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
   }
