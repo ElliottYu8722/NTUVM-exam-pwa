@@ -119,17 +119,17 @@
     return g;
   }
 
-  function newAnim() { return { t: 0, ph: 0, k: { sit: 0, study: 0, wave: 0, push: 0 } }; }
+  function newAnim() { return { t: 0, ph: 0, k: { sit: 0, study: 0, wave: 0, push: 0, sleep: 0 } }; }
   function animate(g, A, dt, act) {
     var U = g.userData, i, k = Math.min(1, dt * 8);
     A.t += dt;
     var walk = act === 'walk' || act === 'run' || act === 'push';
     A.ph += dt * (act === 'run' ? 13 : (walk ? 8 : 0));
-    ['sit', 'study', 'wave', 'push'].forEach(function (n) {
+    ['sit', 'study', 'wave', 'push', 'sleep'].forEach(function (n) {
       var on = n === act || (n === 'sit' && act === 'study');
       A.k[n] += ((on ? 1 : 0) - A.k[n]) * k;
     });
-    var sit = A.k.sit, st = A.k.study, wv = A.k.wave, ps = A.k.push;
+    var sit = A.k.sit, st = A.k.study, wv = A.k.wave, ps = A.k.push, sl = A.k.sleep;
     var amp = act === 'run' ? 0.9 : (walk ? 0.55 : 0), s = Math.sin(A.ph) * amp;
     for (i = 0; i < 2; i++) {
       var sd = i === 0 ? 1 : -1;
@@ -145,6 +145,7 @@
       U.arms[1].rotation.x *= 1 - wv; U.elbows[1].rotation.x = -0.3 * wv;
     }
     U.body.position.y = (walk ? Math.abs(Math.sin(A.ph)) * (act === 'run' ? 0.05 : 0.025) : 0) - 0.04 * sit;
+    U.body.rotation.x = -Math.PI / 2 * sl;
     U.torso.rotation.x = 0.08 * ps + 0.1 * st;
     U.head.rotation.x = 0.3 * st + Math.sin(A.t * 1.5) * 0.03 + Math.sin(A.t * 0.9) * 0.08 * st;
     U.head.rotation.y = Math.sin(A.t * 0.6) * 0.15 * (1 - st) * (walk ? 0.2 : 1);
@@ -158,7 +159,7 @@
     if (U.eyes) {
       A.bl = (A.bl == null ? 2 : A.bl) - dt; var b = 1;
       if (A.bl < 0) { b = 0.15; if (A.bl < -0.12) A.bl = 2 + Math.random() * 3; }
-      for (i = 0; i < U.eyes.length; i++) U.eyes[i].scale.y = (st > 0.5 ? 0.7 : 1.25) * b;
+      for (i = 0; i < U.eyes.length; i++) U.eyes[i].scale.y = (sl > 0.5 ? 0.08 : (st > 0.5 ? 0.7 : 1.25)) * b;
     }
   }
 
