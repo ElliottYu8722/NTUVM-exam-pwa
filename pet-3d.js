@@ -41,8 +41,8 @@
     yorkie: D({ s: 0.5, l: 0.9, leg: 0.7, head: 1.1, snout: 0.12, es: 0.7, tail: 'stub', col: '#5f5a66', col2: '#d9a860' }),
     schnauzer: D({ s: 0.65, l: 0.95, leg: 0.9, snout: 0.28, ear: 'fold', tail: 'stub', col: '#8d8d93', col2: '#d8d8dc', beard: true }),
     chihuahua: D({ s: 0.45, l: 0.8, leg: 0.8, head: 1.35, snout: 0.1, es: 1.6, col: '#e5c9a0', col2: '#f6e6c8' }),
-    poodleBlack: D({ l: 0.85, w: 0.95, leg: 1.1, snout: 0.2, ear: 'floppy', tail: 'stub', col: '#2b2729', col2: '#3a3437', curly: true, curl2: '#4a4347' }),
-    poodleOrange: D({ l: 0.85, w: 0.95, leg: 1.1, snout: 0.2, ear: 'floppy', tail: 'stub', col: '#dc8f45', col2: '#e6a05a', curly: true, curl2: '#eeaa62' }),
+    poodleBlack: D({ l: 0.85, w: 0.95, leg: 1.1, snout: 0.2, ear: 'floppy', tail: 'stub', col: '#8b8689', col2: '#8b8689', curly: true }),
+    poodleOrange: D({ l: 0.85, w: 0.95, leg: 1.1, snout: 0.2, ear: 'floppy', tail: 'stub', col: '#dc8f45', col2: '#dc8f45', curly: true }),
     chiBW: D({ s: 0.45, l: 0.8, leg: 0.8, head: 1.35, snout: 0.1, es: 1.6, tail: 'fluffy', col: '#f7f7fa', col2: '#fbfbfd', earCol: '#8d96a8', fluffy: true, patches: ['#5b6270', '#8d96a8'], mask: '#4a5060' }),
     orange: D({ sp: 'cat', s: 1.1, w: 1.2, h: 1.1, leg: 0.8, snout: 0.03, ear: 'cat', col: '#f0922b', col2: '#ffd9a8', col3: '#d9741a', stripes: true }),
     bsh: D({ sp: 'cat', s: 0.95, w: 1.1, leg: 0.8, head: 1.1, snout: 0.02, ear: 'cat', col: '#8c9bab', col2: '#a9b6c4' }),
@@ -483,8 +483,8 @@
     else { tail.rotation.x = -0.7; tail.add(mesh(sph(0.06), tc, 0, 0.07, 0, 1, 1.4, 1, 0.07)); }
     U.tailBase = tail.rotation.x;
     if (pr.curly) {
-      var CS = 0.25, CN = 18, BASE_MIX = 0.6;
-      var cgeo = new T.SphereGeometry(1, 6, 4), cmat = toon('#ffffff'), cc1 = new T.Color(pr.col), cc2 = new T.Color(pr.curl2 || pr.col), cdum = new T.Object3D();
+      var CS = 0.25, CN = 18;
+      var cgeo = new T.SphereGeometry(1, 6, 4), cmat = toon(pr.col), cdum = new T.Object3D();
       var hs = function (k) { var v = Math.sin(k * 12.9898) * 43758.5453; return v - Math.floor(v); };
       var fib = function (n) { var a = [], i, y, r, t; for (i = 0; i < n; i++) { y = 1 - 2 * (i + 0.5) / n; r = Math.sqrt(1 - y * y); t = i * 2.399963; a.push([Math.cos(t) * r, y, Math.sin(t) * r]); } return a; };
       var puff = function (par, cx, cy, cz, ax, ay, az, n, r, keep) {
@@ -494,15 +494,19 @@
           var k = 1 + (hs(i + 1) - 0.5) * 0.14;
           cdum.position.set(cx + q[0] * ax * k, cy + q[1] * ay * k, cz + q[2] * az * k);
           cdum.scale.setScalar(r * CS * (0.85 + 0.3 * hs(i + 7))); cdum.updateMatrix();
-          im.setMatrixAt(i, cdum.matrix); im.setColorAt(i, hs(i + 3) < 0.33 ? cc2 : cc1);
+          im.setMatrixAt(i, cdum.matrix);
         });
-        im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true;
+        im.instanceMatrix.needsUpdate = true;
         par.add(im);
       };
       puff(upper, 0, 0, 0, tw * 0.98, th * 0.98, tl * 0.98, 64, th * 0.32);
       puff(head, 0, 0, 0, hr * 0.95, hr * 0.88, hr * 0.95, 34, hr * 0.26, function (q) { return q[2] < 0.35 || (q[1] > 0.55 && q[2] < 0.65); });
-      puff(head, 0, hr * 0.7, hr * 0.05, hr * 0.3, hr * 0.22, hr * 0.3, 9, hr * 0.22);
-      U.ears.forEach(function (eg) { puff(eg, eg.userData.side * hr * 0.06, -hr * 0.42, 0, hr * 0.17, hr * 0.48, hr * 0.27, 16, hr * 0.17); });
+      puff(head, 0, hr * 0.62, hr * 0.02, hr * 0.62, hr * 0.42, hr * 0.6, 18, hr * 0.24, function (q) { return q[1] > -0.1; });
+      U.ears.forEach(function (eg) {
+        var sd = eg.userData.side;
+        eg.add(mesh(sph(1), pr.col, sd * hr * 0.2, -hr * 0.62, 0, hr * 0.2, hr * 0.68, hr * 0.4));
+        puff(eg, sd * hr * 0.2, -hr * 0.62, 0, hr * 0.21, hr * 0.72, hr * 0.43, 40, hr * 0.2);
+      });
       U.legs.forEach(function (pv) {
         var py = pv.position.y;
         puff(pv, 0, -py + legR * 2.4, 0, legR * 1.1, legR * 1.0, legR * 1.1, 9, legR * 0.95);
@@ -510,8 +514,6 @@
       });
       tail.add(mesh(sph(0.085), pr.col, 0, 0.2, 0));
       puff(tail, 0, 0.2, 0, 0.1, 0.1, 0.1, 14, 0.07);
-      var baseHex = new T.Color(pr.col).getHex(), mid = new T.Color(pr.col).lerp(cc2, BASE_MIX);
-      g.traverse(function (o) { if (o.isMesh && !o.isInstancedMesh && o.material && o.material.color && o.material.color.getHex() === baseHex) o.material.color.copy(mid); });
     }
 
     var wear = p.wear && p.items && p.items.clothes && p.items.clothes[p.wear] ? p.wear : '';
