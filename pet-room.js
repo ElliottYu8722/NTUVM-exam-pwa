@@ -31,6 +31,41 @@
     return b;
   }
 
+  function makeFrameTex(text, img) {
+    if (!T || !T.CanvasTexture || typeof document === 'undefined' || !document.createElement) return null;
+    var c = document.createElement('canvas');
+    if (!c || typeof c.getContext !== 'function') return null;
+    c.width = 512; c.height = 360;
+    var x = c.getContext('2d');
+    if (!x) return null;
+    if (img) {
+      x.fillStyle = '#fbf4e6'; x.fillRect(0, 0, c.width, c.height);
+      var iw = img.naturalWidth || img.width || 1, ih = img.naturalHeight || img.height || 1;
+      var sc = Math.max(c.width / iw, c.height / ih), dw = iw * sc, dh = ih * sc;
+      x.drawImage(img, (c.width - dw) / 2, (c.height - dh) / 2, dw, dh);
+    } else {
+      var gr = x.createLinearGradient ? x.createLinearGradient(0, 0, 0, c.height) : null;
+      if (gr && gr.addColorStop) { gr.addColorStop(0, '#fff7e8'); gr.addColorStop(1, '#f3dec0'); x.fillStyle = gr; }
+      else x.fillStyle = '#faf0de';
+      x.fillRect(0, 0, c.width, c.height);
+      if (x.strokeStyle !== undefined && x.strokeRect) { x.strokeStyle = '#d4b48a'; x.lineWidth = 6; x.strokeRect(22, 22, c.width - 44, c.height - 44); }
+      // Simple camera/photo glyph
+      x.fillStyle = '#c29258';
+      x.fillRect(204, 112, 104, 72);
+      x.fillRect(226, 98, 36, 16);
+      x.fillStyle = '#fff7e8';
+      if (x.beginPath && x.arc) { x.beginPath(); x.arc(256, 148, 22, 0, Math.PI * 2); x.fill(); x.fillStyle = '#c29258'; x.beginPath(); x.arc(256, 148, 12, 0, Math.PI * 2); x.fill(); }
+      x.fillStyle = '#7a4e26';
+      x.font = '700 32px -apple-system,"PingFang TC","Noto Sans TC",sans-serif';
+      x.textAlign = 'center'; x.textBaseline = 'middle';
+      if (x.fillText) x.fillText(text || '點我新增相片', c.width / 2, 248);
+    }
+    var tex = new T.CanvasTexture(c);
+    if (T.SRGBColorSpace) tex.colorSpace = T.SRGBColorSpace;
+    tex.needsUpdate = true;
+    return tex;
+  }
+
   function buildRoom(fishPets) {
     var g = new T.Group(), boxes = [], tanks = [], M = I.mesh, toon = I.toon;
     function B(w, h, d) { return new T.BoxGeometry(w, h, d); }
@@ -40,11 +75,21 @@
     wall(RD, -HW, 0, Math.PI / 2, '#f1dfc4'); wall(RD, HW, 0, -Math.PI / 2, '#f1dfc4');
     g.add(M(B(RW, 0.2, 0.1), '#c9a27a', 0, 0.1, -HD + 0.05));
 
-    var win = new T.Group(); win.position.set(-1.2, 2.2, -HD + 0.04); g.add(win);
-    win.add(M(B(2.4, 1.6, 0.06), '#ffffff', 0, 0, 0));
-    var sky = new T.Mesh(new T.PlaneGeometry(2.1, 1.3), new T.MeshBasicMaterial({ color: 0xbfe6ff })); sky.position.z = 0.04; win.add(sky);
-    win.add(M(B(0.06, 1.3, 0.06), '#ffffff', 0, 0, 0.06)); win.add(M(B(2.1, 0.06, 0.06), '#ffffff', 0, 0, 0.06));
+    var win = new T.Group(); win.position.set(-1.75, 2.2, -HD + 0.04); g.add(win);
+    win.add(M(B(2.1, 1.55, 0.06), '#ffffff', 0, 0, 0));
+    var sky = new T.Mesh(new T.PlaneGeometry(1.85, 1.28), new T.MeshBasicMaterial({ color: 0xbfe6ff })); sky.position.z = 0.04; win.add(sky);
+    win.add(M(B(0.06, 1.28, 0.06), '#ffffff', 0, 0, 0.06)); win.add(M(B(1.85, 0.06, 0.06), '#ffffff', 0, 0, 0.06));
     g.add(M(new T.CylinderGeometry(1.8, 1.8, 0.03, 36), '#eab5a8', 0, 0.02, 0.6));
+
+    // 牆上正前方相框（點擊可新增/更換相片）
+    var frame = new T.Group(); frame.position.set(0.85, 2.15, -HD + 0.05); g.add(frame);
+    frame.add(M(B(1.56, 1.18, 0.08), '#7a4e26', 0, 0, 0.02, 1, 1, 1, 0.03));
+    frame.add(M(B(1.38, 1.0, 0.05), '#fbf4e6', 0, 0, 0.045));
+    var phTex = makeFrameTex('點我新增相片', null);
+    var phMat = new T.MeshBasicMaterial(phTex ? { map: phTex, color: 0xffffff } : { color: 0xfaf0de });
+    var phMesh = new T.Mesh(new T.PlaneGeometry(1.26, 0.88), phMat);
+    phMesh.position.set(0, 0, 0.075); frame.add(phMesh);
+    frame.userData = { photoMesh: phMesh };
 
     var bed = new T.Group(); bed.position.set(-4.3, 0, -2.95); g.add(bed);
     bed.add(M(B(2.7, 0.4, 3.0), '#a8703a', 0, 0.2, 0, 1, 1, 1, 0.03));
@@ -57,7 +102,49 @@
     var desk = new T.Group(); desk.position.set(3.4, 0, -3.55); g.add(desk);
     desk.add(M(B(2.6, 0.1, 1.1), '#a8703a', 0, 0.64, 0, 1, 1, 1, 0.03));
     [[-1.2, -0.45], [1.2, -0.45], [-1.2, 0.45], [1.2, 0.45]].forEach(function (q) { desk.add(M(B(0.1, 0.6, 0.1), '#7a4e26', q[0], 0.3, q[1])); });
+    // 書桌上的檯燈（可點擊開關）
+    var lamp = new T.Group(); lamp.position.set(0.88, 0.69, -0.22); desk.add(lamp);
+    lamp.add(M(new T.CylinderGeometry(0.13, 0.16, 0.05, 16), '#5a4636', 0, 0.025, 0, 1, 1, 1, 0.04));
+    lamp.add(M(new T.CylinderGeometry(0.022, 0.028, 0.42, 10), '#d4a84a', 0, 0.24, -0.02));
+    var lArm = M(new T.CylinderGeometry(0.018, 0.022, 0.26, 8), '#d4a84a', -0.08, 0.48, 0.04);
+    lArm.rotation.z = 0.65; lamp.add(lArm);
+    var lShadeMat = toon('#ffe9b8', { side: T.DoubleSide });
+    var lShade = M(T.ConeGeometry ? new T.ConeGeometry(0.21, 0.24, 18, 1, true) : new T.CylinderGeometry(0.08, 0.21, 0.24, 16), lShadeMat, -0.17, 0.52, 0.07, 1, 1, 1, 0.03);
+    lShade.rotation.z = 0.22; lamp.add(lShade);
+    var lBulbMat = new T.MeshBasicMaterial({ color: 0xfff3b0 });
+    var lBulb = new T.Mesh(new T.SphereGeometry(0.062, 10, 8), lBulbMat);
+    lBulb.position.set(-0.17, 0.46, 0.07); lamp.add(lBulb);
+    var lLight = null;
+    if (T.PointLight) {
+      lLight = new T.PointLight(0xffe4a0, 1.15, 6.0);
+      lLight.position.set(-0.17, 0.4, 0.07);
+      lamp.add(lLight);
+    }
+    lamp.userData = { bulbMat: lBulbMat, shadeMat: lShadeMat, light: lLight };
+    // 書桌小擺設：堆疊書本與筆筒
+    desk.add(M(B(0.36, 0.07, 0.26), '#c0392b', -0.88, 0.725, -0.2, 1, 1, 1, 0.04));
+    desk.add(M(B(0.32, 0.06, 0.24), '#2e86c1', -0.86, 0.79, -0.19, 1, 1, 1, 0.04));
+    desk.add(M(new T.CylinderGeometry(0.06, 0.055, 0.14, 12), '#e8a86b', -0.46, 0.76, -0.28, 1, 1, 1, 0.04));
     boxes.push({ x0: 2.1, x1: 4.7, z0: -4.45, z1: -3.0 });
+
+    // 書桌上方牆面壁掛書架與書本
+    var shelf = new T.Group(); shelf.position.set(3.4, 2.25, -HD + 0.18); g.add(shelf);
+    shelf.add(M(B(2.0, 0.07, 0.34), '#b57d4a', 0, 0, 0, 1, 1, 1, 0.03));
+    [['#e74c3c', -0.68, 0.34], ['#3498db', -0.52, 0.3], ['#f1c40f', -0.36, 0.36], ['#2ecc71', -0.2, 0.28]].forEach(function (bk) {
+      shelf.add(M(B(0.12, bk[2], 0.24), bk[0], bk[1], 0.035 + bk[2] / 2, 0));
+    });
+    var miniPot = M(new T.CylinderGeometry(0.11, 0.08, 0.16, 12), '#c0714a', 0.62, 0.115, 0);
+    miniPot.add(M(new T.SphereGeometry(0.13, 10, 8), '#4caf50', 0, 0.14, 0));
+    shelf.add(miniPot);
+
+    // 左前角落盆栽擺設
+    var plant = new T.Group(); plant.position.set(-5.25, 0, 3.55); g.add(plant);
+    plant.add(M(new T.CylinderGeometry(0.32, 0.24, 0.45, 14), '#c0714a', 0, 0.225, 0, 1, 1, 1, 0.04));
+    [[0, 0.65, 0, 0.28], [0.18, 0.82, 0.08, 0.22], [-0.16, 0.78, -0.08, 0.24]].forEach(function (q) {
+      plant.add(M(new T.SphereGeometry(q[3], 10, 8), '#4caf50', q[0], q[1], q[2]));
+    });
+    boxes.push({ x0: -5.65, x1: -4.85, z0: 3.15, z1: 3.95 });
+
     var chair = new T.Group(); chair.position.set(3.4, 0, -2.8); g.add(chair);
     chair.add(M(B(0.6, 0.08, 0.6), '#e8833a', 0, 0.46, 0, 1, 1, 1, 0.04));
     chair.add(M(B(0.6, 0.65, 0.08), '#e8833a', 0, 0.82, 0.3, 1, 1, 1, 0.04));
@@ -79,7 +166,7 @@
       tanks.push({ pet: fp, g: f, tb: tb, x: x, z: z, sc: sc, top: 0.64 + 1.0575 * sc, bot: 0.64 + 0.14 * sc, cy: 0.64 + 0.57 * sc, ph: 0, react: 0, rise: 0, boost: 0, bubs: bubs, jaw0: null });
     });
     return {
-      group: g, boxes: boxes, tanks: tanks,
+      group: g, boxes: boxes, tanks: tanks, frame: frame, lamp: lamp,
       bed: { side: { x: -2.45, z: -2.4 }, lie: { x: -4.8, y: 0.9, z: -2.78 }, pet: { x: -3.95, y: 0.73, z: -2.2 }, edge: { x: -2.45, z: -2.2 } },
       desk: { seat: { x: 3.4, z: -2.8, ry: Math.PI }, out: { x: 3.4, z: -1.7 }, pet: { x: 2.3, z: -2.5 } }
     };
@@ -152,7 +239,7 @@
     this.petId = petId; this.pets = []; this.keys = {}; this.jx = 0; this.jy = 0; this.yaw = 0; this.pitch = 0.7; this.tt = 0; this.state = 'load';
     this.mode = 'free'; this.dim = 1; this.sess = null; this.want = ''; this.statusKey = '';
     this.feed = null; this.fx = null; this.dOpen = false; this.dTab = 'feed';
-    this.tk = null; this.near = null; this.hearts = []; this.tkHinted = false;
+    this.tk = null; this.near = null; this.hearts = []; this.tkHinted = false; this.lampOn = true; this.photoModal = null;
   }
   Room.prototype.S = function () { return root.PetUI.state(); };
   Room.prototype.findEntry = function (id) {
@@ -216,6 +303,7 @@
     this.sun = new T.DirectionalLight(0xffffff, 1.3); this.sun.position.set(4, 9, 6); this.scene.add(this.sun);
     this.world = buildRoom(S.pets.filter(function (x) { return C.spOf(x) === 'fish'; }));
     this.scene.add(this.world.group);
+    if (S.roomPhoto) this.applyFramePhoto(S.roomPhoto);
 
     this.me = { root: AV.build(o.look), A: AV.newAnim() };
     this.me.root.position.set(0, 0, 2.6); this.me.root.rotation.y = Math.PI;
@@ -551,9 +639,114 @@
     if (this.mode !== 'tank' || !this.tk) return;
     d = SH.clamp(d, 1.3, 3.6); this.tk.dist = d; if (this.tk.goal) this.tk.goal.dist = d;
   };
+  Room.prototype.applyFramePhoto = function (dataUrl) {
+    if (!this.world || !this.world.frame || !this.world.frame.userData) return;
+    var pm = this.world.frame.userData.photoMesh;
+    if (!pm) return;
+    if (!dataUrl) {
+      var defTex = makeFrameTex('點我新增相片', null);
+      if (pm.material && defTex) { pm.material.map = defTex; pm.material.needsUpdate = true; }
+      this.world.frame.userData.photoUrl = '';
+      return;
+    }
+    this.world.frame.userData.photoUrl = dataUrl;
+    if (typeof Image === 'undefined') return;
+    var img = new Image();
+    img.onload = function () {
+      var tex = makeFrameTex('', img);
+      if (pm.material && tex) { pm.material.map = tex; pm.material.needsUpdate = true; }
+    };
+    img.src = dataUrl;
+  };
+  Room.prototype.setRoomPhoto = function (dataUrl) {
+    var S = this.S();
+    S.roomPhoto = dataUrl || '';
+    if (root.PetStore && root.PetStore.save) root.PetStore.save(S);
+    this.applyFramePhoto(S.roomPhoto);
+    this.toast(S.roomPhoto ? '已放上房間相片' : '已移除相片');
+  };
+  Room.prototype.toggleLamp = function () {
+    this.lampOn = !this.lampOn;
+    var lp = this.world && this.world.lamp && this.world.lamp.userData;
+    if (lp) {
+      if (lp.light) lp.light.intensity = this.lampOn ? 1.15 : 0;
+      if (lp.bulbMat && lp.bulbMat.color && lp.bulbMat.color.setHex) lp.bulbMat.color.setHex(this.lampOn ? 0xfff3b0 : 0x8a8278);
+      else if (lp.bulbMat) lp.bulbMat.color = this.lampOn ? 0xfff3b0 : 0x8a8278;
+    }
+    this.toast(this.lampOn ? '檯燈已開啟' : '檯燈已關閉');
+  };
+  Room.prototype.closePhotoModal = function () {
+    if (this.photoModal) { this.photoModal.remove(); this.photoModal = null; }
+  };
+  Room.prototype.openPhotoModal = function () {
+    var self = this, S = this.S(), cur = S.roomPhoto || '';
+    this.closePhotoModal();
+    var mk = div('position:fixed;inset:0;z-index:10025;background:rgba(20,16,12,.58);display:flex;align-items:center;justify-content:center;padding:18px');
+    mk.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+    mk.addEventListener('click', function (e) { if (e.target === mk) self.closePhotoModal(); });
+    var card = div('background:#fff;color:#2b2620;border-radius:18px;padding:18px;width:min(360px,100%);box-shadow:0 20px 50px rgba(0,0,0,.35);display:flex;flex-direction:column;gap:12px;text-align:center');
+    card.appendChild(div('font-size:18px;font-weight:800', '牆上相框'));
+    if (cur) {
+      var prev = document.createElement('img');
+      prev.src = cur;
+      prev.style.cssText = 'width:100%;max-height:190px;object-fit:cover;border-radius:12px;border:2px solid #ece4d8';
+      card.appendChild(prev);
+    } else {
+      card.appendChild(div('font-size:13px;color:#8a7f72;padding:12px 6px;background:#fbf7f1;border-radius:12px', '選擇一張喜歡的相片放進房間正前方的相框裡'));
+    }
+    var inp = document.createElement('input');
+    inp.type = 'file'; inp.accept = 'image/*'; inp.style.cssText = 'display:none';
+    inp.addEventListener('change', function () {
+      var file = inp.files && inp.files[0]; if (!file) return;
+      var rd = new FileReader();
+      rd.onload = function () {
+        var raw = String(rd.result || '');
+        if (!raw) return;
+        if (typeof Image === 'undefined') { self.setRoomPhoto(raw); self.closePhotoModal(); return; }
+        var im = new Image();
+        im.onload = function () {
+          try {
+            var cv = document.createElement('canvas'), maxS = 480;
+            var sc = Math.min(1, maxS / Math.max(im.width || 1, im.height || 1));
+            cv.width = Math.max(1, Math.round((im.width || 1) * sc));
+            cv.height = Math.max(1, Math.round((im.height || 1) * sc));
+            cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height);
+            self.setRoomPhoto(cv.toDataURL('image/jpeg', 0.78));
+          } catch (err) { self.setRoomPhoto(raw); }
+          self.closePhotoModal();
+        };
+        im.onerror = function () { self.toast('讀取相片失敗'); };
+        im.src = raw;
+      };
+      rd.readAsDataURL(file);
+    });
+    card.appendChild(inp);
+    var row = div('display:flex;gap:8px');
+    var pick = document.createElement('button');
+    pick.textContent = cur ? '更換相片' : '選擇相片';
+    pick.style.cssText = 'flex:1;border:0;border-radius:12px;padding:11px;font-size:15px;font-weight:700;cursor:pointer;background:#e8833a;color:#fff;font-family:inherit';
+    pick.addEventListener('click', function (e) { e.stopPropagation(); inp.click(); });
+    row.appendChild(pick);
+    if (cur) {
+      var del = document.createElement('button');
+      del.textContent = '移除';
+      del.style.cssText = 'border:0;border-radius:12px;padding:11px 14px;font-size:15px;font-weight:700;cursor:pointer;background:#fbe4e3;color:#c0392b;font-family:inherit';
+      del.addEventListener('click', function (e) { e.stopPropagation(); self.setRoomPhoto(''); self.closePhotoModal(); });
+      row.appendChild(del);
+    }
+    var cl = document.createElement('button');
+    cl.textContent = '關閉';
+    cl.style.cssText = 'border:0;border-radius:12px;padding:11px 14px;font-size:15px;font-weight:700;cursor:pointer;background:#f1ebe3;color:#2b2620;font-family:inherit';
+    cl.addEventListener('click', function (e) { e.stopPropagation(); self.closePhotoModal(); });
+    row.appendChild(cl);
+    card.appendChild(row);
+    mk.appendChild(card);
+    this.el.appendChild(mk);
+    this.photoModal = mk;
+  };
   Room.prototype.tap = function (x, y) {
     if (this.dOpen) { this.toggleDrawer(false); return; }
-    if (!this.cam || !T.Raycaster || (this.mode !== 'tank' && this.mode !== 'free')) return;
+    if (!this.cam || !T.Raycaster) return;
     var rc = this.rc || (this.rc = new T.Raycaster()), nd = this.ndc || (this.ndc = new T.Vector2());
     nd.set(x / window.innerWidth * 2 - 1, -(y / window.innerHeight) * 2 + 1); rc.setFromCamera(nd, this.cam);
     if (this.mode === 'tank' && this.tk) {
@@ -562,6 +755,15 @@
       if (rc.ray.distanceToPoint(wp) < 0.24 || rc.intersectObject(U.upper, true).length) this.poke(t);
       return;
     }
+    if (this.world.frame && rc.intersectObject(this.world.frame, true).length) {
+      this.openPhotoModal();
+      return;
+    }
+    if (this.world.lamp && rc.intersectObject(this.world.lamp, true).length) {
+      this.toggleLamp();
+      return;
+    }
+    if (this.mode !== 'free') return;
     var hit = null;
     this.world.tanks.forEach(function (t) { if (!hit && rc.intersectObject(t.tb, true).length) hit = t; });
     if (!hit) return;
@@ -839,6 +1041,7 @@
   };
   Room.prototype.close = function () {
     if (this.state === 'closed') return;
+    this.closePhotoModal();
     this.endSession(); this.state = 'closed';
     if (this.raf) cancelAnimationFrame(this.raf);
     window.removeEventListener('keydown', this.kd); window.removeEventListener('keyup', this.ku); window.removeEventListener('blur', this.onBlur);
