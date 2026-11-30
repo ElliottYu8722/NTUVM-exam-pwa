@@ -125,14 +125,16 @@ function makeNode3D(kind, geo, mat) {
   assert.strictEqual(room.world.tanks[0].tb.visible, false, 'fish1 tank must be hidden');
   assert.strictEqual(room.dOpen, true, 'Drawer stays open so user can toggle multiple items');
 
-  // 3. Hide individual HUD buttons (notes, zoom, joy) -> others stay shown!
+  // 3. Move near desk so desk HUD buttons appear, then hide individual HUD buttons (notes, zoom, joy) -> studyBtn stays shown!
+  room.me.root.position.set(room.world.desk.seat.x, 0, room.world.desk.seat.z + 1.0);
+  room.syncBtns();
   findAll(room.dBody, (n) => n.getAttribute && n.getAttribute('data-vis-btn') === 'notes')[0].click();
   findAll(room.dBody, (n) => n.getAttribute && n.getAttribute('data-vis-btn') === 'zoom')[0].click();
   findAll(room.dBody, (n) => n.getAttribute && n.getAttribute('data-vis-btn') === 'joy')[0].click();
   assert.strictEqual(room.notesBtn.style.display, 'none', 'notesBtn should be hidden');
   assert.strictEqual(room.zoomBar.style.display, 'none', 'zoomBar should be hidden');
   assert.strictEqual(room.joyZone.style.display, 'none', 'joyZone should be hidden');
-  assert.strictEqual(room.studyBtn.style.display, '', 'studyBtn should remain visible');
+  assert.strictEqual(room.studyBtn.style.display, '', 'studyBtn should remain visible near desk');
 
   // 4. Re-enter room -> localStorage persists individual visibility settings
   room.close();
@@ -140,10 +142,12 @@ function makeNode3D(kind, geo, mat) {
   await new Promise((r) => setImmediate(r));
   await new Promise((r) => setImmediate(r));
   const room2 = win.PetRoom.current();
+  room2.me.root.position.set(room2.world.desk.seat.x, 0, room2.world.desk.seat.z + 1.0);
+  room2.syncBtns();
   assert.strictEqual(room2.pets[0].g.visible, true, 'Persisted: dog1 visible');
   assert.strictEqual(room2.pets[1].g.visible, false, 'Persisted: cat1 still hidden');
   assert.strictEqual(room2.world.tanks[0].tb.visible, false, 'Persisted: fish1 still hidden');
-  assert.strictEqual(room2.notesBtn.style.display, 'none', 'Persisted: notesBtn still hidden');
+  assert.strictEqual(room2.notesBtn.style.display, 'none', 'Persisted: notesBtn still hidden even near desk');
   assert.strictEqual(room2.zoomBar.style.display, 'none', 'Persisted: zoomBar still hidden');
 
   // 5. Re-show cat1 & notesBtn
@@ -152,7 +156,7 @@ function makeNode3D(kind, geo, mat) {
   findAll(room2.dBody, (n) => n.getAttribute && n.getAttribute('data-vis-pet') === 'cat1')[0].click();
   findAll(room2.dBody, (n) => n.getAttribute && n.getAttribute('data-vis-btn') === 'notes')[0].click();
   assert.strictEqual(room2.pets[1].g.visible, true, 'cat1 restored to visible');
-  assert.strictEqual(room2.notesBtn.style.display, '', 'notesBtn restored to visible');
+  assert.strictEqual(room2.notesBtn.style.display, '', 'notesBtn restored to visible near desk');
   room2.close();
 
   console.log('PASS: pet-room drawer individual pet & button visibility toggles tests passed');

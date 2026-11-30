@@ -2,7 +2,7 @@
 (function (root) {
   'use strict';
   var T = null, I = null, AV = null, SH = null;
-  var WALK = 2.2, RUN = 4.2, RW = 12, RD = 9, HW = RW / 2, HD = RD / 2, NEAR = 3.2, STUDY_COINS = 2;
+  var WALK = 2.2, RUN = 4.2, RW = 12, RD = 9, HW = RW / 2, HD = RD / 2, NEAR = 3.2, DESK_NEAR = 4.0, BED_NEAR = 3.5, STUDY_COINS = 2;
   var NOTES_KEY = 'vetpet_desk_notes';
   var VIS_KEY = 'vetpet_room_vis';
   var NOTE_COLS = ['#fff2a6', '#ffd6e0', '#d4ecff', '#d4f5dd'];
@@ -313,7 +313,7 @@
     this.pets = []; this.keys = {}; this.jx = 0; this.jy = 0; this.yaw = 0; this.pitch = 0.7; this.camDist = 5.2; this.tt = 0; this.state = 'load';
     this.mode = 'free'; this.dim = 1; this.sess = null; this.want = ''; this.statusKey = '';
     this.feed = null; this.fx = null; this.dOpen = false; this.dTab = this.visit ? 'visit' : 'feed';
-    this.tk = null; this.near = null; this.hearts = []; this.tkHinted = false; this.lampOn = true; this.photoModal = null;
+    this.tk = null; this.near = null; this.isNearDesk = false; this.isNearBed = false; this.hearts = []; this.tkHinted = false; this.lampOn = true; this.photoModal = null;
     this.vis = this.visit ? { pets: {}, btns: {} } : loadRoomVis();
   }
   Room.prototype.S = function () { return root.PetUI.state(); };
@@ -804,15 +804,29 @@
     if (text && this.hint) { this.hint.remove(); this.hint = null; }
   };
   Room.prototype.setMode = function (m) { this.mode = m; this.syncBtns(); };
+  Room.prototype.nearDesk = function () {
+    if (!this.world || !this.world.desk || !this.me) return false;
+    var s = this.world.desk.seat, p = this.me.root.position;
+    return Math.hypot(s.x - p.x, s.z - p.z) <= DESK_NEAR;
+  };
+  Room.prototype.nearBed = function () {
+    if (!this.world || !this.world.bed || !this.me) return false;
+    var b = this.world.bed.side, p = this.me.root.position;
+    return Math.hypot(b.x - p.x, b.z - p.z) <= BED_NEAR;
+  };
   Room.prototype.syncBtns = function () {
     var m = this.mode, bed = m === 'toBed' || m === 'sleep', desk = m === 'desk', k = this.sess ? this.sess.kind : this.want;
     var tk = m === 'tank', v = !!this.visit;
+    var nd = !v && (desk || m === 'toDesk' || (m === 'free' && this.nearDesk()));
+    var nb = !v && (bed || (m === 'free' && this.nearBed()));
+    this.isNearDesk = !v && m === 'free' && this.nearDesk();
+    this.isNearBed = !v && m === 'free' && this.nearBed();
     this.sleepBtn.textContent = bed ? '起床' : '睡覺';
-    this.sleepBtn.style.display = (!v && (bed || (m === 'free' && this.isBtnShown('sleep')))) ? '' : 'none';
-    this.studyBtn.style.display = (!v && !bed && !tk && (desk || this.isBtnShown('study'))) ? '' : 'none';
-    this.phoneBtn.style.display = (!v && !bed && !tk && (desk || this.isBtnShown('phone'))) ? '' : 'none';
-    if (this.statsBtn) this.statsBtn.style.display = (!v && !bed && !tk && this.isBtnShown('stats')) ? '' : 'none';
-    if (this.notesBtn) this.notesBtn.style.display = (!v && !bed && !tk && this.isBtnShown('notes')) ? '' : 'none';
+    this.sleepBtn.style.display = (!v && (bed || (nb && this.isBtnShown('sleep')))) ? '' : 'none';
+    this.studyBtn.style.display = (!v && !bed && !tk && (desk || m === 'toDesk' || (nd && this.isBtnShown('study')))) ? '' : 'none';
+    this.phoneBtn.style.display = (!v && !bed && !tk && (desk || m === 'toDesk' || (nd && this.isBtnShown('phone')))) ? '' : 'none';
+    if (this.statsBtn) this.statsBtn.style.display = (!v && !bed && !tk && nd && this.isBtnShown('stats')) ? '' : 'none';
+    if (this.notesBtn) this.notesBtn.style.display = (!v && !bed && !tk && nd && this.isBtnShown('notes')) ? '' : 'none';
     if (this.greetBtn) this.greetBtn.style.display = (v && m === 'free') ? '' : 'none';
     if (this.chatBtn) this.chatBtn.style.display = (v && m === 'free' && root.PetSocial && root.PetSocial.openChat) ? '' : 'none';
     this.tankBtn.style.display = m === 'free' && this.near ? '' : 'none';
@@ -1293,7 +1307,9 @@
     if (mag > 0.1 && this.mode === 'toDesk') this.setMode('free');
     if (this.mode !== 'sleep') r.position.y += -r.position.y * Math.min(1, dt * 8);
     var nt = this.mode === 'free' ? this.nearestTank() : null;
-    if (nt !== this.near) { this.near = nt; this.syncBtns(); }
+    var nd = !this.visit && this.mode === 'free' ? this.nearDesk() : false;
+    var nb = !this.visit && this.mode === 'free' ? this.nearBed() : false;
+    if (nt !== this.near || nd !== this.isNearDesk || nb !== this.isNearBed) { this.near = nt; this.isNearDesk = nd; this.isNearBed = nb; this.syncBtns(); }
     if (this.mode === 'tank' && this.tk) {
       var tp0 = this.visit ? null : root.PetCore.findPet(this.S(), this.tk.t.pet.id);
       this.setStatus('觀賞 ' + (this.visit ? (this.visit.name || '朋友') + ' 的 ' : '') + this.tk.t.pet.name + (tp0 ? '・開心 ' + Math.round(tp0.happy) : ''), 'rgba(36,112,150,.88)');

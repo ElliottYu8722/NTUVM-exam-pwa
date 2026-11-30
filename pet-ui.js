@@ -4,7 +4,7 @@
   var C = root.PetCore, ST = root.PetStore;
   var S = null, panel = null, sheet = null, body = null, toastEl = null, modalEl = null;
   var tab = 'pet', selId = null, timeOffset = 0, adoptOpen = false, adoptSp = 'dog', adoptPick = null, restoring = false;
-  var shopSec = '', shopPrev = null;
+  var shopSec = '', shopPrev = null, lobbySec = '';
 
   var ICON = {
     pet: '<path d="M8.5 11a2 2 0 1 0 0-4 2 2 0 0 0 0 4zm7 0a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM5 15a2 2 0 1 0 0-4 2 2 0 0 0 0 4zm14 0a2 2 0 1 0 0-4 2 2 0 0 0 0 4zm-7-1c-2.6 0-5 2.4-5 4.3 0 1.2 1 1.7 2.2 1.7 1.1 0 1.8-.5 2.8-.5s1.7.5 2.8.5c1.2 0 2.2-.5 2.2-1.7 0-1.9-2.4-4.3-5-4.3z"/>',
@@ -906,45 +906,69 @@
       });
       body.appendChild(rc);
     }
-    body.appendChild(h('div', { class: 'sec', text: '好友（' + S.friends.length + '）' }));
-    var list = h('div', { class: 'card' });
-    if (!S.friends.length) list.appendChild(h('p', { class: 'muted', style: 'margin:0', text: '還沒有好友。在大廳靠近其他玩家按「交流」→「送出好友邀請」，或輸入好友碼。' }));
-    S.friends.forEach(function (f) {
-      var info = SO && SO.profile(f.code), live = info && Date.now() - (info.ts || 0) < 120000;
-      var unread = SO && SO.unread(f.code);
-      var fname = (info && info.name) || f.name;
-      var subTxt = f.code;
-      if (info && Array.isArray(info.pets) && info.pets.length > 1) {
-        subTxt = '養了 ' + info.pets.length + ' 隻寵物（' + info.pets.slice(0, 2).map(function (x) { return x.name; }).join('、') + (info.pets.length > 2 ? '…' : '') + '）';
-      } else if (info && info.pet) {
-        subTxt = '帶著 ' + info.pet.name + '（' + ((C.breed(info.pet.breedId) || {}).name || '') + '）';
+    function addLobbyAcc(id, title, metaText, fillFn) {
+      var open = lobbySec === id;
+      var box = h('div', { class: 'acc', 'data-lobby-sec': id, style: 'margin-top:10px' });
+      var hd = h('button', { class: 'acc-hd', 'data-lobby-toggle': id, 'aria-expanded': open ? 'true' : 'false', onclick: function () {
+        lobbySec = open ? '' : id;
+        render();
+      } }, [
+        h('span', { text: title }),
+        h('span', { class: 'meta', text: metaText + ' ' + (open ? '▾' : '▸') })
+      ]);
+      box.appendChild(hd);
+      if (open) {
+        var bd = h('div', { class: 'acc-bd', 'data-lobby-body': id });
+        fillFn(bd);
+        box.appendChild(bd);
       }
-      list.appendChild(h('div', { class: 'item' }, [
-        h('span', { class: 'on-dot' + (live ? ' live' : '') }),
-        h('div', { class: 'tx' }, [h('b', { text: fname }), h('span', { text: subTxt })]),
-        h('button', { class: 'btn soft', 'data-visit-friend': f.code, style: 'background:#efe8fb;color:#6b4bb8', text: '拜訪', onclick: function () { if (SO && SO.visitFriend) SO.visitFriend(f.code, fname); } }),
-        h('button', { class: 'btn ' + (unread ? '' : 'ghost'), text: unread ? '新訊息' : '聊天', onclick: function () { if (SO) SO.openChat(f.code, fname); } }),
-        h('button', { class: 'btn ghost', style: 'color:#c0392b', text: '刪除', onclick: function () {
-          ask('刪除好友？', '要把 ' + fname + ' 從好友名單移除嗎？之後可以再用好友碼加回來。', '刪除', true).then(function (ok) { if (ok && SO && SO.removeFriend) { SO.removeFriend(f.code); toast('已刪除好友'); render(); } });
-        } })
-      ]));
+      body.appendChild(box);
+    }
+    var frUnread = S.friends.some(function (f) { return SO && SO.unread(f.code); });
+    addLobbyAcc('friends', '好友', S.friends.length + ' 位' + (frUnread ? '・新訊息' : ''), function (list) {
+      if (!S.friends.length) {
+        list.appendChild(h('p', { class: 'muted', style: 'margin:10px 0', text: '還沒有好友。在大廳靠近其他玩家按「交流」→「送出好友邀請」，或輸入好友碼。' }));
+        return;
+      }
+      S.friends.forEach(function (f) {
+        var info = SO && SO.profile(f.code), live = info && Date.now() - (info.ts || 0) < 120000;
+        var unread = SO && SO.unread(f.code);
+        var fname = (info && info.name) || f.name;
+        var subTxt = f.code;
+        if (info && Array.isArray(info.pets) && info.pets.length > 1) {
+          subTxt = '養了 ' + info.pets.length + ' 隻寵物（' + info.pets.slice(0, 2).map(function (x) { return x.name; }).join('、') + (info.pets.length > 2 ? '…' : '') + '）';
+        } else if (info && info.pet) {
+          subTxt = '帶著 ' + info.pet.name + '（' + ((C.breed(info.pet.breedId) || {}).name || '') + '）';
+        }
+        list.appendChild(h('div', { class: 'item' }, [
+          h('span', { class: 'on-dot' + (live ? ' live' : '') }),
+          h('div', { class: 'tx' }, [h('b', { text: fname }), h('span', { text: subTxt })]),
+          h('button', { class: 'btn soft', 'data-visit-friend': f.code, style: 'background:#efe8fb;color:#6b4bb8', text: '拜訪', onclick: function () { if (SO && SO.visitFriend) SO.visitFriend(f.code, fname); } }),
+          h('button', { class: 'btn ' + (unread ? '' : 'ghost'), text: unread ? '新訊息' : '聊天', onclick: function () { if (SO) SO.openChat(f.code, fname); } }),
+          h('button', { class: 'btn ghost', style: 'color:#c0392b', text: '刪除', onclick: function () {
+            ask('刪除好友？', '要把 ' + fname + ' 從好友名單移除嗎？之後可以再用好友碼加回來。', '刪除', true).then(function (ok) { if (ok && SO && SO.removeFriend) { SO.removeFriend(f.code); toast('已刪除好友'); render(); } });
+          } })
+        ]));
+      });
     });
-    body.appendChild(list);
     var th = SO && SO.threadList ? SO.threadList() : [];
-    body.appendChild(h('div', { class: 'sec', text: '對話紀錄' }));
-    var tc = h('div', { class: 'card' });
-    if (!th.length) tc.appendChild(h('p', { class: 'muted', style: 'margin:0', text: '還沒有對話。在大廳靠近其他玩家按「交流」就能聊天。' }));
-    th.forEach(function (t) {
-      var fr = SO.hasFriend(t.code), d = new Date(t.ts), when = t.ts ? (d.getMonth() + 1) + '/' + d.getDate() + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') : '';
-      tc.appendChild(h('div', { class: 'item' }, [
-        h('div', { class: 'tx' }, [h('b', { text: t.name + (fr ? '' : '（非好友）') }), h('span', { text: (t.from === S.owner.friendCode ? '你：' : '') + t.last.slice(0, 40) + (when ? '・' + when : '') })]),
-        h('button', { class: 'btn ' + (t.unread ? '' : 'ghost'), text: t.unread ? '新訊息' : '開啟', onclick: function () { SO.openChat(t.code, t.name); } }),
-        h('button', { class: 'btn ghost', style: 'color:#c0392b', text: '刪除', onclick: function () {
-          ask('刪除對話紀錄？', '只會刪除你這邊和 ' + t.name + ' 的紀錄，對方那邊不受影響。', '刪除', true).then(function (ok) { if (ok && SO.clearThread) SO.clearThread(t.code); });
-        } })
-      ]));
+    var thUnread = th.some(function (t) { return t.unread; });
+    addLobbyAcc('threads', '對話紀錄', th.length + ' 筆' + (thUnread ? '・新訊息' : ''), function (tc) {
+      if (!th.length) {
+        tc.appendChild(h('p', { class: 'muted', style: 'margin:10px 0', text: '還沒有對話。在大廳靠近其他玩家按「交流」就能聊天。' }));
+        return;
+      }
+      th.forEach(function (t) {
+        var fr = SO.hasFriend(t.code), d = new Date(t.ts), when = t.ts ? (d.getMonth() + 1) + '/' + d.getDate() + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') : '';
+        tc.appendChild(h('div', { class: 'item' }, [
+          h('div', { class: 'tx' }, [h('b', { text: t.name + (fr ? '' : '（非好友）') }), h('span', { text: (t.from === S.owner.friendCode ? '你：' : '') + t.last.slice(0, 40) + (when ? '・' + when : '') })]),
+          h('button', { class: 'btn ' + (t.unread ? '' : 'ghost'), text: t.unread ? '新訊息' : '開啟', onclick: function () { SO.openChat(t.code, t.name); } }),
+          h('button', { class: 'btn ghost', style: 'color:#c0392b', text: '刪除', onclick: function () {
+            ask('刪除對話紀錄？', '只會刪除你這邊和 ' + t.name + ' 的紀錄，對方那邊不受影響。', '刪除', true).then(function (ok) { if (ok && SO.clearThread) SO.clearThread(t.code); });
+          } })
+        ]));
+      });
     });
-    body.appendChild(tc);
     if (SO && S.friends.length) SO.fetchProfiles(S.friends.map(function (f) { return f.code; }), function () { if (isOpen() && tab === 'lobby') render(); });
     var inp = h('input', { type: 'text', placeholder: '輸入好友碼', maxlength: '8', autocomplete: 'off', style: 'text-transform:uppercase' });
     body.appendChild(h('div', { class: 'sec', text: '用好友碼加好友' }));
@@ -971,7 +995,7 @@
     if (!panel) return;
     var keep = body ? body.scrollTop : 0, sameTab = sheet._tab === (S.owner ? tab : 'welcome');
     var oldAcc = body && body.querySelector ? body.querySelector('.acc-bd') : null;
-    var keepAccSec = oldAcc && oldAcc.getAttribute ? oldAcc.getAttribute('data-shop-body') : '';
+    var keepAccSec = oldAcc && oldAcc.getAttribute ? (oldAcc.getAttribute('data-shop-body') || oldAcc.getAttribute('data-lobby-body')) : '';
     var keepAccTop = oldAcc ? (oldAcc.scrollTop || 0) : 0;
     var oldSlot = sheet.querySelector('.pet-stage-slot'), stageNode = oldSlot && oldSlot.firstChild;
     sheet.innerHTML = '';
@@ -996,14 +1020,14 @@
     var nav = h('div', { class: 'nav' });
     [['pet', '寵物'], ['shop', '商店'], ['care', '照護'], ['lobby', '大廳'], ['owner', '飼主']].forEach(function (n) {
       var badge = n[0] === 'lobby' && root.PetSocial && root.PetSocial.unread() ? '<i style="position:absolute;top:6px;margin-left:16px;width:8px;height:8px;border-radius:50%;background:#e74c3c"></i>' : '';
-      nav.appendChild(h('button', { class: tab === n[0] ? 'on' : '', style: 'position:relative', html: svg(n[0], 22) + badge + '<span>' + n[1] + '</span>', onclick: function () { if (tab !== n[0]) { tab = n[0]; adoptOpen = false; shopPrev = null; if (tab === 'shop') shopSec = ''; render(); body.scrollTop = 0; } } }));
+      nav.appendChild(h('button', { class: tab === n[0] ? 'on' : '', style: 'position:relative', html: svg(n[0], 22) + badge + '<span>' + n[1] + '</span>', onclick: function () { if (tab !== n[0]) { tab = n[0]; adoptOpen = false; shopPrev = null; if (tab === 'shop') shopSec = ''; if (tab === 'lobby') lobbySec = ''; render(); body.scrollTop = 0; } } }));
     });
     sheet.appendChild(nav);
     if (sameTab) {
       body.scrollTop = keep;
       if (keepAccSec) {
         var newAcc = body.querySelector ? body.querySelector('.acc-bd') : null;
-        if (newAcc && newAcc.getAttribute && newAcc.getAttribute('data-shop-body') === keepAccSec) newAcc.scrollTop = keepAccTop;
+        if (newAcc && newAcc.getAttribute && (newAcc.getAttribute('data-shop-body') === keepAccSec || newAcc.getAttribute('data-lobby-body') === keepAccSec)) newAcc.scrollTop = keepAccTop;
       }
     }
     sheet._tab = tab;
@@ -1012,6 +1036,7 @@
   }
   function open() {
     if (!panel) return;
+    lobbySec = '';
     C.tick(S, now()); ST.save(S);
     panel.style.display = 'flex'; document.body.style.overflow = 'hidden';
     render();

@@ -432,6 +432,9 @@ function makeNode3D(kind, geo, mat) {
   const lobbyTabBtn = findAll(panel, (n) => n.tagName === 'BUTTON' && (n.innerHTML || '').includes('大廳'))[0];
   assert(lobbyTabBtn, 'PetUI must have 大廳 tab');
   lobbyTabBtn.click();
+  const friendsToggle = findAll(panel, (n) => n.getAttribute && n.getAttribute('data-lobby-toggle') === 'friends')[0];
+  assert(friendsToggle, 'Lobby tab must have collapsible 好友 accordion');
+  friendsToggle.click();
   const visitFriendBtn = findAll(panel, (n) => n.getAttribute && n.getAttribute('data-visit-friend') === 'FR1234')[0];
   assert(visitFriendBtn, 'Friends list in Lobby tab must render 拜訪 button');
   assert.strictEqual(visitFriendBtn.textContent, '拜訪');
