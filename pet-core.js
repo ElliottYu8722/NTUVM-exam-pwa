@@ -95,8 +95,8 @@
   var CLOTHES = {
     normal: { name: '一般衣服', price: 10, bonus: 1 },
     trend: { name: '潮衣', price: 30, bonus: 3 },
-    gold: { name: '高級華麗金光閃閃衣服', price: 80, bonus: 5 },
-    xmas: { name: '聖誕限定服飾（衣服＋帽子＋鈴鐺項圈）', price: 20, bonus: 5, until: XMAS_UNTIL }
+    gold: { name: '高級華麗金光閃閃衣服', price: 80, bonus: 5, allSp: true },
+    xmas: { name: '聖誕限定服飾（衣服＋帽子＋鈴鐺項圈）', price: 20, bonus: 5, until: XMAS_UNTIL, allSp: true }
   };
   var BREEDS = [
     { id: 'akita', name: '大秋田', sp: 'dog', tier: 'hard' },
@@ -166,6 +166,7 @@
   function goText(p) { var k = spOf(p); return k in GO ? GO[k] : GO.dog; }
   function trickOk(p, k) { return (TRICK_SP[k] || []).indexOf(spOf(p)) >= 0; }
   function mammal(p) { var sp = spOf(p); return sp === 'dog' || sp === 'cat'; }
+  function clothOk(p, k) { return !!(CLOTHES[k] && (mammal(p) || CLOTHES[k].allSp)); }
   function pad(n) { return (n < 10 ? '0' : '') + n; }
   function dayKey(ts) { var d = new Date(ts); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
   function monthKey(ts) { return dayKey(ts).slice(0, 7); }
@@ -189,8 +190,8 @@
   function newStats() { return { quizCorrect: 0, meals: 0, canned: 0, snacks: 0, walks: 0 }; }
   function migratePet(p) {
     if (!p.items) p.items = {};
-    if (!p.items.clothes) p.items.clothes = { normal: false, trend: false, gold: false, xmas: false };
-    if (p.items.clothes.xmas == null) p.items.clothes.xmas = false;
+    if (!p.items.clothes) p.items.clothes = {};
+    for (var ck in CLOTHES) if (p.items.clothes[ck] == null) p.items.clothes[ck] = false;
     if (!p.equip) p.equip = { harness: !!p.items.harness, stroller: false };
     if (p.items.toy == null) p.items.toy = false;
     if (p.items.scratcher == null) p.items.scratcher = false;
@@ -258,6 +259,7 @@
     var b = breed(breedId); if (!b) return { ok: false, msg: '找不到品種' };
     name = String(name || '').trim(); if (!name) return { ok: false, msg: '請幫牠取名字' };
     var mk = monthKey(now);
+    var cl0 = {}; for (var ck in CLOTHES) cl0[ck] = false;
     var p = {
       id: 'p' + now.toString(36) + rid(3, ALPHA), name: name, breedId: breedId,
       adoptTs: now, initAgeDays: Math.max(0, Math.round(initAgeDays || 0)),
@@ -265,7 +267,7 @@
       muscleWalks: 0, walkTotal: 0, walkCounter: 0, deficitDays: 0, excess: 0,
       dayKey: dayKey(now), fed: 0, meals: 0, snacks: 0, playedToday: false,
       care: { deworm: mk, checkup: mk },
-      items: { harness: false, stroller: false, toy: false, scratcher: false, clothes: { normal: false, trend: false, gold: false } },
+      items: { harness: false, stroller: false, toy: false, scratcher: false, clothes: cl0 },
       equip: { harness: false, stroller: false }, tricks: {}, daily: {}, nailTs: now, tricksToday: 0,
       wear: ''
     };
@@ -393,7 +395,7 @@
       p.items[item] = true; return { ok: true, msg: '買了' + TOYS[item].name + '，放在房間裡了' };
     }
     if (CLOTHES[item]) {
-      if (!mammal(p) && item !== 'xmas') return { ok: false, msg: '這個寵物不適合穿衣服' };
+      if (!clothOk(p, item)) return { ok: false, msg: '這個寵物不適合穿衣服' };
       if (CLOTHES[item].until && Date.now() > CLOTHES[item].until) return { ok: false, msg: '聖誕限定服飾已經下架了' };
       if (p.items.clothes[item]) return { ok: false, msg: '已經有了' };
       if (!spend(s, CLOTHES[item].price)) return { ok: false, msg: '金幣不夠' };
@@ -482,7 +484,7 @@
   root.PetCore = {
     CFG: CFG, CLOTHES: CLOTHES, BREEDS: BREEDS, MUSCLE: MUSCLE, MEALS: MEALS, SNACKS: SNACKS, TOYS: TOYS,
     TRICKS: TRICKS, ACH: ACH, renamePet: renamePet, renameOwner: renameOwner, FOOD: FOOD, GEAR: GEAR, SPECIES: SPECIES, spOf: spOf, food: food, gearSet: gearSet, gearOf: gearOf,
-    goText: goText, trickOk: trickOk, feedStyle: feedStyle, FEED_STYLE: FEED_STYLE, mammal: mammal, LOOK: LOOK, defaultLook: defaultLook, migrate: migrate, snackList: snackList,
+    goText: goText, trickOk: trickOk, feedStyle: feedStyle, FEED_STYLE: FEED_STYLE, mammal: mammal, clothOk: clothOk, LOOK: LOOK, defaultLook: defaultLook, migrate: migrate, snackList: snackList,
     equip: equip, useToy: useToy, learn: learn, perform: perform, trimNails: trimNails, nailDue: nailDue, rid: rid,
     breed: breed, dayKey: dayKey, monthKey: monthKey, newState: newState, createOwner: createOwner,
     need: need, ageText: ageText, ageDays: ageDays, bcsLabel: bcsLabel, adopt: adopt, tick: tick,

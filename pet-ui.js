@@ -537,19 +537,31 @@
       row(sk, it.name.slice(-2, -1) === '指' ? '剪' : it.name.charAt(0), it.name, skDesc[k], p.tricks[k] ? h('span', { class: 'done', text: '已學會' }) : buyBtn(it.price, function () { act(C.learn(S, p.id, k)); }), 'background:#f3e8fb;color:#8a4bb8');
     });
     if (sk.childNodes.length) { body.appendChild(h('div', { class: 'sec', id: 'petSkills', text: '技能' })); body.appendChild(sk); }
-    if (!C.mammal(p)) return;
 
-    var cl = h('div', { class: 'card' }), icons = { normal: '衣', trend: '潮', gold: '金', xmas: '聖' };
+    var cl = h('div', { class: 'card' }), icons = { normal: '衣', trend: '潮', gold: '金', xmas: '聖', butterfly: '蝶', angel: '翼', sales: '衫', sailor: '水', rocker: '搖', vet: '醫', wizard: '魔' };
+    var icStyles = {
+      gold: 'background:#fff3c4;color:#a87b00',
+      xmas: 'background:#fde4e4;color:#c0392b',
+      butterfly: 'background:#dff2ff;color:#0066cc',
+      angel: 'background:#fff8dc;color:#b8860b',
+      sales: 'background:#e8edf5;color:#2c3e50',
+      sailor: 'background:#e3ecfa;color:#1e3a6e',
+      rocker: 'background:#ece6f5;color:#2b1f3a',
+      vet: 'background:#e0f5f2;color:#1f7a6e',
+      wizard: 'background:#ede4fb;color:#5a2d91'
+    };
     Object.keys(C.CLOTHES).forEach(function (k) {
       var c = C.CLOTHES[k], on = p.wear === k, owned = p.items.clothes[k];
-      if (k === 'xmas' && !owned && !C.xmasOpen(now())) return;
-      if (!C.mammal(p) && k !== 'xmas') return;
+      if (c.until && !owned && now() > c.until) return;
+      if (C.clothOk ? !C.clothOk(p, k) : (!C.mammal(p) && !c.allSp && k !== 'xmas')) return;
       row(cl, icons[k] || '衣', c.name, '穿著時每天開心少掉 ' + c.bonus, owned
         ? h('button', { class: 'btn ' + (on ? 'ghost' : 'soft'), text: on ? '脫下' : '穿上', onclick: function () { act(C.wear(S, p.id, on ? '' : k)); } })
-        : buyBtn(c.price, function () { act(C.buyItem(S, p.id, k)); }), k === 'gold' ? 'background:#fff3c4;color:#a87b00' : '');
+        : buyBtn(c.price, function () { act(C.buyItem(S, p.id, k)); }), icStyles[k] || '');
     });
-    body.appendChild(h('div', { class: 'sec', text: '衣服' }));
-    body.appendChild(cl);
+    if (cl.childNodes.length) {
+      body.appendChild(h('div', { class: 'sec', text: '衣服' }));
+      body.appendChild(cl);
+    }
   }
   function petSwitch(label) {
     if (S.pets.length < 2) return h('div');

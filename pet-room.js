@@ -586,6 +586,7 @@
       t.react = Math.max(0, t.react - dt); t.boost = Math.max(0, t.boost - dt * 0.5);
       t.ph += dt * (1 + (t.react > 0 ? 2.2 : 0));
       if (U.swimFn) U.swimFn(t.ph, eat);
+      if (U.outfitAnim) U.outfitAnim(tt, dt);
       t.rise += ((eat ? 1 : 0) - t.rise) * Math.min(1, dt * 2.5);
       if (U.upper) { U.upper.position.y += t.rise * 0.28; U.upper.rotation.x = -t.rise * 0.45; U.upper.rotation.z = t.react > 0 ? Math.sin(tt * 22) * 0.14 * Math.min(1, t.react) : 0; }
       if (U.head) U.head.rotation.x = -t.rise * 0.2;

@@ -205,6 +205,7 @@
     U.tail.rotation.x = U.tailBase - (run ? 0.25 : 0);
     if (U.swimFn) U.swimFn(S.t, false);
     if (U.hopFn) U.hopFn(S.phase, a);
+    if (U.outfitAnim) U.outfitAnim(S.t, dt);
   }
 
   function Game(petId, opts) {

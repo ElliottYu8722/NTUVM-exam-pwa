@@ -258,7 +258,10 @@
     c.petsSig = sig; c.pets = []; c.pet = null;
     infos.forEach(function (info, i) {
       if (!info) return;
-      var fake = info.items ? info : { breedId: info.breedId, bcs: info.bcs || 5, muscle: info.muscle || 0, wear: info.wear || '', items: { harness: !!info.harness, clothes: { normal: true, trend: true, gold: true, xmas: true } }, equip: { harness: !!info.harness } };
+      var allCl = { normal: true, trend: true, gold: true, xmas: true };
+      if (root.PetCore && root.PetCore.CLOTHES) Object.keys(root.PetCore.CLOTHES).forEach(function (ck) { allCl[ck] = true; });
+      if (info.wear) allCl[info.wear] = true;
+      var fake = info.items ? info : { breedId: info.breedId, bcs: info.bcs || 5, muscle: info.muscle || 0, wear: info.wear || '', items: { harness: !!info.harness, clothes: allCl }, equip: { harness: !!info.harness } };
       var g = I.buildPet(fake, 0.9), U = g.userData || {}, sc = U.scale || 1;
       var pos = prevPos[i];
       if (pos) g.position.copy(pos);
