@@ -483,16 +483,18 @@
     else { tail.rotation.x = -0.7; tail.add(mesh(sph(0.06), tc, 0, 0.07, 0, 1, 1.4, 1, 0.07)); }
     U.tailBase = tail.rotation.x;
     if (pr.curly) {
-      var CS = 0.25, CN = 12;
+      var CS = 0.25, CN = 18, BASE_MIX = 0.6;
       var cgeo = new T.SphereGeometry(1, 6, 4), cmat = toon('#ffffff'), cc1 = new T.Color(pr.col), cc2 = new T.Color(pr.curl2 || pr.col), cdum = new T.Object3D();
+      var hs = function (k) { var v = Math.sin(k * 12.9898) * 43758.5453; return v - Math.floor(v); };
       var fib = function (n) { var a = [], i, y, r, t; for (i = 0; i < n; i++) { y = 1 - 2 * (i + 0.5) / n; r = Math.sqrt(1 - y * y); t = i * 2.399963; a.push([Math.cos(t) * r, y, Math.sin(t) * r]); } return a; };
       var puff = function (par, cx, cy, cz, ax, ay, az, n, r, keep) {
         var pts = fib(n * CN).filter(function (q) { return !keep || keep(q); });
         var im = new T.InstancedMesh(cgeo, cmat, pts.length); im.frustumCulled = false;
         pts.forEach(function (q, i) {
-          cdum.position.set(cx + q[0] * ax, cy + q[1] * ay, cz + q[2] * az);
-          cdum.scale.setScalar(r * CS * (0.85 + 0.3 * ((i * 7) % 5) / 4)); cdum.updateMatrix();
-          im.setMatrixAt(i, cdum.matrix); im.setColorAt(i, i % 3 === 0 ? cc2 : cc1);
+          var k = 1 + (hs(i + 1) - 0.5) * 0.14;
+          cdum.position.set(cx + q[0] * ax * k, cy + q[1] * ay * k, cz + q[2] * az * k);
+          cdum.scale.setScalar(r * CS * (0.85 + 0.3 * hs(i + 7))); cdum.updateMatrix();
+          im.setMatrixAt(i, cdum.matrix); im.setColorAt(i, hs(i + 3) < 0.33 ? cc2 : cc1);
         });
         im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true;
         par.add(im);
@@ -508,6 +510,8 @@
       });
       tail.add(mesh(sph(0.085), pr.col, 0, 0.2, 0));
       puff(tail, 0, 0.2, 0, 0.1, 0.1, 0.1, 14, 0.07);
+      var baseHex = new T.Color(pr.col).getHex(), mid = new T.Color(pr.col).lerp(cc2, BASE_MIX);
+      g.traverse(function (o) { if (o.isMesh && !o.isInstancedMesh && o.material && o.material.color && o.material.color.getHex() === baseHex) o.material.color.copy(mid); });
     }
 
     var wear = p.wear && p.items && p.items.clothes && p.items.clothes[p.wear] ? p.wear : '';
