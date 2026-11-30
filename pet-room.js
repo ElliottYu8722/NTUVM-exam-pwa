@@ -102,6 +102,43 @@
     return tex;
   }
 
+  function makeLaptopTex(text) {
+    if (!T || !T.CanvasTexture || typeof document === 'undefined' || !document.createElement) return null;
+    var c = document.createElement('canvas');
+    if (!c || typeof c.getContext !== 'function') return null;
+    c.width = 512; c.height = 320;
+    var x = c.getContext('2d');
+    if (!x) return null;
+    var gr = x.createLinearGradient ? x.createLinearGradient(0, 0, c.width, c.height) : null;
+    if (gr && gr.addColorStop) {
+      gr.addColorStop(0, '#0f2338'); gr.addColorStop(0.55, '#143852'); gr.addColorStop(1, '#184b5a');
+      x.fillStyle = gr;
+    } else x.fillStyle = '#123149';
+    x.fillRect(0, 0, c.width, c.height);
+    if (x.strokeStyle !== undefined && x.strokeRect) {
+      x.strokeStyle = 'rgba(120,235,215,0.42)'; x.lineWidth = 5; x.strokeRect(16, 16, c.width - 32, c.height - 32);
+    }
+    // Subtle veterinary ECG heartbeat line accent above text
+    if (x.beginPath && x.moveTo && x.lineTo && x.stroke) {
+      x.strokeStyle = '#5cf2c8'; x.lineWidth = 4;
+      x.beginPath();
+      x.moveTo(46, 98); x.lineTo(175, 98); x.lineTo(195, 76); x.lineTo(212, 122);
+      x.lineTo(234, 48); x.lineTo(254, 134); x.lineTo(272, 98); x.lineTo(466, 98);
+      x.stroke();
+    }
+    x.fillStyle = '#eafff9';
+    x.font = '800 58px -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang TC",sans-serif';
+    x.textAlign = 'center'; x.textBaseline = 'middle';
+    if (x.fillText) x.fillText(text || 'VM for life', c.width / 2, 186);
+    x.fillStyle = 'rgba(130,240,210,0.8)';
+    x.font = '600 20px ui-monospace,Menlo,monospace';
+    if (x.fillText) x.fillText('● STUDYING MODE', c.width / 2, 248);
+    var tex = new T.CanvasTexture(c);
+    if (T.SRGBColorSpace) tex.colorSpace = T.SRGBColorSpace;
+    tex.needsUpdate = true;
+    return tex;
+  }
+
   function buildRoom(fishPets) {
     var g = new T.Group(), boxes = [], tanks = [], M = I.mesh, toon = I.toon;
     function B(w, h, d) { return new T.BoxGeometry(w, h, d); }
@@ -161,6 +198,24 @@
     desk.add(M(B(0.36, 0.07, 0.26), '#c0392b', -0.88, 0.725, -0.2, 1, 1, 1, 0.04));
     desk.add(M(B(0.32, 0.06, 0.24), '#2e86c1', -0.86, 0.79, -0.19, 1, 1, 1, 0.04));
     desk.add(M(new T.CylinderGeometry(0.06, 0.055, 0.14, 12), '#e8a86b', -0.46, 0.76, -0.28, 1, 1, 1, 0.04));
+
+    // 書桌前面打開的筆電（螢幕亮著顯示 VM for life）
+    var laptop = new T.Group(); laptop.position.set(-0.04, 0.69, 0.14); desk.add(laptop);
+    laptop.add(M(B(0.56, 0.022, 0.38), '#cfd6df', 0, 0.011, 0, 1, 1, 1, 0.04));
+    laptop.add(M(B(0.48, 0.008, 0.20), '#353a42', 0, 0.024, -0.04));
+    laptop.add(M(B(0.16, 0.006, 0.09), '#9aa4b2', 0, 0.024, 0.11));
+    var laptopLid = new T.Group(); laptopLid.position.set(0, 0.022, -0.18); laptopLid.rotation.x = -0.22; laptop.add(laptopLid);
+    laptopLid.add(M(B(0.56, 0.36, 0.018), '#bfc7d1', 0, 0.18, -0.009, 1, 1, 1, 0.04));
+    laptopLid.add(M(B(0.53, 0.33, 0.008), '#1d242c', 0, 0.18, 0.002));
+    var lapTex = makeLaptopTex('VM for life');
+    var lapScreenMat = new T.MeshBasicMaterial(lapTex ? { map: lapTex, color: 0xffffff } : { color: 0x164258 });
+    var lapScreen = new T.Mesh(new T.PlaneGeometry(0.49, 0.29), lapScreenMat);
+    lapScreen.position.set(0, 0.18, 0.009); laptopLid.add(lapScreen);
+    if (T.PointLight) {
+      var lapGlow = new T.PointLight(0x7ff2dc, 0.35, 2.2);
+      lapGlow.position.set(0, 0.22, 0.18); laptopLid.add(lapGlow);
+    }
+    laptop.userData = { screenText: 'VM for life', screenMesh: lapScreen, lid: laptopLid };
     boxes.push({ x0: 2.1, x1: 4.7, z0: -4.45, z1: -3.0 });
 
     // 書桌上方牆面壁掛書架與書本
@@ -218,8 +273,126 @@
       }
       tanks.push({ pet: fp, g: f, tb: tb, x: x, z: z, sc: sc, top: 0.64 + 1.0575 * sc, bot: 0.64 + 0.14 * sc, cy: 0.64 + 0.57 * sc, ph: 0, react: 0, rise: 0, boost: 0, bubs: bubs, jaw0: null });
     });
+    // 關起來的衣櫥（在床的對面，前左牆面朝向床）
+    var wardrobe = new T.Group(); wardrobe.position.set(-3.75, 0, HD - 0.44); wardrobe.rotation.y = Math.PI; g.add(wardrobe);
+    wardrobe.add(M(B(1.66, 2.34, 0.80), '#9c6a3e', 0, 1.17, 0, 1, 1, 1, 0.03));
+    wardrobe.add(M(B(1.74, 0.10, 0.86), '#7a4e26', 0, 2.36, 0.01, 1, 1, 1, 0.03));
+    wardrobe.add(M(B(1.68, 0.10, 0.82), '#7a4e26', 0, 0.05, 0.01));
+    // 兩扇關上的衣櫥門板與中縫、門把
+    [-0.405, 0.405].forEach(function (dx) {
+      wardrobe.add(M(B(0.76, 2.12, 0.04), '#b47f4d', dx, 1.18, 0.41, 1, 1, 1, 0.03));
+      wardrobe.add(M(B(0.58, 0.88, 0.025), '#c4915e', dx, 1.66, 0.43));
+      wardrobe.add(M(B(0.58, 0.84, 0.025), '#c4915e', dx, 0.68, 0.43));
+    });
+    wardrobe.add(M(B(0.024, 2.14, 0.05), '#5e3b1e', 0, 1.18, 0.415));
+    wardrobe.add(M(new T.CylinderGeometry(0.018, 0.018, 0.24, 8), '#e0b85c', -0.09, 1.18, 0.46));
+    wardrobe.add(M(new T.CylinderGeometry(0.018, 0.018, 0.24, 8), '#e0b85c', 0.09, 1.18, 0.46));
+    wardrobe.userData = { closed: true };
+    boxes.push({ x0: -4.62, x1: -2.88, z0: 3.62, z1: HD + 1 });
+
+    // 衣櫥旁跟人一樣高的三層櫃（高 1.58m，擺放狗飼料包與堆疊罐頭）
+    var petShelf = new T.Group(); petShelf.position.set(-2.16, 0, HD - 0.34); petShelf.rotation.y = Math.PI; g.add(petShelf);
+    petShelf.add(M(B(1.30, 1.58, 0.06), '#8f5e35', 0, 0.79, -0.28)); // 背板
+    petShelf.add(M(B(0.07, 1.58, 0.60), '#a8703a', -0.615, 0.79, 0, 1, 1, 1, 0.03)); // 左側板
+    petShelf.add(M(B(0.07, 1.58, 0.60), '#a8703a', 0.615, 0.79, 0, 1, 1, 1, 0.03)); // 右側板
+    [0.05, 0.56, 1.07, 1.55].forEach(function (sy) {
+      petShelf.add(M(B(1.28, 0.06, 0.60), '#b57d4a', 0, sy, 0, 1, 1, 1, 0.03));
+    });
+    var dogBags = [], stackedCans = [];
+    function addDogBag(bx, by, bz, col, badgeCol, tilt) {
+      var bg = new T.Group(); bg.position.set(bx, by, bz); bg.rotation.z = tilt || 0;
+      bg.add(M(B(0.28, 0.36, 0.18), col, 0, 0.18, 0, 1, 1, 1, 0.04));
+      bg.add(M(B(0.26, 0.07, 0.06), col, 0, 0.38, 0)); // 折起袋口
+      bg.add(M(B(0.27, 0.025, 0.07), '#7a4e26', 0, 0.355, 0)); // 封口條
+      bg.add(M(B(0.18, 0.14, 0.02), badgeCol || '#fff5e0', 0, 0.19, 0.092)); // 飼料包正面標籤
+      bg.add(M(new T.SphereGeometry(0.032, 8, 6), '#8b5a2b', 0, 0.19, 0.106)); // 骨頭/爪印圖示點
+      petShelf.add(bg); dogBags.push(bg);
+    }
+    function addCan(cx, cy, cz, labelCol) {
+      var cn = new T.Group(); cn.position.set(cx, cy, cz);
+      cn.add(M(new T.CylinderGeometry(0.072, 0.072, 0.11, 14), labelCol, 0, 0.055, 0, 1, 1, 1, 0.04));
+      cn.add(M(new T.CylinderGeometry(0.075, 0.075, 0.014, 14), '#d5dce4', 0, 0.112, 0));
+      cn.add(M(new T.CylinderGeometry(0.075, 0.075, 0.012, 14), '#c4ccd6', 0, 0.006, 0));
+      petShelf.add(cn); stackedCans.push(cn);
+    }
+    // 第一層（底層 y=0.08）：三包大狗飼料包
+    addDogBag(-0.38, 0.08, 0.04, '#d99b52', '#fff7e8', 0.04);
+    addDogBag(-0.04, 0.08, 0.02, '#e87a3a', '#fff2c2', -0.02);
+    addDogBag(0.32, 0.08, 0.05, '#4c86c6', '#eef7ff', -0.05);
+    // 第二層（中層 y=0.59）：左側飼料包 + 右側罐頭金字塔堆疊（底3+頂2）
+    addDogBag(-0.34, 0.59, 0.04, '#c79b6b', '#fff5e0', 0.03);
+    addCan(0.06, 0.59, 0.06, '#e05a4f');
+    addCan(0.22, 0.59, 0.06, '#e8a838');
+    addCan(0.38, 0.59, 0.06, '#48a878');
+    addCan(0.14, 0.71, 0.06, '#5a9be0');
+    addCan(0.30, 0.71, 0.06, '#e05a4f');
+    addCan(0.22, 0.83, 0.06, '#e8a838');
+    // 第三層（上層 y=1.10）：兩組整齊罐頭堆疊
+    [[-0.36, '#e05a4f'], [-0.20, '#e8a838'], [-0.04, '#48a878'], [0.18, '#5a9be0'], [0.34, '#d96b96']].forEach(function (c0, idx) {
+      addCan(c0[0], 1.10, 0.06, c0[1]);
+      addCan(c0[0], 1.22, 0.06, ['#f2b830', '#48a878', '#e05a4f', '#d96b96', '#5a9be0'][idx]);
+    });
+    addCan(-0.20, 1.34, 0.06, '#e05a4f');
+    addCan(0.26, 1.34, 0.06, '#48a878');
+    petShelf.userData = { tiers: 3, height: 1.58, dogBags: dogBags, stackedCans: stackedCans };
+    boxes.push({ x0: -2.84, x1: -1.48, z0: 3.82, z1: HD + 1 });
+
+    // 右邊牆壁上方：變頻冷氣（高掛於右牆 x = HW）
+    var ac = new T.Group(); ac.position.set(HW - 0.16, 2.86, 2.45); ac.rotation.y = -Math.PI / 2; g.add(ac);
+    ac.add(M(B(1.48, 0.40, 0.30), '#f6f8fa', 0, 0, 0, 1, 1, 1, 0.03));
+    ac.add(M(B(1.44, 0.03, 0.04), '#c5d0dc', 0, 0.06, 0.145)); // 變頻金屬飾條
+    ac.add(M(B(1.32, 0.09, 0.05), '#2d353e', 0, -0.11, 0.135)); // 出風口凹槽
+    var acVane = M(B(1.30, 0.025, 0.08), '#e6ecf2', 0, -0.13, 0.16); acVane.rotation.x = 0.35; ac.add(acVane);
+    var acDisp = new T.Mesh(new T.BoxGeometry(0.16, 0.06, 0.012), new T.MeshBasicMaterial({ color: 0x162630 }));
+    acDisp.position.set(0.46, 0.01, 0.152); ac.add(acDisp);
+    var acLed = new T.Mesh(new T.SphereGeometry(0.016, 8, 6), new T.MeshBasicMaterial({ color: 0x3ee68a }));
+    acLed.position.set(0.58, 0.01, 0.156); ac.add(acLed);
+    ac.userData = { type: 'inverter_ac', temp: 25 };
+
+    // 變頻冷氣下方：20L 空氣清淨機（立式清淨／除濕機造型）
+    var airPurifier = new T.Group(); airPurifier.position.set(HW - 0.25, 0, 2.45); airPurifier.rotation.y = -Math.PI / 2; g.add(airPurifier);
+    airPurifier.add(M(B(0.46, 0.84, 0.36), '#f5f7f9', 0, 0.44, 0, 1, 1, 1, 0.03)); // 20L 機身
+    airPurifier.add(M(B(0.42, 0.04, 0.32), '#333b45', 0, 0.86, 0)); // 頂部出風口與控制面
+    airPurifier.add(M(B(0.36, 0.025, 0.14), '#5a6573', 0, 0.885, -0.05)); // 頂部格柵
+    // 正面進氣格柵條
+    for (var gi = 0; gi < 5; gi++) {
+      airPurifier.add(M(B(0.34, 0.018, 0.016), '#d2dae2', 0, 0.48 + gi * 0.055, 0.18));
+    }
+    // 20L 下方透明水位／濾網視窗與 AQI 狀態燈
+    airPurifier.add(M(B(0.36, 0.24, 0.02), '#e2e9f0', 0, 0.22, 0.178));
+    airPurifier.add(M(B(0.05, 0.16, 0.024), '#6ec4e8', 0.12, 0.22, 0.184));
+    var apLed = new T.Mesh(new T.SphereGeometry(0.024, 10, 8), new T.MeshBasicMaterial({ color: 0x3ef0a8 }));
+    apLed.position.set(0, 0.79, 0.184); airPurifier.add(apLed);
+    // 底部滾輪底座
+    airPurifier.add(M(B(0.42, 0.04, 0.32), '#48505a', 0, 0.02, 0));
+    airPurifier.userData = { capacityL: 20 };
+    boxes.push({ x0: HW - 0.52, x1: HW + 1, z0: 2.18, z1: 2.72 });
+
+    // 書桌的正對面（x = 3.4, 前牆 z = HD）：房間門 + 門旁電燈按鈕
+    var door = new T.Group(); door.position.set(3.4, 0, HD - 0.04); door.rotation.y = Math.PI; g.add(door);
+    door.add(M(B(1.40, 2.44, 0.10), '#7a4e26', 0, 1.22, 0, 1, 1, 1, 0.03)); // 門框
+    door.add(M(B(1.22, 2.34, 0.07), '#c99764', 0, 1.18, 0.03, 1, 1, 1, 0.03)); // 門片
+    door.add(M(B(0.92, 0.86, 0.025), '#b88452', 0, 1.72, 0.068)); // 上裝飾框
+    door.add(M(B(0.92, 0.84, 0.025), '#b88452', 0, 0.68, 0.068)); // 下裝飾框
+    var doorLever = M(new T.CylinderGeometry(0.022, 0.022, 0.14, 10), '#e3be68', -0.44, 1.08, 0.10);
+    doorLever.rotation.z = Math.PI / 2; door.add(doorLever); // 門把
+    var doorPlate = M(new T.CylinderGeometry(0.038, 0.038, 0.03, 12), '#cfa64e', -0.49, 1.08, 0.075);
+    doorPlate.rotation.x = Math.PI / 2; door.add(doorPlate);
+    door.userData = { oppositeDesk: true };
+
+    var lightSwitch = new T.Group(); lightSwitch.position.set(2.46, 1.32, HD - 0.05); lightSwitch.rotation.y = Math.PI; g.add(lightSwitch);
+    lightSwitch.add(M(B(0.22, 0.30, 0.03), '#f6f4ef', 0, 0, 0, 1, 1, 1, 0.03));
+    lightSwitch.add(M(B(0.12, 0.10, 0.035), '#e4dfd4', 0, 0.045, 0.015)); // 主開關
+    var swDial = M(new T.CylinderGeometry(0.038, 0.038, 0.03, 12), '#d5cec2', 0, -0.075, 0.02);
+    swDial.rotation.x = Math.PI / 2; lightSwitch.add(swDial); // 調光旋鈕
+    var swLedMat = new T.MeshBasicMaterial({ color: 0xffd26a });
+    var swLed = new T.Mesh(new T.SphereGeometry(0.014, 8, 6), swLedMat);
+    swLed.position.set(0.06, 0.09, 0.025); lightSwitch.add(swLed);
+    lightSwitch.userData = { ledMat: swLedMat };
+
     return {
       group: g, boxes: boxes, tanks: tanks, frame: frame, lamp: lamp, stickyBoard: stickyBoard,
+      laptop: laptop, wardrobe: wardrobe, petShelf: petShelf, ac: ac, airPurifier: airPurifier, door: door, lightSwitch: lightSwitch,
       bed: { side: { x: -2.45, z: -2.4 }, lie: { x: -4.8, y: 0.9, z: -2.78 }, pet: { x: -3.95, y: 0.73, z: -2.2 }, edge: { x: -2.45, z: -2.2 } },
       desk: { seat: { x: 3.4, z: -2.8, ry: Math.PI }, out: { x: 3.4, z: -1.7 }, pet: { x: 2.3, z: -2.5 } }
     };
