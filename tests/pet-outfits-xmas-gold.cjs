@@ -129,10 +129,13 @@ function findAll(root, pred, out = []) {
   assert(shopNav, 'Shop nav button should exist');
   shopNav.click();
 
-  // Pick a non-mammal (e.g. fish 'P6' or bird 'P2')
+  // Pick a non-mammal (e.g. bird 'P2') and expand 衣服 accordion
   const birdBtn = findAll(doc.body, (n) => n.tagName === 'BUTTON' && n.textContent === 'P2')[0];
   assert(birdBtn, 'Bird pet chip should exist in shop');
   birdBtn.click();
+  const clothesToggle1 = findAll(doc.body, (n) => n.tagName === 'BUTTON' && n.getAttribute('data-shop-toggle') === 'clothes')[0];
+  assert(clothesToggle1, 'Bird shop MUST show 衣服 accordion header');
+  clothesToggle1.click();
   const texts = findAll(doc.body, (n) => !!n.textContent).map((n) => n.textContent);
   assert(texts.some((t) => t.includes('聖誕限定服飾')), 'Bird shop MUST show Christmas outfit');
   assert(texts.some((t) => t.includes('高級華麗金光閃閃衣服')), 'Bird shop MUST show Gold outfit');

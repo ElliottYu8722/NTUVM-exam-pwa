@@ -1302,6 +1302,17 @@
     uvb.add(mesh(new T.ConeGeometry(0.16, 0.18, 14, 1, true), toon('#c9c9cf', { side: T.DoubleSide }), 0.05, 1.5, -0.5));
     uvb.add(new T.Mesh(new T.SphereGeometry(0.07, 10, 8), new T.MeshBasicMaterial({ color: 0xd9c8ff })).translateX(0.05).translateY(1.45).translateZ(-0.5));
     uvb.visible = false; r.add(uvb); r.userData.uvb = uvb;
+    var stp = new T.Group(); stp.position.set(-2.2, 0, 0.2); stp.rotation.y = 0.65;
+    stp.add(mesh(new T.BoxGeometry(0.9, 0.42, 1.25), '#e8833a', 0, 0.62, 0, 1, 1, 1, 0.03));
+    stp.add(mesh(new T.BoxGeometry(0.8, 0.06, 1.15), '#fff3e0', 0, 0.84, 0));
+    var shood = new T.Mesh(new T.SphereGeometry(0.5, 14, 8, 0, Math.PI, 0, Math.PI / 2), toon('#c96a2a', { side: T.DoubleSide }));
+    shood.scale.set(0.95, 0.8, 0.85); shood.position.set(0, 0.83, -0.45); shood.rotation.y = Math.PI; stp.add(shood);
+    [[-0.42, 0.5], [0.42, 0.5], [-0.42, -0.5], [0.42, -0.5]].forEach(function (w) {
+      var wh = mesh(new T.TorusGeometry(0.15, 0.05, 8, 16), '#22252b', w[0] * 1.05, 0.18, w[1]); wh.rotation.y = Math.PI / 2; stp.add(wh);
+      stp.add(mesh(new T.CylinderGeometry(0.02, 0.02, 0.36, 6), '#3a3f4a', w[0], 0.36, w[1]));
+    });
+    var shd = mesh(new T.CylinderGeometry(0.025, 0.025, 0.9, 8), '#3a3f4a', 0, 1.15, -0.85); shd.rotation.z = Math.PI / 2; stp.add(shd);
+    stp.visible = false; r.add(stp); r.userData.stroller = stp;
     scene.add(r); return r;
   }
   function heartGeo() {
@@ -1472,7 +1483,7 @@
     this.cam.fov = w / hh < 1.2 ? 52 : 40; this.cam.updateProjectionMatrix();
   };
   Stage.prototype.setPet = function (p, force) {
-    var sig = [p.id, p.breedId, p.bcs, p.muscle, p.wear, p.items && p.items.harness && (!p.equip || p.equip.harness) ? 1 : 0, p.items && p.items.toy ? 1 : 0, p.equip && p.equip.stroller ? 1 : 0, p.items && p.items.scratcher ? 1 : 0, Math.floor(root.PetCore ? root.PetCore.ageDays(p, Date.now()) / 30 : 0)].join('|');
+    var sig = [p.id, p.breedId, p.bcs, p.muscle, p.wear, p.items && p.items.harness && (!p.equip || p.equip.harness) ? 1 : 0, p.items && p.items.toy ? 1 : 0, p.items && p.items.stroller ? 1 : 0, p.equip && p.equip.stroller ? 1 : 0, p.items && p.items.scratcher ? 1 : 0, p.items && p.items.uvb ? 1 : 0, p.items && p.items.bubble ? 1 : 0, p._previewStroller ? 1 : 0, Math.floor(root.PetCore ? root.PetCore.ageDays(p, Date.now()) / 30 : 0)].join('|');
     if (!force && sig === this.sig) { this.petData = p; this.syncProps(p); return; }
     this.sig = sig; this.petData = p;
     var old = this.pet, pos = old ? old.position.clone() : null, yaw = old ? old.rotation.y : 0.35;
@@ -1497,6 +1508,7 @@
     var lizard = sp === 'gecko' || sp === 'frog' || sp === 'hedgehog';
     R.tub.visible = sp === 'turtle'; R.box.visible = lizard && !it.stroller; R.terra.visible = lizard && !!it.stroller;
     R.uvb.visible = !!it.uvb && (sp === 'turtle' || sp === 'gecko');
+    if (R.stroller) R.stroller.visible = !!p._previewStroller && (sp === 'dog' || sp === 'cat');
     if (this.tr && this.tr.kind === 'nails') return;
     if (U.claws && root.PetCore) {
       var grown = Math.min(1, (Date.now() - (p.nailTs || Date.now())) / (root.PetCore.CFG.nailDays * 86400000));
@@ -1970,11 +1982,12 @@
   // 掛進「我的寵物」面板的 3D 區塊
   function autoAttach() {
     if (!root.PetUI || !root.PetUI.current) return false;
-    var stage = null, stageEl = null, msgEl = null, failed = false, mounting = false;
+    var stage = null, stageEl = null, msgEl = null, failed = false, mounting = false, lastPreview = null;
     var FAIL = '3D 載入失敗，請連上網路後重新整理。';
     function msg(t) { if (msgEl) msgEl.remove(); var d = msgEl = document.createElement('div'); d.style.cssText = 'position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#8a6d4a;font-size:14px'; d.textContent = t; stageEl.appendChild(d); }
-    function sync(slot) {
-      var p = root.PetUI.current();
+    function sync(slot, preview) {
+      lastPreview = preview || null;
+      var p = lastPreview || root.PetUI.current();
       if (!slot || !p) { if (stage) stage.setActive(false); return; }
       if (!stageEl) {
         stageEl = document.createElement('div');
@@ -1986,14 +1999,14 @@
         if (mounting) return; mounting = true; msg('3D 載入中…');
         mount(stageEl).then(function (s) {
           stage = s; if (msgEl) { msgEl.remove(); msgEl = null; }
-          var q = root.PetUI.current(); if (q) { stage.setPet(q); stage.setMood(autoMood(q)); }
+          var q = lastPreview || root.PetUI.current(); if (q) { stage.setPet(q); stage.setMood(autoMood(q)); }
           stage.setActive(!!stageEl.parentNode && root.PetUI.isOpen()); stage.resize(); mounting = false;
         }, function () { failed = true; mounting = false; msg(FAIL); });
         return;
       }
       stage.setPet(p); stage.setMood(autoMood(p)); stage.setActive(true); stage.resize();
     }
-    root.addEventListener('petui:render', function (e) { sync(e.detail && e.detail.slot); });
+    root.addEventListener('petui:render', function (e) { sync(e.detail && e.detail.slot, e.detail && e.detail.preview); });
     root.addEventListener('petui:action', function (e) {
       if (!stage || !e.detail) return;
       var d = e.detail;

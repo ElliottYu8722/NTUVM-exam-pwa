@@ -4,6 +4,7 @@
   var C = root.PetCore, ST = root.PetStore;
   var S = null, panel = null, sheet = null, body = null, toastEl = null, modalEl = null;
   var tab = 'pet', selId = null, timeOffset = 0, adoptOpen = false, adoptSp = 'dog', adoptPick = null, restoring = false;
+  var shopSec = '', shopPrev = null;
 
   var ICON = {
     pet: '<path d="M8.5 11a2 2 0 1 0 0-4 2 2 0 0 0 0 4zm7 0a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM5 15a2 2 0 1 0 0-4 2 2 0 0 0 0 4zm14 0a2 2 0 1 0 0-4 2 2 0 0 0 0 4zm-7-1c-2.6 0-5 2.4-5 4.3 0 1.2 1 1.7 2.2 1.7 1.1 0 1.8-.5 2.8-.5s1.7.5 2.8.5c1.2 0 2.2-.5 2.2-1.7 0-1.9-2.4-4.3-5-4.3z"/>',
@@ -119,6 +120,15 @@
       '#petPanel .item .tx b{display:block;font-size:15px}',
       '#petPanel .item .tx span{font-size:12px;color:var(--sub)}',
       '#petPanel .item .btn{padding:8px 12px;font-size:14px;flex:none}',
+      '#petPanel .item .acts-r{display:flex;align-items:center;gap:6px;flex:none}',
+      '#petPanel .item .btn.prev{padding:7px 10px;font-size:13px;background:#f3ede4;color:var(--ink)}',
+      '#petPanel .item .btn.prev.on{background:var(--ink);color:#fff}',
+      '#petPanel .acc{background:var(--card);border:1px solid var(--line);border-radius:16px;margin:8px 0;overflow:hidden}',
+      '#petPanel .acc-hd{width:100%;border:0;background:transparent;padding:13px 14px;display:flex;align-items:center;justify-content:space-between;font-size:15px;font-weight:700;color:var(--ink);cursor:pointer;text-align:left;font-family:inherit}',
+      '#petPanel .acc-hd .meta{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--sub);font-weight:600}',
+      '#petPanel .acc-bd{max-height:min(260px,34dvh);overflow-y:auto;-webkit-overflow-scrolling:touch;padding:2px 14px 10px;border-top:1px solid var(--line)}',
+      '#petPanel .prev-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:6px 2px 4px;padding:7px 12px;border-radius:12px;background:#fff6e8;border:1px solid #f6dcb0;color:#8a5a10;font-size:13px;font-weight:600}',
+      '#petPanel .prev-bar button{border:0;background:#e8833a;color:#fff;border-radius:999px;padding:4px 10px;font-size:12px;font-weight:700;cursor:pointer}',
       '#petPanel .done{font-size:13px;color:var(--ok);font-weight:600;flex:none}',
       '#petPanel input[type=text],#petPanel input[type=number]{width:100%;font-size:16px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--ink);outline:none}',
       '#petPanel input:focus{border-color:var(--pri2);box-shadow:0 0 0 3px rgba(232,131,58,.15)}',
@@ -436,7 +446,7 @@
     if (ac.childNodes.length) body.appendChild(ac);
     var okT = ['shake', 'down', 'spin', 'grin', 'nails'].filter(function (k) { return C.trickOk(p, k); });
     var lack = okT.filter(function (k) { return !p.tricks[k]; }).length;
-    if (lack) body.appendChild(h('button', { class: 'link', style: 'margin-top:6px;display:block', text: '到商店學技能（' + okT.map(function (k) { return C.TRICKS[k].name; }).join('、') + '）', onclick: function () { tab = 'shop'; render(); setTimeout(function () { var el = body.querySelector('#petSkills'); if (el) el.scrollIntoView({ block: 'start' }); }, 30); } }));
+    if (lack) body.appendChild(h('button', { class: 'link', style: 'margin-top:6px;display:block', text: '到商店學技能（' + okT.map(function (k) { return C.TRICKS[k].name; }).join('、') + '）', onclick: function () { tab = 'shop'; shopSec = 'skill'; shopPrev = null; render(); } }));
   }
   function doAct(p, fn, ev) {
     if (stageBusy()) { toast(p.name + ' 正在忙，等一下'); return; }
@@ -498,12 +508,63 @@
   }
 
   /* 商店 */
+  function previewPetObj(p) {
+    if (!p || !shopPrev || shopPrev.petId !== p.id) return null;
+    var cl = {};
+    for (var k in p) cl[k] = p[k];
+    cl.items = Object.assign({}, p.items || {});
+    cl.items.clothes = Object.assign({}, (p.items && p.items.clothes) || {});
+    cl.equip = Object.assign({}, p.equip || {});
+    cl.tricks = Object.assign({}, p.tricks || {});
+    if (shopPrev.kind === 'clothes') {
+      cl.items.clothes[shopPrev.key] = true;
+      cl.wear = shopPrev.key;
+    } else if (shopPrev.kind === 'gear') {
+      if (shopPrev.key === 'harness') {
+        cl.items.harness = true; cl.equip.harness = true; cl.equip.stroller = false;
+      } else if (shopPrev.key === 'stroller') {
+        cl.items.stroller = true; cl.equip.stroller = true; cl.equip.harness = false; cl._previewStroller = true;
+      }
+    } else if (shopPrev.kind === 'toy') {
+      cl.items[shopPrev.key] = true;
+    } else if (shopPrev.kind === 'skill') {
+      cl.tricks[shopPrev.key] = 1;
+    }
+    return cl;
+  }
+  function triggerShopPreview(p, kind, key, label) {
+    shopPrev = { petId: p.id, kind: kind, key: key, label: label };
+    render();
+    var ev = null;
+    if (kind === 'toy') {
+      if (key === 'toy') ev = { type: 'toy', petId: p.id };
+      else if (key === 'scratcher') ev = { type: 'scratch', petId: p.id };
+      else if (key === 'bubble') ev = { type: 'bubble', petId: p.id };
+      else if (key === 'uvb') ev = { type: 'bask', petId: p.id };
+    } else if (kind === 'skill') {
+      ev = key === 'nails' ? { type: 'nails', petId: p.id } : { type: 'trick', trick: key, petId: p.id };
+    } else if (kind === 'gear' || kind === 'clothes') {
+      ev = { type: 'play', petId: p.id };
+    }
+    if (ev) setTimeout(function () { emit('petui:action', ev); }, 40);
+  }
   function renderShop() {
     var p = curPet();
     if (!p) { body.appendChild(empty()); return; }
-    var cat = C.breed(p.breedId).sp === 'cat';
-    body.appendChild(petSwitch('幫誰買東西'));
-    var card = h('div', { class: 'card' });
+    if (shopPrev && shopPrev.petId !== p.id) shopPrev = null;
+    if (S.pets.length >= 2) body.appendChild(petSwitch('幫誰買東西'));
+    else body.appendChild(h('div', { class: 'sec', text: '幫 ' + p.name + ' 買東西' }));
+
+    body.appendChild(h('div', { class: 'pet-stage-slot' }));
+    if (shopPrev) {
+      body.appendChild(h('div', { class: 'prev-bar' }, [
+        h('span', { text: '預覽中：' + shopPrev.label }),
+        h('button', { text: '取消預覽', onclick: function () { shopPrev = null; render(); } })
+      ]));
+    } else {
+      body.appendChild(h('div', { class: 'muted', style: 'text-align:center;font-size:12px;margin:5px 0 4px', text: '展開下方分類後，點「預覽」可先在房間看 3D 效果' }));
+    }
+
     function row(target, icon, name, desc, right, icStyle) {
       target.appendChild(h('div', { class: 'item' }, [
         h('div', { class: 'ic', text: icon, style: icStyle || '' }),
@@ -512,59 +573,87 @@
       ]));
     }
     function buyBtn(price, fn) { return h('button', { class: 'btn', onclick: fn }, [price + ' 金幣']); }
-    function gearRow(k, icon, name, desc, price) {
-      var right = p.items[k]
-        ? h('button', { class: 'btn ' + (p.equip[k] ? 'ghost' : 'soft'), text: p.equip[k] ? '卸下' : '裝備', onclick: function () { act(C.equip(S, p.id, k, !p.equip[k])); } })
-        : buyBtn(price, function () { act(C.buyItem(S, p.id, k)); });
-      row(card, icon, name + (p.items[k] && p.equip[k] ? '・裝備中' : ''), desc, right);
+    function prevBtn(kind, key, label) {
+      var on = !!(shopPrev && shopPrev.petId === p.id && shopPrev.kind === kind && shopPrev.key === key);
+      return h('button', { class: 'btn prev' + (on ? ' on' : ''), 'data-preview': kind + ':' + key, text: on ? '預覽中' : '預覽', onclick: function () {
+        if (on) { shopPrev = null; render(); }
+        else triggerShopPreview(p, kind, key, label);
+      } });
     }
-    var GS = C.gearSet(p), gk = C.gearOf(p).key;
-    row(card, GS.base.name.charAt(GS.base.name.length - 1), GS.base.name + (gk === 'base' ? '・使用中' : ''), GS.base.desc, h('span', { class: 'muted', style: 'font-size:12px;white-space:nowrap', text: '已擁有' }));
-    if (GS.harness) gearRow('harness', GS.harness.name.charAt(GS.harness.name.length - 1), GS.harness.name, GS.harness.desc, GS.harness.price);
-    if (GS.stroller) gearRow('stroller', GS.stroller.name.charAt(GS.stroller.name.length - 1), GS.stroller.name, GS.stroller.desc, GS.stroller.price);
-    body.appendChild(h('div', { class: 'sec', text: '外出' }));
-    body.appendChild(card);
-
-    var tc = h('div', { class: 'card' });
-    Object.keys(C.TOYS).forEach(function (k) {
-      var it = C.TOYS[k]; if (it.sp.indexOf(C.spOf(p)) < 0) return;
-      row(tc, k === 'toy' ? '藏' : (k === 'uvb' ? '燈' : (k === 'bubble' ? '泡' : '抓')), it.name, it.desc, p.items[k] ? h('span', { class: 'done', text: '已擁有' }) : buyBtn(it.price, function () { act(C.buyItem(S, p.id, k)); }), 'background:#e3f1fb;color:#2e78b7');
-    });
-    body.appendChild(h('div', { class: 'sec', text: '玩具' }));
-    body.appendChild(tc);
-
-    var sk = h('div', { class: 'card' });
-    var skDesc = { shake: '伸出前腳跟你握手', down: '聽口令乖乖趴下', spin: '原地轉兩圈', grin: '露出牙齒對你笑', nails: '每 ' + C.CFG.nailDays + ' 天剪一次，開心 +' + C.CFG.nailGain };
-    Object.keys(C.TRICKS).forEach(function (k) {
-      var it = C.TRICKS[k]; if (!C.trickOk(p, k)) return;
-      row(sk, it.name.slice(-2, -1) === '指' ? '剪' : it.name.charAt(0), it.name, skDesc[k], p.tricks[k] ? h('span', { class: 'done', text: '已學會' }) : buyBtn(it.price, function () { act(C.learn(S, p.id, k)); }), 'background:#f3e8fb;color:#8a4bb8');
-    });
-    if (sk.childNodes.length) { body.appendChild(h('div', { class: 'sec', id: 'petSkills', text: '技能' })); body.appendChild(sk); }
-
-    var cl = h('div', { class: 'card' }), icons = { normal: '衣', trend: '潮', gold: '金', xmas: '聖', butterfly: '蝶', angel: '翼', sales: '衫', sailor: '水', rocker: '搖', vet: '醫', wizard: '魔' };
-    var icStyles = {
-      gold: 'background:#fff3c4;color:#a87b00',
-      xmas: 'background:#fde4e4;color:#c0392b',
-      butterfly: 'background:#dff2ff;color:#0066cc',
-      angel: 'background:#fff8dc;color:#b8860b',
-      sales: 'background:#e8edf5;color:#2c3e50',
-      sailor: 'background:#e3ecfa;color:#1e3a6e',
-      rocker: 'background:#ece6f5;color:#2b1f3a',
-      vet: 'background:#e0f5f2;color:#1f7a6e',
-      wizard: 'background:#ede4fb;color:#5a2d91'
-    };
-    Object.keys(C.CLOTHES).forEach(function (k) {
-      var c = C.CLOTHES[k], on = p.wear === k, owned = p.items.clothes[k];
-      if (c.until && !owned && now() > c.until) return;
-      if (C.clothOk ? !C.clothOk(p, k) : (!C.mammal(p) && !c.allSp && k !== 'xmas')) return;
-      row(cl, icons[k] || '衣', c.name, '穿著時每天開心少掉 ' + c.bonus, owned
-        ? h('button', { class: 'btn ' + (on ? 'ghost' : 'soft'), text: on ? '脫下' : '穿上', onclick: function () { act(C.wear(S, p.id, on ? '' : k)); } })
-        : buyBtn(c.price, function () { act(C.buyItem(S, p.id, k)); }), icStyles[k] || '');
-    });
-    if (cl.childNodes.length) {
-      body.appendChild(h('div', { class: 'sec', text: '衣服' }));
-      body.appendChild(cl);
+    function withPrev(kind, key, label, mainEl) {
+      return h('div', { class: 'acts-r' }, [prevBtn(kind, key, label), mainEl]);
     }
+    function addAccordion(id, title, rowsFn) {
+      var bd = h('div', { class: 'acc-bd', 'data-shop-body': id });
+      rowsFn(bd);
+      if (!bd.childNodes.length) return;
+      var open = shopSec === id;
+      var box = h('div', { class: 'acc', 'data-shop-sec': id });
+      var hd = h('button', { class: 'acc-hd', 'data-shop-toggle': id, 'aria-expanded': open ? 'true' : 'false', onclick: function () {
+        shopSec = open ? '' : id;
+        render();
+      } }, [
+        h('span', { text: title }),
+        h('span', { class: 'meta', text: bd.childNodes.length + ' 項 ' + (open ? '▾' : '▸') })
+      ]);
+      box.appendChild(hd);
+      if (open) box.appendChild(bd);
+      body.appendChild(box);
+    }
+
+    addAccordion('gear', '外出', function (card) {
+      function gearRow(k, icon, name, desc, price) {
+        var main = p.items[k]
+          ? h('button', { class: 'btn ' + (p.equip[k] ? 'ghost' : 'soft'), text: p.equip[k] ? '卸下' : '裝備', onclick: function () { shopPrev = null; act(C.equip(S, p.id, k, !p.equip[k])); } })
+          : buyBtn(price, function () { shopPrev = null; act(C.buyItem(S, p.id, k)); });
+        row(card, icon, name + (p.items[k] && p.equip[k] ? '・裝備中' : ''), desc, withPrev('gear', k, name, main));
+      }
+      var GS = C.gearSet(p), gk = C.gearOf(p).key;
+      row(card, GS.base.name.charAt(GS.base.name.length - 1), GS.base.name + (gk === 'base' ? '・使用中' : ''), GS.base.desc, h('span', { class: 'muted', style: 'font-size:12px;white-space:nowrap', text: '已擁有' }));
+      if (GS.harness) gearRow('harness', GS.harness.name.charAt(GS.harness.name.length - 1), GS.harness.name, GS.harness.desc, GS.harness.price);
+      if (GS.stroller) gearRow('stroller', GS.stroller.name.charAt(GS.stroller.name.length - 1), GS.stroller.name, GS.stroller.desc, GS.stroller.price);
+    });
+
+    addAccordion('toy', '玩具', function (tc) {
+      Object.keys(C.TOYS).forEach(function (k) {
+        var it = C.TOYS[k]; if (it.sp.indexOf(C.spOf(p)) < 0) return;
+        var main = p.items[k] ? h('span', { class: 'done', text: '已擁有' }) : buyBtn(it.price, function () { shopPrev = null; act(C.buyItem(S, p.id, k)); });
+        row(tc, k === 'toy' ? '藏' : (k === 'uvb' ? '燈' : (k === 'bubble' ? '泡' : '抓')), it.name, it.desc, withPrev('toy', k, it.name, main), 'background:#e3f1fb;color:#2e78b7');
+      });
+    });
+
+    addAccordion('skill', '技能', function (sk) {
+      var skDesc = { shake: '伸出前腳跟你握手', down: '聽口令乖乖趴下', spin: '原地轉兩圈', grin: '露出牙齒對你笑', nails: '每 ' + C.CFG.nailDays + ' 天剪一次，開心 +' + C.CFG.nailGain };
+      Object.keys(C.TRICKS).forEach(function (k) {
+        var it = C.TRICKS[k]; if (!C.trickOk(p, k)) return;
+        var main = p.tricks[k] ? h('span', { class: 'done', text: '已學會' }) : buyBtn(it.price, function () { shopPrev = null; act(C.learn(S, p.id, k)); });
+        row(sk, it.name.slice(-2, -1) === '指' ? '剪' : it.name.charAt(0), it.name, skDesc[k], withPrev('skill', k, it.name, main), 'background:#f3e8fb;color:#8a4bb8');
+      });
+    });
+
+    addAccordion('clothes', '衣服', function (cl) {
+      var icons = { normal: '衣', trend: '潮', gold: '金', xmas: '聖', butterfly: '蝶', angel: '翼', sales: '衫', sailor: '水', rocker: '搖', vet: '醫', wizard: '魔' };
+      var icStyles = {
+        gold: 'background:#fff3c4;color:#a87b00',
+        xmas: 'background:#fde4e4;color:#c0392b',
+        butterfly: 'background:#dff2ff;color:#0066cc',
+        angel: 'background:#fff8dc;color:#b8860b',
+        sales: 'background:#e8edf5;color:#2c3e50',
+        sailor: 'background:#e3ecfa;color:#1e3a6e',
+        rocker: 'background:#ece6f5;color:#2b1f3a',
+        vet: 'background:#e0f5f2;color:#1f7a6e',
+        wizard: 'background:#ede4fb;color:#5a2d91'
+      };
+      Object.keys(C.CLOTHES).forEach(function (k) {
+        var c = C.CLOTHES[k], on = p.wear === k, owned = p.items.clothes[k];
+        if (c.until && !owned && now() > c.until) return;
+        if (C.clothOk ? !C.clothOk(p, k) : (!C.mammal(p) && !c.allSp && k !== 'xmas')) return;
+        var main = owned
+          ? h('button', { class: 'btn ' + (on ? 'ghost' : 'soft'), text: on ? '脫下' : '穿上', onclick: function () { shopPrev = null; act(C.wear(S, p.id, on ? '' : k)); } })
+          : buyBtn(c.price, function () { shopPrev = null; act(C.buyItem(S, p.id, k)); });
+        row(cl, icons[k] || '衣', c.name, '穿著時每天開心少掉 ' + c.bonus, withPrev('clothes', k, c.name, main), icStyles[k] || '');
+      });
+    });
   }
   function petSwitch(label) {
     if (S.pets.length < 2) return h('div');
@@ -836,12 +925,13 @@
     var nav = h('div', { class: 'nav' });
     [['pet', '寵物'], ['shop', '商店'], ['care', '照護'], ['lobby', '大廳'], ['owner', '飼主']].forEach(function (n) {
       var badge = n[0] === 'lobby' && root.PetSocial && root.PetSocial.unread() ? '<i style="position:absolute;top:6px;margin-left:16px;width:8px;height:8px;border-radius:50%;background:#e74c3c"></i>' : '';
-      nav.appendChild(h('button', { class: tab === n[0] ? 'on' : '', style: 'position:relative', html: svg(n[0], 22) + badge + '<span>' + n[1] + '</span>', onclick: function () { if (tab !== n[0]) { tab = n[0]; adoptOpen = false; render(); body.scrollTop = 0; } } }));
+      nav.appendChild(h('button', { class: tab === n[0] ? 'on' : '', style: 'position:relative', html: svg(n[0], 22) + badge + '<span>' + n[1] + '</span>', onclick: function () { if (tab !== n[0]) { tab = n[0]; adoptOpen = false; shopPrev = null; if (tab === 'shop') shopSec = ''; render(); body.scrollTop = 0; } } }));
     });
     sheet.appendChild(nav);
     if (sameTab) body.scrollTop = keep;
     sheet._tab = tab;
-    emit('petui:render', { tab: tab, petId: selId, slot: slot || null });
+    var prevPet = (tab === 'shop' && curPet()) ? previewPetObj(curPet()) : null;
+    emit('petui:render', { tab: tab, petId: selId, slot: slot || null, preview: prevPet });
   }
   function open() {
     if (!panel) return;
