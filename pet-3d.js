@@ -356,7 +356,22 @@
     return g;
   }
   function xmasGear(U, sp) {
-    var hr = U.hr, head = U.head, torso = U.torso, red = toon('#d92d2d', { side: T.DoubleSide });
+    var hr = U.hr, head = U.head, torso = U.torso;
+    var red = toon('#d92d2d', { side: T.DoubleSide }), green = toon('#1e824c', { side: T.DoubleSide });
+    var gold = toon('#ffd34a', { side: T.DoubleSide }); gold.emissive = new T.Color(0x886600);
+    function starMesh(r) {
+      var sg = new T.Group(), sh = new T.Shape(), i, a, rad;
+      for (i = 0; i < 10; i++) {
+        a = i * Math.PI / 5 + Math.PI / 2; rad = i % 2 === 0 ? r : r * 0.44;
+        if (i === 0) sh.moveTo(Math.cos(a) * rad, Math.sin(a) * rad);
+        else sh.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
+      }
+      sh.closePath();
+      sg.add(new T.Mesh(new T.ShapeGeometry(sh), gold));
+      var lp = new T.Mesh(new T.TorusGeometry(r * 0.22, r * 0.06, 6, 12), gold);
+      lp.position.y = r * 1.05; sg.add(lp);
+      return sg;
+    }
     var CF = {
       dog: { hat: 0.8, hs: 1, cy: -0.5, cz: -0.22, sx: 0.93, sy: 0.93, rx: 1.15, by: -0.9, bz: 0.28 },
       bird: { hat: 0.82, hs: 0.9, cy: -0.55, cz: -0.12, sx: 0.85, sy: 0.85, rx: 1.15, by: -0.9, bz: 0.28 },
@@ -368,25 +383,52 @@
     var k = CF[sp] || CF.dog, hs = k.hs;
     var col = mesh(new T.TorusGeometry(1, 0.13, 8, 28), '#d92d2d', 0, k.cy * hr, k.cz * hr, k.sx * hr, k.sy * hr, Math.min(k.sx, k.sy) * hr * 0.75);
     col.rotation.x = k.rx; head.add(col);
+    var colG = mesh(new T.TorusGeometry(1, 0.08, 8, 28), green, 0, (k.cy - 0.06) * hr, (k.cz + 0.06) * hr, k.sx * hr * 1.03, k.sy * hr * 1.03, Math.min(k.sx, k.sy) * hr * 0.75);
+    colG.rotation.x = k.rx; head.add(colG);
     var bx = k.rx ? k.by * hr : (k.cy - k.sy) * hr - hr * 0.04, bz = k.rx ? k.bz * hr : k.cz * hr;
-    var bell = mesh(sph(hr * 0.13), '#f2c230', 0, bx, bz, 1, 1, 0.9, 0.05);
+    var bell = mesh(sph(hr * 0.12), '#f2c230', 0, bx, bz, 1, 1, 0.9, 0.05);
     bell.add(mesh(sph(hr * 0.03), '#6b4a10', 0, -hr * 0.06, hr * 0.1));
     head.add(bell);
+    var cStar = starMesh(hr * 0.16);
+    cStar.position.set(0, bx - hr * 0.15, bz + hr * 0.08);
+    head.add(cStar);
     var hat = new T.Group(); hat.position.set(0, k.hat * hr, -hr * 0.05); hat.rotation.set(-0.2, 0, 0.15);
     hat.add(mesh(new T.ConeGeometry(hr * 0.4 * hs, hr * 0.95 * hs, 16), red, 0, hr * 0.47 * hs, 0, 1, 1, 1, 0.05));
     var brim = mesh(new T.TorusGeometry(hr * 0.4 * hs, hr * 0.1 * hs, 8, 20), '#ffffff', 0, 0, 0, 1, 1, 1, 0.04); brim.rotation.x = Math.PI / 2; hat.add(brim);
+    var hBand = mesh(new T.TorusGeometry(hr * 0.35 * hs, hr * 0.05 * hs, 8, 20), green, 0, hr * 0.14 * hs, 0, 1, 1, 1); hBand.rotation.x = Math.PI / 2; hat.add(hBand);
+    [-1, 1].forEach(function (sd) {
+      var lf = mesh(sph(hr * 0.09 * hs), green, hr * (0.28 + sd * 0.05) * hs, hr * 0.1 * hs, hr * 0.24 * hs, 1.5, 0.4, 0.8);
+      lf.rotation.z = sd * 0.45; hat.add(lf);
+    });
+    var hStar = starMesh(hr * 0.14 * hs);
+    hStar.position.set(0, hr * 0.22 * hs, hr * 0.34 * hs);
+    hat.add(hStar);
     hat.add(mesh(sph(hr * 0.14 * hs), '#ffffff', 0, hr * 0.95 * hs, 0, 1, 1, 1, 0.05));
     head.add(hat);
     if (sp === 'dog') {
       var tm = toon('#ffffff', { side: T.DoubleSide }), cg3 = new T.CylinderGeometry(1, 1, 1, 24, 1, true); cg3.rotateX(Math.PI / 2);
       U.upper.add(mesh(cg3, tm, 0, 0.005, U.tl * -0.15, U.tw * 1.07, U.th * 1.07, U.tl * 0.05));
       U.upper.add(mesh(cg3, tm, 0, 0.005, U.tl * 0.35, U.tw * 1.07, U.th * 1.07, U.tl * 0.05));
+      U.upper.add(mesh(cg3, green, 0, 0.005, U.tl * 0.1, U.tw * 1.07, U.th * 1.07, U.tl * 0.12));
+      [-1, 1].forEach(function (sd) {
+        var bStar = starMesh(Math.min(U.tw, U.th) * 0.28);
+        bStar.position.set(sd * U.tw * 1.08, 0, U.tl * 0.1);
+        bStar.rotation.y = sd * Math.PI / 2;
+        U.upper.add(bStar);
+      });
     } else if (torso) {
       var half = sp === 'turtle', rg = new T.CylinderGeometry(1, 1, 1, 24, 1, true, half ? Math.PI / 2 : 0, half ? Math.PI : Math.PI * 2); rg.rotateX(Math.PI / 2);
       var wm = toon('#ffffff', { side: T.DoubleSide });
       torso.add(mesh(rg, red, 0, 0, 0.15, 1.04, 1.04, 0.28));
       torso.add(mesh(rg, wm, 0, 0, 0.01, 1.06, 1.06, 0.06));
       torso.add(mesh(rg, wm, 0, 0, 0.29, 1.06, 1.06, 0.06));
+      torso.add(mesh(rg, green, 0, 0, 0.15, 1.06, 1.06, 0.09));
+      if (U.upper) [-1, 1].forEach(function (sd) {
+        var eStar = starMesh(Math.max(0.035, Math.min(U.tw, U.th) * 0.32));
+        eStar.position.set(sd * U.tw * 1.07, sp === 'turtle' ? U.th * 0.45 : 0.01, U.tl * 0.1);
+        eStar.rotation.y = sd * Math.PI / 2;
+        U.upper.add(eStar);
+      });
     }
   }
   function buildPet(p, ageF) {

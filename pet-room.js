@@ -46,13 +46,13 @@
     win.add(M(B(0.06, 1.3, 0.06), '#ffffff', 0, 0, 0.06)); win.add(M(B(2.1, 0.06, 0.06), '#ffffff', 0, 0, 0.06));
     g.add(M(new T.CylinderGeometry(1.8, 1.8, 0.03, 36), '#eab5a8', 0, 0.02, 0.6));
 
-    var bed = new T.Group(); bed.position.set(-4.6, 0, -2.95); g.add(bed);
-    bed.add(M(B(2.1, 0.4, 3.0), '#a8703a', 0, 0.2, 0, 1, 1, 1, 0.03));
-    bed.add(M(B(1.9, 0.22, 2.8), '#fff5e0', 0, 0.5, 0, 1, 1, 1, 0.03));
-    bed.add(M(B(1.95, 0.14, 1.7), '#7da7d9', 0, 0.66, 0.55, 1, 1, 1, 0.03));
-    bed.add(M(B(1.2, 0.16, 0.55), '#ffffff', 0, 0.68, -1.05, 1, 1, 1, 0.04));
-    bed.add(M(B(2.1, 0.95, 0.12), '#7a4e26', 0, 0.7, -1.44, 1, 1, 1, 0.03));
-    boxes.push({ x0: -5.65, x1: -3.55, z0: -4.45, z1: -1.45 });
+    var bed = new T.Group(); bed.position.set(-4.3, 0, -2.95); g.add(bed);
+    bed.add(M(B(2.7, 0.4, 3.0), '#a8703a', 0, 0.2, 0, 1, 1, 1, 0.03));
+    bed.add(M(B(2.5, 0.22, 2.8), '#fff5e0', 0, 0.5, 0, 1, 1, 1, 0.03));
+    bed.add(M(B(2.55, 0.14, 1.7), '#7da7d9', 0, 0.66, 0.55, 1, 1, 1, 0.03));
+    bed.add(M(B(1.6, 0.16, 0.55), '#ffffff', -0.25, 0.68, -1.05, 1, 1, 1, 0.04));
+    bed.add(M(B(2.7, 0.95, 0.12), '#7a4e26', 0, 0.7, -1.44, 1, 1, 1, 0.03));
+    boxes.push({ x0: -5.65, x1: -2.95, z0: -4.45, z1: -1.45 });
 
     var desk = new T.Group(); desk.position.set(3.4, 0, -3.55); g.add(desk);
     desk.add(M(B(2.6, 0.1, 1.1), '#a8703a', 0, 0.64, 0, 1, 1, 1, 0.03));
@@ -80,9 +80,23 @@
     });
     return {
       group: g, boxes: boxes, tanks: tanks,
-      bed: { side: { x: -3.0, z: -2.4 }, lie: { x: -4.6, y: 0.9, z: -2.78 }, pet: { x: -3.0, z: -1.85 } },
+      bed: { side: { x: -2.45, z: -2.4 }, lie: { x: -4.8, y: 0.9, z: -2.78 }, pet: { x: -3.95, y: 0.73, z: -2.2 }, edge: { x: -2.45, z: -2.2 } },
       desk: { seat: { x: 3.4, z: -2.8, ry: Math.PI }, out: { x: 3.4, z: -1.7 }, pet: { x: 2.3, z: -2.5 } }
     };
+  }
+  function bedSlot(bed, i, n) {
+    var cols = n <= 2 ? 1 : 2, rows = Math.ceil(n / cols);
+    var col = i % cols, row = Math.floor(i / cols);
+    var zStep = rows > 1 ? Math.min(0.75, 1.35 / (rows - 1)) : 0;
+    return {
+      x: bed.pet.x + (cols === 1 ? 0 : (col - 0.5) * 0.62),
+      y: bed.pet.y,
+      z: bed.pet.z + (row - (rows - 1) / 2) * zStep
+    };
+  }
+  function bedEdgeSlot(bed, i, n) {
+    var row = Math.floor(i / 3), inRow = Math.min(3, n - row * 3), col = (i % 3) - (inRow - 1) / 2;
+    return { x: bed.edge.x + row * 0.75, z: bed.edge.z + col * 0.75 };
   }
 
   function controls(parent, host) {
@@ -221,7 +235,7 @@
       g.position.set(Math.sin(ang) * dist, 0, 2.6 + Math.cos(ang) * dist);
       self.collide(g.position, 0.2 + sc * 0.2);
       self.scene.add(g);
-      return { id: lp.id, g: g, ps: { t: 0, phase: 0, leg: [0, 0, 0, 0], lean: 0, blink: 3 + (i % 5) * 0.7 }, shadow: sh, label: plb };
+      return { id: lp.id, g: g, ps: { t: 0, phase: 0, leg: [0, 0, 0, 0], lean: 0, blink: 3 + (i % 5) * 0.7 }, shadow: sh, label: plb, bedState: 'floor', groundY: 0, jump: null };
     });
     if (!this.findEntry(this.petId) && this.pets.length) this.petId = this.pets[0].id;
     this.camPos = new T.Vector3(0, 5, 8); this.lookAt = new T.Vector3(0, 1, 2.6);
@@ -406,6 +420,7 @@
   };
   Room.prototype.canAct = function () {
     if (this.mode !== 'free' && this.mode !== 'tank') { this.toast(this.mode === 'desk' || this.mode === 'toDesk' ? '先離開書桌再操作' : '先起床再操作'); return false; }
+    if (this.pets.some(function (e) { return e.bedState && e.bedState !== 'floor'; })) { this.toast('等牠跳回地板再試'); return false; }
     if (this.feed || this.fx) { this.toast('等牠忙完再試'); return false; }
     return true;
   };
@@ -469,8 +484,18 @@
     this.toggleDrawer(false); this.setMode('toBed');
   };
   Room.prototype.wake = function () {
-    var s = this.world.bed.side, r = this.me.root;
+    var s = this.world.bed.side, r = this.me.root, bed = this.world.bed, n = this.pets.length, i;
     if (this.mode === 'sleep') r.position.set(s.x, r.position.y, s.z);
+    for (i = 0; i < n; i++) {
+      var e = this.pets[i], gp = e.g;
+      if (e.bedState === 'onBed' || e.bedState === 'jumpUp') {
+        var edge = bedEdgeSlot(bed, i, n);
+        e.bedState = 'jumpDown';
+        e.jump = { t: 0, dur: 0.42, x0: gp.position.x, y0: gp.position.y, z0: gp.position.z, x1: edge.x, y1: 0, z1: edge.z };
+      } else if (e.bedState === 'toEdge') {
+        e.bedState = 'floor'; e.groundY = 0; e.jump = null;
+      }
+    }
     this.setMode('free'); this.setStatus('');
   };
   Room.prototype.pickDesk = function (kind) {
@@ -679,7 +704,7 @@
     AV.animate(r, this.me.A, dt, act);
     this.me.shadow.visible = this.mode !== 'sleep';
 
-    var sleeping = this.mode === 'sleep', rest = sleeping ? { t: bed.pet, f: bed.lie, bed: true } : (this.mode === 'desk' ? { t: desk.pet, f: desk.seat, bed: false } : null);
+    var sleeping = this.mode === 'sleep', deskRest = this.mode === 'desk' ? { t: desk.pet, f: desk.seat } : null;
     var fd = this.feed, fx = this.fx, pfd = null;
     if (fd) {
       fd.t -= dt;
@@ -692,46 +717,89 @@
     if (fx) { fx.t -= dt; if (fx.t <= 0) { this.fx = null; fx = null; } }
     var pets = this.pets, n = pets.length, pi, pj;
     for (pi = 0; pi < n; pi++) {
-      var entry = pets[pi], pet = entry.g, sc = (pet.userData && pet.userData.scale) || 1;
+      var entry = pets[pi], pet = entry.g;
       var isFd = !!(pfd && pfd.target === entry), myFx = fx && fx.target === entry ? fx : null;
-      var pact = 'idle', arrived = false, hold = isFd || (!!myFx && (myFx.kind === 'spin' || myFx.kind === 'down'));
-      if (isFd) {
-        pact = 'eat';
-        pet.rotation.y += SH.angDiff(pfd.face, pet.rotation.y) * Math.min(1, dt * 6);
-      } else if (hold) {
-        if (myFx.kind === 'spin') pet.rotation.y += dt * 4;
+      var pact = 'idle', arrived = false, down = false;
+      if (sleeping && entry.bedState === 'floor') entry.bedState = 'toEdge';
+
+      if (entry.bedState === 'jumpUp' || entry.bedState === 'jumpDown') {
+        var jp = entry.jump;
+        jp.t += dt;
+        var u = Math.min(1, jp.t / jp.dur), sm = u * u * (3 - 2 * u);
+        pet.position.x = jp.x0 + (jp.x1 - jp.x0) * sm;
+        pet.position.z = jp.z0 + (jp.z1 - jp.z0) * sm;
+        pet.position.y = jp.y0 + (jp.y1 - jp.y0) * sm + Math.sin(u * Math.PI) * 0.45;
+        var jdx = jp.x1 - jp.x0, jdz = jp.z1 - jp.z0;
+        if (jdx * jdx + jdz * jdz > 1e-6) pet.rotation.y += SH.angDiff(Math.atan2(jdx, jdz), pet.rotation.y) * Math.min(1, dt * 12);
+        entry.groundY = entry.bedState === 'jumpUp' ? (u > 0.35 ? jp.y1 : 0) : (u < 0.65 ? jp.y0 : 0);
+        pact = 'walk';
+        if (u >= 1) {
+          pet.position.set(jp.x1, jp.y1, jp.z1);
+          entry.groundY = jp.y1;
+          entry.jump = null;
+          entry.bedState = entry.bedState === 'jumpUp' ? 'onBed' : 'floor';
+        }
+      } else if (entry.bedState === 'onBed') {
+        var slot = bedSlot(bed, pi, n), bk2 = Math.min(1, dt * 6);
+        pet.position.x += (slot.x - pet.position.x) * bk2;
+        pet.position.z += (slot.z - pet.position.z) * bk2;
+        pet.position.y = slot.y;
+        entry.groundY = slot.y;
+        pet.rotation.y += SH.angDiff(0, pet.rotation.y) * Math.min(1, dt * 4);
+        down = true;
+      } else if (entry.bedState === 'toEdge') {
+        var edge = bedEdgeSlot(bed, pi, n);
+        var edx = edge.x - pet.position.x, edz = edge.z - pet.position.z, edd = Math.sqrt(edx * edx + edz * edz);
+        entry.groundY = 0; pet.position.y = 0;
+        if (edd > 0.35) {
+          pact = edd > 3 ? 'run' : 'walk';
+          var esp = Math.min(edd * 2.2, pact === 'run' ? RUN : WALK * 1.05);
+          pet.position.x += edx / edd * esp * dt; pet.position.z += edz / edd * esp * dt;
+          pet.rotation.y += SH.angDiff(Math.atan2(edx, edz), pet.rotation.y) * Math.min(1, dt * 8);
+        } else {
+          var slot0 = bedSlot(bed, pi, n);
+          entry.bedState = 'jumpUp';
+          entry.jump = { t: 0, dur: 0.45, x0: pet.position.x, y0: 0, z0: pet.position.z, x1: slot0.x, y1: slot0.y, z1: slot0.z };
+        }
       } else {
-        var ptx, ptz;
-        if (rest) {
-          if (rest.bed) {
-            var brow = Math.floor(pi / 3), bin = Math.min(3, n - brow * 3), bcol = (pi % 3) - (bin - 1) / 2;
-            ptx = rest.t.x + brow * 0.8; ptz = rest.t.z + bcol * 0.85;
+        var hold = isFd || (!!myFx && (myFx.kind === 'spin' || myFx.kind === 'down'));
+        entry.groundY = 0;
+        if (isFd) {
+          pact = 'eat';
+          pet.rotation.y += SH.angDiff(pfd.face, pet.rotation.y) * Math.min(1, dt * 6);
+        } else if (hold) {
+          if (myFx.kind === 'spin') pet.rotation.y += dt * 4;
+        } else {
+          var ptx, ptz;
+          if (deskRest) {
+            ptx = deskRest.t.x - Math.floor(pi / 2) * 0.8; ptz = deskRest.t.z + (pi % 2) * 0.85;
           } else {
-            ptx = rest.t.x - Math.floor(pi / 2) * 0.8; ptz = rest.t.z + (pi % 2) * 0.85;
+            var ring = Math.floor(pi / 4), inRing = Math.min(4, n - ring * 4), posInRing = (pi % 4) - (inRing - 1) / 2;
+            var bk = r.rotation.y + 2.4 + posInRing * 0.72, fdist = 1.15 + ring * 0.85;
+            ptx = r.position.x + Math.sin(bk) * fdist; ptz = r.position.z + Math.cos(bk) * fdist;
           }
-        } else {
-          var ring = Math.floor(pi / 4), inRing = Math.min(4, n - ring * 4), posInRing = (pi % 4) - (inRing - 1) / 2;
-          var bk = r.rotation.y + 2.4 + posInRing * 0.72, fdist = 1.15 + ring * 0.85;
-          ptx = r.position.x + Math.sin(bk) * fdist; ptz = r.position.z + Math.cos(bk) * fdist;
+          var dx = ptx - pet.position.x, dz = ptz - pet.position.z, dd = Math.sqrt(dx * dx + dz * dz);
+          arrived = dd <= 0.25;
+          if (!arrived) {
+            pact = dd > 3 ? 'run' : 'walk';
+            var psp = Math.min(dd * 2.2, pact === 'run' ? RUN : WALK * 1.05);
+            pet.position.x += dx / dd * psp * dt; pet.position.z += dz / dd * psp * dt;
+            pet.rotation.y += SH.angDiff(Math.atan2(dx, dz), pet.rotation.y) * Math.min(1, dt * 8);
+          } else {
+            var fx2 = deskRest ? deskRest.f.x : r.position.x, fz = deskRest ? deskRest.f.z : r.position.z;
+            pet.rotation.y += SH.angDiff(Math.atan2(fx2 - pet.position.x, fz - pet.position.z), pet.rotation.y) * Math.min(1, dt * 3);
+          }
         }
-        var dx = ptx - pet.position.x, dz = ptz - pet.position.z, dd = Math.sqrt(dx * dx + dz * dz);
-        arrived = dd <= 0.25;
-        if (!arrived) {
-          pact = dd > 3 ? 'run' : 'walk';
-          var psp = Math.min(dd * 2.2, pact === 'run' ? RUN : WALK * 1.05);
-          pet.position.x += dx / dd * psp * dt; pet.position.z += dz / dd * psp * dt;
-          pet.rotation.y += SH.angDiff(Math.atan2(dx, dz), pet.rotation.y) * Math.min(1, dt * 8);
-        } else {
-          var fx2 = rest ? rest.f.x : r.position.x, fz = rest ? rest.f.z : r.position.z;
-          pet.rotation.y += SH.angDiff(Math.atan2(fx2 - pet.position.x, fz - pet.position.z), pet.rotation.y) * Math.min(1, dt * 3);
-        }
+        down = (!!deskRest && arrived) || (!!myFx && myFx.kind === 'down');
+        pet.position.y = myFx && myFx.kind === 'jump' ? Math.abs(Math.sin(this.tt * 9)) * 0.25 : 0;
       }
-      entry._pact = pact; entry._arr = arrived; entry._down = (!!rest && arrived) || (!!myFx && myFx.kind === 'down');
-      pet.position.y = myFx && myFx.kind === 'jump' ? Math.abs(Math.sin(this.tt * 9)) * 0.25 : 0;
+      entry._pact = pact; entry._arr = arrived; entry._down = down;
     }
     for (pi = 0; pi < n; pi++) {
       for (pj = pi + 1; pj < n; pj++) {
-        var ea = pets[pi], eb = pets[pj], pa = ea.g.position, pb = eb.g.position;
+        var ea = pets[pi], eb = pets[pj];
+        if (ea.bedState !== 'floor' || eb.bedState !== 'floor') continue;
+        var pa = ea.g.position, pb = eb.g.position;
         var sx = pb.x - pa.x, sz = pb.z - pa.z, sd2 = sx * sx + sz * sz, minD = 0.65;
         if (sd2 < minD * minD) {
           var sd = Math.sqrt(sd2) || 0.01, ux = sd2 > 1e-6 ? sx / sd : 1, uz = sd2 > 1e-6 ? sz / sd : 0, gap = minD - sd;
@@ -744,7 +812,8 @@
     }
     for (pi = 0; pi < n; pi++) {
       var ep = pets[pi], gp = ep.g, gsc = (gp.userData && gp.userData.scale) || 1;
-      this.collide(gp.position, 0.2 + gsc * 0.2);
+      if (ep.bedState === 'floor' || ep.bedState === 'toEdge') this.collide(gp.position, 0.2 + gsc * 0.2);
+      if (ep.shadow) ep.shadow.position.y = 0.03 + (ep.groundY - gp.position.y) / gsc;
       SH.petPose(gp, ep.ps, dt, ep._pact, ep._down);
     }
     this.tankFx(dt);
