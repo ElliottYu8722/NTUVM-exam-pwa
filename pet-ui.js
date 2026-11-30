@@ -601,6 +601,30 @@
       body.appendChild(box);
     }
 
+    addAccordion('clothes', '衣服', function (cl) {
+      var icons = { normal: '衣', trend: '潮', gold: '金', xmas: '聖', butterfly: '蝶', angel: '翼', sales: '衫', sailor: '水', rocker: '搖', vet: '醫', wizard: '魔' };
+      var icStyles = {
+        gold: 'background:#fff3c4;color:#a87b00',
+        xmas: 'background:#fde4e4;color:#c0392b',
+        butterfly: 'background:#dff2ff;color:#0066cc',
+        angel: 'background:#fff8dc;color:#b8860b',
+        sales: 'background:#e8edf5;color:#2c3e50',
+        sailor: 'background:#e3ecfa;color:#1e3a6e',
+        rocker: 'background:#ece6f5;color:#2b1f3a',
+        vet: 'background:#e0f5f2;color:#1f7a6e',
+        wizard: 'background:#ede4fb;color:#5a2d91'
+      };
+      Object.keys(C.CLOTHES).forEach(function (k) {
+        var c = C.CLOTHES[k], on = p.wear === k, owned = p.items.clothes[k];
+        if (c.until && !owned && now() > c.until) return;
+        if (C.clothOk ? !C.clothOk(p, k) : (!C.mammal(p) && !c.allSp && k !== 'xmas')) return;
+        var main = owned
+          ? h('button', { class: 'btn ' + (on ? 'ghost' : 'soft'), text: on ? '脫下' : '穿上', onclick: function () { shopPrev = null; act(C.wear(S, p.id, on ? '' : k)); } })
+          : buyBtn(c.price, function () { shopPrev = null; act(C.buyItem(S, p.id, k)); });
+        row(cl, icons[k] || '衣', c.name, '穿著時每天開心少掉 ' + c.bonus, withPrev('clothes', k, c.name, main), icStyles[k] || '');
+      });
+    });
+
     addAccordion('gear', '外出', function (card) {
       function gearRow(k, icon, name, desc, price) {
         var main = p.items[k]
@@ -628,30 +652,6 @@
         var it = C.TRICKS[k]; if (!C.trickOk(p, k)) return;
         var main = p.tricks[k] ? h('span', { class: 'done', text: '已學會' }) : buyBtn(it.price, function () { shopPrev = null; act(C.learn(S, p.id, k)); });
         row(sk, it.name.slice(-2, -1) === '指' ? '剪' : it.name.charAt(0), it.name, skDesc[k], withPrev('skill', k, it.name, main), 'background:#f3e8fb;color:#8a4bb8');
-      });
-    });
-
-    addAccordion('clothes', '衣服', function (cl) {
-      var icons = { normal: '衣', trend: '潮', gold: '金', xmas: '聖', butterfly: '蝶', angel: '翼', sales: '衫', sailor: '水', rocker: '搖', vet: '醫', wizard: '魔' };
-      var icStyles = {
-        gold: 'background:#fff3c4;color:#a87b00',
-        xmas: 'background:#fde4e4;color:#c0392b',
-        butterfly: 'background:#dff2ff;color:#0066cc',
-        angel: 'background:#fff8dc;color:#b8860b',
-        sales: 'background:#e8edf5;color:#2c3e50',
-        sailor: 'background:#e3ecfa;color:#1e3a6e',
-        rocker: 'background:#ece6f5;color:#2b1f3a',
-        vet: 'background:#e0f5f2;color:#1f7a6e',
-        wizard: 'background:#ede4fb;color:#5a2d91'
-      };
-      Object.keys(C.CLOTHES).forEach(function (k) {
-        var c = C.CLOTHES[k], on = p.wear === k, owned = p.items.clothes[k];
-        if (c.until && !owned && now() > c.until) return;
-        if (C.clothOk ? !C.clothOk(p, k) : (!C.mammal(p) && !c.allSp && k !== 'xmas')) return;
-        var main = owned
-          ? h('button', { class: 'btn ' + (on ? 'ghost' : 'soft'), text: on ? '脫下' : '穿上', onclick: function () { shopPrev = null; act(C.wear(S, p.id, on ? '' : k)); } })
-          : buyBtn(c.price, function () { shopPrev = null; act(C.buyItem(S, p.id, k)); });
-        row(cl, icons[k] || '衣', c.name, '穿著時每天開心少掉 ' + c.bonus, withPrev('clothes', k, c.name, main), icStyles[k] || '');
       });
     });
   }

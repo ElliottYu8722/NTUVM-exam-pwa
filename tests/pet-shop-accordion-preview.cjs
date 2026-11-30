@@ -78,9 +78,10 @@ function findAll(root, pred, out = []) {
   const slot = findAll(doc.body, (n) => n.className === 'pet-stage-slot')[0];
   assert(slot, 'Shop must include .pet-stage-slot for 3D room preview');
 
-  // 3. Initially ALL 4 categories are collapsed
+  // 3. Initially ALL 4 categories are collapsed, with 衣服 at the very top
   const toggles = findAll(doc.body, (n) => n.tagName === 'BUTTON' && n.getAttribute('data-shop-toggle'));
-  assert.strictEqual(toggles.length, 4, 'Dog shop should have 4 accordion sections (gear, toy, skill, clothes)');
+  assert.strictEqual(toggles.length, 4, 'Dog shop should have 4 accordion sections (clothes, gear, toy, skill)');
+  assert.strictEqual(toggles[0].getAttribute('data-shop-toggle'), 'clothes', '衣服 must be placed at the top');
   assert.strictEqual(findAll(doc.body, (n) => n.getAttribute('data-shop-body')).length, 0, 'All categories must start collapsed');
 
   // 4. Click 衣服 -> ONLY 衣服 expands
