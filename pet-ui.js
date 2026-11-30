@@ -248,6 +248,43 @@
       document.body.appendChild(modalEl);
     });
   }
+  function askDeletePet(pets) {
+    return new Promise(function (res) {
+      if (modalEl) modalEl.remove();
+      function done(v) { modalEl.remove(); modalEl = null; res(v); }
+      var chosenId = '', radios = [];
+      var rbCss = 'width:18px;height:18px;margin:0;padding:0;flex:none;accent-color:#d9534f;cursor:pointer';
+      var rowCss = 'display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:10px;background:#fbf7f1;cursor:pointer;font-size:15px';
+      var list = h('div', { style: 'display:flex;flex-direction:column;gap:6px;max-height:46vh;overflow:auto;margin:0 0 14px' });
+      pets.forEach(function (p) {
+        var rb = h('input', { type: 'radio', name: 'delPetPick', value: p.id, 'data-del-pet-id': p.id, style: rbCss });
+        rb.addEventListener('change', function () { if (rb.checked) chosenId = p.id; });
+        radios.push({ id: p.id, p: p, rb: rb });
+        var bn = (C.breed(p.breedId) || {}).name || '';
+        list.appendChild(h('label', { style: rowCss }, [
+          rb,
+          h('span', { text: p.name + (bn ? '（' + bn + '）' : ''), style: 'flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap' })
+        ]));
+      });
+      modalEl = h('div', { id: 'petModal', onclick: function (e) { if (e.target === modalEl) done(null); } }, [
+        h('div', { class: 'm' }, [
+          h('b', { text: '選擇要清除的寵物' }),
+          h('p', { text: '請選擇要刪除哪一隻寵物（已消耗金幣不退還）。', style: 'margin-bottom:10px' }),
+          list,
+          h('div', { class: 'r' }, [
+            h('button', { text: '取消', style: 'background:#f1ebe3;color:#2b2620', onclick: function () { done(null); } }),
+            h('button', { text: '確認', style: 'color:#fff;background:#d9534f', onclick: function () {
+              var picked = null;
+              for (var i = 0; i < radios.length; i++) if (radios[i].rb.checked || radios[i].id === chosenId) { picked = radios[i].p; break; }
+              if (!picked) { toast('請先選擇要刪除的寵物'); return; }
+              done(picked);
+            } })
+          ])
+        ])
+      ]);
+      document.body.appendChild(modalEl);
+    });
+  }
 
   function emit(name, detail) { try { root.dispatchEvent(new CustomEvent(name, { detail: detail })); } catch (e) {} }
   function commit() { C.tick(S, now()); ST.save(S); if (isOpen()) render(); }
@@ -795,6 +832,29 @@
           S = C.newState(); selId = null; adoptOpen = false; tab = 'pet'; ST.save(S); render(); toast('已清除');
         });
       } })
+    ]));
+    body.appendChild(h('div', { class: 'sec', text: '清除單個寵物' }));
+    var delOneBtn = h('button', { class: 'btn danger block', 'data-delete-single-pet': '1', text: '清除單個寵物（已消耗金幣不退還）', onclick: function () {
+      if (!S.pets.length) { toast('目前沒有寵物可以清除'); return; }
+      askDeletePet(S.pets).then(function (target) {
+        if (!target) return;
+        ask('再次確認刪除 ' + target.name + '？', '刪了就不再有 ' + target.name + ' 的任何資料了（含衣服、玩具、技能，且已消耗金幣不退還），確定嗎？', '確定刪除', true).then(function (ok) {
+          if (!ok) return;
+          var r = C.removePet(S, target.id);
+          if (r.ok) {
+            if (selId === target.id) selId = S.pets[0] ? S.pets[0].id : null;
+            if (shopPrev && shopPrev.petId === target.id) shopPrev = null;
+          }
+          act(r);
+          if (r.ok && root.PetSocial && root.PetSocial.publish) root.PetSocial.publish();
+        });
+      });
+    } });
+    if (!S.pets.length) delOneBtn.disabled = true;
+    body.appendChild(h('div', { class: 'card' }, [
+      h('b', { text: '清除單個寵物（已消耗金幣不退還）', style: 'font-size:16px' }),
+      h('p', { class: 'muted', style: 'margin:4px 0 12px', text: S.pets.length ? '可挑選單一寵物刪除，其餘寵物與剩餘金幣皆會保留；已消耗的金幣不會退還。' : '目前沒有可清除的寵物。' }),
+      delOneBtn
     ]));
   }
   function copyBtn(txt) {

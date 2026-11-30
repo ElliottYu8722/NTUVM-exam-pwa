@@ -292,6 +292,14 @@
     s.pets.push(p);
     return { ok: true, msg: name + ' 成為你的家人了', pet: p };
   }
+  function removePet(s, id) {
+    if (!s || !Array.isArray(s.pets)) return { ok: false, msg: '找不到寵物' };
+    var idx = -1;
+    for (var i = 0; i < s.pets.length; i++) if (s.pets[i].id === id) { idx = i; break; }
+    if (idx < 0) return { ok: false, msg: '找不到寵物' };
+    var removed = s.pets.splice(idx, 1)[0];
+    return { ok: true, msg: '已清除 ' + removed.name + ' 的資料', pet: removed };
+  }
 
   function closeDay(p) {
     var N = need(p);
@@ -554,7 +562,7 @@
     goText: goText, trickOk: trickOk, feedStyle: feedStyle, FEED_STYLE: FEED_STYLE, mammal: mammal, clothOk: clothOk, LOOK: LOOK, defaultLook: defaultLook, migrate: migrate, snackList: snackList,
     equip: equip, useToy: useToy, learn: learn, perform: perform, trimNails: trimNails, nailDue: nailDue, rid: rid,
     breed: breed, dayKey: dayKey, monthKey: monthKey, newState: newState, createOwner: createOwner,
-    need: need, ageText: ageText, ageDays: ageDays, bcsLabel: bcsLabel, adopt: adopt, tick: tick,
+    need: need, ageText: ageText, ageDays: ageDays, bcsLabel: bcsLabel, adopt: adopt, removePet: removePet, tick: tick,
     feed: feed, snack: snack, canPlay: canPlay, playFinish: playFinish, buyItem: buyItem, wear: wear,
     care: care, upgrade: upgrade, awardQuiz: awardQuiz, recordStudy: recordStudy, studyStats: studyStats, findPet: findPet, overdueCare: overdueCare,
     xmasOpen: function (t) { return (t == null ? Date.now() : t) <= XMAS_UNTIL; }
