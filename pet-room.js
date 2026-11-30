@@ -4,7 +4,29 @@
   var T = null, I = null, AV = null, SH = null;
   var WALK = 2.2, RUN = 4.2, RW = 12, RD = 9, HW = RW / 2, HD = RD / 2, NEAR = 3.2, STUDY_COINS = 2;
   var NOTES_KEY = 'vetpet_desk_notes';
+  var VIS_KEY = 'vetpet_room_vis';
   var NOTE_COLS = ['#fff2a6', '#ffd6e0', '#d4ecff', '#d4f5dd'];
+  var ROOM_BTNS = [
+    ['notes', '便利貼'],
+    ['stats', '讀書分析'],
+    ['sleep', '睡覺'],
+    ['study', '讀書'],
+    ['phone', '玩手機'],
+    ['zoom', '縮放按鈕'],
+    ['joy', '左下搖桿']
+  ];
+  function loadRoomVis() {
+    try {
+      var raw = root.localStorage && root.localStorage.getItem(VIS_KEY);
+      if (!raw) return { pets: {}, btns: {} };
+      var v = JSON.parse(raw);
+      return { pets: (v && v.pets) || {}, btns: (v && v.btns) || {} };
+    } catch (e) { return { pets: {}, btns: {} }; }
+  }
+  function saveRoomVis(v) {
+    try { if (root.localStorage) root.localStorage.setItem(VIS_KEY, JSON.stringify(v || { pets: {}, btns: {} })); return true; }
+    catch (e) { return false; }
+  }
   function loadDeskNotes() {
     try {
       var raw = root.localStorage && root.localStorage.getItem(NOTES_KEY);
@@ -264,6 +286,7 @@
     zone.addEventListener('pointermove', function (e) { if (on && e.pointerId === pid) move(e); });
     function up(e) { if (e.pointerId !== pid) return; on = false; host.jx = 0; host.jy = 0; thumb.style.left = '37px'; thumb.style.top = '37px'; }
     zone.addEventListener('pointerup', up); zone.addEventListener('pointercancel', up);
+    host.joyZone = zone;
   }
 
   function Room(petId) {
@@ -271,6 +294,7 @@
     this.mode = 'free'; this.dim = 1; this.sess = null; this.want = ''; this.statusKey = '';
     this.feed = null; this.fx = null; this.dOpen = false; this.dTab = 'feed';
     this.tk = null; this.near = null; this.hearts = []; this.tkHinted = false; this.lampOn = true; this.photoModal = null;
+    this.vis = loadRoomVis();
   }
   Room.prototype.S = function () { return root.PetUI.state(); };
   Room.prototype.findEntry = function (id) {
@@ -403,9 +427,10 @@
     var zbar = div('position:absolute;left:12px;top:calc(max(10px,env(safe-area-inset-top)) + 68px);display:flex;flex-direction:column;gap:6px;z-index:3');
     zbar.appendChild(SH.mkBtn('＋', 'width:38px;height:38px;padding:0;border-radius:12px;background:rgba(30,26,22,.58);font-size:18px;box-shadow:none', function () { var z = self.zoomVal(); if (z) self.zoomTo(z * 0.85); }));
     zbar.appendChild(SH.mkBtn('－', 'width:38px;height:38px;padding:0;border-radius:12px;background:rgba(30,26,22,.58);font-size:18px;box-shadow:none', function () { var z = self.zoomVal(); if (z) self.zoomTo(z * 1.18); }));
+    this.zoomBar = zbar;
     this.el.appendChild(zbar);
     this.buildDrawer();
-    this.syncBtns(); this.updCoins();
+    this.applyVis(); this.updCoins();
   };
   Room.prototype.updCoins = function () { if (this.coinEl) this.coinEl.textContent = this.S().coins + ' 金幣'; };
 
@@ -418,7 +443,7 @@
     pn.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
     var tabs = div('display:flex;gap:6px;align-items:center;margin-bottom:8px');
     this.dTabBtns = {};
-    [['feed', '餵食'], ['toy', '玩具'], ['skill', '技能']].forEach(function (t) {
+    [['feed', '餵食'], ['toy', '玩具'], ['skill', '技能'], ['show', '顯示']].forEach(function (t) {
       var b = document.createElement('button'); b.textContent = t[1];
       b.style.cssText = 'flex:1;border:0;border-radius:10px;padding:8px 4px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit';
       b.addEventListener('click', function (e) { e.stopPropagation(); self.dTab = t[0]; self.renderDrawer(); });
@@ -454,6 +479,7 @@
       this.dTabBtns[k].style.background = on ? '#2b2620' : '#f1ebe3';
       this.dTabBtns[k].style.color = on ? '#fff' : '#2b2620';
     }
+    if (this.dTab === 'show') { this.drawShow(C, body); return; }
     if (this.mode !== 'tank') {
       if (!this.pets.length) {
         body.appendChild(div('color:#8a7f72;font-size:13px;padding:8px 4px', '房間裡沒有陸生寵物，請走近魚缸點「看魚缸」互動'));
@@ -466,6 +492,84 @@
     if (this.dTab === 'feed') this.drawFeed(p, C, body);
     else if (this.dTab === 'toy') this.drawToy(p, C, body);
     else this.drawSkill(p, C, body);
+  };
+  Room.prototype.isBtnShown = function (k) { return !(this.vis && this.vis.btns && this.vis.btns[k] === false); };
+  Room.prototype.isPetShown = function (id) { return !(this.vis && this.vis.pets && this.vis.pets[id] === false); };
+  Room.prototype.setBtnVis = function (k, on) {
+    if (!this.vis) this.vis = { pets: {}, btns: {} };
+    if (on) delete this.vis.btns[k]; else this.vis.btns[k] = false;
+    saveRoomVis(this.vis);
+    this.applyVis();
+  };
+  Room.prototype.setPetVis = function (id, on) {
+    if (!this.vis) this.vis = { pets: {}, btns: {} };
+    if (on) delete this.vis.pets[id]; else this.vis.pets[id] = false;
+    saveRoomVis(this.vis);
+    this.applyVis();
+  };
+  Room.prototype.applyVis = function () {
+    var self = this;
+    this.pets.forEach(function (e) {
+      var on = self.isPetShown(e.id);
+      e.hidden = !on;
+      if (self.mode !== 'tank') e.g.visible = on;
+    });
+    if (this.world && this.world.tanks) {
+      this.world.tanks.forEach(function (t) {
+        var on = self.isPetShown(t.pet.id);
+        t.hidden = !on;
+        if (self.mode !== 'tank') t.tb.visible = on;
+      });
+    }
+    if (this.zoomBar) this.zoomBar.style.display = this.isBtnShown('zoom') ? 'flex' : 'none';
+    if (this.joyZone) this.joyZone.style.display = this.isBtnShown('joy') ? '' : 'none';
+    this.syncBtns();
+  };
+  Room.prototype.drawShow = function (C, body) {
+    var self = this, S = this.S();
+    function secHead(title, onAll) {
+      var r = div('display:flex;align-items:center;justify-content:space-between;margin:6px 2px 6px');
+      r.appendChild(div('font-weight:800;font-size:14px;color:#2b2620', title));
+      var ab = document.createElement('button'); ab.textContent = '全部顯示';
+      ab.style.cssText = 'border:0;background:#f1ebe3;color:#7a6f64;border-radius:999px;padding:4px 10px;font-size:11px;font-weight:700;cursor:pointer;font-family:inherit';
+      ab.addEventListener('click', function (e) { e.stopPropagation(); onAll(); self.renderDrawer(); });
+      r.appendChild(ab);
+      body.appendChild(r);
+    }
+    var allPets = this.pets.map(function (e) { var pd = C.findPet(S, e.id); return pd ? { id: e.id, name: pd.name, fish: false } : null; }).filter(Boolean);
+    if (this.world && this.world.tanks) {
+      this.world.tanks.forEach(function (t) { allPets.push({ id: t.pet.id, name: t.pet.name + '（魚缸）', fish: true }); });
+    }
+    if (allPets.length) {
+      secHead('寵物顯示', function () {
+        self.vis.pets = {}; saveRoomVis(self.vis); self.applyVis();
+      });
+      var pg = grid();
+      allPets.forEach(function (it) {
+        var on = self.isPetShown(it.id);
+        var b = dbtn(it.name, on ? '顯示中' : '已隱藏', function () {
+          self.setPetVis(it.id, !on);
+          self.renderDrawer();
+        }, on ? '#3f8f63' : '#9a9186', !on);
+        if (b.setAttribute) b.setAttribute('data-vis-pet', it.id);
+        pg.appendChild(b);
+      });
+      body.appendChild(pg);
+    }
+    secHead('房間按鈕顯示', function () {
+      self.vis.btns = {}; saveRoomVis(self.vis); self.applyVis();
+    });
+    var bg = grid();
+    ROOM_BTNS.forEach(function (pair) {
+      var k = pair[0], label = pair[1], on = self.isBtnShown(k);
+      var b = dbtn(label, on ? '顯示中' : '已隱藏', function () {
+        self.setBtnVis(k, !on);
+        self.renderDrawer();
+      }, on ? '#2e78b7' : '#9a9186', !on);
+      if (b.setAttribute) b.setAttribute('data-vis-btn', k);
+      bg.appendChild(b);
+    });
+    body.appendChild(bg);
   };
   Room.prototype.drawPicker = function (C, body) {
     var self = this, S = this.S(), wrap = div('margin:2px 2px 10px;padding-bottom:8px;border-bottom:1px solid #ece4da');
@@ -591,10 +695,11 @@
     var m = this.mode, bed = m === 'toBed' || m === 'sleep', desk = m === 'desk', k = this.sess ? this.sess.kind : this.want;
     var tk = m === 'tank';
     this.sleepBtn.textContent = bed ? '起床' : '睡覺';
-    this.sleepBtn.style.display = (m === 'free' || bed) ? '' : 'none';
-    this.studyBtn.style.display = this.phoneBtn.style.display = (bed || tk) ? 'none' : '';
-    if (this.statsBtn) this.statsBtn.style.display = (bed || tk) ? 'none' : '';
-    if (this.notesBtn) this.notesBtn.style.display = (bed || tk) ? 'none' : '';
+    this.sleepBtn.style.display = (bed || (m === 'free' && this.isBtnShown('sleep'))) ? '' : 'none';
+    this.studyBtn.style.display = (!bed && !tk && (desk || this.isBtnShown('study'))) ? '' : 'none';
+    this.phoneBtn.style.display = (!bed && !tk && (desk || this.isBtnShown('phone'))) ? '' : 'none';
+    if (this.statsBtn) this.statsBtn.style.display = (!bed && !tk && this.isBtnShown('stats')) ? '' : 'none';
+    if (this.notesBtn) this.notesBtn.style.display = (!bed && !tk && this.isBtnShown('notes')) ? '' : 'none';
     this.tankBtn.style.display = m === 'free' && this.near ? '' : 'none';
     this.backBtn.style.display = this.viewBar.style.display = tk ? '' : 'none';
     if (tk) { this.viewBar.style.display = 'flex'; this.nextBtn.style.display = this.world.tanks.length > 1 ? '' : 'none'; }
@@ -637,7 +742,7 @@
   /* ---------- 魚缸：靠近、觀賞、多視角、逗魚、餵食 ---------- */
   Room.prototype.nearestTank = function () {
     var p = this.me.root.position, best = null, bd = 1e9;
-    this.world.tanks.forEach(function (t) { var d = Math.sqrt((t.x - p.x) * (t.x - p.x) + (t.z - p.z) * (t.z - p.z)); if (d < bd) { bd = d; best = t; } });
+    this.world.tanks.forEach(function (t) { if (t.hidden) return; var d = Math.sqrt((t.x - p.x) * (t.x - p.x) + (t.z - p.z) * (t.z - p.z)); if (d < bd) { bd = d; best = t; } });
     return best && bd <= NEAR ? best : null;
   };
   Room.prototype.enterTank = function (t) {
@@ -653,8 +758,8 @@
   };
   Room.prototype.exitTank = function () {
     if (this.mode !== 'tank') return;
-    this.world.tanks.forEach(function (o) { o.tb.visible = true; });
-    this.me.root.visible = true; this.pets.forEach(function (e) { e.g.visible = true; });
+    this.world.tanks.forEach(function (o) { o.tb.visible = !o.hidden; });
+    this.me.root.visible = true; this.pets.forEach(function (e) { e.g.visible = !e.hidden; });
     this.tk = null; this.setMode('free'); this.setStatus(''); this.renderDrawer();
   };
   Room.prototype.nextTank = function () {
