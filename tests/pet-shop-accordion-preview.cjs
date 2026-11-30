@@ -24,6 +24,7 @@ function makeEl(tag) {
     click() { (this.listeners.click || []).forEach((fn) => fn({ target: this, preventDefault() {}, stopPropagation() {} })); },
     querySelector(sel) {
       if (sel === '.pet-stage-slot') return findAll(this, (n) => n.className === 'pet-stage-slot')[0] || null;
+      if (sel === '.acc-bd') return findAll(this, (n) => n.className === 'acc-bd')[0] || null;
       return null;
     },
     getBoundingClientRect() { return { top: 0, left: 0, width: 100, height: 100 }; },
@@ -90,11 +91,14 @@ function findAll(root, pred, out = []) {
   assert.strictEqual(bodies.length, 1);
   assert.strictEqual(bodies[0].getAttribute('data-shop-body'), 'clothes');
 
-  // 5. Preview unowned butterfly outfit BEFORE buying -> emits preview pet wearing butterfly, real pet & coins unchanged!
+  // 5. Preview unowned butterfly outfit BEFORE buying -> emits preview pet wearing butterfly, preserves .acc-bd scrollTop, real pet & coins unchanged!
+  bodies[0].scrollTop = 180;
   events.length = 0;
   const bfPrevBtn = findAll(doc.body, (n) => n.getAttribute('data-preview') === 'clothes:butterfly')[0];
   assert(bfPrevBtn, 'Butterfly outfit must have a 預覽 button');
   bfPrevBtn.click();
+  const bodiesAfterPrev = findAll(doc.body, (n) => n.getAttribute('data-shop-body'));
+  assert.strictEqual(bodiesAfterPrev[0].scrollTop, 180, 'Clicking 預覽 must preserve clothes accordion scrollTop');
   const renderEv = events.find((e) => e.type === 'petui:render');
   assert(renderEv && renderEv.detail && renderEv.detail.preview, 'Preview click must emit preview pet to 3D stage');
   assert.strictEqual(renderEv.detail.preview.wear, 'butterfly', 'Preview pet should wear butterfly');
@@ -102,6 +106,15 @@ function findAll(root, pred, out = []) {
   assert.strictEqual(dog.wear, '', 'Real pet wear must remain unchanged during preview');
   assert.strictEqual(dog.items.clothes.butterfly, false, 'Real pet ownership must remain unchanged during preview');
   assert.strictEqual(S.coins, 500, 'Coins must not be deducted during preview');
+
+  // Buy & wear butterfly -> scrollTop must STILL be preserved!
+  dog.items.clothes.butterfly = true;
+  ctx.PetUI.rerender();
+  findAll(doc.body, (n) => n.getAttribute('data-shop-body'))[0].scrollTop = 210;
+  const wearBtns = findAll(doc.body, (n) => n.tagName === 'BUTTON' && n.textContent === '穿上');
+  assert(wearBtns.length > 0, 'Owned outfit should show 穿上 button');
+  wearBtns[0].click();
+  assert.strictEqual(findAll(doc.body, (n) => n.getAttribute('data-shop-body'))[0].scrollTop, 210, 'Clicking 穿上 must preserve clothes accordion scrollTop');
 
   // 6. Click 外出 -> 衣服 collapses, ONLY 外出 expands!
   findAll(doc.body, (n) => n.getAttribute('data-shop-toggle') === 'gear')[0].click();

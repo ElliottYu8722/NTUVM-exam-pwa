@@ -127,7 +127,7 @@
       '#petPanel .acc-hd{width:100%;border:0;background:transparent;padding:13px 14px;display:flex;align-items:center;justify-content:space-between;font-size:15px;font-weight:700;color:var(--ink);cursor:pointer;text-align:left;font-family:inherit}',
       '#petPanel .acc-hd .meta{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--sub);font-weight:600}',
       '#petPanel .acc-bd{max-height:min(260px,34dvh);overflow-y:auto;-webkit-overflow-scrolling:touch;padding:2px 14px 10px;border-top:1px solid var(--line)}',
-      '#petPanel .prev-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:6px 2px 4px;padding:7px 12px;border-radius:12px;background:#fff6e8;border:1px solid #f6dcb0;color:#8a5a10;font-size:13px;font-weight:600}',
+      '#petPanel .prev-bar{min-height:36px;display:flex;align-items:center;justify-content:space-between;gap:8px;margin:6px 2px 4px;padding:6px 12px;border-radius:12px;background:#fff6e8;border:1px solid #f6dcb0;color:#8a5a10;font-size:13px;font-weight:600}',
       '#petPanel .prev-bar button{border:0;background:#e8833a;color:#fff;border-radius:999px;padding:4px 10px;font-size:12px;font-weight:700;cursor:pointer}',
       '#petPanel .done{font-size:13px;color:var(--ok);font-weight:600;flex:none}',
       '#petPanel input[type=text],#petPanel input[type=number]{width:100%;font-size:16px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--ink);outline:none}',
@@ -562,7 +562,7 @@
         h('button', { text: '取消預覽', onclick: function () { shopPrev = null; render(); } })
       ]));
     } else {
-      body.appendChild(h('div', { class: 'muted', style: 'text-align:center;font-size:12px;margin:5px 0 4px', text: '展開下方分類後，點「預覽」可先在房間看 3D 效果' }));
+      body.appendChild(h('div', { class: 'muted', style: 'min-height:36px;display:flex;align-items:center;justify-content:center;font-size:12px;margin:6px 2px 4px', text: '展開下方分類後，點「預覽」可先在房間看 3D 效果' }));
     }
 
     function row(target, icon, name, desc, right, icStyle) {
@@ -902,6 +902,9 @@
   function render() {
     if (!panel) return;
     var keep = body ? body.scrollTop : 0, sameTab = sheet._tab === (S.owner ? tab : 'welcome');
+    var oldAcc = body && body.querySelector ? body.querySelector('.acc-bd') : null;
+    var keepAccSec = oldAcc && oldAcc.getAttribute ? oldAcc.getAttribute('data-shop-body') : '';
+    var keepAccTop = oldAcc ? (oldAcc.scrollTop || 0) : 0;
     var oldSlot = sheet.querySelector('.pet-stage-slot'), stageNode = oldSlot && oldSlot.firstChild;
     sheet.innerHTML = '';
     var hd = h('div', { class: 'hd' }, [h('div', { class: 't', text: S.owner ? '我的寵物' : '' })]);
@@ -928,7 +931,13 @@
       nav.appendChild(h('button', { class: tab === n[0] ? 'on' : '', style: 'position:relative', html: svg(n[0], 22) + badge + '<span>' + n[1] + '</span>', onclick: function () { if (tab !== n[0]) { tab = n[0]; adoptOpen = false; shopPrev = null; if (tab === 'shop') shopSec = ''; render(); body.scrollTop = 0; } } }));
     });
     sheet.appendChild(nav);
-    if (sameTab) body.scrollTop = keep;
+    if (sameTab) {
+      body.scrollTop = keep;
+      if (keepAccSec) {
+        var newAcc = body.querySelector ? body.querySelector('.acc-bd') : null;
+        if (newAcc && newAcc.getAttribute && newAcc.getAttribute('data-shop-body') === keepAccSec) newAcc.scrollTop = keepAccTop;
+      }
+    }
     sheet._tab = tab;
     var prevPet = (tab === 'shop' && curPet()) ? previewPetObj(curPet()) : null;
     emit('petui:render', { tab: tab, petId: selId, slot: slot || null, preview: prevPet });
