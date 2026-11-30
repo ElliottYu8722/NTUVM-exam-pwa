@@ -17,7 +17,7 @@
   function rer() { clearTimeout(rerT); rerT = setTimeout(function () { if (root.PetUI && root.PetUI.tab && root.PetUI.tab() === 'lobby') root.PetUI.rerender(); }, 200); }
   function pairOf(a, b) { return a < b ? a + '_' + b : b + '_' + a; }
   function clean(t, n) { return String(t || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, n || 200); }
-  function petSummary(p) { return p ? { name: p.name, breedId: p.breedId, bcs: p.bcs, muscle: p.muscle || 0, wear: p.wear || '', harness: !!(p.items && p.items.harness && p.equip && p.equip.harness) } : null; }
+  function petSummary(p) { return p ? { id: p.id || '', name: p.name, breedId: p.breedId, bcs: p.bcs, muscle: p.muscle || 0, wear: p.wear || '', harness: !!(p.items && p.items.harness && p.equip && p.equip.harness) } : null; }
   function readMap() { try { return JSON.parse(localStorage.getItem('vetpet_read') || '{}'); } catch (e) { return {}; } }
   function lsGet(k) { try { return JSON.parse(localStorage.getItem(k) || '{}') || {}; } catch (e) { return {}; } }
   function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
@@ -45,9 +45,44 @@
   function publish(extra) {
     var d = db(), o = me(); if (!d || !o) return Promise.resolve(false);
     var s = S(), p = root.PetUI.current ? root.PetUI.current() : (s.pets[0] || null);
-    var doc = { name: o.name, look: o.look || null, pet: petSummary(p), ts: Date.now() };
+    var pets = (s.pets || []).map(petSummary).filter(Boolean);
+    var rp = s.roomPhoto && s.roomPhoto.length <= 120000 ? s.roomPhoto : '';
+    var doc = { name: o.name, look: o.look || null, pet: petSummary(p), pets: pets, roomPhoto: rp, ts: Date.now() };
     if (extra) for (var k in extra) doc[k] = extra[k];
     return d.collection('petUsers').doc(o.friendCode).set(doc, { merge: true }).then(function () { if (st !== 'ok') { st = 'ok'; rer(); } return true; }, function (e) { fail(e); return false; });
+  }
+  function buildRoomInfo(code, v, fallbackName) {
+    v = v || {};
+    var list = Array.isArray(v.pets) && v.pets.length ? v.pets : (v.pet ? [v.pet] : []);
+    return { code: code, name: clean(v.name, 20) || clean(fallbackName, 20) || code, look: v.look || null, pets: list, roomPhoto: v.roomPhoto || '' };
+  }
+  function fetchFriendRoom(code, fallbackName) {
+    var d = db(), cached = profiles[code];
+    if (!d) {
+      if (cached) return Promise.resolve({ ok: true, room: buildRoomInfo(code, cached, fallbackName) });
+      return Promise.resolve({ ok: false, msg: '目前離線，無法讀取好友房間' });
+    }
+    return d.collection('petUsers').doc(code).get().then(function (snap) {
+      if (snap.exists) {
+        var v = snap.data(); profiles[code] = v; profTs[code] = Date.now();
+        return { ok: true, room: buildRoomInfo(code, v, fallbackName) };
+      }
+      if (cached) return { ok: true, room: buildRoomInfo(code, cached, fallbackName) };
+      return { ok: false, msg: '找不到這位好友的房間資料' };
+    }, function (e) {
+      fail(e);
+      if (cached) return { ok: true, room: buildRoomInfo(code, cached, fallbackName) };
+      return { ok: false, msg: '無法連線，稍後再試' };
+    });
+  }
+  function visitFriend(code, fallbackName) {
+    if (!root.PetRoom || !root.PetRoom.visit) { toast('房間模組未載入，請重新整理'); return Promise.resolve(false); }
+    return fetchFriendRoom(code, fallbackName).then(function (r) {
+      if (!r.ok) { toast(r.msg); return false; }
+      closeChat();
+      root.PetRoom.visit(r.room);
+      return true;
+    });
   }
   function hasFriend(code) { var s = S(); return !!(s && s.friends.some(function (f) { return f.code === code; })); }
   function addLocal(code, name) {
@@ -199,6 +234,10 @@
       if (pend && !inv) af.disabled = true;
       af.onclick = function () { addFriend(code, name).then(function (r) { toast(r.msg); if (r.ok) { if (hasFriend(code)) af.remove(); else { af.textContent = '已送出邀請'; af.disabled = true; } } }); };
       hd.appendChild(af);
+    } else if (root.PetRoom && root.PetRoom.visit) {
+      var vb = el('button', 'hb', '拜訪'); vb.style.background = '#efe8fb'; vb.style.color = '#6b4bb8';
+      vb.onclick = function () { visitFriend(code, name); };
+      hd.appendChild(vb);
     }
     var del = el('button', 'hb x', '刪除'); del.style.color = '#c0392b';
     del.onclick = function () {
@@ -331,7 +370,7 @@
     root.addEventListener('petui:render', function () { clearTimeout(pubT); pubT = setTimeout(function () { if (Date.now() - lastPub < 60000) return; if (me() && db()) { lastPub = Date.now(); publish(); } }, 4000); });
   }
   root.PetSocial = {
-    status: function () { if (!db()) return 'off'; return st; }, publish: publish, profile: profile, fetchProfiles: fetchProfiles,
+    status: function () { if (!db()) return 'off'; return st; }, publish: publish, profile: profile, fetchProfiles: fetchProfiles, fetchFriendRoom: fetchFriendRoom, visitFriend: visitFriend,
     addFriend: addFriend, removeFriend: removeFriend, clearThread: clearThread, addFriendByCode: addFriendByCode, hasFriend: hasFriend, openChat: openChat, closeChat: closeChat,
     unread: unread, reqList: reqList, acceptReq: acceptReq, declineReq: declineReq, threadList: threadList,
     pending: function (c) { return !!sent()[c]; }, joinLobby: joinLobby, setPresence: setPresence, leaveLobby: leaveLobby, start: start, stop: stop, petSummary: petSummary

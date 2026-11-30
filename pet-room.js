@@ -289,12 +289,32 @@
     host.joyZone = zone;
   }
 
-  function Room(petId) {
-    this.petId = petId; this.pets = []; this.keys = {}; this.jx = 0; this.jy = 0; this.yaw = 0; this.pitch = 0.7; this.camDist = 5.2; this.tt = 0; this.state = 'load';
+  function normalizeVisitPet(info, idx) {
+    info = info || {};
+    var C = root.PetCore, allCl = { normal: true, trend: true, gold: true, xmas: true };
+    if (C && C.CLOTHES) Object.keys(C.CLOTHES).forEach(function (k) { allCl[k] = true; });
+    if (info.wear) allCl[info.wear] = true;
+    return {
+      id: info.id || ('vp_' + idx),
+      name: info.name || '朋友的寵物',
+      breedId: info.breedId || 'shiba',
+      bcs: typeof info.bcs === 'number' ? info.bcs : 5,
+      muscle: info.muscle || 0,
+      happy: 85,
+      wear: info.wear || '',
+      items: { clothes: allCl, harness: !!info.harness },
+      equip: { harness: !!info.harness }
+    };
+  }
+
+  function Room(petId, visitInfo) {
+    this.petId = petId; this.visit = visitInfo || null; this.visitPets = [];
+    this.hostChar = null; this.hostWaveT = 0; this.meWaveT = 0;
+    this.pets = []; this.keys = {}; this.jx = 0; this.jy = 0; this.yaw = 0; this.pitch = 0.7; this.camDist = 5.2; this.tt = 0; this.state = 'load';
     this.mode = 'free'; this.dim = 1; this.sess = null; this.want = ''; this.statusKey = '';
-    this.feed = null; this.fx = null; this.dOpen = false; this.dTab = 'feed';
+    this.feed = null; this.fx = null; this.dOpen = false; this.dTab = this.visit ? 'visit' : 'feed';
     this.tk = null; this.near = null; this.hearts = []; this.tkHinted = false; this.lampOn = true; this.photoModal = null;
-    this.vis = loadRoomVis();
+    this.vis = this.visit ? { pets: {}, btns: {} } : loadRoomVis();
   }
   Room.prototype.S = function () { return root.PetUI.state(); };
   Room.prototype.findEntry = function (id) {
@@ -307,6 +327,13 @@
     return e;
   };
   Room.prototype.petData = function () {
+    if (this.visit) {
+      if (this.mode === 'tank' && this.tk) return this.tk.t.pet;
+      var ve = this.targetEntry();
+      var vid = ve ? ve.id : this.petId;
+      for (var i = 0; i < this.visitPets.length; i++) if (this.visitPets[i].id === vid) return this.visitPets[i];
+      return this.visitPets[0] || null;
+    }
     if (this.mode === 'tank' && this.tk) return root.PetCore.findPet(this.S(), this.tk.t.pet.id);
     var e = this.targetEntry();
     return root.PetCore.findPet(this.S(), e ? e.id : this.petId);
@@ -331,7 +358,7 @@
   Room.prototype.open = function () {
     var self = this, el = div('position:fixed;inset:0;z-index:10001;background:#f1dfc4;color:#fff;font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC",sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;overflow:hidden');
     el.id = 'petRoomRoot';
-    this.ld = div('position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#6b4a2a;font-size:16px;font-weight:600', '走進房間…');
+    this.ld = div('position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#6b4a2a;font-size:16px;font-weight:600', this.visit ? '拜訪 ' + (this.visit.name || '朋友') + ' 的房間…' : '走進房間…');
     el.appendChild(this.ld); this.el = el; document.body.appendChild(el);
     this.blockUi();
     this.prevOverflow = document.body.style.overflow; document.body.style.overflow = 'hidden';
@@ -345,8 +372,13 @@
     }, function () { self.ld.textContent = '3D 載入失敗，請連線後再試'; setTimeout(function () { self.close(); }, 1800); });
   };
   Room.prototype.build = function () {
-    var self = this, C = root.PetCore, S = this.S(), o = S.owner, p = this.petData() || (S.pets && S.pets[0]);
-    if (!p) { this.close(); return; }
+    var self = this, C = root.PetCore, S = this.S(), o = S.owner;
+    var allPets = this.visit ? (this.visit.pets || []).map(normalizeVisitPet) : (S.pets || []);
+    this.visitPets = this.visit ? allPets : [];
+    if (!this.visit) {
+      var p = this.petData() || (S.pets && S.pets[0]);
+      if (!p) { this.close(); return; }
+    }
     var st = root.Pet3D.stage && root.Pet3D.stage(); if (st) st.setActive(false);
     this.ld.remove();
     this.ren = new T.WebGLRenderer({ antialias: true }); this.ren.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -356,16 +388,35 @@
     this.cam = new T.PerspectiveCamera(50, 1.6, 0.1, 80);
     this.hemi = new T.HemisphereLight(0xffffff, 0xd9c2a0, 1.15); this.scene.add(this.hemi);
     this.sun = new T.DirectionalLight(0xffffff, 1.3); this.sun.position.set(4, 9, 6); this.scene.add(this.sun);
-    this.world = buildRoom(S.pets.filter(function (x) { return C.spOf(x) === 'fish'; }));
+    this.world = buildRoom(allPets.filter(function (x) { return C.spOf(x) === 'fish'; }));
     this.scene.add(this.world.group);
-    if (S.roomPhoto) this.applyFramePhoto(S.roomPhoto);
-    this.syncStickyBoard();
+    if (this.visit) {
+      if (this.visit.roomPhoto) {
+        this.applyFramePhoto(this.visit.roomPhoto);
+      } else if (this.world.frame && this.world.frame.userData && this.world.frame.userData.photoMesh) {
+        var ft = makeFrameTex((this.visit.name || '朋友') + ' 的相框', null);
+        if (ft && this.world.frame.userData.photoMesh.material) {
+          this.world.frame.userData.photoMesh.material.map = ft;
+          this.world.frame.userData.photoMesh.material.needsUpdate = true;
+        }
+      }
+    } else {
+      if (S.roomPhoto) this.applyFramePhoto(S.roomPhoto);
+      this.syncStickyBoard();
+    }
 
     this.me = { root: AV.build(o.look), A: AV.newAnim() };
     this.me.root.position.set(0, 0, 2.6); this.me.root.rotation.y = Math.PI;
     var lb = AV.label(o.name || '玩家', { bg: 'rgba(232,131,58,.9)' }); lb.position.y = 1.95; this.me.root.add(lb);
     this.me.shadow = shadow(0.42, 0.22); this.me.root.add(this.me.shadow); this.scene.add(this.me.root);
-    var land = S.pets.filter(function (x) { return C.spOf(x) !== 'fish'; });
+    if (this.visit) {
+      this.hostChar = { root: AV.build(this.visit.look || null), A: AV.newAnim() };
+      this.hostChar.root.position.set(0.4, 0, -0.7); this.hostChar.root.rotation.y = 0;
+      var hlb = AV.label((this.visit.name || '朋友') + '（屋主）', { bg: 'rgba(141,107,209,.92)' }); hlb.position.y = 1.95; this.hostChar.root.add(hlb);
+      this.hostChar.shadow = shadow(0.42, 0.22); this.hostChar.root.add(this.hostChar.shadow); this.scene.add(this.hostChar.root);
+    }
+    var land = allPets.filter(function (x) { return C.spOf(x) !== 'fish'; });
+    var baseX = this.visit ? 0.4 : 0, baseZ = this.visit ? -0.7 : 2.6;
     this.pets = land.map(function (lp, i) {
       var g = I.buildPet(lp, 0.9), U = g.userData || {}, sc = U.scale || 1;
       var sh = shadow(0.5, 0.2); sh.scale.set(1 / sc, 1.4 / sc, 1); g.add(sh);
@@ -375,11 +426,11 @@
       if (plb.scale) plb.scale.set(plb.scale.x / sc, plb.scale.y / sc, 1);
       g.add(plb);
       var ring = Math.floor(i / 4), inRing = Math.min(4, land.length - ring * 4), slot = (i % 4) - (inRing - 1) / 2;
-      var ang = -0.7 + slot * 0.65, dist = 1.2 + ring * 0.85;
-      g.position.set(Math.sin(ang) * dist, 0, 2.6 + Math.cos(ang) * dist);
+      var ang = (self.visit ? 0 : -0.7) + slot * 0.65, dist = 1.2 + ring * 0.85;
+      g.position.set(baseX + Math.sin(ang) * dist, 0, baseZ + Math.cos(ang) * dist);
       self.collide(g.position, 0.2 + sc * 0.2);
       self.scene.add(g);
-      return { id: lp.id, g: g, ps: { t: 0, phase: 0, leg: [0, 0, 0, 0], lean: 0, blink: 3 + (i % 5) * 0.7 }, shadow: sh, label: plb, bedState: 'floor', groundY: 0, jump: null };
+      return { id: lp.id, name: lp.name, g: g, ps: { t: 0, phase: 0, leg: [0, 0, 0, 0], lean: 0, blink: 3 + (i % 5) * 0.7 }, shadow: sh, label: plb, bedState: 'floor', groundY: 0, jump: null };
     });
     if (!this.findEntry(this.petId) && this.pets.length) this.petId = this.pets[0].id;
     this.camPos = new T.Vector3(0, 5, 8); this.lookAt = new T.Vector3(0, 1, 2.6);
@@ -395,12 +446,14 @@
   Room.prototype.hud = function () {
     var self = this;
     var top = div('position:absolute;left:10px;right:10px;top:max(10px,env(safe-area-inset-top));padding:8px 8px 8px 14px;display:flex;align-items:center;gap:10px;background:rgba(30,26,22,.55);border-radius:18px;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);z-index:3');
-    top.appendChild(div('flex:1;min-width:0;font-weight:800;font-size:16px', '我的房間'));
-    this.coinEl = div('font-weight:700;font-size:14px;background:rgba(255,255,255,.16);padding:6px 10px;border-radius:999px'); top.appendChild(this.coinEl);
+    this.titleEl = div('flex:1;min-width:0;font-weight:800;font-size:16px', this.visit ? (this.visit.name || '朋友') + ' 的房間（拜訪中）' : '我的房間');
+    top.appendChild(this.titleEl);
+    this.coinEl = div('font-weight:700;font-size:14px;background:rgba(255,255,255,.16);padding:6px 10px;border-radius:999px' + (this.visit ? ';display:none' : '')); top.appendChild(this.coinEl);
     top.appendChild(SH.mkBtn('離開', 'background:rgba(255,255,255,.18);padding:8px 14px;box-shadow:none', function () { self.close(); }));
     this.el.appendChild(top);
     var tip = 'position:absolute;left:50%;transform:translateX(-50%);top:calc(max(10px,env(safe-area-inset-top)) + 66px);font-size:13px;padding:8px 14px;border-radius:999px;pointer-events:none;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis;z-index:3;';
-    this.hint = div(tip + 'background:rgba(30,26,22,.55)', ('ontouchstart' in window) ? '左下搖桿移動，右邊滑動轉視角' : 'WASD 移動，拖曳畫面轉視角');
+    var hintTxt = this.visit ? '點擊屋主或寵物互動・拖曳畫面轉視角' : (('ontouchstart' in window) ? '左下搖桿移動，右邊滑動轉視角' : 'WASD 移動，拖曳畫面轉視角');
+    this.hint = div(tip + 'background:rgba(30,26,22,.55)', hintTxt);
     this.el.appendChild(this.hint);
     this.statusEl = div(tip + 'display:none;font-size:15px;font-weight:700;font-variant-numeric:tabular-nums'); this.el.appendChild(this.statusEl);
     controls(this.el, this);
@@ -412,9 +465,11 @@
     this.notesBtn = SH.mkBtn('便利貼', 'background:#d49b24;min-width:96px', function () { self.openNotesModal(); });
     this.statsBtn = SH.mkBtn('讀書分析', 'background:#2e7d5b;min-width:96px', function () { self.openStudyStats(); });
     this.endBtn = SH.mkBtn('結束', 'background:#c0392b;min-width:96px', function () { self.endSession(); });
+    this.greetBtn = SH.mkBtn('打招呼', 'background:#f07aa0;min-width:96px', function () { self.greetHost(); });
+    this.chatBtn = SH.mkBtn('聊天', 'background:#4aa3df;min-width:96px', function () { if (root.PetSocial && root.PetSocial.openChat && self.visit) root.PetSocial.openChat(self.visit.code, self.visit.name); });
     this.tankBtn = SH.mkBtn('看魚缸', 'background:#2e8bb0;min-width:96px', function () { var t = self.nearestTank(); if (t) self.enterTank(t); });
     this.backBtn = SH.mkBtn('返回', 'background:#6b6258;min-width:96px', function () { self.exitTank(); });
-    [this.tankBtn, this.backBtn, this.notesBtn, this.statsBtn, this.sleepBtn, this.studyBtn, this.phoneBtn, this.pauseBtn, this.endBtn].forEach(function (b) { self.side.appendChild(b); });
+    [this.tankBtn, this.backBtn, this.greetBtn, this.chatBtn, this.notesBtn, this.statsBtn, this.sleepBtn, this.studyBtn, this.phoneBtn, this.pauseBtn, this.endBtn].forEach(function (b) { self.side.appendChild(b); });
     this.el.appendChild(this.side);
     this.viewBar = div('position:absolute;left:50%;transform:translateX(-50%);top:calc(max(10px,env(safe-area-inset-top)) + 108px);display:none;gap:6px;z-index:3;white-space:nowrap');
     this.viewBtns = {};
@@ -432,7 +487,7 @@
     this.buildDrawer();
     this.applyVis(); this.updCoins();
   };
-  Room.prototype.updCoins = function () { if (this.coinEl) this.coinEl.textContent = this.S().coins + ' 金幣'; };
+  Room.prototype.updCoins = function () { if (this.coinEl && !this.visit) this.coinEl.textContent = this.S().coins + ' 金幣'; };
 
   /* ---------- 右側抽屜：餵食／玩具／技能 ---------- */
   Room.prototype.buildDrawer = function () {
@@ -443,7 +498,8 @@
     pn.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
     var tabs = div('display:flex;gap:6px;align-items:center;margin-bottom:8px');
     this.dTabBtns = {};
-    [['feed', '餵食'], ['toy', '玩具'], ['skill', '技能'], ['show', '顯示']].forEach(function (t) {
+    var tabDefs = this.visit ? [['visit', '互動'], ['show', '顯示']] : [['feed', '餵食'], ['toy', '玩具'], ['skill', '技能'], ['show', '顯示']];
+    tabDefs.forEach(function (t) {
       var b = document.createElement('button'); b.textContent = t[1];
       b.style.cssText = 'flex:1;border:0;border-radius:10px;padding:8px 4px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit';
       b.addEventListener('click', function (e) { e.stopPropagation(); self.dTab = t[0]; self.renderDrawer(); });
@@ -472,6 +528,18 @@
     if (!this.dOpen || !this.dBody) return;
     var self = this, C = root.PetCore, body = this.dBody, k;
     while (body.firstChild) body.removeChild(body.firstChild);
+    if (this.visit) {
+      if (this.mode === 'tank') this.dTab = 'visit';
+      for (k in this.dTabBtns) {
+        this.dTabBtns[k].style.display = this.mode === 'tank' && k !== 'visit' ? 'none' : '';
+        var von = k === this.dTab;
+        this.dTabBtns[k].style.background = von ? '#2b2620' : '#f1ebe3';
+        this.dTabBtns[k].style.color = von ? '#fff' : '#2b2620';
+      }
+      if (this.dTab === 'show') { this.drawShow(C, body); return; }
+      this.drawVisit(body);
+      return;
+    }
     if (this.mode === 'tank') this.dTab = 'feed';
     for (k in this.dTabBtns) {
       this.dTabBtns[k].style.display = this.mode === 'tank' && k !== 'feed' ? 'none' : '';
@@ -493,18 +561,59 @@
     else if (this.dTab === 'toy') this.drawToy(p, C, body);
     else this.drawSkill(p, C, body);
   };
+  Room.prototype.drawVisit = function (body) {
+    var self = this, hn = (this.visit && this.visit.name) || '朋友';
+    body.appendChild(head('拜訪 ' + hn + ' 的房間'));
+    var hg = grid();
+    hg.appendChild(dbtn('向屋主打招呼', hn, self.go(function () { self.greetHost(); }), '#f07aa0'));
+    if (root.PetSocial && root.PetSocial.openChat && self.visit) {
+      hg.appendChild(dbtn('跟朋友聊天', '開啟私訊', self.go(function () { root.PetSocial.openChat(self.visit.code, self.visit.name); }), '#4aa3df'));
+    }
+    body.appendChild(hg);
+    if (this.mode === 'tank' && this.tk) {
+      body.appendChild(head(this.tk.t.pet.name + ' 的魚缸'));
+      var tg = grid();
+      tg.appendChild(dbtn('逗逗 ' + this.tk.t.pet.name, '游過來看你', self.go(function () { self.poke(self.tk.t); }), '#2e8bb0'));
+      tg.appendChild(dbtn('離開魚缸', '回到房間', self.go(function () { self.exitTank(); }), '#6b6258'));
+      body.appendChild(tg);
+      return;
+    }
+    if (this.pets.length) {
+      body.appendChild(div('font-weight:800;font-size:14px;color:#2b2620;margin:10px 2px 6px', '朋友的寵物（' + this.pets.length + '）'));
+      var pg = grid();
+      this.pets.forEach(function (e) {
+        var b = dbtn('摸摸 ' + (e.name || '寵物'), '互動', self.go(function () { self.petFriend(e); }), '#e8833a', e.hidden);
+        if (b.setAttribute) b.setAttribute('data-visit-pet', e.id);
+        pg.appendChild(b);
+      });
+      body.appendChild(pg);
+    }
+    if (this.world && this.world.tanks && this.world.tanks.length) {
+      body.appendChild(div('font-weight:800;font-size:14px;color:#2b2620;margin:10px 2px 6px', '朋友的魚缸（' + this.world.tanks.length + '）'));
+      var fg = grid();
+      this.world.tanks.forEach(function (t) {
+        var b = dbtn('看 ' + t.pet.name, '觀賞魚缸', self.go(function () { self.enterTank(t); }), '#2e8bb0', t.hidden);
+        if (b.setAttribute) b.setAttribute('data-visit-fish', t.pet.id);
+        fg.appendChild(b);
+      });
+      body.appendChild(fg);
+    }
+    if (!this.pets.length && (!this.world || !this.world.tanks || !this.world.tanks.length)) {
+      body.appendChild(div('color:#8a7f72;font-size:13px;padding:10px 4px', '朋友目前還沒有領養寵物，跟屋主打個招呼吧！'));
+    }
+  };
   Room.prototype.isBtnShown = function (k) { return !(this.vis && this.vis.btns && this.vis.btns[k] === false); };
   Room.prototype.isPetShown = function (id) { return !(this.vis && this.vis.pets && this.vis.pets[id] === false); };
   Room.prototype.setBtnVis = function (k, on) {
     if (!this.vis) this.vis = { pets: {}, btns: {} };
     if (on) delete this.vis.btns[k]; else this.vis.btns[k] = false;
-    saveRoomVis(this.vis);
+    if (!this.visit) saveRoomVis(this.vis);
     this.applyVis();
   };
   Room.prototype.setPetVis = function (id, on) {
     if (!this.vis) this.vis = { pets: {}, btns: {} };
     if (on) delete this.vis.pets[id]; else this.vis.pets[id] = false;
-    saveRoomVis(this.vis);
+    if (!this.visit) saveRoomVis(this.vis);
     this.applyVis();
   };
   Room.prototype.applyVis = function () {
@@ -536,13 +645,16 @@
       r.appendChild(ab);
       body.appendChild(r);
     }
-    var allPets = this.pets.map(function (e) { var pd = C.findPet(S, e.id); return pd ? { id: e.id, name: pd.name, fish: false } : null; }).filter(Boolean);
+    var allPets = this.pets.map(function (e) {
+      var nm = e.name || (C.findPet(S, e.id) && C.findPet(S, e.id).name);
+      return nm ? { id: e.id, name: nm, fish: false } : null;
+    }).filter(Boolean);
     if (this.world && this.world.tanks) {
       this.world.tanks.forEach(function (t) { allPets.push({ id: t.pet.id, name: t.pet.name + '（魚缸）', fish: true }); });
     }
     if (allPets.length) {
       secHead('寵物顯示', function () {
-        self.vis.pets = {}; saveRoomVis(self.vis); self.applyVis();
+        self.vis.pets = {}; if (!self.visit) saveRoomVis(self.vis); self.applyVis();
       });
       var pg = grid();
       allPets.forEach(function (it) {
@@ -557,10 +669,11 @@
       body.appendChild(pg);
     }
     secHead('房間按鈕顯示', function () {
-      self.vis.btns = {}; saveRoomVis(self.vis); self.applyVis();
+      self.vis.btns = {}; if (!self.visit) saveRoomVis(self.vis); self.applyVis();
     });
     var bg = grid();
-    ROOM_BTNS.forEach(function (pair) {
+    var btnDefs = this.visit ? [['zoom', '縮放按鈕'], ['joy', '左下搖桿']] : ROOM_BTNS;
+    btnDefs.forEach(function (pair) {
       var k = pair[0], label = pair[1], on = self.isBtnShown(k);
       var b = dbtn(label, on ? '顯示中' : '已隱藏', function () {
         self.setBtnVis(k, !on);
@@ -693,18 +806,20 @@
   Room.prototype.setMode = function (m) { this.mode = m; this.syncBtns(); };
   Room.prototype.syncBtns = function () {
     var m = this.mode, bed = m === 'toBed' || m === 'sleep', desk = m === 'desk', k = this.sess ? this.sess.kind : this.want;
-    var tk = m === 'tank';
+    var tk = m === 'tank', v = !!this.visit;
     this.sleepBtn.textContent = bed ? '起床' : '睡覺';
-    this.sleepBtn.style.display = (bed || (m === 'free' && this.isBtnShown('sleep'))) ? '' : 'none';
-    this.studyBtn.style.display = (!bed && !tk && (desk || this.isBtnShown('study'))) ? '' : 'none';
-    this.phoneBtn.style.display = (!bed && !tk && (desk || this.isBtnShown('phone'))) ? '' : 'none';
-    if (this.statsBtn) this.statsBtn.style.display = (!bed && !tk && this.isBtnShown('stats')) ? '' : 'none';
-    if (this.notesBtn) this.notesBtn.style.display = (!bed && !tk && this.isBtnShown('notes')) ? '' : 'none';
+    this.sleepBtn.style.display = (!v && (bed || (m === 'free' && this.isBtnShown('sleep')))) ? '' : 'none';
+    this.studyBtn.style.display = (!v && !bed && !tk && (desk || this.isBtnShown('study'))) ? '' : 'none';
+    this.phoneBtn.style.display = (!v && !bed && !tk && (desk || this.isBtnShown('phone'))) ? '' : 'none';
+    if (this.statsBtn) this.statsBtn.style.display = (!v && !bed && !tk && this.isBtnShown('stats')) ? '' : 'none';
+    if (this.notesBtn) this.notesBtn.style.display = (!v && !bed && !tk && this.isBtnShown('notes')) ? '' : 'none';
+    if (this.greetBtn) this.greetBtn.style.display = (v && m === 'free') ? '' : 'none';
+    if (this.chatBtn) this.chatBtn.style.display = (v && m === 'free' && root.PetSocial && root.PetSocial.openChat) ? '' : 'none';
     this.tankBtn.style.display = m === 'free' && this.near ? '' : 'none';
     this.backBtn.style.display = this.viewBar.style.display = tk ? '' : 'none';
     if (tk) { this.viewBar.style.display = 'flex'; this.nextBtn.style.display = this.world.tanks.length > 1 ? '' : 'none'; }
     for (var vk in this.viewBtns) this.viewBtns[vk].style.background = tk && this.tk && this.tk.view === vk ? '#2e8bb0' : 'rgba(30,26,22,.6)';
-    this.pauseBtn.style.display = this.endBtn.style.display = desk ? '' : 'none';
+    this.pauseBtn.style.display = this.endBtn.style.display = (!v && desk) ? '' : 'none';
     this.pauseBtn.textContent = this.sess && !this.sess.run ? '繼續' : '暫停';
     this.studyBtn.style.outline = (desk || m === 'toDesk') && k === 'study' ? '3px solid #fff' : 'none';
     this.phoneBtn.style.outline = (desk || m === 'toDesk') && k === 'phone' ? '3px solid #fff' : 'none';
@@ -751,15 +866,15 @@
     this.toggleDrawer(false);
     this.tk = { t: t, view: 'front', yaw: this.yaw, pitch: Math.min(this.pitch, 0.6), dist: 3.4, goal: { yaw: v.yaw, pitch: v.pitch, dist: v.dist } };
     this.world.tanks.forEach(function (o) { o.tb.visible = o === t; });
-    this.dTab = 'feed'; this.near = null;
-    this.me.root.visible = false; this.pets.forEach(function (e) { e.g.visible = false; });
+    this.dTab = this.visit ? 'visit' : 'feed'; this.near = null;
+    this.me.root.visible = false; if (this.hostChar) this.hostChar.root.visible = false; this.pets.forEach(function (e) { e.g.visible = false; });
     this.setMode('tank'); this.renderDrawer();
     if (!this.tkHinted) { this.tkHinted = true; this.toast('點魚逗牠・拖曳轉視角・兩指縮放・推搖桿離開'); }
   };
   Room.prototype.exitTank = function () {
     if (this.mode !== 'tank') return;
     this.world.tanks.forEach(function (o) { o.tb.visible = !o.hidden; });
-    this.me.root.visible = true; this.pets.forEach(function (e) { e.g.visible = !e.hidden; });
+    this.me.root.visible = true; if (this.hostChar) this.hostChar.root.visible = true; this.pets.forEach(function (e) { e.g.visible = !e.hidden; });
     this.tk = null; this.setMode('free'); this.setStatus(''); this.renderDrawer();
   };
   Room.prototype.nextTank = function () {
@@ -1011,6 +1126,32 @@
     this.el.appendChild(mk);
     this.photoModal = mk;
   };
+  Room.prototype.spawnHearts = function (x, y, z) {
+    if (!I || !I.heartGeo || !this.scene) return;
+    for (var i = 0; i < 3; i++) {
+      var m = new T.Mesh(I.heartGeo(), new T.MeshBasicMaterial({ color: 0xf07aa0, transparent: true, opacity: 1, side: T.DoubleSide, depthWrite: false }));
+      m.position.set(x + (i - 1) * 0.07, y + 0.12, z); m.scale.setScalar(0.07); m.visible = false;
+      this.scene.add(m); this.hearts.push({ m: m, t: -i * 0.18 });
+    }
+  };
+  Room.prototype.petFriend = function (entry) {
+    if (!entry || entry.hidden) return;
+    if (this.mode === 'tank') this.exitTank();
+    var pos = entry.g.position, sc = (entry.g.userData && entry.g.userData.scale) || 1;
+    this.spawnHearts(pos.x, pos.y + 0.65 * sc + 0.2, pos.z);
+    this.fx = { target: entry, kind: 'jump', t: 1.4 };
+    this.hostWaveT = Math.max(this.hostWaveT, 1.5);
+    this.toast('摸了 ' + ((this.visit && this.visit.name) || '朋友') + ' 的 ' + (entry.name || '寵物') + '，牠好開心！');
+  };
+  Room.prototype.greetHost = function () {
+    this.meWaveT = 1.8;
+    this.hostWaveT = 2.0;
+    if (this.hostChar) {
+      var p = this.hostChar.root.position;
+      this.spawnHearts(p.x, p.y + 1.85, p.z);
+    }
+    this.toast('向 ' + ((this.visit && this.visit.name) || '朋友') + ' 打招呼！');
+  };
   Room.prototype.tap = function (x, y) {
     if (this.dOpen) { this.toggleDrawer(false); return; }
     if (!this.cam || !T.Raycaster) return;
@@ -1023,11 +1164,13 @@
       return;
     }
     if (this.world.frame && rc.intersectObject(this.world.frame, true).length) {
-      this.openPhotoModal();
+      if (this.visit) this.toast('這是 ' + (this.visit.name || '朋友') + ' 的牆上相框');
+      else this.openPhotoModal();
       return;
     }
     if (this.world.stickyBoard && rc.intersectObject(this.world.stickyBoard, true).length) {
-      this.openNotesModal();
+      if (this.visit) this.toast('這是 ' + (this.visit.name || '朋友') + ' 的書桌便利貼');
+      else this.openNotesModal();
       return;
     }
     if (this.world.lamp && rc.intersectObject(this.world.lamp, true).length) {
@@ -1035,20 +1178,27 @@
       return;
     }
     if (this.mode !== 'free') return;
+    if (this.visit) {
+      for (var pi = 0; pi < this.pets.length; pi++) {
+        var pe = this.pets[pi];
+        if (!pe.hidden && rc.intersectObject(pe.g, true).length) { this.petFriend(pe); return; }
+      }
+      if (this.hostChar && rc.intersectObject(this.hostChar.root, true).length) { this.greetHost(); return; }
+    }
     var hit = null;
-    this.world.tanks.forEach(function (t) { if (!hit && rc.intersectObject(t.tb, true).length) hit = t; });
+    this.world.tanks.forEach(function (t) { if (!hit && !t.hidden && rc.intersectObject(t.tb, true).length) hit = t; });
     if (!hit) return;
     if (this.nearestTank() === hit) this.enterTank(hit); else this.toast('走近一點再看魚缸');
   };
   Room.prototype.poke = function (t) {
-    var p = root.PetCore.findPet(this.S(), t.pet.id), first = t.react <= 0, i, m, wp = new T.Vector3();
+    var p = this.visit ? t.pet : root.PetCore.findPet(this.S(), t.pet.id), first = t.react <= 0, wp = new T.Vector3();
     t.react = 1.6; t.boost = 1;
     if (!first) return;
     (t.g.userData.head || t.g.userData.upper).getWorldPosition(wp);
-    for (i = 0; i < 3; i++) {
-      m = new T.Mesh(I.heartGeo(), new T.MeshBasicMaterial({ color: 0xf07aa0, transparent: true, opacity: 1, side: T.DoubleSide, depthWrite: false }));
-      m.position.set(wp.x + (i - 1) * 0.07, wp.y + 0.12, wp.z); m.scale.setScalar(0.07); m.visible = false;
-      this.scene.add(m); this.hearts.push({ m: m, t: -i * 0.18 });
+    this.spawnHearts(wp.x, wp.y, wp.z);
+    if (this.visit) {
+      this.toast(((this.visit.name || '朋友') + ' 的 ') + t.pet.name + ' 開心地游過來看你！');
+      return;
     }
     this.toast(t.pet.name + (p && p.happy >= 70 ? ' 游得很開心' : p && p.happy < 30 ? ' 看起來沒什麼精神' : ' 游過來看你'));
   };
@@ -1145,8 +1295,8 @@
     var nt = this.mode === 'free' ? this.nearestTank() : null;
     if (nt !== this.near) { this.near = nt; this.syncBtns(); }
     if (this.mode === 'tank' && this.tk) {
-      var tp0 = root.PetCore.findPet(this.S(), this.tk.t.pet.id);
-      this.setStatus('觀賞 ' + this.tk.t.pet.name + (tp0 ? '・開心 ' + Math.round(tp0.happy) : ''), 'rgba(36,112,150,.88)');
+      var tp0 = this.visit ? null : root.PetCore.findPet(this.S(), this.tk.t.pet.id);
+      this.setStatus('觀賞 ' + (this.visit ? (this.visit.name || '朋友') + ' 的 ' : '') + this.tk.t.pet.name + (tp0 ? '・開心 ' + Math.round(tp0.happy) : ''), 'rgba(36,112,150,.88)');
     }
 
     if (this.mode === 'free') {
@@ -1190,8 +1340,20 @@
       r.rotation.y += SH.angDiff(0, r.rotation.y) * Math.min(1, dt * 6);
       act = 'sleep';
     }
+    if (this.meWaveT > 0) {
+      this.meWaveT = Math.max(0, this.meWaveT - dt);
+      if (act === 'idle') act = 'wave';
+    }
     AV.animate(r, this.me.A, dt, act);
     this.me.shadow.visible = this.mode !== 'sleep';
+    if (this.hostChar) {
+      if (this.hostWaveT > 0) this.hostWaveT = Math.max(0, this.hostWaveT - dt);
+      var hdx = r.position.x - this.hostChar.root.position.x, hdz = r.position.z - this.hostChar.root.position.z;
+      if (hdx * hdx + hdz * hdz > 0.04) {
+        this.hostChar.root.rotation.y += SH.angDiff(Math.atan2(hdx, hdz), this.hostChar.root.rotation.y) * Math.min(1, dt * 3);
+      }
+      AV.animate(this.hostChar.root, this.hostChar.A, dt, this.hostWaveT > 0 ? 'wave' : 'idle');
+    }
 
     var sleeping = this.mode === 'sleep', deskRest = this.mode === 'desk' ? { t: desk.pet, f: desk.seat } : null;
     var fd = this.feed, fx = this.fx, pfd = null;
@@ -1259,13 +1421,13 @@
         } else if (hold) {
           if (myFx.kind === 'spin') pet.rotation.y += dt * 4;
         } else {
-          var ptx, ptz;
+          var ptx, ptz, anchor = (this.visit && this.hostChar) ? this.hostChar.root : r;
           if (deskRest) {
             ptx = deskRest.t.x - Math.floor(pi / 2) * 0.8; ptz = deskRest.t.z + (pi % 2) * 0.85;
           } else {
             var ring = Math.floor(pi / 4), inRing = Math.min(4, n - ring * 4), posInRing = (pi % 4) - (inRing - 1) / 2;
-            var bk = r.rotation.y + 2.4 + posInRing * 0.72, fdist = 1.15 + ring * 0.85;
-            ptx = r.position.x + Math.sin(bk) * fdist; ptz = r.position.z + Math.cos(bk) * fdist;
+            var bk = (this.visit ? 0 : anchor.rotation.y + 2.4) + posInRing * 0.72, fdist = 1.15 + ring * 0.85;
+            ptx = anchor.position.x + Math.sin(bk) * fdist; ptz = anchor.position.z + Math.cos(bk) * fdist;
           }
           var dx = ptx - pet.position.x, dz = ptz - pet.position.z, dd = Math.sqrt(dx * dx + dz * dz);
           arrived = dd <= 0.25;
@@ -1275,8 +1437,8 @@
             pet.position.x += dx / dd * psp * dt; pet.position.z += dz / dd * psp * dt;
             pet.rotation.y += SH.angDiff(Math.atan2(dx, dz), pet.rotation.y) * Math.min(1, dt * 8);
           } else {
-            var fx2 = deskRest ? deskRest.f.x : r.position.x, fz = deskRest ? deskRest.f.z : r.position.z;
-            pet.rotation.y += SH.angDiff(Math.atan2(fx2 - pet.position.x, fz - pet.position.z), pet.rotation.y) * Math.min(1, dt * 3);
+            var lookTgt = (myFx && myFx.kind === 'jump') ? r.position : (deskRest ? deskRest.f : r.position);
+            pet.rotation.y += SH.angDiff(Math.atan2(lookTgt.x - pet.position.x, lookTgt.z - pet.position.z), pet.rotation.y) * Math.min(1, dt * 3);
           }
         }
         down = (!!deskRest && arrived) || (!!myFx && myFx.kind === 'down');
@@ -1323,7 +1485,7 @@
     this.cam.position.copy(this.camPos); this.cam.lookAt(this.lookAt);
     if (this.hint && this.tt > 7) { this.hint.remove(); this.hint = null; }
   };
-  Room.prototype.close = function () {
+  Room.prototype.close = function (silent) {
     if (this.state === 'closed') return;
     this.closePhotoModal();
     this.closeNotesModal();
@@ -1336,7 +1498,7 @@
     if (this.ren) { this.ren.dispose(); if (this.ren.forceContextLoss) this.ren.forceContextLoss(); }
     this.el.remove(); document.body.style.overflow = this.prevOverflow;
     current = null;
-    if (root.PetUI) root.PetUI.open();
+    if (!silent && root.PetUI) root.PetUI.open();
   };
 
   var current = null;
@@ -1347,5 +1509,17 @@
     if (root.PetUI) root.PetUI.close();
     current = new Room(petId); current.open();
   }
-  root.PetRoom = { start: start, current: function () { return current; } };
+  function visit(visitInfo) {
+    if (!visitInfo) return;
+    if (current) {
+      if (current.visit && current.visit.code === visitInfo.code) return;
+      current.close(true);
+    }
+    if (root.PetLobby && root.PetLobby.current && root.PetLobby.current()) root.PetLobby.current().close();
+    SH = root.PetLobby && root.PetLobby.shared;
+    if (!SH) { if (root.PetUI) root.PetUI.toast('房間需要先更新 pet-lobby.js（shared 匯出）'); return; }
+    if (root.PetUI) root.PetUI.close();
+    current = new Room('', visitInfo); current.open();
+  }
+  root.PetRoom = { start: start, visit: visit, current: function () { return current; } };
 })(typeof window !== 'undefined' ? window : globalThis);

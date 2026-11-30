@@ -912,12 +912,20 @@
     S.friends.forEach(function (f) {
       var info = SO && SO.profile(f.code), live = info && Date.now() - (info.ts || 0) < 120000;
       var unread = SO && SO.unread(f.code);
+      var fname = (info && info.name) || f.name;
+      var subTxt = f.code;
+      if (info && Array.isArray(info.pets) && info.pets.length > 1) {
+        subTxt = '養了 ' + info.pets.length + ' 隻寵物（' + info.pets.slice(0, 2).map(function (x) { return x.name; }).join('、') + (info.pets.length > 2 ? '…' : '') + '）';
+      } else if (info && info.pet) {
+        subTxt = '帶著 ' + info.pet.name + '（' + ((C.breed(info.pet.breedId) || {}).name || '') + '）';
+      }
       list.appendChild(h('div', { class: 'item' }, [
         h('span', { class: 'on-dot' + (live ? ' live' : '') }),
-        h('div', { class: 'tx' }, [h('b', { text: (info && info.name) || f.name }), h('span', { text: info && info.pet ? '帶著 ' + info.pet.name + '（' + ((C.breed(info.pet.breedId) || {}).name || '') + '）' : f.code })]),
-        h('button', { class: 'btn ' + (unread ? '' : 'ghost'), text: unread ? '新訊息' : '聊天', onclick: function () { if (SO) SO.openChat(f.code, (info && info.name) || f.name); } }),
+        h('div', { class: 'tx' }, [h('b', { text: fname }), h('span', { text: subTxt })]),
+        h('button', { class: 'btn soft', 'data-visit-friend': f.code, style: 'background:#efe8fb;color:#6b4bb8', text: '拜訪', onclick: function () { if (SO && SO.visitFriend) SO.visitFriend(f.code, fname); } }),
+        h('button', { class: 'btn ' + (unread ? '' : 'ghost'), text: unread ? '新訊息' : '聊天', onclick: function () { if (SO) SO.openChat(f.code, fname); } }),
         h('button', { class: 'btn ghost', style: 'color:#c0392b', text: '刪除', onclick: function () {
-          ask('刪除好友？', '要把 ' + ((info && info.name) || f.name) + ' 從好友名單移除嗎？之後可以再用好友碼加回來。', '刪除', true).then(function (ok) { if (ok && SO && SO.removeFriend) { SO.removeFriend(f.code); toast('已刪除好友'); render(); } });
+          ask('刪除好友？', '要把 ' + fname + ' 從好友名單移除嗎？之後可以再用好友碼加回來。', '刪除', true).then(function (ok) { if (ok && SO && SO.removeFriend) { SO.removeFriend(f.code); toast('已刪除好友'); render(); } });
         } })
       ]));
     });
