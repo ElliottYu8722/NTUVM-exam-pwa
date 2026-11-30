@@ -2,7 +2,7 @@
 (function (root) {
   'use strict';
   var T = null, I = null, AV = null, SH = null;
-  var WALK = 2.2, RUN = 4.2, RW = 12, RD = 9, HW = RW / 2, HD = RD / 2, NEAR = 3.2;
+  var WALK = 2.2, RUN = 4.2, RW = 12, RD = 9, HW = RW / 2, HD = RD / 2, NEAR = 3.2, STUDY_COINS = 2;
   var VIEWS = {
     front: { yaw: -Math.PI / 2, pitch: 0.18, dist: 2.5, name: '正面' },
     side: { yaw: 0, pitch: 0.18, dist: 2.7, name: '側面' },
@@ -614,8 +614,8 @@
       s.sec[s.kind] += (now - s.last) / 1000;
       var n = Math.floor(s.sec.study / 600) - s.paid;
       if (n > 0) {
-        var S = this.S(); s.paid += n; S.coins += n; root.PetStore.save(S); this.updCoins();
-        this.toast('讀書滿 ' + (s.paid * 10) + ' 分鐘，+' + n + ' 金幣');
+        var add = n * STUDY_COINS, S = this.S(); s.paid += n; S.coins += add; root.PetStore.save(S); this.updCoins();
+        this.toast('讀書滿 ' + (s.paid * 10) + ' 分鐘，+' + add + ' 金幣');
       }
     }
     s.last = now;
@@ -629,7 +629,8 @@
     this.tick(); this.sess = null;
     if (this.mode === 'desk') { var o = this.world.desk.out, p = this.me.root.position; p.x = o.x; p.z = o.z; this.setMode('free'); }
     this.setStatus('');
-    this.toast('讀書 ' + fmt(s.sec.study) + '・玩手機 ' + fmt(s.sec.phone) + (s.paid ? '・+' + s.paid + ' 金幣' : ''));
+    var earned = s.paid * STUDY_COINS;
+    this.toast('讀書 ' + fmt(s.sec.study) + '・玩手機 ' + fmt(s.sec.phone) + (earned ? '・+' + earned + ' 金幣' : ''));
   };
   Room.prototype.collide = function (p, rad) {
     var b = this.world.boxes, i;
@@ -692,7 +693,8 @@
       r.position.x += (desk.seat.x - r.position.x) * dk; r.position.z += (desk.seat.z - r.position.z) * dk;
       r.rotation.y += SH.angDiff(desk.seat.ry, r.rotation.y) * Math.min(1, dt * 8);
       act = ss.kind === 'phone' ? 'phone' : 'study';
-      this.setStatus((ss.kind === 'phone' ? '玩手機 ' : '讀書中 ') + fmt(ss.sec[ss.kind]) + (ss.run ? '' : '（暫停）') + (ss.kind === 'study' && ss.paid ? '・+' + ss.paid + ' 金幣' : ''),
+      var earned2 = ss.paid * STUDY_COINS;
+      this.setStatus((ss.kind === 'phone' ? '玩手機 ' : '讀書中 ') + fmt(ss.sec[ss.kind]) + (ss.run ? '' : '（暫停）') + (ss.kind === 'study' && earned2 ? '・+' + earned2 + ' 金幣' : ''),
         !ss.run ? 'rgba(90,90,100,.85)' : ss.kind === 'phone' ? 'rgba(110,80,180,.85)' : 'rgba(63,143,99,.85)');
     }
     if (this.mode === 'sleep') {
