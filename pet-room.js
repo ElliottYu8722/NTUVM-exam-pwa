@@ -2,9 +2,50 @@
 (function (root) {
   'use strict';
   var T = null, I = null, AV = null, SH = null;
-  var WALK = 2.2, RUN = 4.2, RW = 12, RD = 9, HW = RW / 2, HD = RD / 2, NEAR = 3.2, DESK_NEAR = 4.0, BED_NEAR = 3.5, STUDY_COINS = 2;
+  var WALK = 2.2, RUN = 4.2, RW = 12, RD = 9, HW = RW / 2, HD = RD / 2, NEAR = 3.2, DESK_NEAR = 4.0, BED_NEAR = 3.5, WIN_NEAR = 3.2, SWITCH_NEAR = 2.6, STUDY_COINS = 2;
   var NOTES_KEY = 'vetpet_desk_notes';
   var VIS_KEY = 'vetpet_room_vis';
+  var LIGHT_KEY = 'vetpet_room_light';
+  var DEFAULT_LIGHT = { on: true, brightness: 1.0, warmth: 0.25 };
+  function loadRoomLight() {
+    try {
+      var raw = root.localStorage && root.localStorage.getItem(LIGHT_KEY);
+      if (!raw) return { on: DEFAULT_LIGHT.on, brightness: DEFAULT_LIGHT.brightness, warmth: DEFAULT_LIGHT.warmth };
+      var v = JSON.parse(raw);
+      return {
+        on: v && typeof v.on === 'boolean' ? v.on : DEFAULT_LIGHT.on,
+        brightness: v && typeof v.brightness === 'number' ? Math.max(0.15, Math.min(1.45, v.brightness)) : DEFAULT_LIGHT.brightness,
+        warmth: v && typeof v.warmth === 'number' ? Math.max(0, Math.min(1, v.warmth)) : DEFAULT_LIGHT.warmth
+      };
+    } catch (e) { return { on: DEFAULT_LIGHT.on, brightness: DEFAULT_LIGHT.brightness, warmth: DEFAULT_LIGHT.warmth }; }
+  }
+  function saveRoomLight(v) {
+    try { if (root.localStorage) root.localStorage.setItem(LIGHT_KEY, JSON.stringify(v || DEFAULT_LIGHT)); return true; }
+    catch (e) { return false; }
+  }
+  function tempToRgb(w) {
+    w = Math.max(0, Math.min(1, w || 0));
+    var r, g, b;
+    if (w <= 0.5) {
+      var u = w / 0.5;
+      r = Math.round(230 + (255 - 230) * u);
+      g = Math.round(244 + (250 - 244) * u);
+      b = Math.round(255 + (240 - 255) * u);
+    } else {
+      var v = (w - 0.5) / 0.5;
+      r = 255;
+      g = Math.round(250 + (200 - 250) * v);
+      b = Math.round(240 + (116 - 240) * v);
+    }
+    return { r: r, g: g, b: b, hex: (r << 16) | (g << 8) | b, css: 'rgb(' + r + ',' + g + ',' + b + ')' };
+  }
+  function setObjColor(matOrLight, rgb) {
+    if (!matOrLight || !matOrLight.color) return;
+    if (matOrLight.color.setRGB) matOrLight.color.setRGB(rgb.r / 255, rgb.g / 255, rgb.b / 255);
+    else if (matOrLight.color.setHex) matOrLight.color.setHex(rgb.hex);
+    else if (matOrLight.color.set) matOrLight.color.set(rgb.css);
+    else matOrLight.color = rgb.css;
+  }
   var NOTE_COLS = ['#fff2a6', '#ffd6e0', '#d4ecff', '#d4f5dd'];
   var ROOM_BTNS = [
     ['notes', '便利貼'],
@@ -102,6 +143,146 @@
     return tex;
   }
 
+  function lerpC(a, b, t) {
+    t = Math.max(0, Math.min(1, t));
+    return [
+      Math.round(a[0] + (b[0] - a[0]) * t),
+      Math.round(a[1] + (b[1] - a[1]) * t),
+      Math.round(a[2] + (b[2] - a[2]) * t)
+    ];
+  }
+  function rgbStr(c, a) { return a == null ? ('rgb(' + c[0] + ',' + c[1] + ',' + c[2] + ')') : ('rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + a + ')'); }
+  function computeSkyState(hour) {
+    var h = ((hour % 24) + 24) % 24;
+    var isDay = h >= 6 && h < 18.5;
+    var phase, bright, topC, botC, seaTop, seaBot, sandC, celX, celY;
+    if (h >= 5 && h < 7.5) {
+      var u = (h - 5) / 2.5;
+      phase = 'dawn'; bright = 0.25 + u * 0.65;
+      topC = lerpC([22, 34, 72], [86, 168, 232], u);
+      botC = lerpC([235, 138, 118], [255, 224, 178], u);
+      seaTop = lerpC([32, 62, 112], [44, 146, 206], u);
+      seaBot = lerpC([82, 112, 152], [92, 198, 224], u);
+      sandC = lerpC([178, 148, 118], [244, 215, 154], u);
+    } else if (h >= 7.5 && h < 16.5) {
+      phase = 'day'; bright = 1.0;
+      topC = [62, 162, 238]; botC = [178, 228, 255];
+      seaTop = [28, 134, 208]; seaBot = [86, 206, 226];
+      sandC = [246, 218, 156];
+    } else if (h >= 16.5 && h < 19.5) {
+      var v = (h - 16.5) / 3.0;
+      phase = 'sunset'; bright = Math.max(0.2, 1.0 - v * 0.8);
+      topC = lerpC([62, 150, 225], [24, 32, 74], v);
+      botC = lerpC([255, 162, 92], [116, 62, 108], v);
+      seaTop = lerpC([38, 116, 178], [20, 38, 76], v);
+      seaBot = lerpC([198, 128, 110], [34, 60, 104], v);
+      sandC = lerpC([232, 188, 136], [112, 98, 92], v);
+    } else {
+      phase = 'night'; bright = 0.14;
+      topC = [10, 18, 44]; botC = [28, 46, 86];
+      seaTop = [14, 28, 60]; seaBot = [24, 52, 92];
+      sandC = [102, 98, 96];
+    }
+    if (isDay) {
+      var du = (h - 6) / 12.5;
+      celX = 0.14 + du * 0.72;
+      celY = 0.48 - Math.sin(du * Math.PI) * 0.34;
+    } else {
+      var nh = h >= 18.5 ? (h - 18.5) : (h + 5.5);
+      var nu = nh / 11.5;
+      celX = 0.16 + nu * 0.68;
+      celY = 0.44 - Math.sin(nu * Math.PI) * 0.30;
+    }
+    return {
+      hour: h, phase: phase, brightness: bright, celestial: isDay ? 'sun' : 'moon',
+      topC: topC, botC: botC, seaTop: seaTop, seaBot: seaBot, sandC: sandC,
+      celX: celX, celY: celY
+    };
+  }
+  function drawWindowVista(canvas, hour, t) {
+    var st = computeSkyState(hour);
+    if (!canvas || typeof canvas.getContext !== 'function') return st;
+    var x = canvas.getContext('2d');
+    if (!x) return st;
+    var W = canvas.width || 512, H = canvas.height || 360, horY = Math.round(H * 0.56), shoreY = Math.round(H * 0.79);
+
+    // 1. Sky gradient (brightens/darkens with time of day)
+    var skyG = x.createLinearGradient ? x.createLinearGradient(0, 0, 0, horY) : null;
+    if (skyG && skyG.addColorStop) { skyG.addColorStop(0, rgbStr(st.topC)); skyG.addColorStop(1, rgbStr(st.botC)); x.fillStyle = skyG; }
+    else x.fillStyle = rgbStr(st.topC);
+    x.fillRect(0, 0, W, horY + 2);
+
+    // 2. Stars at night / late sunset
+    if (st.brightness < 0.42 && x.beginPath && x.arc) {
+      var starAlpha = Math.min(1, (0.42 - st.brightness) / 0.28);
+      for (var si = 0; si < 26; si++) {
+        var sx = ((si * 97 + 23) % (W - 24)) + 12, sy = ((si * 53 + 17) % Math.max(20, horY - 34)) + 10;
+        var tw = 0.55 + 0.45 * Math.sin((t || 0) * 2.4 + si * 1.9);
+        x.fillStyle = 'rgba(255,252,230,' + (starAlpha * tw).toFixed(2) + ')';
+        x.beginPath(); x.arc(sx, sy, (si % 3 === 0) ? 2.2 : 1.4, 0, Math.PI * 2); x.fill();
+      }
+    }
+
+    // 3. Sun or Moon
+    var cx = W * st.celX, cy = H * st.celY;
+    if (x.beginPath && x.arc) {
+      if (st.celestial === 'sun') {
+        x.fillStyle = st.phase === 'sunset' || st.phase === 'dawn' ? 'rgba(255,175,90,0.32)' : 'rgba(255,244,160,0.32)';
+        x.beginPath(); x.arc(cx, cy, 44, 0, Math.PI * 2); x.fill();
+        x.fillStyle = st.phase === 'sunset' ? '#ff9d47' : '#fff08a';
+        x.beginPath(); x.arc(cx, cy, 26, 0, Math.PI * 2); x.fill();
+      } else {
+        x.fillStyle = 'rgba(220,235,255,0.22)';
+        x.beginPath(); x.arc(cx, cy, 38, 0, Math.PI * 2); x.fill();
+        x.fillStyle = '#f8f6df';
+        x.beginPath(); x.arc(cx, cy, 22, 0, Math.PI * 2); x.fill();
+        // Subtle crescent shadow
+        x.fillStyle = rgbStr(st.topC, 0.72);
+        x.beginPath(); x.arc(cx + 9, cy - 5, 19, 0, Math.PI * 2); x.fill();
+      }
+    }
+
+    // 4. Drifting soft clouds
+    if (x.beginPath && x.arc) {
+      var clCol = st.brightness > 0.5 ? 'rgba(255,255,255,0.78)' : (st.phase === 'sunset' || st.phase === 'dawn' ? 'rgba(255,212,188,0.58)' : 'rgba(130,150,190,0.28)');
+      x.fillStyle = clCol;
+      for (var ci = 0; ci < 3; ci++) {
+        var clx = ((ci * 185 + (t || 0) * (7 + ci * 2)) % (W + 140)) - 70;
+        var cly = 44 + ci * 32;
+        x.beginPath(); x.arc(clx, cly, 22, 0, Math.PI * 2); x.arc(clx + 22, cly - 6, 26, 0, Math.PI * 2); x.arc(clx + 48, cly, 20, 0, Math.PI * 2); x.fill();
+      }
+    }
+
+    // 5. Ocean (大海) + animated waves + sun/moon shimmer
+    var seaG = x.createLinearGradient ? x.createLinearGradient(0, horY, 0, shoreY) : null;
+    if (seaG && seaG.addColorStop) { seaG.addColorStop(0, rgbStr(st.seaTop)); seaG.addColorStop(1, rgbStr(st.seaBot)); x.fillStyle = seaG; }
+    else x.fillStyle = rgbStr(st.seaTop);
+    x.fillRect(0, horY, W, shoreY - horY + 12);
+
+    // Shimmer reflection on ocean
+    x.fillStyle = st.celestial === 'sun' ? 'rgba(255,244,175,0.42)' : 'rgba(220,236,255,0.34)';
+    for (var ri = 0; ri < 6; ri++) {
+      var ry = horY + 7 + ri * 12;
+      var rw = 46 - ri * 3 + Math.sin((t || 0) * 2.5 + ri) * 8;
+      x.fillRect(cx - rw / 2, ry, rw, 4);
+    }
+    // Gentle wave lines
+    x.fillStyle = 'rgba(255,255,255,' + (0.2 + st.brightness * 0.25).toFixed(2) + ')';
+    for (var wi = 0; wi < 8; wi++) {
+      var wx = ((wi * 74 + Math.sin((t || 0) * 1.4 + wi) * 18) % (W - 40)) + 10;
+      var wy = horY + 14 + (wi % 4) * 16;
+      x.fillRect(wx, wy, 36 + (wi % 3) * 14, 3);
+    }
+
+    // 6. Sandy Beach (沙灘) + lapping surf foam
+    x.fillStyle = rgbStr(st.sandC);
+    x.fillRect(0, shoreY, W, H - shoreY);
+    var foamOff = Math.sin((t || 0) * 1.8) * 5;
+    x.fillStyle = 'rgba(255,255,255,' + (0.45 + st.brightness * 0.4).toFixed(2) + ')';
+    x.fillRect(0, shoreY - 4 + foamOff, W, 9);
+    return st;
+  }
+
   function makeLaptopTex(text) {
     if (!T || !T.CanvasTexture || typeof document === 'undefined' || !document.createElement) return null;
     var c = document.createElement('canvas');
@@ -148,10 +329,49 @@
     wall(RD, -HW, 0, Math.PI / 2, '#f1dfc4'); wall(RD, HW, 0, -Math.PI / 2, '#f1dfc4');
     g.add(M(B(RW, 0.2, 0.1), '#c9a27a', 0, 0.1, -HD + 0.05));
 
+    // 互動窗戶（靠近打開可看到沙灘、大海、太陽／月亮與隨時間變化的天空）
     var win = new T.Group(); win.position.set(-1.75, 2.2, -HD + 0.04); g.add(win);
-    win.add(M(B(2.1, 1.55, 0.06), '#ffffff', 0, 0, 0));
-    var sky = new T.Mesh(new T.PlaneGeometry(1.85, 1.28), new T.MeshBasicMaterial({ color: 0xbfe6ff })); sky.position.z = 0.04; win.add(sky);
-    win.add(M(B(0.06, 1.28, 0.06), '#ffffff', 0, 0, 0.06)); win.add(M(B(1.85, 0.06, 0.06), '#ffffff', 0, 0, 0.06));
+    win.add(M(B(2.18, 0.10, 0.14), '#ffffff', 0, 0.78, 0.03)); // 上窗框
+    win.add(M(B(2.26, 0.11, 0.18), '#ffffff', 0, -0.78, 0.05)); // 窗台
+    win.add(M(B(0.10, 1.56, 0.14), '#ffffff', -1.04, 0, 0.03)); // 左窗框
+    win.add(M(B(0.10, 1.56, 0.14), '#ffffff', 1.04, 0, 0.03)); // 右窗框
+    var winCv = null, winTex = null, nowD = new Date(), initHr = nowD.getHours() + nowD.getMinutes() / 60;
+    if (T.CanvasTexture && typeof document !== 'undefined' && document.createElement) {
+      var c0 = document.createElement('canvas');
+      if (c0 && typeof c0.getContext === 'function') {
+        c0.width = 512; c0.height = 360; winCv = c0;
+        drawWindowVista(winCv, initHr, 0);
+        winTex = new T.CanvasTexture(winCv);
+        if (T.SRGBColorSpace) winTex.colorSpace = T.SRGBColorSpace;
+        winTex.needsUpdate = true;
+      }
+    }
+    var initSky = computeSkyState(initHr);
+    var vistaMat = new T.MeshBasicMaterial(winTex ? { map: winTex, color: 0xffffff } : { color: 0x7fd0ff });
+    var vistaMesh = new T.Mesh(new T.PlaneGeometry(1.98, 1.44), vistaMat);
+    vistaMesh.position.set(0, 0, 0.025); win.add(vistaMesh);
+    // 左右雙開窗扇（關上時帶淡玻璃，打開時向外／內展開完整海景）
+    function makeSash(side) {
+      var pivot = new T.Group();
+      pivot.position.set(side * 0.98, 0, 0.075);
+      var off = -side * 0.49;
+      var glassMat = new T.MeshBasicMaterial({ color: 0xe6f6ff, transparent: true, opacity: 0.42, side: T.DoubleSide });
+      var glass = new T.Mesh(new T.PlaneGeometry(0.90, 1.34), glassMat);
+      glass.position.set(off, 0, 0); pivot.add(glass);
+      pivot.add(M(B(0.96, 0.06, 0.045), '#ffffff', off, 0.69, 0));
+      pivot.add(M(B(0.96, 0.06, 0.045), '#ffffff', off, -0.69, 0));
+      pivot.add(M(B(0.06, 1.44, 0.045), '#ffffff', -side * 0.03, 0, 0));
+      pivot.add(M(B(0.06, 1.44, 0.045), '#ffffff', -side * 0.95, 0, 0));
+      pivot.add(M(B(0.90, 0.04, 0.04), '#ffffff', off, 0, 0));
+      pivot.add(M(B(0.035, 0.14, 0.04), '#cfd6df', -side * 0.90, -0.05, 0.04)); // 窗把
+      win.add(pivot);
+      return pivot;
+    }
+    var leftSash = makeSash(-1), rightSash = makeSash(1);
+    win.userData = {
+      canvas: winCv, texture: winTex, vistaMesh: vistaMesh,
+      leftSash: leftSash, rightSash: rightSash, sky: initSky
+    };
     g.add(M(new T.CylinderGeometry(1.8, 1.8, 0.03, 36), '#eab5a8', 0, 0.02, 0.6));
 
     // 牆上正前方相框（點擊可新增/更換相片）
@@ -391,7 +611,7 @@
     lightSwitch.userData = { ledMat: swLedMat };
 
     return {
-      group: g, boxes: boxes, tanks: tanks, frame: frame, lamp: lamp, stickyBoard: stickyBoard,
+      group: g, boxes: boxes, tanks: tanks, win: win, frame: frame, lamp: lamp, stickyBoard: stickyBoard,
       laptop: laptop, wardrobe: wardrobe, petShelf: petShelf, ac: ac, airPurifier: airPurifier, door: door, lightSwitch: lightSwitch,
       bed: { side: { x: -2.45, z: -2.4 }, lie: { x: -4.8, y: 0.9, z: -2.78 }, pet: { x: -3.95, y: 0.73, z: -2.2 }, edge: { x: -2.45, z: -2.2 } },
       desk: { seat: { x: 3.4, z: -2.8, ry: Math.PI }, out: { x: 3.4, z: -1.7 }, pet: { x: 2.3, z: -2.5 } }
@@ -486,7 +706,10 @@
     this.pets = []; this.keys = {}; this.jx = 0; this.jy = 0; this.yaw = 0; this.pitch = 0.7; this.camDist = 5.2; this.tt = 0; this.state = 'load';
     this.mode = 'free'; this.dim = 1; this.sess = null; this.want = ''; this.statusKey = '';
     this.feed = null; this.fx = null; this.dOpen = false; this.dTab = this.visit ? 'visit' : 'feed';
-    this.tk = null; this.near = null; this.isNearDesk = false; this.isNearBed = false; this.hearts = []; this.tkHinted = false; this.lampOn = true; this.photoModal = null;
+    this.tk = null; this.near = null; this.isNearDesk = false; this.isNearBed = false; this.isNearWin = false; this.isNearSwitch = false;
+    this.winOpen = false; this.winOpenK = 0; this.winAnimT = 0; this._testHour = null;
+    this.roomLight = this.visit ? { on: true, brightness: 1.0, warmth: 0.25 } : loadRoomLight();
+    this.hearts = []; this.tkHinted = false; this.lampOn = true; this.photoModal = null; this.lightModal = null;
     this.vis = this.visit ? { pets: {}, btns: {} } : loadRoomVis();
   }
   Room.prototype.S = function () { return root.PetUI.state(); };
@@ -563,6 +786,7 @@
     this.sun = new T.DirectionalLight(0xffffff, 1.3); this.sun.position.set(4, 9, 6); this.scene.add(this.sun);
     this.world = buildRoom(allPets.filter(function (x) { return C.spOf(x) === 'fish'; }));
     this.scene.add(this.world.group);
+    this.applyRoomLight();
     if (this.visit) {
       if (this.visit.roomPhoto) {
         this.applyFramePhoto(this.visit.roomPhoto);
@@ -641,8 +865,10 @@
     this.greetBtn = SH.mkBtn('打招呼', 'background:#f07aa0;min-width:96px', function () { self.greetHost(); });
     this.chatBtn = SH.mkBtn('聊天', 'background:#4aa3df;min-width:96px', function () { if (root.PetSocial && root.PetSocial.openChat && self.visit) root.PetSocial.openChat(self.visit.code, self.visit.name); });
     this.tankBtn = SH.mkBtn('看魚缸', 'background:#2e8bb0;min-width:96px', function () { var t = self.nearestTank(); if (t) self.enterTank(t); });
+    this.winBtn = SH.mkBtn('開窗', 'background:#2d9cdb;min-width:96px', function () { self.toggleWindow(); });
+    this.lightBtn = SH.mkBtn('電燈', 'background:#e5a93c;min-width:96px', function () { self.openLightModal(); });
     this.backBtn = SH.mkBtn('返回', 'background:#6b6258;min-width:96px', function () { self.exitTank(); });
-    [this.tankBtn, this.backBtn, this.greetBtn, this.chatBtn, this.notesBtn, this.statsBtn, this.sleepBtn, this.studyBtn, this.phoneBtn, this.pauseBtn, this.endBtn].forEach(function (b) { self.side.appendChild(b); });
+    [this.tankBtn, this.winBtn, this.lightBtn, this.backBtn, this.greetBtn, this.chatBtn, this.notesBtn, this.statsBtn, this.sleepBtn, this.studyBtn, this.phoneBtn, this.pauseBtn, this.endBtn].forEach(function (b) { self.side.appendChild(b); });
     this.el.appendChild(this.side);
     this.viewBar = div('position:absolute;left:50%;transform:translateX(-50%);top:calc(max(10px,env(safe-area-inset-top)) + 108px);display:none;gap:6px;z-index:3;white-space:nowrap');
     this.viewBtns = {};
@@ -987,19 +1213,38 @@
     var b = this.world.bed.side, p = this.me.root.position;
     return Math.hypot(b.x - p.x, b.z - p.z) <= BED_NEAR;
   };
+  Room.prototype.nearWindow = function () {
+    if (!this.world || !this.world.win || !this.me) return false;
+    var w = this.world.win.position, p = this.me.root.position;
+    return Math.hypot(w.x - p.x, (w.z + 0.9) - p.z) <= WIN_NEAR;
+  };
+  Room.prototype.nearSwitch = function () {
+    if (!this.world || !this.world.lightSwitch || !this.me) return false;
+    var s = this.world.lightSwitch.position, p = this.me.root.position;
+    return Math.hypot(s.x - p.x, s.z - p.z) <= SWITCH_NEAR;
+  };
   Room.prototype.syncBtns = function () {
     var m = this.mode, bed = m === 'toBed' || m === 'sleep', desk = m === 'desk', k = this.sess ? this.sess.kind : this.want;
     var tk = m === 'tank', v = !!this.visit;
     var nd = !v && (desk || m === 'toDesk' || (m === 'free' && this.nearDesk()));
     var nb = !v && (bed || (m === 'free' && this.nearBed()));
+    var nw = m === 'free' && this.nearWindow();
+    var ns = !v && m === 'free' && this.nearSwitch();
     this.isNearDesk = !v && m === 'free' && this.nearDesk();
     this.isNearBed = !v && m === 'free' && this.nearBed();
+    this.isNearWin = nw;
+    this.isNearSwitch = ns;
     this.sleepBtn.textContent = bed ? '起床' : '睡覺';
     this.sleepBtn.style.display = (!v && (bed || (nb && this.isBtnShown('sleep')))) ? '' : 'none';
     this.studyBtn.style.display = (!v && !bed && !tk && (desk || m === 'toDesk' || (nd && this.isBtnShown('study')))) ? '' : 'none';
     this.phoneBtn.style.display = (!v && !bed && !tk && (desk || m === 'toDesk' || (nd && this.isBtnShown('phone')))) ? '' : 'none';
     if (this.statsBtn) this.statsBtn.style.display = (!v && !bed && !tk && nd && this.isBtnShown('stats')) ? '' : 'none';
     if (this.notesBtn) this.notesBtn.style.display = (!v && !bed && !tk && nd && this.isBtnShown('notes')) ? '' : 'none';
+    if (this.winBtn) {
+      this.winBtn.textContent = this.winOpen ? '關窗' : '開窗';
+      this.winBtn.style.display = nw ? '' : 'none';
+    }
+    if (this.lightBtn) this.lightBtn.style.display = ns ? '' : 'none';
     if (this.greetBtn) this.greetBtn.style.display = (v && m === 'free') ? '' : 'none';
     if (this.chatBtn) this.chatBtn.style.display = (v && m === 'free' && root.PetSocial && root.PetSocial.openChat) ? '' : 'none';
     this.tankBtn.style.display = m === 'free' && this.near ? '' : 'none';
@@ -1124,6 +1369,145 @@
       else if (lp.bulbMat) lp.bulbMat.color = this.lampOn ? 0xfff3b0 : 0x8a8278;
     }
     this.toast(this.lampOn ? '檯燈已開啟' : '檯燈已關閉');
+  };
+  Room.prototype.updateWindowVista = function (forceHour) {
+    var wu = this.world && this.world.win && this.world.win.userData;
+    if (!wu) return null;
+    var hr;
+    if (typeof forceHour === 'number') hr = forceHour;
+    else if (typeof this._testHour === 'number') hr = this._testHour;
+    else { var d = new Date(); hr = d.getHours() + d.getMinutes() / 60; }
+    var st = drawWindowVista(wu.canvas, hr, this.tt || 0);
+    wu.sky = st;
+    if (wu.texture) wu.texture.needsUpdate = true;
+    return st;
+  };
+  Room.prototype.toggleWindow = function () {
+    this.winOpen = !this.winOpen;
+    this.syncBtns();
+    var st = this.updateWindowVista();
+    if (this.winOpen) {
+      var msg = '打開窗戶，看見外面的沙灘與大海！';
+      if (st && st.phase === 'day') msg = '打開窗戶，陽光灑在沙灘與大海上！';
+      else if (st && st.phase === 'sunset') msg = '打開窗戶，夕陽正映照在沙灘與大海上！';
+      else if (st && st.phase === 'dawn') msg = '打開窗戶，晨光灑在沙灘與大海上！';
+      else if (st && st.phase === 'night') msg = '打開窗戶，月光照在夜晚的沙灘與大海上！';
+      this.toast(msg);
+    } else {
+      this.toast('窗戶已關上');
+    }
+  };
+  Room.prototype.applyRoomLight = function () {
+    var L = this.roomLight || DEFAULT_LIGHT;
+    var rgb = tempToRgb(L.warmth);
+    var mult = L.on ? L.brightness : 0.14;
+    if (this.hemi) {
+      this.hemi.intensity = 1.15 * this.dim * mult;
+      setObjColor(this.hemi, rgb);
+    }
+    if (this.sun) {
+      this.sun.intensity = 1.3 * this.dim * mult;
+      setObjColor(this.sun, rgb);
+    }
+    var swu = this.world && this.world.lightSwitch && this.world.lightSwitch.userData;
+    if (swu && swu.ledMat) {
+      setObjColor(swu.ledMat, L.on ? rgb : { r: 90, g: 95, b: 105, hex: 0x5a5f69, css: 'rgb(90,95,105)' });
+    }
+  };
+  Room.prototype.setRoomLight = function (patch) {
+    if (!this.roomLight) this.roomLight = loadRoomLight();
+    if (patch) {
+      if (typeof patch.on === 'boolean') this.roomLight.on = patch.on;
+      if (typeof patch.brightness === 'number') this.roomLight.brightness = Math.max(0.15, Math.min(1.45, patch.brightness));
+      if (typeof patch.warmth === 'number') this.roomLight.warmth = Math.max(0, Math.min(1, patch.warmth));
+    }
+    if (!this.visit) saveRoomLight(this.roomLight);
+    this.applyRoomLight();
+    return this.roomLight;
+  };
+  Room.prototype.closeLightModal = function () {
+    if (this.lightModal) { this.lightModal.remove(); this.lightModal = null; }
+  };
+  Room.prototype.openLightModal = function () {
+    var self = this;
+    this.closeLightModal();
+    var L = this.roomLight || (this.roomLight = loadRoomLight());
+    var mk = div('position:fixed;inset:0;z-index:10027;background:rgba(20,16,12,.52);display:flex;align-items:center;justify-content:center;padding:16px');
+    mk.id = 'petRoomLightModal';
+    mk.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+    mk.addEventListener('click', function (e) { if (e.target === mk) self.closeLightModal(); });
+    var card = div('background:#fff;color:#2b2620;border-radius:20px;padding:18px;width:min(360px,100%);display:flex;flex-direction:column;gap:14px;box-shadow:0 20px 50px rgba(0,0,0,.35)');
+    var hd = div('display:flex;align-items:center;justify-content:space-between');
+    hd.appendChild(div('font-size:18px;font-weight:800', '室內電燈控制'));
+    var x = document.createElement('button'); x.textContent = '✕';
+    x.style.cssText = 'border:0;background:#f1ebe3;color:#2b2620;border-radius:10px;padding:6px 10px;font-size:14px;font-weight:700;cursor:pointer';
+    x.addEventListener('click', function (e) { e.stopPropagation(); self.closeLightModal(); });
+    hd.appendChild(x); card.appendChild(hd);
+
+    var pwrRow = div('display:flex;align-items:center;justify-content:space-between;background:#fbf7f1;padding:10px 12px;border-radius:12px');
+    pwrRow.appendChild(div('font-size:14px;font-weight:700', '主燈開關'));
+    var pwrBtn = document.createElement('button');
+    if (pwrBtn.setAttribute) pwrBtn.setAttribute('data-light-power', '1');
+    function syncUi() {
+      pwrBtn.textContent = L.on ? '已開啟' : '已關閉';
+      pwrBtn.style.cssText = 'border:0;border-radius:999px;padding:6px 14px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;color:#fff;background:' + (L.on ? '#3f8f63' : '#8a8278');
+      bVal.textContent = Math.round(L.brightness * 100) + '%';
+      bSlider.value = String(Math.round(L.brightness * 100));
+      var kelvin = Math.round(6500 - L.warmth * 3800);
+      var tone = L.warmth < 0.33 ? '白光' : (L.warmth > 0.67 ? '暖黃光' : '自然光');
+      wVal.textContent = tone + ' (' + kelvin + 'K)';
+      wSlider.value = String(Math.round(L.warmth * 100));
+    }
+    pwrBtn.addEventListener('click', function (e) { e.stopPropagation(); self.setRoomLight({ on: !L.on }); syncUi(); });
+    pwrRow.appendChild(pwrBtn); card.appendChild(pwrRow);
+
+    // 亮度調整
+    var bBox = div('display:flex;flex-direction:column;gap:6px');
+    var bHd = div('display:flex;justify-content:space-between;font-size:13px;font-weight:700');
+    bHd.appendChild(div('', '室內亮度（暗 ↔ 亮）'));
+    var bVal = div('color:#8a7f72', ''); bHd.appendChild(bVal); bBox.appendChild(bHd);
+    var bSlider = document.createElement('input');
+    bSlider.type = 'range'; bSlider.min = '15'; bSlider.max = '145'; bSlider.step = '5';
+    bSlider.style.cssText = 'width:100%;accent-color:#e8833a;cursor:pointer';
+    if (bSlider.setAttribute) bSlider.setAttribute('data-light-brightness', '1');
+    bSlider.addEventListener('input', function () { self.setRoomLight({ on: true, brightness: Number(bSlider.value) / 100 }); syncUi(); });
+    bBox.appendChild(bSlider);
+    var bPres = div('display:flex;gap:6px');
+    [['微亮', 0.4], ['適中', 1.0], ['明亮', 1.35]].forEach(function (pr) {
+      var pb = document.createElement('button'); pb.textContent = pr[0];
+      pb.style.cssText = 'flex:1;border:0;border-radius:10px;padding:7px;font-size:12px;font-weight:700;background:#f3ede4;color:#2b2620;cursor:pointer;font-family:inherit';
+      pb.addEventListener('click', function (e) { e.stopPropagation(); self.setRoomLight({ on: true, brightness: pr[1] }); syncUi(); });
+      bPres.appendChild(pb);
+    });
+    bBox.appendChild(bPres); card.appendChild(bBox);
+
+    // 色溫調整（白光到黃光）
+    var wBox = div('display:flex;flex-direction:column;gap:6px');
+    var wHd = div('display:flex;justify-content:space-between;font-size:13px;font-weight:700');
+    wHd.appendChild(div('', '色溫（白光 ↔ 黃光）'));
+    var wVal = div('color:#8a7f72', ''); wHd.appendChild(wVal); wBox.appendChild(wHd);
+    var wGrad = div('height:8px;border-radius:999px;background:linear-gradient(90deg,#e4f2ff,#fffaf0,#ffca76);border:1px solid #e6dfd4');
+    wBox.appendChild(wGrad);
+    var wSlider = document.createElement('input');
+    wSlider.type = 'range'; wSlider.min = '0'; wSlider.max = '100'; wSlider.step = '5';
+    wSlider.style.cssText = 'width:100%;accent-color:#e5a93c;cursor:pointer';
+    if (wSlider.setAttribute) wSlider.setAttribute('data-light-warmth', '1');
+    wSlider.addEventListener('input', function () { self.setRoomLight({ on: true, warmth: Number(wSlider.value) / 100 }); syncUi(); });
+    wBox.appendChild(wSlider);
+    var wPres = div('display:flex;gap:6px');
+    [['白光', 0, '#e6f3ff', '#1e4e7a'], ['自然光', 0.45, '#fff7e8', '#6b4e24'], ['暖黃光', 1.0, '#ffe3b3', '#8a4e0c']].forEach(function (wp) {
+      var wb = document.createElement('button'); wb.textContent = wp[0];
+      wb.style.cssText = 'flex:1;border:0;border-radius:10px;padding:7px;font-size:12px;font-weight:700;background:' + wp[2] + ';color:' + wp[3] + ';cursor:pointer;font-family:inherit';
+      wb.addEventListener('click', function (e) { e.stopPropagation(); self.setRoomLight({ on: true, warmth: wp[1] }); syncUi(); });
+      wPres.appendChild(wb);
+    });
+    wBox.appendChild(wPres); card.appendChild(wBox);
+
+    syncUi();
+    mk.appendChild(card);
+    this.el.appendChild(mk);
+    this.lightModal = mk;
+    return mk;
   };
   Room.prototype.syncStickyBoard = function () {
     var sb = this.world && this.world.stickyBoard && this.world.stickyBoard.userData;
@@ -1364,6 +1748,16 @@
       this.toggleLamp();
       return;
     }
+    if (this.world.win && rc.intersectObject(this.world.win, true).length) {
+      if (this.nearWindow()) this.toggleWindow();
+      else this.toast('走近窗戶就能打開看沙灘和大海！');
+      return;
+    }
+    if (this.world.lightSwitch && rc.intersectObject(this.world.lightSwitch, true).length) {
+      if (this.visit) this.toast('這是 ' + (this.visit.name || '朋友') + ' 的室內電燈開關');
+      else this.openLightModal();
+      return;
+    }
     if (this.mode !== 'free') return;
     if (this.visit) {
       for (var pi = 0; pi < this.pets.length; pi++) {
@@ -1482,7 +1876,11 @@
     var nt = this.mode === 'free' ? this.nearestTank() : null;
     var nd = !this.visit && this.mode === 'free' ? this.nearDesk() : false;
     var nb = !this.visit && this.mode === 'free' ? this.nearBed() : false;
-    if (nt !== this.near || nd !== this.isNearDesk || nb !== this.isNearBed) { this.near = nt; this.isNearDesk = nd; this.isNearBed = nb; this.syncBtns(); }
+    var nw = this.mode === 'free' ? this.nearWindow() : false;
+    var ns = !this.visit && this.mode === 'free' ? this.nearSwitch() : false;
+    if (nt !== this.near || nd !== this.isNearDesk || nb !== this.isNearBed || nw !== this.isNearWin || ns !== this.isNearSwitch) {
+      this.near = nt; this.isNearDesk = nd; this.isNearBed = nb; this.isNearWin = nw; this.isNearSwitch = ns; this.syncBtns();
+    }
     if (this.mode === 'tank' && this.tk) {
       var tp0 = this.visit ? null : root.PetCore.findPet(this.S(), this.tk.t.pet.id);
       this.setStatus('觀賞 ' + (this.visit ? (this.visit.name || '朋友') + ' 的 ' : '') + this.tk.t.pet.name + (tp0 ? '・開心 ' + Math.round(tp0.happy) : ''), 'rgba(36,112,150,.88)');
@@ -1658,8 +2056,18 @@
     }
     this.tankFx(dt);
 
+    // 窗扇平順開合與窗外沙灘大海／時間天空即時更新
+    var wu = this.world && this.world.win && this.world.win.userData;
+    if (wu) {
+      this.winOpenK += ((this.winOpen ? 1 : 0) - this.winOpenK) * Math.min(1, dt * 6);
+      if (wu.leftSash) wu.leftSash.rotation.y = this.winOpenK * 1.15;
+      if (wu.rightSash) wu.rightSash.rotation.y = -this.winOpenK * 1.15;
+      this.winAnimT = (this.winAnimT || 0) + dt;
+      if (this.winAnimT >= 0.25) { this.winAnimT = 0; this.updateWindowVista(); }
+    }
+
     this.dim += ((sleeping ? 0.55 : 1) - this.dim) * Math.min(1, dt * 3);
-    this.hemi.intensity = 1.15 * this.dim; this.sun.intensity = 1.3 * this.dim;
+    this.applyRoomLight();
 
     var focus = r.position, dist = this.camDist, ph = this.pitch, fh = 1.0, yw = this.yaw, tkv = this.mode === 'tank' ? this.tk : null;
     if (tkv) {
@@ -1678,6 +2086,7 @@
     if (this.state === 'closed') return;
     this.closePhotoModal();
     this.closeNotesModal();
+    this.closeLightModal();
     if (this.statsModal) { this.statsModal.remove(); this.statsModal = null; }
     this.endSession(); this.state = 'closed';
     if (this.raf) cancelAnimationFrame(this.raf);
