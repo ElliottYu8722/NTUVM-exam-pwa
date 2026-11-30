@@ -156,30 +156,36 @@
     if (document.getElementById('petChatStyle')) return;
     var s = document.createElement('style'); s.id = 'petChatStyle';
     s.textContent = [
-      '#petChat{position:fixed;inset:0;z-index:10010;background:rgba(20,16,12,.5);display:flex;align-items:flex-end;justify-content:center;font-family:-apple-system,"PingFang TC","Noto Sans TC",sans-serif}',
-      '#petChat .w{background:#fbf7f1;color:#2b2620;width:min(460px,100%);height:min(560px,82dvh);border-radius:20px 20px 0 0;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 -10px 40px rgba(0,0,0,.3)}',
-      '@media (min-width:600px){#petChat{align-items:center}#petChat .w{border-radius:20px}}',
-      '#petChat .hd{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid #ece4d8;background:#fff}',
-      '#petChat .hd b{flex:1;font-size:17px}',
+      '#petChat{position:fixed;top:0;left:0;width:100%;height:100%;z-index:10010;background:rgba(20,16,12,.5);display:flex;align-items:flex-end;justify-content:center;overflow:hidden;overscroll-behavior:none;touch-action:none;font-family:-apple-system,"PingFang TC","Noto Sans TC",sans-serif}',
+      '#petChat .w{background:#fbf7f1;color:#2b2620;width:min(460px,100%);height:min(560px,100%);max-height:100%;border-radius:20px 20px 0 0;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 -10px 40px rgba(0,0,0,.3)}',
+      '@media (min-width:600px){#petChat{align-items:center}#petChat .w{height:min(560px,86%);border-radius:20px}}',
+      '#petChat .hd{flex:none;display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid #ece4d8;background:#fff}',
+      '#petChat .hd b{flex:1;min-width:0;font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
       '#petChat button{font-family:inherit}',
-      '#petChat .hb{border:0;border-radius:10px;padding:7px 12px;font-size:14px;font-weight:600;cursor:pointer;background:#fdeedd;color:#b8611f}',
+      '#petChat .hb{flex:none;border:0;border-radius:10px;padding:7px 10px;font-size:13px;font-weight:600;cursor:pointer;background:#fdeedd;color:#b8611f}',
       '#petChat .hb.x{background:#f1ebe3;color:#2b2620}',
       '#petChat .hb:disabled{opacity:.6;cursor:default}',
-      '#petChat .ms{flex:1;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:6px}',
+      '#petChat .ms{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;padding:12px;display:flex;flex-direction:column;gap:6px}',
       '#petChat .m{max-width:78%;padding:8px 12px;border-radius:16px;font-size:15px;line-height:1.4;word-break:break-word;white-space:pre-wrap}',
       '#petChat .m.me{align-self:flex-end;background:#e8833a;color:#fff;border-bottom-right-radius:4px}',
       '#petChat .m.ot{align-self:flex-start;background:#fff;border:1px solid #ece4d8;border-bottom-left-radius:4px}',
       '#petChat .em{margin:auto;color:#8a7f72;font-size:14px;text-align:center}',
-      '#petChat .ft{display:flex;gap:8px;padding:10px 12px;padding-bottom:max(14px,calc(env(safe-area-inset-bottom) + 8px));background:#fff;border-top:1px solid #ece4d8}',
-      '#petChat .ft input{flex:1;font-size:16px;padding:10px 14px;border:1px solid #ece4d8;border-radius:999px;outline:none;background:#fbf7f1;color:#2b2620}',
-      '#petChat .ft button{border:0;border-radius:999px;padding:0 18px;font-size:15px;font-weight:700;background:#e8833a;color:#fff;cursor:pointer}',
-      '#petChat .qk{display:flex;gap:6px;padding:0 12px 8px;background:#fff;overflow-x:auto}',
+      '#petChat .ft{flex:none;display:flex;gap:8px;padding:10px 12px;padding-bottom:max(12px,calc(env(safe-area-inset-bottom) + 6px));background:#fff;border-top:1px solid #ece4d8}',
+      '#petChat .ft input{flex:1;min-width:0;font-size:16px;padding:10px 14px;border:1px solid #ece4d8;border-radius:999px;outline:none;background:#fbf7f1;color:#2b2620}',
+      '#petChat .ft button{flex:none;border:0;border-radius:999px;padding:0 18px;font-size:15px;font-weight:700;background:#e8833a;color:#fff;cursor:pointer}',
+      '#petChat .qk{flex:none;display:flex;gap:6px;padding:6px 12px;background:#fff;overflow-x:auto;touch-action:pan-x;-webkit-overflow-scrolling:touch}',
       '#petChat .qk button{flex:none;border:1px solid #ece4d8;background:#fff;border-radius:999px;padding:5px 10px;font-size:13px;cursor:pointer;color:#2b2620}'
     ].join('\n');
     document.head.appendChild(s);
   }
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
-  function closeChat() { if (chatUnsub) { try { chatUnsub(); } catch (e) {} chatUnsub = null; } if (chatEl) { chatEl.remove(); chatEl = null; } rer(); }
+  var chatCleanup = null;
+  function closeChat() {
+    if (chatCleanup) { try { chatCleanup(); } catch (e) {} chatCleanup = null; }
+    if (chatUnsub) { try { chatUnsub(); } catch (e) {} chatUnsub = null; }
+    if (chatEl) { chatEl.remove(); chatEl = null; }
+    rer();
+  }
   function openChat(code, name) {
     var o = me(); if (!o) return;
     css(); closeChat();
@@ -204,13 +210,59 @@
     var x = el('button', 'hb x', '關閉'); x.onclick = closeChat; hd.appendChild(x);
     var inp = el('input'); inp.type = 'text'; inp.maxLength = 200; inp.placeholder = '輸入訊息'; inp.setAttribute('enterkeyhint', 'send');
     var sb = el('button', '', '送出');
+    sb.addEventListener('mousedown', function (e) { e.preventDefault(); });
     var qk = el('div', 'qk');
     ['嗨！', '一起讀書嗎？', '你的寵物好可愛', '加油！', '要去吃飯了'].forEach(function (q) { var b = el('button', '', q); b.onclick = function () { send(q); }; qk.appendChild(b); });
     ft.appendChild(inp); ft.appendChild(sb);
     w.appendChild(hd); w.appendChild(ms); w.appendChild(qk); w.appendChild(ft); chatEl.appendChild(w);
+    chatEl.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
     chatEl.addEventListener('click', function (e) { if (e.target === chatEl) closeChat(); });
     ['keydown', 'keyup', 'keypress'].forEach(function (t) { chatEl.addEventListener(t, function (e) { e.stopPropagation(); }); });
     document.body.appendChild(chatEl);
+    function syncViewport() {
+      if (!chatEl) return;
+      var vv = root.visualViewport;
+      if (vv && vv.height) {
+        chatEl.style.top = (vv.offsetTop || 0) + 'px';
+        chatEl.style.left = (vv.offsetLeft || 0) + 'px';
+        chatEl.style.width = vv.width + 'px';
+        chatEl.style.height = vv.height + 'px';
+      } else {
+        chatEl.style.top = '0px';
+        chatEl.style.left = '0px';
+        chatEl.style.width = '100%';
+        chatEl.style.height = '100%';
+      }
+      ms.scrollTop = ms.scrollHeight;
+    }
+    syncViewport();
+    var onVV = function () { syncViewport(); };
+    if (root.visualViewport && root.visualViewport.addEventListener) {
+      root.visualViewport.addEventListener('resize', onVV);
+      root.visualViewport.addEventListener('scroll', onVV);
+    }
+    if (root.addEventListener) root.addEventListener('resize', onVV);
+    var onTouchMove = function (e) {
+      if (!chatEl) return;
+      var t = e.target;
+      if ((ms && ms.contains && ms.contains(t)) || (qk && qk.contains && qk.contains(t))) return;
+      e.preventDefault();
+    };
+    chatEl.addEventListener('touchmove', onTouchMove, { passive: false });
+    inp.addEventListener('focus', function () {
+      syncViewport();
+      setTimeout(function () { if (root.scrollTo) root.scrollTo(0, 0); syncViewport(); }, 80);
+      setTimeout(function () { if (root.scrollTo) root.scrollTo(0, 0); syncViewport(); }, 280);
+    });
+    inp.addEventListener('blur', function () { setTimeout(syncViewport, 80); });
+    chatCleanup = function () {
+      if (root.visualViewport && root.visualViewport.removeEventListener) {
+        root.visualViewport.removeEventListener('resize', onVV);
+        root.visualViewport.removeEventListener('scroll', onVV);
+      }
+      if (root.removeEventListener) root.removeEventListener('resize', onVV);
+    };
+    chatEl._syncViewport = syncViewport;
     var empty = el('div', 'em', d ? '載入中…' : '目前離線，無法聊天'); ms.appendChild(empty);
     function send(t) {
       t = clean(t, 200); if (!t || !d) return;
@@ -220,7 +272,7 @@
       d.collection('petThread').doc(pair).set({ members: [o.friendCode, code], names: names, last: t, from: o.friendCode, ts: now }, { merge: true }).catch(fail);
       threads[code] = { pair: pair, ts: now, from: o.friendCode, last: t, name: clean(name, 20) }; saveThreads();
     }
-    sb.onclick = function () { send(inp.value); inp.focus(); };
+    sb.onclick = function () { send(inp.value); };
     inp.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); send(inp.value); } });
     markRead(pair);
     if (d) chatUnsub = d.collection('petMsg').where('pair', '==', pair).onSnapshot(function (qs) {
@@ -231,7 +283,6 @@
       arr.forEach(function (m) { ms.appendChild(el('div', 'm ' + (m.from === o.friendCode ? 'me' : 'ot'), clean(m.text, 200))); });
       ms.scrollTop = ms.scrollHeight; markRead(pair);
     }, function (e) { fail(e); empty.textContent = '無法載入訊息'; });
-    setTimeout(function () { inp.focus(); }, 80);
   }
 
   /* 大廳 */
