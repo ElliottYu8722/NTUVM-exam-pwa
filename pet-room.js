@@ -353,10 +353,11 @@
     this.studyBtn = SH.mkBtn('讀書', 'background:#3f8f63;min-width:96px', function () { self.pickDesk('study'); });
     this.phoneBtn = SH.mkBtn('玩手機', 'background:#8d6bd1;min-width:96px', function () { self.pickDesk('phone'); });
     this.pauseBtn = SH.mkBtn('暫停', 'background:#d9822b;min-width:96px', function () { self.togglePause(); });
+    this.statsBtn = SH.mkBtn('讀書分析', 'background:#2e7d5b;min-width:96px', function () { self.openStudyStats(); });
     this.endBtn = SH.mkBtn('結束', 'background:#c0392b;min-width:96px', function () { self.endSession(); });
     this.tankBtn = SH.mkBtn('看魚缸', 'background:#2e8bb0;min-width:96px', function () { var t = self.nearestTank(); if (t) self.enterTank(t); });
     this.backBtn = SH.mkBtn('返回', 'background:#6b6258;min-width:96px', function () { self.exitTank(); });
-    [this.tankBtn, this.backBtn, this.sleepBtn, this.studyBtn, this.phoneBtn, this.pauseBtn, this.endBtn].forEach(function (b) { self.side.appendChild(b); });
+    [this.tankBtn, this.backBtn, this.statsBtn, this.sleepBtn, this.studyBtn, this.phoneBtn, this.pauseBtn, this.endBtn].forEach(function (b) { self.side.appendChild(b); });
     this.el.appendChild(this.side);
     this.viewBar = div('position:absolute;left:50%;transform:translateX(-50%);top:calc(max(10px,env(safe-area-inset-top)) + 108px);display:none;gap:6px;z-index:3;white-space:nowrap');
     this.viewBtns = {};
@@ -559,6 +560,7 @@
     this.sleepBtn.textContent = bed ? '起床' : '睡覺';
     this.sleepBtn.style.display = (m === 'free' || bed) ? '' : 'none';
     this.studyBtn.style.display = this.phoneBtn.style.display = (bed || tk) ? 'none' : '';
+    if (this.statsBtn) this.statsBtn.style.display = (bed || tk) ? 'none' : '';
     this.tankBtn.style.display = m === 'free' && this.near ? '' : 'none';
     this.backBtn.style.display = this.viewBar.style.display = tk ? '' : 'none';
     if (tk) { this.viewBar.style.display = 'flex'; this.nextBtn.style.display = this.world.tanks.length > 1 ? '' : 'none'; }
@@ -834,9 +836,22 @@
     if (!this.sess) return;
     this.tick(); this.sess.run = !this.sess.run; this.sess.last = Date.now(); this.syncBtns();
   };
+  Room.prototype.openStudyStats = function () {
+    this.tick();
+    var live = this.sess ? (this.sess.sec.study || 0) : 0;
+    if (SH && SH.openStudyStats) {
+      this.statsModal = SH.openStudyStats(this.el, this.S(), live);
+      return this.statsModal;
+    }
+    return null;
+  };
   Room.prototype.endSession = function () {
     var s = this.sess; if (!s) return;
     this.tick(); this.sess = null;
+    if (s.sec.study >= 1 && root.PetCore && root.PetCore.recordStudy) {
+      root.PetCore.recordStudy(this.S(), s.sec.study, 'room', Date.now());
+      if (root.PetStore && root.PetStore.save) root.PetStore.save(this.S());
+    }
     if (this.mode === 'desk') { var o = this.world.desk.out, p = this.me.root.position; p.x = o.x; p.z = o.z; this.setMode('free'); }
     this.setStatus('');
     var earned = s.paid * STUDY_COINS;
@@ -1049,6 +1064,7 @@
   Room.prototype.close = function () {
     if (this.state === 'closed') return;
     this.closePhotoModal();
+    if (this.statsModal) { this.statsModal.remove(); this.statsModal = null; }
     this.endSession(); this.state = 'closed';
     if (this.raf) cancelAnimationFrame(this.raf);
     window.removeEventListener('keydown', this.kd); window.removeEventListener('keyup', this.ku); window.removeEventListener('blur', this.onBlur);

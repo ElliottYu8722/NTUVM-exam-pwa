@@ -202,7 +202,7 @@
   var ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
   function newState() {
-    return { v: 1, owner: null, coins: 100, gift100: 1, pets: [], quizSeen: {}, stats: newStats(), ach: {}, friends: [], createdTs: Date.now() };
+    return { v: 1, owner: null, coins: 100, gift100: 1, pets: [], quizSeen: {}, stats: newStats(), ach: {}, friends: [], studyLog: [], createdTs: Date.now() };
   }
   function newStats() { return { quizCorrect: 0, meals: 0, canned: 0, snacks: 0, walks: 0 }; }
   function migratePet(p) {
@@ -227,6 +227,7 @@
     if (!s.ach) s.ach = {};
     if (!Array.isArray(s.friends)) s.friends = [];
     if (!s.quizSeen) s.quizSeen = {};
+    if (!Array.isArray(s.studyLog)) s.studyLog = [];
     if (!s.gift100) { s.gift100 = 1; s.coins = (s.coins || 0) + 100; }
     if (s.owner && !s.owner.look) s.owner.look = defaultLook('m');
     (s.pets || []).forEach(migratePet);
@@ -497,6 +498,55 @@
     if (keys.length > 1500) for (var i = 0; i < keys.length; i++) if (now - s.quizSeen[keys[i]] >= 2 * DAY) delete s.quizSeen[keys[i]];
     return 1;
   }
+  function recordStudy(s, sec, place, now) {
+    if (!s) return false;
+    sec = Math.round(sec || 0);
+    if (sec < 1) return false;
+    if (!Array.isArray(s.studyLog)) s.studyLog = [];
+    var ts = now == null ? Date.now() : now;
+    s.studyLog.push({ day: dayKey(ts), sec: sec, place: place || 'room', ts: ts });
+    if (s.studyLog.length > 400) s.studyLog.splice(0, s.studyLog.length - 400);
+    return true;
+  }
+  function studyStats(s, now, liveSec, numDays) {
+    var ts = now == null ? Date.now() : now, n = numDays || 7, live = Math.max(0, Math.round(liveSec || 0));
+    var days = [], map = {}, i;
+    for (i = n - 1; i >= 0; i--) {
+      var d = new Date(ts - i * DAY), dk = dayKey(d.getTime());
+      var entry = { day: dk, label: (d.getMonth() + 1) + '/' + d.getDate(), sec: 0, min: 0 };
+      days.push(entry); map[dk] = entry;
+    }
+    var log = (s && Array.isArray(s.studyLog)) ? s.studyLog : [];
+    var totalSec = 0, sessionsCount = 0, maxFocusSec = 0;
+    for (i = 0; i < log.length; i++) {
+      var it = log[i]; if (!it || !(it.sec > 0)) continue;
+      totalSec += it.sec; sessionsCount++;
+      if (it.sec > maxFocusSec) maxFocusSec = it.sec;
+      if (map[it.day]) map[it.day].sec += it.sec;
+    }
+    if (live >= 1) {
+      totalSec += live; sessionsCount++;
+      if (live > maxFocusSec) maxFocusSec = live;
+      var td = days[days.length - 1];
+      if (td) td.sec += live;
+    }
+    var weekSec = 0, maxDaySec = 0;
+    for (i = 0; i < days.length; i++) {
+      days[i].min = Math.round(days[i].sec / 60 * 10) / 10;
+      weekSec += days[i].sec;
+      if (days[i].sec > maxDaySec) maxDaySec = days[i].sec;
+    }
+    return {
+      days: days,
+      todaySec: days.length ? days[days.length - 1].sec : 0,
+      weekSec: weekSec,
+      totalSec: totalSec,
+      sessionsCount: sessionsCount,
+      avgFocusSec: sessionsCount > 0 ? Math.round(totalSec / sessionsCount) : 0,
+      maxFocusSec: maxFocusSec,
+      maxDaySec: maxDaySec
+    };
+  }
 
   root.PetCore = {
     CFG: CFG, CLOTHES: CLOTHES, BREEDS: BREEDS, MUSCLE: MUSCLE, MEALS: MEALS, SNACKS: SNACKS, TOYS: TOYS,
@@ -506,7 +556,7 @@
     breed: breed, dayKey: dayKey, monthKey: monthKey, newState: newState, createOwner: createOwner,
     need: need, ageText: ageText, ageDays: ageDays, bcsLabel: bcsLabel, adopt: adopt, tick: tick,
     feed: feed, snack: snack, canPlay: canPlay, playFinish: playFinish, buyItem: buyItem, wear: wear,
-    care: care, upgrade: upgrade, awardQuiz: awardQuiz, findPet: findPet, overdueCare: overdueCare,
+    care: care, upgrade: upgrade, awardQuiz: awardQuiz, recordStudy: recordStudy, studyStats: studyStats, findPet: findPet, overdueCare: overdueCare,
     xmasOpen: function (t) { return (t == null ? Date.now() : t) <= XMAS_UNTIL; }
   };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -285,6 +285,80 @@
     if (!this.ren) return; var w = window.innerWidth, h = window.innerHeight;
     this.ren.setSize(w, h, false); this.cam.aspect = w / h; this.cam.fov = w / h < 1 ? 64 : 52; this.cam.updateProjectionMatrix();
   };
+  function fmtDur(sec) {
+    sec = Math.max(0, Math.round(sec || 0));
+    var h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+    if (h > 0) return h + ' 小時 ' + m + ' 分';
+    if (m > 0) return m + ' 分 ' + (s ? s + ' 秒' : '');
+    return s + ' 秒';
+  }
+  function fmtShort(sec) {
+    sec = Math.max(0, Math.round(sec || 0));
+    if (sec <= 0) return '0';
+    if (sec < 60) return sec + 's';
+    var m = Math.round(sec / 60);
+    if (m < 60) return m + 'm';
+    return (Math.round(m / 6) / 10) + 'h';
+  }
+  function openStudyStats(parentEl, S, liveSec) {
+    if (!parentEl || !root.PetCore || !root.PetCore.studyStats) return null;
+    var old = parentEl.querySelector && parentEl.querySelector('#petStudyStatsModal');
+    if (old) old.remove();
+    var st = root.PetCore.studyStats(S, Date.now(), liveSec || 0, 7);
+    function d(css, txt) { var e = document.createElement('div'); e.style.cssText = css; if (txt != null) e.textContent = txt; return e; }
+    var mk = d('position:fixed;inset:0;z-index:10026;background:rgba(20,16,12,.58);display:flex;align-items:center;justify-content:center;padding:16px;font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC",sans-serif');
+    mk.id = 'petStudyStatsModal';
+    mk.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+    mk.addEventListener('click', function (e) { if (e.target === mk) mk.remove(); });
+    var card = d('background:#fff;color:#2b2620;border-radius:20px;padding:18px;width:min(420px,100%);max-height:88dvh;overflow:auto;box-shadow:0 20px 50px rgba(0,0,0,.35);display:flex;flex-direction:column;gap:12px');
+    var hd = d('display:flex;align-items:center;justify-content:space-between');
+    hd.appendChild(d('font-size:18px;font-weight:800', '讀書分析（近 7 天）'));
+    var x = document.createElement('button'); x.textContent = '✕';
+    x.style.cssText = 'border:0;background:#f1ebe3;color:#2b2620;border-radius:10px;padding:6px 10px;font-size:14px;font-weight:700;cursor:pointer';
+    x.addEventListener('click', function (e) { e.stopPropagation(); mk.remove(); });
+    hd.appendChild(x); card.appendChild(hd);
+
+    var grid = d('display:grid;grid-template-columns:1fr 1fr;gap:8px');
+    function kpi(label, val, hi) {
+      var box = d('border-radius:14px;padding:10px 12px;background:' + (hi ? '#e7f5ed' : '#fbf7f1') + ';border:1px solid ' + (hi ? '#b8e0ca' : '#ece4d8'));
+      box.appendChild(d('font-size:12px;color:#7a6f64;font-weight:600', label));
+      box.appendChild(d('font-size:17px;font-weight:800;margin-top:3px;color:' + (hi ? '#226b46' : '#2b2620'), val));
+      return box;
+    }
+    grid.appendChild(kpi('平均專注時長', st.sessionsCount ? fmtDur(st.avgFocusSec) : '尚無紀錄', true));
+    grid.appendChild(kpi('今日讀書', fmtDur(st.todaySec), false));
+    grid.appendChild(kpi('近 7 天累計', fmtDur(st.weekSec), false));
+    grid.appendChild(kpi('專注次數 / 最長', st.sessionsCount + ' 次・' + fmtDur(st.maxFocusSec), false));
+    card.appendChild(grid);
+
+    var chartBox = d('background:#fbf7f1;border:1px solid #ece4d8;border-radius:16px;padding:12px 10px 10px');
+    chartBox.appendChild(d('font-size:13px;font-weight:700;color:#5a5045;margin-bottom:10px', '每日讀書時長長條圖'));
+    var bars = d('display:grid;grid-template-columns:repeat(7,1fr);gap:6px;align-items:end;height:150px;padding-top:18px');
+    var maxS = Math.max(60, st.maxDaySec || 0);
+    st.days.forEach(function (dy, idx) {
+      var isToday = idx === st.days.length - 1;
+      var col = d('display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px');
+      col.appendChild(d('font-size:10px;font-weight:700;color:' + (dy.sec > 0 ? '#226b46' : '#a89f94'), fmtShort(dy.sec)));
+      var pct = dy.sec > 0 ? Math.max(8, Math.round(dy.sec / maxS * 100)) : 3;
+      var bar = d('width:100%;max-width:30px;border-radius:7px 7px 3px 3px;height:' + pct + '%;background:' + (dy.sec > 0 ? (isToday ? '#3f8f63' : '#7ec49b') : '#e6dfd4'));
+      if (bar.setAttribute) { bar.setAttribute('data-study-bar', dy.day); bar.setAttribute('data-sec', String(dy.sec)); }
+      col.appendChild(bar);
+      col.appendChild(d('font-size:11px;font-weight:' + (isToday ? '800' : '600') + ';color:' + (isToday ? '#226b46' : '#7a6f64'), isToday ? '今天' : dy.label));
+      bars.appendChild(col);
+    });
+    chartBox.appendChild(bars);
+    card.appendChild(chartBox);
+
+    card.appendChild(d('font-size:12px;color:#8a7f72;text-align:center', '合併統計「房間書桌」與「椰林大廳」的讀書紀錄' + (liveSec >= 1 ? '（含本次進行中）' : '')));
+    var cl = document.createElement('button'); cl.textContent = '關閉';
+    cl.style.cssText = 'border:0;border-radius:12px;padding:10px;font-size:15px;font-weight:700;background:#2b2620;color:#fff;cursor:pointer;font-family:inherit';
+    cl.addEventListener('click', function (e) { e.stopPropagation(); mk.remove(); });
+    card.appendChild(cl);
+    mk.appendChild(card);
+    parentEl.appendChild(mk);
+    return mk;
+  }
+
   function mkBtn(txt, css, fn) {
     var b = document.createElement('button'); b.textContent = txt;
     b.style.cssText = 'border:0;border-radius:16px;font-size:15px;font-weight:700;color:#fff;cursor:pointer;font-family:inherit;padding:12px 18px;box-shadow:0 4px 14px rgba(0,0,0,.25);' + (css || '');
@@ -356,9 +430,10 @@
 
     var side = document.createElement('div');
     side.style.cssText = 'position:absolute;right:14px;bottom:calc(30px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px;align-items:flex-end;z-index:3';
+    this.statsBtn = mkBtn('讀書分析', 'background:#2e7d5b;min-width:96px', function () { self.openStudyStats(); });
     this.studyBtn = mkBtn('讀書', 'background:#3f8f63;min-width:96px', function () { self.toggleStudy(); });
     this.feedBtn = mkBtn('餵寵物', 'background:#e8833a;min-width:96px', function () { self.feedMenu(); });
-    side.appendChild(this.feedBtn); side.appendChild(this.studyBtn); el.appendChild(side);
+    side.appendChild(this.statsBtn); side.appendChild(this.feedBtn); side.appendChild(this.studyBtn); el.appendChild(side);
     this.near = document.createElement('div');
     this.near.style.cssText = 'position:absolute;left:50%;transform:translateX(-50%);bottom:calc(190px + env(safe-area-inset-bottom));display:none;flex-direction:column;align-items:center;gap:8px;z-index:3';
     this.nearName = document.createElement('div'); this.nearName.style.cssText = 'font-size:13px;background:rgba(30,26,22,.6);padding:5px 12px;border-radius:999px;white-space:nowrap';
@@ -390,10 +465,29 @@
     this.seat = b; this.auto = { x: b.s.x, z: b.s.z, ry: b.s.ry }; this.studyBtn.textContent = '起來';
     this.sendPresence(true);
   };
+  Lobby.prototype.liveStudySec = function () {
+    return this.sitting && this.studyT0 ? Math.max(0, (Date.now() - this.studyT0) / 1000) : 0;
+  };
+  Lobby.prototype.openStudyStats = function () {
+    this.statsModal = openStudyStats(this.el, this.S(), this.liveStudySec());
+    return this.statsModal;
+  };
+  Lobby.prototype.saveLobbyStudy = function () {
+    if (!this.sitting || !this.studyT0) return 0;
+    var sec = Math.floor((Date.now() - this.studyT0) / 1000);
+    this.studyT0 = 0;
+    if (sec >= 1 && root.PetCore && root.PetCore.recordStudy) {
+      root.PetCore.recordStudy(this.S(), sec, 'lobby', Date.now());
+      if (root.PetStore && root.PetStore.save) root.PetStore.save(this.S());
+    }
+    return sec;
+  };
   Lobby.prototype.standUp = function () {
+    var sec = this.saveLobbyStudy();
     var s = this.seat && this.seat.s; this.seat = null; this.auto = null; this.sitting = false; this.studyBtn.textContent = '讀書';
     this.studyEl.style.display = 'none';
     if (s) { this.me.root.position.x += Math.sin(s.ry) * -0.9; this.me.root.position.z += Math.cos(s.ry) * -0.9; }
+    if (sec >= 1) this.toast('本次大廳讀書 ' + fmtDur(sec));
     this.sendPresence(true);
   };
   Lobby.prototype.feedMenu = function () {
@@ -699,6 +793,8 @@
   };
   Lobby.prototype.close = function () {
     if (this.state === 'closed') return;
+    this.saveLobbyStudy();
+    if (this.statsModal) { this.statsModal.remove(); this.statsModal = null; }
     this.state = 'closed';
     if (this.raf) cancelAnimationFrame(this.raf);
     if (this.hb) clearInterval(this.hb);
@@ -717,5 +813,5 @@
     if (root.PetUI && root.PetUI.close) root.PetUI.close();
     current = new Lobby(petIds); current.open(petIds);
   }
-  root.PetLobby = { shared: { petPose: petPose, mkBtn: mkBtn, angDiff: angDiff, clamp: clamp }, start: start, current: function () { return current; } };
+  root.PetLobby = { shared: { petPose: petPose, mkBtn: mkBtn, angDiff: angDiff, clamp: clamp, openStudyStats: openStudyStats, fmtDur: fmtDur }, start: start, current: function () { return current; } };
 })(typeof window !== 'undefined' ? window : globalThis);
