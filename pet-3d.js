@@ -41,6 +41,7 @@
     yorkie: D({ s: 0.5, l: 0.9, leg: 0.7, head: 1.1, snout: 0.12, es: 0.7, tail: 'stub', col: '#5f5a66', col2: '#d9a860' }),
     schnauzer: D({ s: 0.65, l: 0.95, leg: 0.9, snout: 0.28, ear: 'fold', tail: 'stub', col: '#8d8d93', col2: '#d8d8dc', beard: true }),
     chihuahua: D({ s: 0.45, l: 0.8, leg: 0.8, head: 1.35, snout: 0.1, es: 1.6, col: '#e5c9a0', col2: '#f6e6c8' }),
+    chiBW: D({ s: 0.45, l: 0.8, leg: 0.8, head: 1.35, snout: 0.1, es: 1.6, tail: 'fluffy', col: '#f7f7fa', col2: '#fbfbfd', earCol: '#8d96a8', fluffy: true, patches: ['#5b6270', '#8d96a8'], mask: '#4a5060' }),
     orange: D({ sp: 'cat', s: 1.1, w: 1.2, h: 1.1, leg: 0.8, snout: 0.03, ear: 'cat', col: '#f0922b', col2: '#ffd9a8', col3: '#d9741a', stripes: true }),
     bsh: D({ sp: 'cat', s: 0.95, w: 1.1, leg: 0.8, head: 1.1, snout: 0.02, ear: 'cat', col: '#8c9bab', col2: '#a9b6c4' }),
     ash: D({ sp: 'cat', s: 0.95, w: 0.95, leg: 0.8, snout: 0.03, ear: 'cat', col: '#b9b9bd', col2: '#e8e8ea', col3: '#6f6f75', stripes: true }),
@@ -94,7 +95,7 @@
   var SIZE = { L: 1.1, M: 0.85, S: 0.55, C: 0.65 };
   var SIZE_OF = { akita: 'L', doberman: 'L', labrador: 'L', blacklab: 'L', golden: 'L', samoyed: 'L', gsd: 'L',
     twnative: 'M', shiba: 'M', mixdog: 'M', twdog: 'M', corgi: 'M', beagle: 'M',
-    maltese: 'S', pom: 'S', yorkie: 'S', schnauzer: 'S', chihuahua: 'S' };
+    maltese: 'S', pom: 'S', yorkie: 'S', schnauzer: 'S', chihuahua: 'S', chiBW: 'S' };
   for (var pk in PARAMS) PARAMS[pk].s = SIZE[PARAMS[pk].sp === 'cat' ? 'C' : (SIZE_OF[pk] || 'M')];
   function B(o) {
     var d = { sp: 'bird', s: 0.6, col: '#7ccf5a', col2: '#c9ec8a', col3: '#4a9a3a', hc: null, ck: null, bk: '#e8e0c8', crest: null, crestN: 0, tc: null, tail: 0.5, leg: '#9a8f8a', bars: false, cap: null, face: null, eye: '#14100e' };
@@ -416,6 +417,10 @@
 
     var head = new T.Group(); head.position.set(0, th * 0.6, tl * 0.85); upper.add(head); U.head = head; U.headBase = head.position.y;
     head.add(mesh(sph(hr), pr.col, 0, 0, 0, 1, 0.92, 1, 0.045));
+    if (pr.mask) [-1, 1].forEach(function (sd) {
+      var mk = mesh(sph(hr * 0.36), pr.mask, sd * hr * 0.45, hr * 0.12, hr * 0.8, 1, 0.95, 0.4); mk.rotation.y = sd * 0.5; head.add(mk);
+      var tp = mesh(sph(hr * 0.32), pr.mask, sd * hr * 0.8, hr * 0.28, hr * 0.3, 0.45, 1, 0.9); head.add(tp);
+    });
     var sn = pr.snout, sz = 1 + sn * 4, sc = hr * 0.4;
     var snCol = pr.pts ? pr.col2 : (pr.sp === 'cat' ? pr.col2 : pr.col2);
     var snY = -hr * 0.3, snZ = hr * 0.62;
@@ -430,7 +435,7 @@
       var e = mesh(sph(r), '#14100e', sd * hr * 0.43, hr * 0.12, hr * 0.86, 1, 1, 0.6);
       e.add(mesh(sph(r * 0.38), '#ffffff', r * 0.3, r * 0.36, r * 0.62, 1, 1, 0.6));
       e.add(mesh(sph(r * 0.18), '#ffffff', -r * 0.3, -r * 0.3, r * 0.65, 1, 1, 0.6));
-      if (luma(pr.col) < 80) { e.scale.setScalar(0.85); e.add(mesh(sph(r * 1.3), '#8a5a32', 0, 0, -r * 0.25, 1, 1, 0.45)); }
+      if (luma(pr.col) < 80 || pr.mask) { e.scale.setScalar(0.85); e.add(mesh(sph(r * 1.3), '#8a5a32', 0, 0, -r * 0.25, 1, 1, 0.45)); }
       head.add(e); U.eyes.push(e);
       var bg = new T.Group(); bg.position.set(sd * hr * 0.43, hr * 0.42, hr * 0.8);
       var cap2 = new T.CapsuleGeometry(hr * 0.035, hr * 0.2, 4, 8); cap2.rotateZ(Math.PI / 2);
