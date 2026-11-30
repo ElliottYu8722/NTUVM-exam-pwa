@@ -81,7 +81,7 @@
       head.add(hairCap(1.1));
       for (var k = 0; k < 9; k++) {
         var a = k / 9 * Math.PI * 2, sp = M(new T.ConeGeometry(0.06, 0.18, 6), hm, Math.cos(a) * 0.14, 0.22, Math.sin(a) * 0.14 - 0.02);
-        sp.rotation.set(Math.sin(a) * 0.6, 0, -Math.cos(a) * 0.6); head.add(sp);
+        sp.rotation.z = -Math.cos(a) * 0.6; sp.rotation.x = Math.sin(a) * 0.6; head.add(sp);
       }
       head.add(M(new T.ConeGeometry(0.07, 0.2, 6), hm, 0, 0.3, 0));
     } else if (hair === 7) {
@@ -159,7 +159,7 @@
 
     if (U.book.visible) {
       var cyc = (A.t % 4) / 4;
-      U.page.rotation.z = cyc > 0.85 ? -Math.PI * (cyc - 0.85) / 0.15 : 0;
+      U.page.rotation.z = cyc > 0.85 ? Math.PI * (cyc - 0.85) / 0.15 : 0;
     }
     if (U.pony) U.pony.rotation.x = 0.35 + Math.sin(A.ph) * 0.15 * (walk ? 1 : 0);
     if (U.eyes) {
