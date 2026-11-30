@@ -483,15 +483,19 @@
     else { tail.rotation.x = -0.7; tail.add(mesh(sph(0.06), tc, 0, 0.07, 0, 1, 1.4, 1, 0.07)); }
     U.tailBase = tail.rotation.x;
     if (pr.curly) {
-      var cgeo = sph(1), cmA = toon(pr.col), cmB = toon(pr.curl2 || pr.col);
+      var CS = 0.25, CN = 12;
+      var cgeo = new T.SphereGeometry(1, 6, 4), cmat = toon('#ffffff'), cc1 = new T.Color(pr.col), cc2 = new T.Color(pr.curl2 || pr.col), cdum = new T.Object3D();
       var fib = function (n) { var a = [], i, y, r, t; for (i = 0; i < n; i++) { y = 1 - 2 * (i + 0.5) / n; r = Math.sqrt(1 - y * y); t = i * 2.399963; a.push([Math.cos(t) * r, y, Math.sin(t) * r]); } return a; };
       var puff = function (par, cx, cy, cz, ax, ay, az, n, r, keep) {
-        fib(n).forEach(function (q, i) {
-          if (keep && !keep(q)) return;
-          var b = new T.Mesh(cgeo, i % 3 === 0 ? cmB : cmA);
-          b.position.set(cx + q[0] * ax, cy + q[1] * ay, cz + q[2] * az);
-          b.scale.setScalar(r * (0.85 + 0.3 * ((i * 7) % 5) / 4)); par.add(b);
+        var pts = fib(n * CN).filter(function (q) { return !keep || keep(q); });
+        var im = new T.InstancedMesh(cgeo, cmat, pts.length); im.frustumCulled = false;
+        pts.forEach(function (q, i) {
+          cdum.position.set(cx + q[0] * ax, cy + q[1] * ay, cz + q[2] * az);
+          cdum.scale.setScalar(r * CS * (0.85 + 0.3 * ((i * 7) % 5) / 4)); cdum.updateMatrix();
+          im.setMatrixAt(i, cdum.matrix); im.setColorAt(i, i % 3 === 0 ? cc2 : cc1);
         });
+        im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true;
+        par.add(im);
       };
       puff(upper, 0, 0, 0, tw * 0.98, th * 0.98, tl * 0.98, 64, th * 0.32);
       puff(head, 0, 0, 0, hr * 0.95, hr * 0.88, hr * 0.95, 34, hr * 0.26, function (q) { return q[2] < 0.35 || (q[1] > 0.55 && q[2] < 0.65); });
@@ -502,8 +506,8 @@
         puff(pv, 0, -py + legR * 2.4, 0, legR * 1.1, legR * 1.0, legR * 1.1, 9, legR * 0.95);
         puff(pv, 0, -py * 0.25, 0, legR * 1.3, legR * 1.2, legR * 1.3, 8, legR * 1.0);
       });
-      puff(tail, 0, 0.2, 0, 0.08, 0.09, 0.08, 12, 0.07);
-      var pom = new T.Mesh(cgeo, cmA); pom.position.set(0, 0.2, 0); pom.scale.setScalar(0.09); tail.add(pom);
+      tail.add(mesh(sph(0.085), pr.col, 0, 0.2, 0));
+      puff(tail, 0, 0.2, 0, 0.1, 0.1, 0.1, 14, 0.07);
     }
 
     var wear = p.wear && p.items && p.items.clothes && p.items.clothes[p.wear] ? p.wear : '';
