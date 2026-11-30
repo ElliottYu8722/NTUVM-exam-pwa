@@ -116,6 +116,8 @@
     { id: 'schnauzer', name: '雪納瑞', sp: 'dog', tier: 'easy' },
     { id: 'chihuahua', name: '吉娃娃', sp: 'dog', tier: 'easy' },
     { id: 'chiBW', name: '吉娃娃（黑白）', sp: 'dog', tier: 'easy' },
+    { id: 'poodleBlack', name: '貴賓（黑色）', sp: 'dog', tier: 'easy' },
+    { id: 'poodleOrange', name: '貴賓（杏橘）', sp: 'dog', tier: 'easy' },
     { id: 'orange', name: '橘色短毛貓（大貓）', sp: 'cat', tier: 'hard' },
     { id: 'bsh', name: '英國短毛貓', sp: 'cat', tier: 'mid' },
     { id: 'ash', name: '美國短毛貓', sp: 'cat', tier: 'mid' },
