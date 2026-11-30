@@ -135,13 +135,26 @@
   }
 
   function Room(petId) {
-    this.petId = petId; this.keys = {}; this.jx = 0; this.jy = 0; this.yaw = 0; this.pitch = 0.7; this.tt = 0; this.state = 'load';
+    this.petId = petId; this.pets = []; this.keys = {}; this.jx = 0; this.jy = 0; this.yaw = 0; this.pitch = 0.7; this.tt = 0; this.state = 'load';
     this.mode = 'free'; this.dim = 1; this.sess = null; this.want = ''; this.statusKey = '';
     this.feed = null; this.fx = null; this.dOpen = false; this.dTab = 'feed';
     this.tk = null; this.near = null; this.hearts = []; this.tkHinted = false;
   }
   Room.prototype.S = function () { return root.PetUI.state(); };
-  Room.prototype.petData = function () { return root.PetCore.findPet(this.S(), this.mode === 'tank' && this.tk ? this.tk.t.pet.id : this.petId); };
+  Room.prototype.findEntry = function (id) {
+    for (var i = 0; i < this.pets.length; i++) if (this.pets[i].id === id) return this.pets[i];
+    return null;
+  };
+  Room.prototype.targetEntry = function () {
+    var e = this.findEntry(this.petId);
+    if (!e && this.pets.length) { e = this.pets[0]; this.petId = e.id; }
+    return e;
+  };
+  Room.prototype.petData = function () {
+    if (this.mode === 'tank' && this.tk) return root.PetCore.findPet(this.S(), this.tk.t.pet.id);
+    var e = this.targetEntry();
+    return root.PetCore.findPet(this.S(), e ? e.id : this.petId);
+  };
   Room.prototype.toast = function (t) { if (root.PetUI) root.PetUI.toast(t); };
   var TOUCH_EVS = ['touchstart', 'touchmove', 'touchend', 'touchcancel'];
   Room.prototype.blockUi = function () {
@@ -176,7 +189,7 @@
     }, function () { self.ld.textContent = '3D 載入失敗，請連線後再試'; setTimeout(function () { self.close(); }, 1800); });
   };
   Room.prototype.build = function () {
-    var self = this, C = root.PetCore, p = this.petData(), S = this.S(), o = S.owner;
+    var self = this, C = root.PetCore, S = this.S(), o = S.owner, p = this.petData() || (S.pets && S.pets[0]);
     if (!p) { this.close(); return; }
     var st = root.Pet3D.stage && root.Pet3D.stage(); if (st) st.setActive(false);
     this.ld.remove();
@@ -194,11 +207,23 @@
     this.me.root.position.set(0, 0, 2.6); this.me.root.rotation.y = Math.PI;
     var lb = AV.label(o.name || '玩家', { bg: 'rgba(232,131,58,.9)' }); lb.position.y = 1.95; this.me.root.add(lb);
     this.me.shadow = shadow(0.42, 0.22); this.me.root.add(this.me.shadow); this.scene.add(this.me.root);
-    if (C.spOf(p) !== 'fish') {
-      this.pet = I.buildPet(p, 0.9); this.ps = { t: 0, phase: 0, leg: [0, 0, 0, 0], lean: 0, blink: 3 };
-      var sc = this.pet.userData.scale, ps = shadow(0.5, 0.2); ps.scale.set(1 / sc, 1.4 / sc, 1); this.pet.add(ps);
-      this.pet.position.set(-0.8, 0, 3.6); this.scene.add(this.pet);
-    }
+    var land = S.pets.filter(function (x) { return C.spOf(x) !== 'fish'; });
+    this.pets = land.map(function (lp, i) {
+      var g = I.buildPet(lp, 0.9), U = g.userData || {}, sc = U.scale || 1;
+      var sh = shadow(0.5, 0.2); sh.scale.set(1 / sc, 1.4 / sc, 1); g.add(sh);
+      var plb = AV.label(lp.name, { h: 0.18 });
+      var ly = (U.upperBase || 0.45) + (U.headBase || 0.25) + (U.hr || 0.2) + 0.35 / sc;
+      plb.position.set(0, ly, 0);
+      if (plb.scale) plb.scale.set(plb.scale.x / sc, plb.scale.y / sc, 1);
+      g.add(plb);
+      var ring = Math.floor(i / 4), inRing = Math.min(4, land.length - ring * 4), slot = (i % 4) - (inRing - 1) / 2;
+      var ang = -0.7 + slot * 0.65, dist = 1.2 + ring * 0.85;
+      g.position.set(Math.sin(ang) * dist, 0, 2.6 + Math.cos(ang) * dist);
+      self.collide(g.position, 0.2 + sc * 0.2);
+      self.scene.add(g);
+      return { id: lp.id, g: g, ps: { t: 0, phase: 0, leg: [0, 0, 0, 0], lean: 0, blink: 3 + (i % 5) * 0.7 }, shadow: sh, label: plb };
+    });
+    if (!this.findEntry(this.petId) && this.pets.length) this.petId = this.pets[0].id;
     this.camPos = new T.Vector3(0, 5, 8); this.lookAt = new T.Vector3(0, 1, 2.6);
     this.hud(); this.resize();
     this.onResize = function () { self.resize(); }; window.addEventListener('resize', this.onResize);
@@ -280,7 +305,7 @@
   };
   Room.prototype.renderDrawer = function () {
     if (!this.dOpen || !this.dBody) return;
-    var self = this, p = this.petData(), C = root.PetCore, body = this.dBody, k;
+    var self = this, C = root.PetCore, body = this.dBody, k;
     while (body.firstChild) body.removeChild(body.firstChild);
     if (this.mode === 'tank') this.dTab = 'feed';
     for (k in this.dTabBtns) {
@@ -289,27 +314,58 @@
       this.dTabBtns[k].style.background = on ? '#2b2620' : '#f1ebe3';
       this.dTabBtns[k].style.color = on ? '#fff' : '#2b2620';
     }
+    if (this.mode !== 'tank') {
+      if (!this.pets.length) {
+        body.appendChild(div('color:#8a7f72;font-size:13px;padding:8px 4px', '房間裡沒有陸生寵物，請走近魚缸點「看魚缸」互動'));
+        return;
+      }
+      this.drawPicker(C, body);
+    }
+    var p = this.petData();
     if (!p) return;
     if (this.dTab === 'feed') this.drawFeed(p, C, body);
     else if (this.dTab === 'toy') this.drawToy(p, C, body);
     else this.drawSkill(p, C, body);
   };
+  Room.prototype.drawPicker = function (C, body) {
+    var self = this, S = this.S(), wrap = div('margin:2px 2px 10px;padding-bottom:8px;border-bottom:1px solid #ece4da');
+    wrap.appendChild(div('font-size:12px;font-weight:700;color:#7a6f64;margin:0 2px 6px', '互動對象'));
+    var row = div('display:flex;flex-wrap:wrap;gap:6px');
+    this.pets.forEach(function (e) {
+      var pd = C.findPet(S, e.id);
+      if (!pd) return;
+      var active = e.id === self.petId;
+      var b = document.createElement('button');
+      b.textContent = pd.name;
+      if (b.setAttribute) b.setAttribute('data-pet-id', e.id);
+      b.style.cssText = 'border:0;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;background:' + (active ? '#e8833a' : '#f1ebe3') + ';color:' + (active ? '#fff' : '#2b2620');
+      b.addEventListener('click', function (ev) {
+        ev.stopPropagation();
+        if (self.petId === e.id) return;
+        self.petId = e.id;
+        self.renderDrawer();
+      });
+      row.appendChild(b);
+    });
+    wrap.appendChild(row);
+    body.appendChild(wrap);
+  };
   function head(text) { return div('font-weight:800;font-size:15px;margin:2px 4px 8px', text); }
   function grid() { return div('display:grid;grid-template-columns:1fr 1fr;gap:6px'); }
   Room.prototype.drawFeed = function (p, C, body) {
-    var self = this, g = grid();
+    var self = this, g = grid(), pid = p.id;
     body.appendChild(head('餵 ' + p.name + '（今天 ' + p.meals + ' 餐，零食 ' + p.snacks + ' 個）'));
     C.MEALS.forEach(function (x) {
-      g.appendChild(dbtn(x.name, x.price + ' 金幣', self.go(function () { if (!self.canAct()) return; self.doFeed(C.feed(self.S(), p.id, x.id, Date.now()), 'kibble'); })));
+      g.appendChild(dbtn(x.name, x.price + ' 金幣', self.go(function () { if (!self.canAct()) return; self.doFeed(C.feed(self.S(), pid, x.id, Date.now()), 'kibble', null, pid); })));
     });
-    g.appendChild(dbtn(C.food(p).canned, C.CFG.cannedPrice + ' 金幣', self.go(function () { if (!self.canAct()) return; self.doFeed(C.feed(self.S(), p.id, 'canned', Date.now()), 'canned'); }), '#c48a2c'));
+    g.appendChild(dbtn(C.food(p).canned, C.CFG.cannedPrice + ' 金幣', self.go(function () { if (!self.canAct()) return; self.doFeed(C.feed(self.S(), pid, 'canned', Date.now()), 'canned', null, pid); }), '#c48a2c'));
     C.snackList(p).forEach(function (x) {
-      g.appendChild(dbtn(x.name, C.CFG.snackPrice + ' 金幣', self.go(function () { if (!self.canAct()) return; self.doFeed(C.snack(self.S(), p.id, Date.now(), x.id), 'snack', x.id); })));
+      g.appendChild(dbtn(x.name, C.CFG.snackPrice + ' 金幣', self.go(function () { if (!self.canAct()) return; self.doFeed(C.snack(self.S(), pid, Date.now(), x.id), 'snack', x.id, pid); })));
     });
     body.appendChild(g);
   };
   Room.prototype.drawToy = function (p, C, body) {
-    var self = this, g = grid(), n = 0;
+    var self = this, g = grid(), n = 0, pid = p.id;
     body.appendChild(head(p.name + ' 的玩具'));
     Object.keys(C.TOYS).forEach(function (k) {
       var it = C.TOYS[k];
@@ -319,15 +375,15 @@
       if (!owned) { g.appendChild(dbtn(it.name, '未購買（商店）', function () { self.toast('先到商店買 ' + it.name); }, '#9a9186', true)); return; }
       g.appendChild(dbtn(it.name, done ? '今天玩過了' : '+' + gain + ' 開心', self.go(function () {
         if (!self.canAct()) return;
-        var r = C.useToy(self.S(), p.id, k, Date.now());
-        self.afterAct(r, 'jump');
+        var r = C.useToy(self.S(), pid, k, Date.now());
+        self.afterAct(r, 'jump', pid);
       }), '#2e78b7', done));
     });
     if (!n) body.appendChild(div('color:#8a7f72;font-size:13px;padding:6px', '這隻寵物沒有適合的玩具'));
     else body.appendChild(g);
   };
   Room.prototype.drawSkill = function (p, C, body) {
-    var self = this, g = grid(), n = 0, tr = p.tricks || {};
+    var self = this, g = grid(), n = 0, tr = p.tricks || {}, pid = p.id;
     body.appendChild(head(p.name + ' 的技能'));
     ['shake', 'down', 'spin', 'grin', 'nails'].forEach(function (k) {
       if (!C.trickOk(p, k)) return;
@@ -336,13 +392,13 @@
       if (k === 'nails') {
         g.appendChild(dbtn('剪指甲', C.nailDue(p, Date.now()) ? '該剪了' : '還不用', self.go(function () {
           if (!self.canAct()) return;
-          self.afterAct(C.trimNails(self.S(), p.id, Date.now()), 'jump');
+          self.afterAct(C.trimNails(self.S(), pid, Date.now()), 'jump', pid);
         }), '#8a4bb8'));
         return;
       }
       g.appendChild(dbtn(C.TRICKS[k].name, p.tricksToday >= C.CFG.trickMax ? '今天練夠了' : '+' + C.CFG.trickGain + ' 開心', self.go(function () {
         if (!self.canAct()) return;
-        self.afterAct(C.perform(self.S(), p.id, k, Date.now()), k === 'spin' ? 'spin' : k === 'down' ? 'down' : 'jump');
+        self.afterAct(C.perform(self.S(), pid, k, Date.now()), k === 'spin' ? 'spin' : k === 'down' ? 'down' : 'jump', pid);
       }), '#8a4bb8'));
     });
     if (!n) body.appendChild(div('color:#8a7f72;font-size:13px;padding:6px', '這隻寵物沒有技能可練'));
@@ -353,22 +409,25 @@
     if (this.feed || this.fx) { this.toast('等牠忙完再試'); return false; }
     return true;
   };
-  Room.prototype.afterAct = function (r, kind) {
+  Room.prototype.afterAct = function (r, kind, petId) {
     this.toast(r.msg);
     if (!r.ok) return;
     root.PetStore.save(this.S()); this.updCoins();
-    if (this.pet) this.fx = { kind: kind, t: kind === 'down' ? 2.5 : kind === 'spin' ? 1.6 : 1.3 };
+    var target = this.findEntry(petId || this.petId);
+    if (target) this.fx = { target: target, kind: kind, t: kind === 'down' ? 2.5 : kind === 'spin' ? 1.6 : 1.3 };
     this.renderDrawer();
   };
-  Room.prototype.doFeed = function (r, kind, snackId) {
+  Room.prototype.doFeed = function (r, kind, snackId, petId) {
     var C = root.PetCore;
     this.toast(r.msg);
     if (!r.ok) return;
     root.PetStore.save(this.S()); this.updCoins();
-    var p = this.petData(), st = C.feedStyle(p), obj = I.feedProp(st, kind === 'snack' ? null : kind, kind === 'snack' ? snackId : null), dur = kind === 'snack' ? 2.2 : 3.6, fy = 0;
-    var ftk = null;
-    if (this.pet && C.spOf(p) !== 'fish') {
-      var pet = this.pet, U = pet.userData, reach = (U.tl * 0.85 + U.hr * 0.8) * U.scale, hy = (U.upperBase + U.headBase) * U.scale;
+    var p = C.findPet(this.S(), petId || (this.petData() && this.petData().id));
+    if (!p) return;
+    var st = C.feedStyle(p), obj = I.feedProp(st, kind === 'snack' ? null : kind, kind === 'snack' ? snackId : null), dur = kind === 'snack' ? 2.2 : 3.6, fy = 0;
+    var ftk = null, target = this.findEntry(p.id);
+    if (target && C.spOf(p) !== 'fish') {
+      var pet = target.g, U = pet.userData, reach = (U.tl * 0.85 + U.hr * 0.8) * U.scale, hy = (U.upperBase + U.headBase) * U.scale;
       fy = pet.rotation.y;
       if (st === 'flake') obj.position.set(pet.position.x, U.scale * 1.02, pet.position.z);
       else obj.position.set(pet.position.x + Math.sin(fy) * reach, st === 'tongs' ? hy : 0, pet.position.z + Math.cos(fy) * reach);
@@ -377,7 +436,7 @@
       var tk = null; this.world.tanks.forEach(function (t) { if (t.pet.id === p.id) tk = t; });
       if (tk) { ftk = tk; tk.boost = 1; obj.position.set(tk.x, tk.top + 0.04, tk.z); }
     }
-    this.scene.add(obj); this.feed = { obj: obj, t: dur, tot: dur, face: fy, tank: ftk };
+    this.scene.add(obj); this.feed = { target: ftk ? null : target, obj: obj, t: dur, tot: dur, face: fy, tank: ftk };
     this.renderDrawer();
   };
   Room.prototype.setStatus = function (text, bg) {
@@ -435,14 +494,14 @@
     this.tk = { t: t, view: 'front', yaw: this.yaw, pitch: Math.min(this.pitch, 0.6), dist: 3.4, goal: { yaw: v.yaw, pitch: v.pitch, dist: v.dist } };
     this.world.tanks.forEach(function (o) { o.tb.visible = o === t; });
     this.dTab = 'feed'; this.near = null;
-    this.me.root.visible = false; if (this.pet) this.pet.visible = false;
+    this.me.root.visible = false; this.pets.forEach(function (e) { e.g.visible = false; });
     this.setMode('tank'); this.renderDrawer();
     if (!this.tkHinted) { this.tkHinted = true; this.toast('點魚逗牠・拖曳轉視角・兩指縮放・推搖桿離開'); }
   };
   Room.prototype.exitTank = function () {
     if (this.mode !== 'tank') return;
     this.world.tanks.forEach(function (o) { o.tb.visible = true; });
-    this.me.root.visible = true; if (this.pet) this.pet.visible = true;
+    this.me.root.visible = true; this.pets.forEach(function (e) { e.g.visible = true; });
     this.tk = null; this.setMode('free'); this.setStatus(''); this.renderDrawer();
   };
   Room.prototype.nextTank = function () {
@@ -620,7 +679,7 @@
     AV.animate(r, this.me.A, dt, act);
     this.me.shadow.visible = this.mode !== 'sleep';
 
-    var pet = this.pet, sleeping = this.mode === 'sleep', rest = sleeping ? { t: bed.pet, f: bed.lie } : (this.mode === 'desk' ? { t: desk.pet, f: desk.seat } : null);
+    var sleeping = this.mode === 'sleep', rest = sleeping ? { t: bed.pet, f: bed.lie, bed: true } : (this.mode === 'desk' ? { t: desk.pet, f: desk.seat, bed: false } : null);
     var fd = this.feed, fx = this.fx, pfd = null;
     if (fd) {
       fd.t -= dt;
@@ -631,16 +690,30 @@
     }
     if (fd && !fd.tank) pfd = fd;
     if (fx) { fx.t -= dt; if (fx.t <= 0) { this.fx = null; fx = null; } }
-    if (pet) {
-      var pact = 'idle', arrived = false, hold = !!pfd || (!!fx && (fx.kind === 'spin' || fx.kind === 'down'));
-      if (pfd) {
+    var pets = this.pets, n = pets.length, pi, pj;
+    for (pi = 0; pi < n; pi++) {
+      var entry = pets[pi], pet = entry.g, sc = (pet.userData && pet.userData.scale) || 1;
+      var isFd = !!(pfd && pfd.target === entry), myFx = fx && fx.target === entry ? fx : null;
+      var pact = 'idle', arrived = false, hold = isFd || (!!myFx && (myFx.kind === 'spin' || myFx.kind === 'down'));
+      if (isFd) {
         pact = 'eat';
         pet.rotation.y += SH.angDiff(pfd.face, pet.rotation.y) * Math.min(1, dt * 6);
       } else if (hold) {
-        if (fx.kind === 'spin') pet.rotation.y += dt * 4;
+        if (myFx.kind === 'spin') pet.rotation.y += dt * 4;
       } else {
-        var bk = r.rotation.y + 2.4, ptx = r.position.x + Math.sin(bk) * 1.1, ptz = r.position.z + Math.cos(bk) * 1.1;
-        if (rest) { ptx = rest.t.x; ptz = rest.t.z; }
+        var ptx, ptz;
+        if (rest) {
+          if (rest.bed) {
+            var brow = Math.floor(pi / 3), bin = Math.min(3, n - brow * 3), bcol = (pi % 3) - (bin - 1) / 2;
+            ptx = rest.t.x + brow * 0.8; ptz = rest.t.z + bcol * 0.85;
+          } else {
+            ptx = rest.t.x - Math.floor(pi / 2) * 0.8; ptz = rest.t.z + (pi % 2) * 0.85;
+          }
+        } else {
+          var ring = Math.floor(pi / 4), inRing = Math.min(4, n - ring * 4), posInRing = (pi % 4) - (inRing - 1) / 2;
+          var bk = r.rotation.y + 2.4 + posInRing * 0.72, fdist = 1.15 + ring * 0.85;
+          ptx = r.position.x + Math.sin(bk) * fdist; ptz = r.position.z + Math.cos(bk) * fdist;
+        }
         var dx = ptx - pet.position.x, dz = ptz - pet.position.z, dd = Math.sqrt(dx * dx + dz * dz);
         arrived = dd <= 0.25;
         if (!arrived) {
@@ -653,9 +726,26 @@
           pet.rotation.y += SH.angDiff(Math.atan2(fx2 - pet.position.x, fz - pet.position.z), pet.rotation.y) * Math.min(1, dt * 3);
         }
       }
-      pet.position.y = fx && fx.kind === 'jump' ? Math.abs(Math.sin(this.tt * 9)) * 0.25 : 0;
-      this.collide(pet.position, 0.2 + pet.userData.scale * 0.2);
-      SH.petPose(pet, this.ps, dt, pact, (!!rest && arrived) || (!!fx && fx.kind === 'down'));
+      entry._pact = pact; entry._arr = arrived; entry._down = (!!rest && arrived) || (!!myFx && myFx.kind === 'down');
+      pet.position.y = myFx && myFx.kind === 'jump' ? Math.abs(Math.sin(this.tt * 9)) * 0.25 : 0;
+    }
+    for (pi = 0; pi < n; pi++) {
+      for (pj = pi + 1; pj < n; pj++) {
+        var ea = pets[pi], eb = pets[pj], pa = ea.g.position, pb = eb.g.position;
+        var sx = pb.x - pa.x, sz = pb.z - pa.z, sd2 = sx * sx + sz * sz, minD = 0.65;
+        if (sd2 < minD * minD) {
+          var sd = Math.sqrt(sd2) || 0.01, ux = sd2 > 1e-6 ? sx / sd : 1, uz = sd2 > 1e-6 ? sz / sd : 0, gap = minD - sd;
+          var af = !!(pfd && pfd.target === ea), bf = !!(pfd && pfd.target === eb);
+          if (!af && !bf) { pa.x -= ux * gap * 0.5; pa.z -= uz * gap * 0.5; pb.x += ux * gap * 0.5; pb.z += uz * gap * 0.5; }
+          else if (!af) { pa.x -= ux * gap; pa.z -= uz * gap; }
+          else if (!bf) { pb.x += ux * gap; pb.z += uz * gap; }
+        }
+      }
+    }
+    for (pi = 0; pi < n; pi++) {
+      var ep = pets[pi], gp = ep.g, gsc = (gp.userData && gp.userData.scale) || 1;
+      this.collide(gp.position, 0.2 + gsc * 0.2);
+      SH.petPose(gp, ep.ps, dt, ep._pact, ep._down);
     }
     this.tankFx(dt);
 
