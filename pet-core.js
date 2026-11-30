@@ -6,7 +6,7 @@
     ageSpeed: 1, decayPerDay: 40, startHappy: 60, startBcs: 5, overUnit: 10,
     graceDays: 7, catchupDays: 7, mealGain: 10, snackGain: 3, snackMax: 5, mealMax: 3,
     playFull: 600, playMinWalk: 300, playGain: 50, firstPlayBonus: 10,
-    happyRefuse: 30, capNoCare: 70, levelCosts: [100, 200, 300, 400], maxLevel: 5,
+    happyRefuse: 30, capNoCare: 70, levelCosts: [30, 30, 30, 30], maxLevel: 5,
     neuterPrice: 50, dewormPrice: 10, checkupPrice: 20, snackPrice: 1, harnessPrice: 15,
     strollerPrice: 20, dailyNeed: 9, deficitDays: 2, cannedPrice: 10, cannedGain: 20, cannedUnits: 3,
     toyGain: 8, scratchGain: 5, trickGain: 2, trickMax: 6, nailGain: 5, nailDays: 7

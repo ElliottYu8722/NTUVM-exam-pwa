@@ -3790,6 +3790,41 @@ function getRandomQuizYears(opts) {
 // 跨科別／跨年度／跨梯次隨機抽題
 // maxCount：要抽幾題
 // opts.subjects：可選，只從這些科目（subjectSel 的 value）裡抽；不傳就是全部科目
+const RQ_DRAWN_KEY = 'rq_drawn_v1', RQ_MODE_KEY = 'rq_nodup_mode';
+function rqLoadDrawn() {
+  try { const o = JSON.parse(localStorage.getItem(RQ_DRAWN_KEY) || '{}'); return (o && typeof o === 'object') ? o : {}; } catch (e) { return {}; }
+}
+function rqSaveDrawn(o) { try { localStorage.setItem(RQ_DRAWN_KEY, JSON.stringify(o)); } catch (e) {} }
+function rqNoDup() { try { return localStorage.getItem(RQ_MODE_KEY) === '1'; } catch (e) { return false; } }
+function rqSetNoDup(on) { try { localStorage.setItem(RQ_MODE_KEY, on ? '1' : '0'); } catch (e) {} }
+function rqKey(c) { const s = (c && c.scope) || {}; return [s.subj, s.year, s.roundLabel, c && c.id].join('__'); }
+function rqToast(msg) {
+  const el = document.createElement('div');
+  el.textContent = msg;
+  Object.assign(el.style, {
+    position: 'fixed', left: '50%', bottom: '90px', transform: 'translateX(-50%)',
+    background: 'rgba(0,0,0,.85)', color: '#fff', padding: '10px 16px', borderRadius: '9999px',
+    zIndex: 100200, fontSize: '14px', pointerEvents: 'none', maxWidth: '88vw', textAlign: 'center'
+  });
+  document.body.appendChild(el);
+  setTimeout(() => { try { el.remove(); } catch (e) {} }, 2600);
+}
+function rqPickQuestions(all, maxCount, opts) {
+  rqPickQuestions.exhausted = false;
+  shuffleArrayInPlace(all);
+  if (!(opts && opts.noDup)) return all.slice(0, Math.min(maxCount, all.length));
+  if (!all.length) return [];
+  const drawn = rqLoadDrawn();
+  const fresh = all.filter(c => !drawn[rqKey(c)]);
+  if (!fresh.length) { rqPickQuestions.exhausted = true; return []; }
+  const picked = fresh.slice(0, Math.min(maxCount, fresh.length));
+  const ts = Date.now();
+  picked.forEach(c => { drawn[rqKey(c)] = ts; });
+  rqSaveDrawn(drawn);
+  if (picked.length < maxCount) rqToast('只剩 ' + picked.length + ' 題');
+  return picked;
+}
+
 async function buildCrossVolumeQuizQuestions(maxCount, opts = {}) {
   if (!subjectSel || !yearSel || !roundSel) return [];
 
@@ -3805,8 +3840,7 @@ async function buildCrossVolumeQuizQuestions(maxCount, opts = {}) {
   const years = getRandomQuizYears(opts);
 
   const allCandidates = await collectRandomQuizCandidates(subjects, years);
-  shuffleArrayInPlace(allCandidates);
-  return allCandidates.slice(0, Math.min(maxCount, allCandidates.length));
+  return rqPickQuestions(allCandidates, maxCount, opts);
 }
 
 
@@ -3820,8 +3854,7 @@ async function buildSingleSubjectQuizQuestions(maxCount, opts = {}) {
   const years = getRandomQuizYears(opts);
 
   const allCandidates = await collectRandomQuizCandidates([currentSubj], years);
-  shuffleArrayInPlace(allCandidates);
-  return allCandidates.slice(0, Math.min(maxCount, allCandidates.length));
+  return rqPickQuestions(allCandidates, maxCount, opts);
 }
 
 
@@ -5280,12 +5313,12 @@ function openRandomQuizPrepOverlay() {
   row1.style.flexWrap = 'wrap';
   row1.style.gap = '8px';
 
-  const counts = [5, 10, 15, 20];
+  const counts = [1, 5, 10, 15, 20];
 
 
   const makeCountBtn = (n) => {
     const btn = document.createElement('button');
-    btn.textContent = String(n);
+    btn.textContent = n === 1 ? '1題' : String(n);
     btn.style.flex = '1';
     btn.style.minWidth = '0';
     btn.style.padding = '8px 0';
@@ -5322,10 +5355,11 @@ function openRandomQuizPrepOverlay() {
       showRandomQuizLoading('隨機抽題中，請稍候…');
       try {
         const qs = (currentScopeMode === 'cross')
-          ? await buildCrossVolumeQuizQuestions(n, { subjects: checkedSubjects, years: checkedYears })
-          : await buildSingleSubjectQuizQuestions(n, { years: checkedYears });
+          ? await buildCrossVolumeQuizQuestions(n, { subjects: checkedSubjects, years: checkedYears, noDup: rqNoDup() })
+          : await buildSingleSubjectQuizQuestions(n, { years: checkedYears, noDup: rqNoDup() });
         if (!qs || !qs.length) {
-          alert('找不到任何可用題目 QQ');
+          if (rqPickQuestions.exhausted) alert('這個範圍的題目都抽完了，可到「抽題方式」按「重置已抽題目」重新開始。');
+          else alert('找不到任何可用題目 QQ');
           return;
         }
         openRandomQuizOverlay(qs);
@@ -5382,6 +5416,63 @@ function openRandomQuizPrepOverlay() {
   card.appendChild(title);
   card.appendChild(rowScope);
   card.appendChild(subjectPanel);
+  const rowMode = document.createElement('div');
+  rowMode.style.display = 'flex';
+  rowMode.style.flexWrap = 'wrap';
+  rowMode.style.gap = '8px';
+  rowMode.style.alignItems = 'center';
+  const modeLbl = document.createElement('div');
+  modeLbl.textContent = '抽題方式';
+  modeLbl.style.fontWeight = '700';
+  modeLbl.style.fontSize = '14px';
+  modeLbl.style.width = '100%';
+  const mkModeBtn = (label, noDup) => {
+    const b = document.createElement('button');
+    b.textContent = label;
+    b.style.flex = '1';
+    b.style.minWidth = '0';
+    b.style.padding = '8px 0';
+    b.style.borderRadius = '9999px';
+    b.style.cursor = 'pointer';
+    b.style.fontSize = '14px';
+    b.onclick = () => { rqSetNoDup(noDup); refreshModeUI(); };
+    b.__noDup = noDup;
+    return b;
+  };
+  const btnModeDup = mkModeBtn('可重複', false);
+  const btnModeNoDup = mkModeBtn('不重複', true);
+  const btnModeReset = document.createElement('button');
+  btnModeReset.style.width = '100%';
+  btnModeReset.style.padding = '6px 0';
+  btnModeReset.style.borderRadius = '9999px';
+  btnModeReset.style.border = '1px solid var(--border, #444)';
+  btnModeReset.style.background = 'transparent';
+  btnModeReset.style.color = 'var(--muted, #aaa)';
+  btnModeReset.style.cursor = 'pointer';
+  btnModeReset.style.fontSize = '13px';
+  btnModeReset.onclick = () => {
+    if (!window.confirm('清除已抽過的題目紀錄？')) return;
+    try { localStorage.removeItem(RQ_DRAWN_KEY); } catch (e) {}
+    refreshModeUI();
+    rqToast('已重置已抽題目');
+  };
+  function refreshModeUI() {
+    const nd = rqNoDup();
+    [btnModeDup, btnModeNoDup].forEach(b => {
+      const on = (b.__noDup === nd);
+      b.style.border = '1px solid ' + (on ? 'var(--accent, #2f74ff)' : 'var(--border, #444)');
+      b.style.background = on ? 'var(--accent, #2f74ff)' : 'transparent';
+      b.style.color = on ? '#fff' : 'var(--fg, #fff)';
+    });
+    btnModeReset.style.display = nd ? '' : 'none';
+    btnModeReset.textContent = '重置已抽題目（已抽 ' + Object.keys(rqLoadDrawn()).length + ' 題）';
+  }
+  rowMode.appendChild(modeLbl);
+  rowMode.appendChild(btnModeDup);
+  rowMode.appendChild(btnModeNoDup);
+  rowMode.appendChild(btnModeReset);
+  refreshModeUI();
+  card.appendChild(rowMode);
   card.appendChild(row1);
   card.appendChild(yearConfigRow);
   card.appendChild(yearListContainer);
