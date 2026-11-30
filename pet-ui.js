@@ -94,8 +94,12 @@
       '#petPanel .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}',
       '#petPanel .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}',
       '#petPanel .muted{color:var(--sub);font-size:13px;line-height:1.5}',
+      '#petPanel .pet-stage-wrap{position:relative;margin:6px 0 0}',
+      '#petPanel .pet-stage-wrap .pet-stage-slot{margin:0}',
       '#petPanel .pet-stage-slot{margin:6px 0 0;border-radius:18px;overflow:hidden;background:#f1dfc4;min-height:240px;position:relative}',
       '#petPanel .pet-stage-slot>div{margin:0!important;border-radius:0!important}',
+      '#petPanel .stage-room-btn{position:absolute;right:8px;bottom:8px;z-index:4;border:0;border-radius:999px;padding:7px 13px;background:rgba(141,107,209,.93);color:#fff;font-size:13px;font-weight:700;cursor:pointer;box-shadow:0 3px 10px rgba(43,38,32,.28);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);line-height:1.2}',
+      '#petPanel .stage-room-btn:active{transform:scale(.96)}',
       '#petPanel .chips{display:flex;gap:6px;overflow-x:auto;padding:8px 0 2px}',
       '#petPanel .chip{flex:none;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:999px;padding:6px 12px;font-size:14px;cursor:pointer;display:flex;align-items:center;gap:6px}',
       '#petPanel .chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}',
@@ -429,7 +433,12 @@
     if (S.pets.length < S.owner.level) chips.appendChild(h('button', { class: 'chip add', html: svg('plus', 14) + '領養', onclick: function () { adoptOpen = true; adoptPick = null; render(); } }));
     if (S.pets.length > 1 || S.pets.length < S.owner.level) body.appendChild(chips);
 
-    body.appendChild(h('div', { class: 'pet-stage-slot' }));
+    var roomBtn = h('button', { class: 'stage-room-btn', 'data-enter-room': '1', text: '進入房間', onclick: function (e) { if (e && e.stopPropagation) e.stopPropagation(); if (root.PetRoom) root.PetRoom.start(p.id); else toast('房間載入失敗，請重新整理'); } });
+    roomBtn.addEventListener('pointerdown', function (e) { if (e && e.stopPropagation) e.stopPropagation(); });
+    body.appendChild(h('div', { class: 'pet-stage-wrap' }, [
+      h('div', { class: 'pet-stage-slot' }),
+      roomBtn
+    ]));
 
     var happyCap = C.overdueCare(p, t);
     var card = h('div', { class: 'card' }, [
@@ -469,7 +478,6 @@
     var ck = C.canPlay(p);
     var gear = C.gearOf(p).name;
     body.appendChild(h('button', { class: 'btn block', style: 'background:#3f8f63', onclick: function () { startPlay(p); } }, ['出門玩' + (gear ? '（' + gear + '）' : ''), h('small', { text: ck.ok ? '10 分鐘 +' + C.CFG.playGain + ' 開心' : ck.msg })]));
-    body.appendChild(h('button', { class: 'btn block', style: 'background:#8d6bd1;margin-top:8px', onclick: function () { if (root.PetRoom) root.PetRoom.start(p.id); else toast('房間載入失敗，請重新整理'); } }, ['進入房間', h('small', { text: '在房間裡走動、陪牠玩' })]));    
     var ac = h('div', { class: 'acts', style: 'margin-top:8px' });
     function aBtn(label, sub, fn, cls) { ac.appendChild(h('button', { class: 'btn ' + (cls || 'ghost'), onclick: fn }, [label, sub ? h('small', { text: sub }) : null])); }
     if (p.items.toy) aBtn('藏食玩具', p.daily.toy ? '今天玩過了' : '+' + C.CFG.toyGain + ' 開心', function () { doAct(p, function () { return C.useToy(S, p.id, 'toy', now()); }, { type: 'toy' }); });

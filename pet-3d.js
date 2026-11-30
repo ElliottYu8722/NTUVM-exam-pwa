@@ -1429,12 +1429,12 @@
     this.cam.position.set(0, 3.1, 6.6); this.cam.lookAt(0, 0.95, 0);
     this.ren = new T.WebGLRenderer({ antialias: true });
     this.ren.setPixelRatio(Math.min(root.devicePixelRatio || 1, 2));
-    this.ren.domElement.style.cssText = 'display:block;width:100%;height:100%;touch-action:manipulation';
+    this.ren.domElement.style.cssText = 'display:block;width:100%;height:100%;touch-action:pan-y;cursor:grab';
     this.el.appendChild(this.ren.domElement);
     this.scene.add(new T.HemisphereLight(0xffffff, 0xd9c2a0, 1.1));
     var dl = new T.DirectionalLight(0xffffff, 1.4); dl.position.set(3, 6, 5); this.scene.add(dl);
     this.room = buildRoom(this.scene);
-    this.camP = new T.Vector3(0, 3.1, 6.6); this.camL = new T.Vector3(0, 0.95, 0); this.camGoal = null; this.camK = 2.5; this.zoomScale = 1;
+    this.camP = new T.Vector3(0, 3.1, 6.6); this.camL = new T.Vector3(0, 0.95, 0); this.camGoal = null; this.camK = 2.5; this.zoomScale = 1; this.panX = 0;
     this.parts = []; this.heartG = heartGeo(); this.tr = null; this.food = 'kibble';
     var bl = new T.Mesh(new T.CircleGeometry(1, 24), new T.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.22 }));
     bl.rotation.x = -Math.PI / 2; bl.position.y = 0.045; this.scene.add(bl); this.blob = bl;
@@ -1445,18 +1445,42 @@
     this.mode = 'wander'; this.act = 'idle'; this.wait = 1.5; this.tx = 0; this.tz = 0.8; this.eatT = 0; this.jumpT = 0; this.blinkT = 3;
     this.legRot = [0, 0, 0, 0]; this.sleepK = 0; this.eatK = 0; this.openAmt = 0;
     this.ray = new T.Raycaster(); this.mv = new T.Vector2();
-    var spts = {}, spinch = null;
+    var spts = {}, spinch = null, sdrag = null;
     function spd() { var k = Object.keys(spts); if (k.length < 2) return 0; var p = spts[k[0]], q = spts[k[1]]; return Math.sqrt((p.x - q.x) * (p.x - q.x) + (p.y - q.y) * (p.y - q.y)); }
     this.ren.domElement.addEventListener('pointerdown', function (e) {
       spts[e.pointerId] = { x: e.clientX, y: e.clientY };
-      if (Object.keys(spts).length >= 2) { spinch = { d: spd(), z: self.zoomScale }; return; }
-      self.poke(e);
+      if (Object.keys(spts).length >= 2) { spinch = { d: spd(), z: self.zoomScale }; sdrag = null; return; }
+      sdrag = { id: e.pointerId, x: e.clientX, y: e.clientY, panX: self.panX || 0, moved: 0, dragging: false };
     });
     this.ren.domElement.addEventListener('pointermove', function (e) {
       if (spts[e.pointerId]) { spts[e.pointerId].x = e.clientX; spts[e.pointerId].y = e.clientY; }
-      if (spinch) { var d = spd(); if (d > 10) self.setZoom(spinch.z * spinch.d / d); }
+      if (spinch) { var d = spd(); if (d > 10) self.setZoom(spinch.z * spinch.d / d); return; }
+      if (!sdrag || e.pointerId !== sdrag.id) return;
+      var dx = e.clientX - sdrag.x, dy = e.clientY - sdrag.y;
+      sdrag.moved = Math.max(sdrag.moved, Math.abs(dx), Math.abs(dy));
+      if (!sdrag.dragging && Math.abs(dx) > 6 && Math.abs(dx) >= Math.abs(dy) * 0.75) {
+        sdrag.dragging = true;
+        self.ren.domElement.style.cursor = 'grabbing';
+        if (self.ren.domElement.setPointerCapture) { try { self.ren.domElement.setPointerCapture(e.pointerId); } catch (err) {} }
+      }
+      if (sdrag.dragging) {
+        if (!self.busy()) self.camGoal = null;
+        var w = Math.max(200, self.el.clientWidth || 320);
+        var span = 5.6 * (self.zoomScale || 1);
+        self.setPan(sdrag.panX - (dx / w) * span * 1.15);
+        if (self.panHint) self.panHint.style.display = 'none';
+      }
     });
-    function spUp(e) { delete spts[e.pointerId]; if (spinch && Object.keys(spts).length < 2) spinch = null; }
+    function spUp(e) {
+      delete spts[e.pointerId];
+      if (spinch && Object.keys(spts).length < 2) { spinch = null; sdrag = null; return; }
+      if (sdrag && e.pointerId === sdrag.id) {
+        var tap = e.type === 'pointerup' && !sdrag.dragging && sdrag.moved <= 6;
+        sdrag = null;
+        self.ren.domElement.style.cursor = 'grab';
+        if (tap) self.poke(e);
+      }
+    }
     this.ren.domElement.addEventListener('pointerup', spUp);
     this.ren.domElement.addEventListener('pointercancel', spUp);
     this.ren.domElement.addEventListener('wheel', function (e) { self.setZoom(self.zoomScale * (e.deltaY > 0 ? 1.08 : 0.93)); e.preventDefault(); }, { passive: false });
@@ -1472,6 +1496,10 @@
       }
       zbar.appendChild(zbtn('＋', 0.85)); zbar.appendChild(zbtn('－', 1.18));
       this.el.appendChild(zbar); this.zoomBar = zbar;
+      var ph = document.createElement('div');
+      ph.textContent = '← 左右滑動 →';
+      ph.style.cssText = 'position:absolute;left:8px;bottom:8px;z-index:2;padding:4px 9px;border-radius:999px;background:rgba(43,38,32,.48);color:#fff;font-size:11px;font-weight:600;pointer-events:none;display:none';
+      this.el.appendChild(ph); this.panHint = ph;
     }
     this.onFrame = function (ts) { self.frame(ts); };
     if (typeof ResizeObserver !== 'undefined') { this.ro = new ResizeObserver(function () { self.resize(); }); this.ro.observe(this.el); }
@@ -1657,10 +1685,24 @@
     if (on) { this.last = 0; this.resize(); this.raf = requestAnimationFrame(this.onFrame); }
     else if (this.raf) { cancelAnimationFrame(this.raf); this.raf = 0; }
   };
-  Stage.prototype.setZoom = function (z) { this.zoomScale = clamp(z, 0.45, 1.75); };
+  Stage.prototype.panBounds = function () { return clamp(3.6 - (this.zoomScale || 1) * 1.5, 0.8, 3.2); };
+  Stage.prototype.setPan = function (x) {
+    var m = this.panBounds();
+    this.panX = clamp(x || 0, -m, m);
+  };
+  Stage.prototype.setZoom = function (z) {
+    var prev = this.zoomScale || 1;
+    this.zoomScale = clamp(z, 0.45, 1.75);
+    this.setPan(this.panX || 0);
+    if (this.panHint) {
+      if (this.zoomScale < 0.96 && prev >= 0.96) this.panHint.style.display = 'block';
+      else if (this.zoomScale >= 0.96) this.panHint.style.display = 'none';
+    }
+  };
   Stage.prototype.dispose = function () {
     this.setActive(false); if (this.ro) this.ro.disconnect();
     if (this.zoomBar && this.zoomBar.parentNode) this.zoomBar.parentNode.removeChild(this.zoomBar);
+    if (this.panHint && this.panHint.parentNode) this.panHint.parentNode.removeChild(this.panHint);
     if (this.ren.domElement.parentNode) this.ren.domElement.parentNode.removeChild(this.ren.domElement);
     this.ren.dispose();
   };
@@ -1677,9 +1719,9 @@
       P = G.p; Lk = G.l;
       if (G.nails && this.pet) { var pw = new T.Vector3(); this.pet.userData.claws[1][1].getWorldPosition(pw); Lk = pw; }
     } else {
-      var P0 = this.camDefP(), z = this.zoomScale || 1;
-      Lk = new T.Vector3(0, 0.95, 0);
-      P = new T.Vector3(Lk.x + (P0.x - Lk.x) * z, Lk.y + (P0.y - Lk.y) * z, Lk.z + (P0.z - Lk.z) * z);
+      var P0 = this.camDefP(), z = this.zoomScale || 1, px = this.panX || 0;
+      Lk = new T.Vector3(px, 0.95, 0);
+      P = new T.Vector3(px + P0.x * z, Lk.y + (P0.y - Lk.y) * z, Lk.z + (P0.z - Lk.z) * z);
     }
     var a = 1 - Math.exp(-dt * this.camK);
     this.camP.lerp(P, a); this.camL.lerp(Lk, a);
