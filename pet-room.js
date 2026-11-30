@@ -47,6 +47,52 @@
     else matOrLight.color = rgb.css;
   }
   var NOTE_COLS = ['#fff2a6', '#ffd6e0', '#d4ecff', '#d4f5dd'];
+  var DECOR_KEY = 'vetpet_room_decor';
+  var DEFAULT_DECOR = { quiltColor: '#7da7d9', wallColor: '#f6e7cf', rugColor: '#eab5a8', plantCount: 1 };
+  var QUILT_COLS = [
+    ['#7da7d9', '天藍'], ['#f2a7b8', '櫻粉'], ['#88b896', '鼠尾草'], ['#f3e1b8', '奶油'],
+    ['#b59ce0', '薰衣草'], ['#d97a5a', '暖磚紅'], ['#5b6778', '深灰藍'], ['#f2c76e', '向日葵']
+  ];
+  var WALL_COLS = [
+    ['#f6e7cf', '暖米白'], ['#f4f2ee', '純淨白'], ['#dceee3', '薄荷綠'], ['#dcebf7', '晴空藍'],
+    ['#f7e2dc', '蜜桃粉'], ['#e5d3bc', '溫柔拿鐵'], ['#e8e0f5', '淡紫霧'], ['#d8e2d5', '森林霧']
+  ];
+  var RUG_COLS = [
+    ['#eab5a8', '珊瑚粉'], ['#ede4d4', '米白毛絨'], ['#9fc4a8', '森系綠'], ['#9cb8d4', '霧霾藍'],
+    ['#e5c16c', '暖芥末'], ['#dfa0b5', '玫瑰粉'], ['#b89376', '焦糖棕'], ['#8f9aa8', '石板灰']
+  ];
+  var MAX_PLANTS = 8;
+  function loadRoomDecor() {
+    try {
+      var raw = root.localStorage && root.localStorage.getItem(DECOR_KEY);
+      if (!raw) return Object.assign({}, DEFAULT_DECOR);
+      var v = JSON.parse(raw);
+      return {
+        quiltColor: (v && typeof v.quiltColor === 'string') ? v.quiltColor : DEFAULT_DECOR.quiltColor,
+        wallColor: (v && typeof v.wallColor === 'string') ? v.wallColor : DEFAULT_DECOR.wallColor,
+        rugColor: (v && typeof v.rugColor === 'string') ? v.rugColor : DEFAULT_DECOR.rugColor,
+        plantCount: (v && typeof v.plantCount === 'number') ? Math.max(0, Math.min(MAX_PLANTS, Math.round(v.plantCount))) : DEFAULT_DECOR.plantCount
+      };
+    } catch (e) { return Object.assign({}, DEFAULT_DECOR); }
+  }
+  function saveRoomDecor(v) {
+    try { if (root.localStorage) root.localStorage.setItem(DECOR_KEY, JSON.stringify(v || DEFAULT_DECOR)); return true; }
+    catch (e) { return false; }
+  }
+  function shadeHex(hex, factor) {
+    var m = /^#?([0-9a-f]{6})$/i.exec(String(hex || ''));
+    if (!m) return hex;
+    var n = parseInt(m[1], 16);
+    var r = Math.max(0, Math.min(255, Math.round(((n >> 16) & 255) * factor)));
+    var g = Math.max(0, Math.min(255, Math.round(((n >> 8) & 255) * factor)));
+    var b = Math.max(0, Math.min(255, Math.round((n & 255) * factor)));
+    return '#' + ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1);
+  }
+  function setHexColor(mat, hex) {
+    if (!mat) return;
+    if (mat.color && typeof mat.color.set === 'function') mat.color.set(hex);
+    else mat.color = hex;
+  }
   var ROOM_BTNS = [
     ['notes', '便利貼'],
     ['stats', '讀書分析'],
@@ -324,9 +370,10 @@
     var g = new T.Group(), boxes = [], tanks = [], M = I.mesh, toon = I.toon;
     function B(w, h, d) { return new T.BoxGeometry(w, h, d); }
     var floor = new T.Mesh(new T.PlaneGeometry(RW, RD), toon('#d9b88a')); floor.rotation.x = -Math.PI / 2; g.add(floor);
-    function wall(w, x, z, ry, col) { var m = new T.Mesh(new T.PlaneGeometry(w, 3.6), toon(col)); m.position.set(x, 1.8, z); m.rotation.y = ry; g.add(m); }
-    wall(RW, 0, -HD, 0, '#f6e7cf'); wall(RW, 0, HD, Math.PI, '#f6e7cf');
-    wall(RD, -HW, 0, Math.PI / 2, '#f1dfc4'); wall(RD, HW, 0, -Math.PI / 2, '#f1dfc4');
+    var wallMain = [], wallSide = [];
+    function wall(w, x, z, ry, col, arr) { var m = new T.Mesh(new T.PlaneGeometry(w, 3.6), toon(col)); m.position.set(x, 1.8, z); m.rotation.y = ry; g.add(m); if (arr) arr.push(m); return m; }
+    wall(RW, 0, -HD, 0, '#f6e7cf', wallMain); wall(RW, 0, HD, Math.PI, '#f6e7cf', wallMain);
+    wall(RD, -HW, 0, Math.PI / 2, '#f1dfc4', wallSide); wall(RD, HW, 0, -Math.PI / 2, '#f1dfc4', wallSide);
     g.add(M(B(RW, 0.2, 0.1), '#c9a27a', 0, 0.1, -HD + 0.05));
 
     // 互動窗戶（靠近打開可看到沙灘、大海、太陽／月亮與隨時間變化的天空）
@@ -372,7 +419,8 @@
       canvas: winCv, texture: winTex, vistaMesh: vistaMesh,
       leftSash: leftSash, rightSash: rightSash, sky: initSky
     };
-    g.add(M(new T.CylinderGeometry(1.8, 1.8, 0.03, 36), '#eab5a8', 0, 0.02, 0.6));
+    var rugMesh = M(new T.CylinderGeometry(1.8, 1.8, 0.03, 36), toon('#eab5a8'), 0, 0.02, 0.6);
+    g.add(rugMesh);
 
     // 牆上正前方相框（點擊可新增/更換相片）
     var frame = new T.Group(); frame.position.set(0.85, 2.15, -HD + 0.05); g.add(frame);
@@ -387,7 +435,10 @@
     var bed = new T.Group(); bed.position.set(-4.3, 0, -2.95); g.add(bed);
     bed.add(M(B(2.7, 0.4, 3.0), '#a8703a', 0, 0.2, 0, 1, 1, 1, 0.03));
     bed.add(M(B(2.5, 0.22, 2.8), '#fff5e0', 0, 0.5, 0, 1, 1, 1, 0.03));
-    bed.add(M(B(2.55, 0.14, 1.7), '#7da7d9', 0, 0.66, 0.55, 1, 1, 1, 0.03));
+    var quiltMat = toon('#7da7d9');
+    var quiltMesh = M(B(2.55, 0.14, 1.7), quiltMat, 0, 0.66, 0.55, 1, 1, 1, 0.03);
+    bed.add(quiltMesh);
+    var quiltMeshes = [quiltMesh];
     bed.add(M(B(1.6, 0.16, 0.55), '#ffffff', -0.25, 0.68, -1.05, 1, 1, 1, 0.04));
     bed.add(M(B(2.7, 0.95, 0.12), '#7a4e26', 0, 0.7, -1.44, 1, 1, 1, 0.03));
     boxes.push({ x0: -5.65, x1: -2.95, z0: -4.45, z1: -1.45 });
@@ -465,13 +516,42 @@
     // 書桌上的小便利貼本
     desk.add(M(B(0.16, 0.03, 0.16), '#fff2a6', 0.18, 0.705, -0.22, 1, 1, 1, 0.04));
 
-    // 左前角落盆栽擺設
-    var plant = new T.Group(); plant.position.set(-5.25, 0, 3.55); g.add(plant);
-    plant.add(M(new T.CylinderGeometry(0.32, 0.24, 0.45, 14), '#c0714a', 0, 0.225, 0, 1, 1, 1, 0.04));
-    [[0, 0.65, 0, 0.28], [0.18, 0.82, 0.08, 0.22], [-0.16, 0.78, -0.08, 0.24]].forEach(function (q) {
-      plant.add(M(new T.SphereGeometry(q[3], 10, 8), '#4caf50', q[0], q[1], q[2]));
+    // 盆栽擺設群組（預設顯示 1 盆，可由「編輯」調整 0~8 盆不同造型的室內植栽）
+    var plantSpecs = [
+      { x: -5.25, z: 3.55, pot: '#c0714a', kind: 'bush', box: true },
+      { x: -5.35, z: 1.65, pot: '#dfd5c6', kind: 'tall' },
+      { x: -5.35, z: -0.45, pot: '#c0714a', kind: 'flower' },
+      { x: 5.35, z: 3.85, pot: '#d2b48c', kind: 'tall' },
+      { x: 1.55, z: 4.02, pot: '#e5ddd0', kind: 'bush' },
+      { x: -0.92, z: 4.02, pot: '#c0714a', kind: 'flower' },
+      { x: 5.35, z: 1.35, pot: '#8fa89b', kind: 'bush' },
+      { x: 1.72, z: -3.98, pot: '#dfd5c6', kind: 'tall' }
+    ];
+    var plants = plantSpecs.map(function (sp, idx) {
+      var pl = new T.Group(); pl.position.set(sp.x, 0, sp.z);
+      pl.add(M(new T.CylinderGeometry(0.30, 0.22, 0.44, 14), sp.pot, 0, 0.22, 0, 1, 1, 1, 0.04));
+      if (sp.kind === 'tall') {
+        pl.add(M(new T.CylinderGeometry(0.05, 0.06, 0.72, 8), '#7a5230', 0, 0.72, 0));
+        [[0, 1.15, 0, 0.30, '#3d9950'], [0.18, 0.96, 0.10, 0.22, '#4caf50'], [-0.18, 0.92, -0.08, 0.24, '#59be5c']].forEach(function (q) {
+          pl.add(M(new T.SphereGeometry(q[3], 10, 8), q[4], q[0], q[1], q[2]));
+        });
+      } else if (sp.kind === 'flower') {
+        [[0, 0.62, 0, 0.26, '#4caf50'], [0.16, 0.74, 0.08, 0.20, '#59be5c'], [-0.16, 0.72, -0.08, 0.22, '#43a047']].forEach(function (q) {
+          pl.add(M(new T.SphereGeometry(q[3], 10, 8), q[4], q[0], q[1], q[2]));
+        });
+        [[0.08, 0.88, 0.12, '#ff8aa8'], [-0.12, 0.86, 0.06, '#ffd54a'], [0.02, 0.92, -0.10, '#f497b6']].forEach(function (fl) {
+          pl.add(M(new T.SphereGeometry(0.085, 8, 6), fl[3], fl[0], fl[1], fl[2]));
+        });
+      } else {
+        [[0, 0.65, 0, 0.28], [0.18, 0.82, 0.08, 0.22], [-0.16, 0.78, -0.08, 0.24]].forEach(function (q) {
+          pl.add(M(new T.SphereGeometry(q[3], 10, 8), '#4caf50', q[0], q[1], q[2]));
+        });
+      }
+      pl.visible = idx < 1;
+      g.add(pl);
+      if (sp.box) boxes.push({ x0: -5.65, x1: -4.85, z0: 3.15, z1: 3.95 });
+      return pl;
     });
-    boxes.push({ x0: -5.65, x1: -4.85, z0: 3.15, z1: 3.95 });
 
     var chair = new T.Group(); chair.position.set(3.4, 0, -2.8); g.add(chair);
     chair.add(M(B(0.6, 0.08, 0.6), '#e8833a', 0, 0.46, 0, 1, 1, 1, 0.04));
@@ -613,6 +693,7 @@
     return {
       group: g, boxes: boxes, tanks: tanks, win: win, frame: frame, lamp: lamp, stickyBoard: stickyBoard,
       laptop: laptop, wardrobe: wardrobe, petShelf: petShelf, ac: ac, airPurifier: airPurifier, door: door, lightSwitch: lightSwitch,
+      decorRefs: { wallMain: wallMain, wallSide: wallSide, rugMesh: rugMesh, quiltMeshes: quiltMeshes, plants: plants },
       bed: { side: { x: -2.45, z: -2.4 }, lie: { x: -4.8, y: 0.9, z: -2.78 }, pet: { x: -3.95, y: 0.73, z: -2.2 }, edge: { x: -2.45, z: -2.2 } },
       desk: { seat: { x: 3.4, z: -2.8, ry: Math.PI }, out: { x: 3.4, z: -1.7 }, pet: { x: 2.3, z: -2.5 } }
     };
@@ -709,7 +790,8 @@
     this.tk = null; this.near = null; this.isNearDesk = false; this.isNearBed = false; this.isNearWin = false; this.isNearSwitch = false;
     this.winOpen = false; this.winOpenK = 0; this.winAnimT = 0; this._testHour = null;
     this.roomLight = this.visit ? { on: true, brightness: 1.0, warmth: 0.25 } : loadRoomLight();
-    this.hearts = []; this.tkHinted = false; this.lampOn = true; this.photoModal = null; this.lightModal = null;
+    this.decor = this.visit ? Object.assign({}, DEFAULT_DECOR) : loadRoomDecor();
+    this.hearts = []; this.tkHinted = false; this.lampOn = true; this.photoModal = null; this.lightModal = null; this.editModal = null;
     this.vis = this.visit ? { pets: {}, btns: {} } : loadRoomVis();
   }
   Room.prototype.S = function () { return root.PetUI.state(); };
@@ -787,6 +869,7 @@
     this.world = buildRoom(allPets.filter(function (x) { return C.spOf(x) === 'fish'; }));
     this.scene.add(this.world.group);
     this.applyRoomLight();
+    this.applyRoomDecor();
     if (this.visit) {
       if (this.visit.roomPhoto) {
         this.applyFramePhoto(this.visit.roomPhoto);
@@ -891,6 +974,11 @@
   /* ---------- 右側抽屜：餵食／玩具／技能 ---------- */
   Room.prototype.buildDrawer = function () {
     var self = this;
+    if (!this.visit) {
+      this.editHandle = SH.mkBtn('編輯', 'position:absolute;right:0;top:calc(50% - 56px);transform:translateY(-50%);z-index:4;border-radius:14px 0 0 14px;padding:12px 8px;background:rgba(232,131,58,.88);box-shadow:none;font-size:14px', function () { self.openRoomEditor(); });
+      if (this.editHandle.setAttribute) this.editHandle.setAttribute('data-room-edit', '1');
+      this.el.appendChild(this.editHandle);
+    }
     this.dHandle = SH.mkBtn('抽屜', 'position:absolute;right:0;top:50%;transform:translateY(-50%);z-index:4;border-radius:14px 0 0 14px;padding:14px 8px;background:rgba(30,26,22,.65);box-shadow:none;font-size:14px', function () { self.toggleDrawer(true); });
     this.el.appendChild(this.dHandle);
     var pn = div('position:absolute;right:0;top:calc(max(10px,env(safe-area-inset-top)) + 66px);bottom:calc(14px + env(safe-area-inset-bottom));width:min(300px,78vw);background:rgba(255,255,255,.97);color:#2b2620;border-radius:18px 0 0 18px;padding:10px;z-index:5;display:flex;flex-direction:column;box-shadow:-6px 0 24px rgba(0,0,0,.28);transform:translateX(110%);transition:transform .22s ease;pointer-events:none');
@@ -917,6 +1005,7 @@
     this.dPanel.style.transform = this.dOpen ? 'translateX(0)' : 'translateX(110%)';
     this.dPanel.style.pointerEvents = this.dOpen ? 'auto' : 'none';
     this.dHandle.style.display = this.dOpen ? 'none' : '';
+    if (this.editHandle) this.editHandle.style.display = this.dOpen ? 'none' : '';
     if (this.dOpen) this.renderDrawer();
   };
   Room.prototype.go = function (fn) {
@@ -1427,6 +1516,128 @@
   };
   Room.prototype.closeLightModal = function () {
     if (this.lightModal) { this.lightModal.remove(); this.lightModal = null; }
+  };
+  Room.prototype.applyRoomDecor = function () {
+    var D = this.decor || DEFAULT_DECOR;
+    var refs = this.world && this.world.decorRefs;
+    if (!refs) return;
+    var sideHex = shadeHex(D.wallColor, 0.96);
+    if (refs.wallMain) refs.wallMain.forEach(function (w) { setHexColor(w.material, D.wallColor); });
+    if (refs.wallSide) refs.wallSide.forEach(function (w) { setHexColor(w.material, sideHex); });
+    if (this.scene && this.scene.background) {
+      if (this.scene.background.set) this.scene.background.set(sideHex);
+      else this.scene.background = new T.Color(sideHex);
+    }
+    if (refs.rugMesh) setHexColor(refs.rugMesh.material, D.rugColor);
+    if (refs.quiltMeshes) refs.quiltMeshes.forEach(function (q) { setHexColor(q.material, D.quiltColor); });
+    if (refs.plants) {
+      var cnt = Math.max(0, Math.min(refs.plants.length, Math.round(D.plantCount)));
+      for (var i = 0; i < refs.plants.length; i++) refs.plants[i].visible = i < cnt;
+    }
+  };
+  Room.prototype.setRoomDecor = function (patch) {
+    if (!this.decor) this.decor = loadRoomDecor();
+    if (patch) {
+      if (typeof patch.quiltColor === 'string') this.decor.quiltColor = patch.quiltColor;
+      if (typeof patch.wallColor === 'string') this.decor.wallColor = patch.wallColor;
+      if (typeof patch.rugColor === 'string') this.decor.rugColor = patch.rugColor;
+      if (typeof patch.plantCount === 'number') this.decor.plantCount = Math.max(0, Math.min(MAX_PLANTS, Math.round(patch.plantCount)));
+    }
+    if (!this.visit) saveRoomDecor(this.decor);
+    this.applyRoomDecor();
+    return this.decor;
+  };
+  Room.prototype.closeRoomEditor = function () {
+    if (this.editModal) { this.editModal.remove(); this.editModal = null; }
+  };
+  Room.prototype.openRoomEditor = function () {
+    var self = this;
+    this.toggleDrawer(false);
+    this.closeRoomEditor();
+    var D = this.decor || (this.decor = loadRoomDecor());
+    var mk = div('position:fixed;inset:0;z-index:10028;background:rgba(20,16,12,.52);display:flex;align-items:center;justify-content:center;padding:16px');
+    mk.id = 'petRoomEditModal';
+    mk.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+    mk.addEventListener('click', function (e) { if (e.target === mk) self.closeRoomEditor(); });
+    var card = div('background:#fff;color:#2b2620;border-radius:20px;padding:18px;width:min(380px,100%);max-height:86dvh;overflow-y:auto;display:flex;flex-direction:column;gap:14px;box-shadow:0 20px 50px rgba(0,0,0,.35)');
+    var hd = div('display:flex;align-items:center;justify-content:space-between');
+    hd.appendChild(div('font-size:18px;font-weight:800', '房間佈置編輯'));
+    var x = document.createElement('button'); x.textContent = '✕';
+    x.style.cssText = 'border:0;background:#f1ebe3;color:#2b2620;border-radius:10px;padding:6px 10px;font-size:14px;font-weight:700;cursor:pointer';
+    x.addEventListener('click', function (e) { e.stopPropagation(); self.closeRoomEditor(); });
+    hd.appendChild(x); card.appendChild(hd);
+
+    var swatchSets = [];
+    function addPalette(title, list, key, attrName) {
+      var sec = div('display:flex;flex-direction:column;gap:8px');
+      sec.appendChild(div('font-size:13px;font-weight:700;color:#5a5046', title));
+      var row = div('display:flex;flex-wrap:wrap;gap:9px');
+      var btns = [];
+      list.forEach(function (pair) {
+        var hex = pair[0], nm = pair[1];
+        var b = document.createElement('button');
+        b.title = nm;
+        if (b.setAttribute) { b.setAttribute(attrName, hex); b.setAttribute('aria-label', nm); }
+        b.addEventListener('click', function (e) {
+          e.stopPropagation();
+          var patch = {}; patch[key] = hex;
+          self.setRoomDecor(patch);
+          syncSwatches();
+        });
+        btns.push({ b: b, hex: hex }); row.appendChild(b);
+      });
+      swatchSets.push({ key: key, btns: btns });
+      sec.appendChild(row); card.appendChild(sec);
+    }
+    addPalette('棉被顏色', QUILT_COLS, 'quiltColor', 'data-edit-quilt');
+    addPalette('牆壁顏色', WALL_COLS, 'wallColor', 'data-edit-wall');
+    addPalette('地毯顏色', RUG_COLS, 'rugColor', 'data-edit-rug');
+
+    // 植物數量調整
+    var pSec = div('display:flex;align-items:center;justify-content:space-between;background:#fbf7f1;padding:10px 12px;border-radius:12px');
+    pSec.appendChild(div('font-size:14px;font-weight:700', '房間植物數量'));
+    var pCtrl = div('display:flex;align-items:center;gap:10px');
+    var pMinus = document.createElement('button'); pMinus.textContent = '－';
+    if (pMinus.setAttribute) pMinus.setAttribute('data-edit-plant-minus', '1');
+    pMinus.style.cssText = 'width:32px;height:32px;border:0;border-radius:10px;background:#ece4d8;color:#2b2620;font-size:16px;font-weight:800;cursor:pointer';
+    var pCount = div('min-width:44px;text-align:center;font-size:15px;font-weight:800', '');
+    if (pCount.setAttribute) pCount.setAttribute('data-edit-plant-count', '1');
+    var pPlus = document.createElement('button'); pPlus.textContent = '＋';
+    if (pPlus.setAttribute) pPlus.setAttribute('data-edit-plant-plus', '1');
+    pPlus.style.cssText = 'width:32px;height:32px;border:0;border-radius:10px;background:#3f8f63;color:#fff;font-size:16px;font-weight:800;cursor:pointer';
+    pMinus.addEventListener('click', function (e) { e.stopPropagation(); self.setRoomDecor({ plantCount: (self.decor.plantCount || 0) - 1 }); syncSwatches(); });
+    pPlus.addEventListener('click', function (e) { e.stopPropagation(); self.setRoomDecor({ plantCount: (self.decor.plantCount || 0) + 1 }); syncSwatches(); });
+    pCtrl.appendChild(pMinus); pCtrl.appendChild(pCount); pCtrl.appendChild(pPlus);
+    pSec.appendChild(pCtrl); card.appendChild(pSec);
+
+    function syncSwatches() {
+      var cur = self.decor || DEFAULT_DECOR;
+      swatchSets.forEach(function (s) {
+        s.btns.forEach(function (it) {
+          var on = cur[s.key] === it.hex;
+          it.b.style.cssText = 'width:32px;height:32px;border-radius:50%;background:' + it.hex + ';cursor:pointer;padding:0;border:' + (on ? '3px solid #2b2620' : '2px solid #fff') + ';box-shadow:0 0 0 1px ' + (on ? '#e8833a' : '#d8cfc2');
+        });
+      });
+      pCount.textContent = cur.plantCount + ' 盆';
+      pMinus.style.opacity = cur.plantCount <= 0 ? '0.4' : '1';
+      pPlus.style.opacity = cur.plantCount >= MAX_PLANTS ? '0.4' : '1';
+    }
+    syncSwatches();
+
+    var foot = div('display:flex;gap:8px;margin-top:2px');
+    var rst = document.createElement('button'); rst.textContent = '恢復預設';
+    if (rst.setAttribute) rst.setAttribute('data-edit-reset', '1');
+    rst.style.cssText = 'border:0;border-radius:12px;padding:10px 14px;font-size:14px;font-weight:700;background:#f1ebe3;color:#6b5f52;cursor:pointer;font-family:inherit';
+    rst.addEventListener('click', function (e) { e.stopPropagation(); self.setRoomDecor(DEFAULT_DECOR); syncSwatches(); self.toast('已恢復房間預設佈置'); });
+    var done = document.createElement('button'); done.textContent = '完成';
+    done.style.cssText = 'flex:1;border:0;border-radius:12px;padding:10px 14px;font-size:14px;font-weight:700;background:#e8833a;color:#fff;cursor:pointer;font-family:inherit';
+    done.addEventListener('click', function (e) { e.stopPropagation(); self.closeRoomEditor(); });
+    foot.appendChild(rst); foot.appendChild(done); card.appendChild(foot);
+
+    mk.appendChild(card);
+    this.el.appendChild(mk);
+    this.editModal = mk;
+    return mk;
   };
   Room.prototype.openLightModal = function () {
     var self = this;
@@ -2087,6 +2298,7 @@
     this.closePhotoModal();
     this.closeNotesModal();
     this.closeLightModal();
+    this.closeRoomEditor();
     if (this.statsModal) { this.statsModal.remove(); this.statsModal = null; }
     this.endSession(); this.state = 'closed';
     if (this.raf) cancelAnimationFrame(this.raf);
