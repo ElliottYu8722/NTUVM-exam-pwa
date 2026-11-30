@@ -191,6 +191,53 @@
       document.body.appendChild(modalEl); setTimeout(function () { inp.focus(); inp.select(); }, 50);
     });
   }
+  function askLobbyPets(pets) {
+    return new Promise(function (res) {
+      if (modalEl) modalEl.remove();
+      function done(v) { modalEl.remove(); modalEl = null; res(v); }
+      var cbCss = 'width:18px;height:18px;margin:0;padding:0;flex:none;accent-color:#e8833a;cursor:pointer';
+      var rowCss = 'display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:10px;background:#fbf7f1;cursor:pointer;font-size:15px';
+      var allCb = h('input', { type: 'checkbox', 'data-lobby-all': '1', style: cbCss });
+      allCb.checked = true;
+      var items = [];
+      allCb.addEventListener('change', function () {
+        var on = !!allCb.checked;
+        items.forEach(function (it) { it.cb.checked = on; });
+      });
+      var list = h('div', { style: 'display:flex;flex-direction:column;gap:6px;max-height:46vh;overflow:auto;margin:0 0 14px' }, [
+        h('label', { style: rowCss + ';background:#fdeedd;font-weight:700;color:#b8611f' }, [allCb, h('span', { text: '全部（' + pets.length + ' 隻）' })])
+      ]);
+      pets.forEach(function (p) {
+        var cb = h('input', { type: 'checkbox', 'data-pet-id': p.id, style: cbCss });
+        cb.checked = true;
+        cb.addEventListener('change', function () {
+          allCb.checked = items.every(function (it) { return !!it.cb.checked; });
+        });
+        items.push({ id: p.id, cb: cb });
+        var bn = (C.breed(p.breedId) || {}).name || '';
+        list.appendChild(h('label', { style: rowCss }, [
+          cb,
+          h('span', { text: p.name + (bn ? '（' + bn + '）' : ''), style: 'flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap' })
+        ]));
+      });
+      modalEl = h('div', { id: 'petModal', onclick: function (e) { if (e.target === modalEl) done(null); } }, [
+        h('div', { class: 'm' }, [
+          h('b', { text: '帶哪些寵物去大廳？' }),
+          h('p', { text: '可勾選「全部」或個別挑選要帶進大廳的寵物。', style: 'margin-bottom:10px' }),
+          list,
+          h('div', { class: 'r' }, [
+            h('button', { text: '取消', style: 'background:#f1ebe3;color:#2b2620', onclick: function () { done(null); } }),
+            h('button', { text: '進入大廳', style: 'color:#fff;background:#2f6b45', onclick: function () {
+              var picked = items.filter(function (it) { return !!it.cb.checked; }).map(function (it) { return it.id; });
+              if (!picked.length) { toast('至少選一隻寵物'); return; }
+              done(picked);
+            } })
+          ])
+        ])
+      ]);
+      document.body.appendChild(modalEl);
+    });
+  }
 
   function emit(name, detail) { try { root.dispatchEvent(new CustomEvent(name, { detail: detail })); } catch (e) {} }
   function commit() { C.tick(S, now()); ST.save(S); if (isOpen()) render(); }
@@ -673,10 +720,13 @@
       h('p', { text: '椰林大道旁的草地和木桌，帶著寵物坐下來讀書。靠近其他玩家可以打招呼、聊天、加好友。' }),
       h('button', { class: 'btn', style: 'background:#fff;color:#2f6b45', text: '進入大廳', onclick: function () {
         if (!S.pets.length) { toast('先領養一隻寵物'); return; }
-        if (root.PetLobby) root.PetLobby.start(selId || S.pets[0].id); else toast('大廳載入失敗，請重新整理');
+        if (!root.PetLobby) { toast('大廳載入失敗，請重新整理'); return; }
+        askLobbyPets(S.pets).then(function (ids) {
+          if (!ids || !ids.length) return;
+          root.PetLobby.start(ids);
+        });
       } })
     ]));
-    if (S.pets.length > 1) body.appendChild(petSwitch('帶誰去大廳'));
     var st = SO ? SO.status() : 'off';
     if (st !== 'ok') body.appendChild(h('div', { class: 'warn', text: st === 'denied' ? '線上功能目前無法連線（資料庫權限），大廳只能自己逛。' : (st === 'off' ? '目前離線，大廳只能自己逛。' : '連線中…') }));
     var rq = SO && SO.reqList ? SO.reqList() : [];

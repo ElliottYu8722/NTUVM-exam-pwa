@@ -152,13 +152,42 @@
     } else U.head.position.y = U.headBase;
   }
 
-  function Lobby(petId) {
-    this.petId = petId; this.keys = {}; this.jx = 0; this.jy = 0; this.yaw = 0; this.pitch = 0.42; this.tt = 0;
-    this.players = {}; this.state = 'load'; this.act = 'idle'; this.seat = null; this.waveT = 0; this.feedT = 0; this.studySec = 0;
+  function normIds(petIds) {
+    var arr = Array.isArray(petIds) ? petIds : (petIds ? [petIds] : []);
+    var out = [], seen = {};
+    arr.forEach(function (id) {
+      if (id && !seen[id]) { seen[id] = 1; out.push(id); }
+    });
+    return out;
+  }
+
+  function Lobby(petIds) {
+    this.petIds = normIds(petIds);
+    this.petId = this.petIds[0] || '';
+    this.keys = {}; this.jx = 0; this.jy = 0; this.yaw = 0; this.pitch = 0.42; this.tt = 0;
+    this.players = {}; this.state = 'load'; this.act = 'idle'; this.seat = null; this.waveT = 0; this.feedT = 0; this.feedTarget = null; this.studySec = 0;
   }
   Lobby.prototype.S = function () { return root.PetUI.state(); };
-  Lobby.prototype.petData = function () { return root.PetCore.findPet(this.S(), this.petId); };
-  Lobby.prototype.open = function () {
+  Lobby.prototype.petsData = function () {
+    var S = this.S(), C = root.PetCore, list = [];
+    this.petIds.forEach(function (id) {
+      var p = C.findPet(S, id);
+      if (p) list.push(p);
+    });
+    if (!list.length && S.pets && S.pets.length) list.push(S.pets[0]);
+    return list;
+  };
+  Lobby.prototype.petData = function () {
+    var list = this.petsData(), C = root.PetCore;
+    var p = this.petId ? C.findPet(this.S(), this.petId) : null;
+    if (!p || list.indexOf(p) < 0) { p = list[0] || null; if (p) this.petId = p.id; }
+    return p;
+  };
+  Lobby.prototype.open = function (petIds) {
+    if (petIds != null) {
+      this.petIds = normIds(petIds);
+      this.petId = this.petIds[0] || '';
+    }
     var self = this, el = document.createElement('div');
     el.id = 'petLobbyRoot';
     el.style.cssText = 'position:fixed;inset:0;z-index:10001;background:#a9dcff;color:#fff;font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC",sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;overflow:hidden';
@@ -173,8 +202,10 @@
     }, function () { ld.textContent = '3D 載入失敗，請連線後再試'; setTimeout(function () { self.close(); }, 1800); });
   };
   Lobby.prototype.build = function () {
-    var self = this, p = this.petData(), o = this.S().owner;
-    if (!p) { this.close(); return; }
+    var self = this, pets = this.petsData(), o = this.S().owner;
+    if (!pets.length) { this.close(); return; }
+    this.petIds = pets.map(function (p) { return p.id; });
+    if (!this.petId || this.petIds.indexOf(this.petId) < 0) this.petId = this.petIds[0];
     var st = root.Pet3D.stage && root.Pet3D.stage(); if (st) st.setActive(false);
     this.ld.remove();
     this.ren = new T.WebGLRenderer({ antialias: true }); this.ren.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -185,10 +216,16 @@
     this.scene.add(new T.HemisphereLight(0xffffff, 0xb8d89a, 1.15));
     var dl = new T.DirectionalLight(0xffffff, 1.3); dl.position.set(20, 40, 15); this.scene.add(dl);
     this.world = buildCampus(); this.scene.add(this.world.group);
-    this.me = this.makeChar(o.name, o.look, p, true);
+    this.me = this.makeChar(o.name, o.look, pets, true);
     var sx = (Math.random() < 0.5 ? -1 : 1) * (1 + Math.random() * 1.8), sz = 16 + Math.random() * 4;
     this.me.root.position.set(sx, 0, sz); this.me.root.rotation.y = Math.PI;
-    this.me.pet.position.set(sx - 0.8, 0, sz + 1);
+    var n = this.me.pets.length;
+    this.me.pets.forEach(function (mp, i) {
+      var ring = Math.floor(i / 4), inRing = Math.min(4, n - ring * 4), slot = (i % 4) - (inRing - 1) / 2;
+      var ang = Math.PI + 2.4 + slot * 0.65, dist = 1.15 + ring * 0.85;
+      mp.pet.position.set(sx + Math.sin(ang) * dist, 0, sz + Math.cos(ang) * dist);
+      self.collide(mp.pet.position, 0.3 * ((mp.pet.userData && mp.pet.userData.scale) || 1) + 0.15, false);
+    });
     this.yaw = 0;
     this.camPos = new T.Vector3(sx, 4, sz + 7);
     this.hud(); this.resize();
@@ -201,28 +238,44 @@
     this.state = 'play'; this.last = 0;
     this.onFrame = function (ts) { self.frame(ts); }; this.raf = requestAnimationFrame(this.onFrame);
   };
-  Lobby.prototype.makeChar = function (name, look, petInfo, mine) {
-    var c = { root: AV.build(look), A: AV.newAnim(), lookSig: JSON.stringify(look || {}), petSig: '' };
+  Lobby.prototype.makeChar = function (name, look, petList, mine) {
+    var c = { root: AV.build(look), A: AV.newAnim(), lookSig: JSON.stringify(look || {}), petsSig: '', pets: [], pet: null };
     this.scene.add(c.root);
     c.label = AV.label(name || '玩家', { bg: mine ? 'rgba(232,131,58,.9)' : 'rgba(30,26,22,.72)' }); c.label.position.y = 1.95; c.root.add(c.label);
     var sh = new T.Mesh(new T.CircleGeometry(0.42, 20), new T.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.22 }));
     sh.rotation.x = -Math.PI / 2; sh.position.y = 0.03; c.root.add(sh);
-    this.setCharPet(c, petInfo);
+    this.setCharPets(c, petList);
     return c;
   };
-  Lobby.prototype.setCharPet = function (c, info) {
-    var sig = info ? [info.breedId, info.bcs, info.muscle, info.wear, info.harness].join('|') : '';
-    if (sig === c.petSig && c.pet) return;
-    var pos = c.pet ? c.pet.position.clone() : null;
-    if (c.pet) this.scene.remove(c.pet);
-    c.petSig = sig; c.pet = null;
-    if (!info) return;
-    var fake = info.items ? info : { breedId: info.breedId, bcs: info.bcs || 5, muscle: info.muscle || 0, wear: info.wear || '', items: { harness: !!info.harness, clothes: { normal: true, trend: true, gold: true } }, equip: { harness: !!info.harness } };
-    c.pet = I.buildPet(fake, 0.9); c.ps = { t: 0, phase: 0, leg: [0, 0, 0, 0], lean: 0, blink: 3 };
-    if (pos) c.pet.position.copy(pos); else c.pet.position.set(c.root.position.x - 0.9, 0, c.root.position.z + 0.6);
-    var ps = new T.Mesh(new T.CircleGeometry(0.5, 16), new T.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.2 }));
-    ps.rotation.x = -Math.PI / 2; ps.position.y = 0.03; ps.scale.set(1 / c.pet.userData.scale, 1.4 / c.pet.userData.scale, 1); c.pet.add(ps);
-    this.scene.add(c.pet);
+  Lobby.prototype.setCharPets = function (c, petList) {
+    var self = this, infos = Array.isArray(petList) ? petList : (petList ? [petList] : []);
+    var sig = infos.map(function (info) {
+      return info ? [info.id || '', info.name || '', info.breedId, info.bcs, info.muscle, info.wear, info.harness].join('|') : '';
+    }).join('||');
+    if (sig === c.petsSig && c.pets && c.pets.length === infos.length) return;
+    var prevPos = (c.pets || []).map(function (mp) { return mp.pet ? mp.pet.position.clone() : null; });
+    (c.pets || []).forEach(function (mp) { if (mp.pet) self.scene.remove(mp.pet); });
+    c.petsSig = sig; c.pets = []; c.pet = null;
+    infos.forEach(function (info, i) {
+      if (!info) return;
+      var fake = info.items ? info : { breedId: info.breedId, bcs: info.bcs || 5, muscle: info.muscle || 0, wear: info.wear || '', items: { harness: !!info.harness, clothes: { normal: true, trend: true, gold: true, xmas: true } }, equip: { harness: !!info.harness } };
+      var g = I.buildPet(fake, 0.9), U = g.userData || {}, sc = U.scale || 1;
+      var pos = prevPos[i];
+      if (pos) g.position.copy(pos);
+      else g.position.set(c.root.position.x - 0.9 - (i % 2) * 0.7, 0, c.root.position.z + 0.6 + Math.floor(i / 2) * 0.7);
+      var ps = new T.Mesh(new T.CircleGeometry(0.5, 16), new T.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.2 }));
+      ps.rotation.x = -Math.PI / 2; ps.position.y = 0.03; ps.scale.set(1 / sc, 1.4 / sc, 1); g.add(ps);
+      var lb = null;
+      if (info.name) {
+        lb = AV.label(info.name, { h: 0.16 });
+        lb.position.set(0, (U.upperBase || 0.45) + (U.headBase || 0.25) + (U.hr || 0.2) + 0.35 / sc, 0);
+        if (lb.scale) lb.scale.set(lb.scale.x / sc, lb.scale.y / sc, 1);
+        g.add(lb);
+      }
+      self.scene.add(g);
+      c.pets.push({ id: info.id || '', name: info.name || '', pet: g, ps: { t: 0, phase: 0, leg: [0, 0, 0, 0], lean: 0, blink: 3 + (i % 5) * 0.7 }, label: lb });
+    });
+    c.pet = c.pets[0] ? c.pets[0].pet : null;
   };
   Lobby.prototype.resize = function () {
     if (!this.ren) return; var w = window.innerWidth, h = window.innerHeight;
@@ -324,9 +377,30 @@
   Lobby.prototype.feedMenu = function () {
     var self = this, p = this.petData(), C = root.PetCore;
     if (this.menuEl) { this.menuEl.remove(); this.menuEl = null; return; }
+    if (!p) return;
     var m = document.createElement('div');
     m.style.cssText = 'position:absolute;right:14px;bottom:calc(150px + env(safe-area-inset-bottom));background:rgba(255,255,255,.97);color:#2b2620;border-radius:18px;padding:12px;width:min(300px,calc(100vw - 28px));box-shadow:0 10px 30px rgba(0,0,0,.3);z-index:4';
     m.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+    var list = this.petsData();
+    if (list.length > 1) {
+      var pwrap = document.createElement('div');
+      pwrap.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;padding-bottom:8px;border-bottom:1px solid #ece4da';
+      list.forEach(function (lp) {
+        var on = lp.id === p.id;
+        var pb = document.createElement('button');
+        pb.textContent = lp.name;
+        if (pb.setAttribute) pb.setAttribute('data-pet-id', lp.id);
+        pb.style.cssText = 'border:0;border-radius:999px;padding:5px 10px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;background:' + (on ? '#e8833a' : '#f1ebe3') + ';color:' + (on ? '#fff' : '#2b2620');
+        pb.onclick = function () {
+          if (self.petId === lp.id) return;
+          self.petId = lp.id;
+          if (self.menuEl) { self.menuEl.remove(); self.menuEl = null; }
+          self.feedMenu();
+        };
+        pwrap.appendChild(pb);
+      });
+      m.appendChild(pwrap);
+    }
     var hd = document.createElement('div'); hd.style.cssText = 'font-weight:800;font-size:15px;margin:2px 4px 8px'; hd.textContent = '餵 ' + p.name + '（今天 ' + p.meals + ' 餐，零食 ' + p.snacks + ' 個）'; m.appendChild(hd);
     var g = document.createElement('div'); g.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:6px';
     function add(label, sub, fn, bg) {
@@ -334,20 +408,26 @@
       b.innerHTML = ''; b.appendChild(document.createTextNode(label)); var sm = document.createElement('small'); sm.style.cssText = 'display:block;font-weight:500;font-size:11px;opacity:.85'; sm.textContent = sub; b.appendChild(sm);
       b.onclick = function () { fn(); }; g.appendChild(b);
     }
-    C.MEALS.forEach(function (x) { add(x.name, x.price + ' 金幣', function () { self.doFeed(C.feed(self.S(), p.id, x.id, Date.now()), 'kibble'); }); });
-    add(C.food(p).canned, C.CFG.cannedPrice + ' 金幣', function () { self.doFeed(C.feed(self.S(), p.id, 'canned', Date.now()), 'canned'); }, '#c48a2c');
-    C.snackList(p).forEach(function (x) { add(x.name, C.CFG.snackPrice + ' 金幣', function () { self.doFeed(C.snack(self.S(), p.id, Date.now(), x.id), 'snack', x.id); }); });
+    var pid = p.id;
+    C.MEALS.forEach(function (x) { add(x.name, x.price + ' 金幣', function () { self.doFeed(C.feed(self.S(), pid, x.id, Date.now()), 'kibble', null, pid); }); });
+    add(C.food(p).canned, C.CFG.cannedPrice + ' 金幣', function () { self.doFeed(C.feed(self.S(), pid, 'canned', Date.now()), 'canned', null, pid); }, '#c48a2c');
+    C.snackList(p).forEach(function (x) { add(x.name, C.CFG.snackPrice + ' 金幣', function () { self.doFeed(C.snack(self.S(), pid, Date.now(), x.id), 'snack', x.id, pid); }); });
     m.appendChild(g); this.el.appendChild(m); this.menuEl = m;
   };
-  Lobby.prototype.doFeed = function (r, kind, snackId) {
+  Lobby.prototype.doFeed = function (r, kind, snackId, petId) {
     var C = root.PetCore;
     this.toast(r.msg);
     if (this.menuEl) { this.menuEl.remove(); this.menuEl = null; }
     if (!r.ok) return;
     root.PetStore.save(this.S()); this.updCoins();
-    var pet = this.me.pet, U = pet.userData, fy = pet.rotation.y, reach = (U.tl * 0.85 + U.hr * 0.8) * U.scale;
+    var p = C.findPet(this.S(), petId || this.petId) || this.petData(), target = null, i;
+    for (i = 0; i < this.me.pets.length; i++) if (this.me.pets[i].id === p.id) { target = this.me.pets[i]; break; }
+    if (!target) target = this.me.pets[0];
+    if (!target) return;
+    this.feedTarget = target;
+    var pet = target.pet, U = pet.userData, fy = pet.rotation.y, reach = (U.tl * 0.85 + U.hr * 0.8) * U.scale;
     if (this.feedObj) this.scene.remove(this.feedObj);
-    var st = C.feedStyle(this.petData()), obj = I.feedProp(st, kind === 'snack' ? null : kind, kind === 'snack' ? snackId : null);
+    var st = C.feedStyle(p), obj = I.feedProp(st, kind === 'snack' ? null : kind, kind === 'snack' ? snackId : null);
     var hy = (U.upperBase + U.headBase) * U.scale;
     if (st === 'flake') obj.position.set(pet.position.x, U.scale * 1.02, pet.position.z);
     else obj.position.set(pet.position.x + Math.sin(fy) * reach, st === 'tongs' ? hy : 0, pet.position.z + Math.cos(fy) * reach);
@@ -373,6 +453,7 @@
   Lobby.prototype.sendPresence = function (force, extra) {
     if (!root.PetSocial || !this.me) return;
     var r = this.me.root, d = { x: Math.round(r.position.x * 100) / 100, z: Math.round(r.position.z * 100) / 100, ry: Math.round(r.rotation.y * 100) / 100, act: this.sitting ? 'study' : (this.moving ? 'walk' : 'idle'), seat: this.seat ? this.seat.id : '', petId: this.petId };
+    if (root.PetSocial.petSummary) d.pets = this.petsData().map(root.PetSocial.petSummary);
     if (extra && extra.wave) { this.lastWave = extra.wave; }
     d.wave = this.lastWave && Date.now() - this.lastWave.ts < 4000 ? this.lastWave : null;
     root.PetSocial.setPresence(d, force);
@@ -383,8 +464,9 @@
     list.forEach(function (v) {
       seen[v.code] = 1;
       var pl = self.players[v.code];
+      var pList = v.pets && v.pets.length ? v.pets : (v.pet ? [v.pet] : []);
       if (!pl) {
-        var c = self.makeChar(v.name, v.look, v.pet, false);
+        var c = self.makeChar(v.name, v.look, pList, false);
         c.root.position.set(v.x || 0, 0, v.z || 0); c.root.rotation.y = v.ry || 0;
         pl = self.players[v.code] = { code: v.code, name: v.name, c: c, cur: c.root.position, data: v, waveSeen: v.wave ? v.wave.ts : 0, wv: 0 };
       }
@@ -394,7 +476,7 @@
         self.scene.remove(pl.c.root); var nc = AV.build(v.look); nc.position.copy(pos); nc.rotation.y = ry; self.scene.add(nc);
         nc.add(pl.c.label); pl.c.root.children.forEach(function () {}); pl.c.root = nc; pl.c.lookSig = lk; pl.cur = nc.position;
       }
-      self.setCharPet(pl.c, v.pet);
+      self.setCharPets(pl.c, pList);
       pl.data = v; pl.name = v.name;
       if (v.wave && v.wave.ts > pl.waveSeen) {
         pl.waveSeen = v.wave.ts; pl.wv = 1.8;
@@ -404,7 +486,7 @@
     });
     Object.keys(this.players).forEach(function (k) {
       if (seen[k]) return;
-      var pl = self.players[k]; self.scene.remove(pl.c.root); if (pl.c.pet) self.scene.remove(pl.c.pet); delete self.players[k];
+      var pl = self.players[k]; self.scene.remove(pl.c.root); (pl.c.pets || []).forEach(function (mp) { if (mp.pet) self.scene.remove(mp.pet); }); delete self.players[k];
     });
     this.onlineEl.textContent = '線上 ' + (Object.keys(this.players).length + 1) + ' 人';
   };
@@ -469,29 +551,66 @@
       if (this.hint) { this.hint.remove(); this.hint = null; }
     }
 
-    var pet = me.pet, pU = pet.userData, ptx, ptz, pact = 'idle', down = false;
-    if (this.seat && this.sitting) { ptx = this.seat.s.petX; ptz = this.seat.s.petZ; }
-    else { var bk = r.rotation.y + 2.4; ptx = r.position.x + Math.sin(bk) * 1.1; ptz = r.position.z + Math.cos(bk) * 1.1; }
     if (this.feedT > 0) {
-      this.feedT -= dt; pact = 'eat';
-      pet.rotation.y += angDiff(this.feedFace, pet.rotation.y) * Math.min(1, dt * 6);
+      this.feedT -= dt;
       if (this.feedObj) {
         var fo = this.feedObj, left = Math.max(0, this.feedT / this.feedTot);
         var ff = fo.userData.food; if (ff) ff.scale.setScalar(Math.max(0.05, left)); else fo.scale.setScalar(Math.max(0.05, left));
       }
-      if (this.feedT <= 0 && this.feedObj) { this.scene.remove(this.feedObj); this.feedObj = null; this.toast(this.petData().name + ' 吃飽了'); }
-    } else {
-      var dx = ptx - pet.position.x, dz = ptz - pet.position.z, dd = Math.sqrt(dx * dx + dz * dz);
-      if (dd > 0.25) {
-        pact = dd > 3 ? 'run' : 'walk';
-        var psp = Math.min(dd * 2.2, pact === 'run' ? RUN * 1.1 : WALK * 1.05);
-        pet.position.x += dx / dd * psp * dt; pet.position.z += dz / dd * psp * dt;
-        pet.rotation.y += angDiff(Math.atan2(dx, dz), pet.rotation.y) * Math.min(1, dt * 8);
-      } else if (this.sitting) { down = true; pet.rotation.y += angDiff(this.seat.s.ry + Math.PI / 2, pet.rotation.y) * Math.min(1, dt * 4); }
-      else pet.rotation.y += angDiff(Math.atan2(r.position.x - pet.position.x, r.position.z - pet.position.z), pet.rotation.y) * Math.min(1, dt * 3);
-      this.collide(pet.position, 0.3 * pU.scale + 0.15, this.sitting);
+      if (this.feedT <= 0 && this.feedObj) {
+        this.scene.remove(this.feedObj); this.feedObj = null;
+        var fnm = this.feedTarget && this.feedTarget.name ? this.feedTarget.name : (this.petData() && this.petData().name || '寵物');
+        this.feedTarget = null;
+        this.toast(fnm + ' 吃飽了');
+      }
     }
-    petPose(pet, me.ps, dt, pact, down);
+    var pets = me.pets || [], n = pets.length, pi, pj;
+    for (pi = 0; pi < n; pi++) {
+      var mp = pets[pi], pet = mp.pet, pact = 'idle', down = false;
+      var isFd = this.feedT > 0 && this.feedTarget === mp;
+      if (isFd) {
+        pact = 'eat';
+        pet.rotation.y += angDiff(this.feedFace, pet.rotation.y) * Math.min(1, dt * 6);
+      } else {
+        var ptx, ptz;
+        if (this.seat && this.sitting) {
+          var sry = this.seat.s.ry, lat = pi - (n - 1) / 2, rowS = Math.floor(pi / 3), colS = (pi % 3) - (Math.min(3, n - rowS * 3) - 1) / 2;
+          ptx = this.seat.s.petX + Math.cos(sry) * colS * 0.85 - Math.sin(sry) * rowS * 0.8;
+          ptz = this.seat.s.petZ - Math.sin(sry) * colS * 0.85 - Math.cos(sry) * rowS * 0.8;
+        } else {
+          var ring = Math.floor(pi / 4), inRing = Math.min(4, n - ring * 4), posInRing = (pi % 4) - (inRing - 1) / 2;
+          var bk = r.rotation.y + 2.4 + posInRing * 0.72, fdist = 1.15 + ring * 0.85;
+          ptx = r.position.x + Math.sin(bk) * fdist; ptz = r.position.z + Math.cos(bk) * fdist;
+        }
+        var dx = ptx - pet.position.x, dz = ptz - pet.position.z, dd = Math.sqrt(dx * dx + dz * dz);
+        if (dd > 0.25) {
+          pact = dd > 3 ? 'run' : 'walk';
+          var psp = Math.min(dd * 2.2, pact === 'run' ? RUN * 1.1 : WALK * 1.05);
+          pet.position.x += dx / dd * psp * dt; pet.position.z += dz / dd * psp * dt;
+          pet.rotation.y += angDiff(Math.atan2(dx, dz), pet.rotation.y) * Math.min(1, dt * 8);
+        } else if (this.sitting) { down = true; pet.rotation.y += angDiff(this.seat.s.ry + Math.PI / 2, pet.rotation.y) * Math.min(1, dt * 4); }
+        else pet.rotation.y += angDiff(Math.atan2(r.position.x - pet.position.x, r.position.z - pet.position.z), pet.rotation.y) * Math.min(1, dt * 3);
+      }
+      mp._pact = pact; mp._down = down;
+    }
+    for (pi = 0; pi < n; pi++) {
+      for (pj = pi + 1; pj < n; pj++) {
+        var ea = pets[pi], eb = pets[pj], pa = ea.pet.position, pb = eb.pet.position;
+        var sx = pb.x - pa.x, sz = pb.z - pa.z, sd2 = sx * sx + sz * sz, minD = 0.65;
+        if (sd2 < minD * minD) {
+          var sd = Math.sqrt(sd2) || 0.01, ux = sd2 > 1e-6 ? sx / sd : 1, uz = sd2 > 1e-6 ? sz / sd : 0, gap = minD - sd;
+          var af = this.feedT > 0 && this.feedTarget === ea, bf = this.feedT > 0 && this.feedTarget === eb;
+          if (!af && !bf) { pa.x -= ux * gap * 0.5; pa.z -= uz * gap * 0.5; pb.x += ux * gap * 0.5; pb.z += uz * gap * 0.5; }
+          else if (!af) { pa.x -= ux * gap; pa.z -= uz * gap; }
+          else if (!bf) { pb.x += ux * gap; pb.z += uz * gap; }
+        }
+      }
+    }
+    for (pi = 0; pi < n; pi++) {
+      var ep = pets[pi], gp = ep.pet, pU = gp.userData || {};
+      this.collide(gp.position, 0.3 * (pU.scale || 1) + 0.15, this.sitting);
+      petPose(gp, ep.ps, dt, ep._pact, ep._down);
+    }
 
     var nearest = null, nd = NEAR;
     Object.keys(this.players).forEach(function (code) {
@@ -505,13 +624,25 @@
       if (pl.wv > 0) { pl.wv -= dt; if (ract === 'idle') ract = 'wave'; }
       AV.animate(c.root, c.A, dt, ract);
       if (pl.bubT > 0) { pl.bubT -= dt; if (pl.bubT <= 0 && pl.bub) { c.root.remove(pl.bub); pl.bub = null; } }
-      if (c.pet) {
+      var rpList = c.pets || [], rn = rpList.length;
+      if (rn) {
         var seat = null;
         if (v.seat && ract === 'study') { var pr = v.seat.split('-'), tb = self.world.tables[+pr[0]]; seat = tb && tb.seats[+pr[1]]; }
-        var qx = seat ? seat.petX : rp.x + Math.sin(c.root.rotation.y + 2.4) * 1.1, qz = seat ? seat.petZ : rp.z + Math.cos(c.root.rotation.y + 2.4) * 1.1;
-        var fx = qx - c.pet.position.x, fz = qz - c.pet.position.z, fd = Math.sqrt(fx * fx + fz * fz), pa = 'idle';
-        if (fd > 0.25) { pa = fd > 3 ? 'run' : 'walk'; var s2 = Math.min(fd * 2.2, RUN); c.pet.position.x += fx / fd * s2 * dt; c.pet.position.z += fz / fd * s2 * dt; c.pet.rotation.y += angDiff(Math.atan2(fx, fz), c.pet.rotation.y) * Math.min(1, dt * 8); }
-        petPose(c.pet, c.ps, dt, pa, !!seat && fd <= 0.25);
+        rpList.forEach(function (rmp, ri) {
+          var qx, qz;
+          if (seat) {
+            var rRow = Math.floor(ri / 3), rCol = (ri % 3) - (Math.min(3, rn - rRow * 3) - 1) / 2;
+            qx = seat.petX + Math.cos(seat.ry) * rCol * 0.85 - Math.sin(seat.ry) * rRow * 0.8;
+            qz = seat.petZ - Math.sin(seat.ry) * rCol * 0.85 - Math.cos(seat.ry) * rRow * 0.8;
+          } else {
+            var rRing = Math.floor(ri / 4), rIn = Math.min(4, rn - rRing * 4), rPos = (ri % 4) - (rIn - 1) / 2;
+            var rBk = c.root.rotation.y + 2.4 + rPos * 0.72, rDist = 1.15 + rRing * 0.85;
+            qx = rp.x + Math.sin(rBk) * rDist; qz = rp.z + Math.cos(rBk) * rDist;
+          }
+          var fx = qx - rmp.pet.position.x, fz = qz - rmp.pet.position.z, fd = Math.sqrt(fx * fx + fz * fz), pa = 'idle';
+          if (fd > 0.25) { pa = fd > 3 ? 'run' : 'walk'; var s2 = Math.min(fd * 2.2, RUN); rmp.pet.position.x += fx / fd * s2 * dt; rmp.pet.position.z += fz / fd * s2 * dt; rmp.pet.rotation.y += angDiff(Math.atan2(fx, fz), rmp.pet.rotation.y) * Math.min(1, dt * 8); }
+          petPose(rmp.pet, rmp.ps, dt, pa, !!seat && fd <= 0.25);
+        });
       }
       var mx = rp.x - r.position.x, mz = rp.z - r.position.z, md = Math.sqrt(mx * mx + mz * mz);
       if (md < nd) { nd = md; nearest = pl; }
@@ -519,7 +650,10 @@
     if (nearest !== this.nearP) {
       this.nearP = nearest;
       this.near.style.display = nearest ? 'flex' : 'none';
-      if (nearest) this.nearName.textContent = nearest.name + (nearest.data.pet ? ' 和 ' + nearest.data.pet.name : '');
+      if (nearest) {
+        var npNames = nearest.data.pets && nearest.data.pets.length ? nearest.data.pets.map(function (x) { return x.name; }).join('、') : (nearest.data.pet ? nearest.data.pet.name : '');
+        this.nearName.textContent = nearest.name + (npNames ? ' 和 ' + npNames : '');
+      }
     }
 
     this.world.update(this.tt, dt);
@@ -527,7 +661,9 @@
     var yw = this.yaw;
     if (this.zoom && this.zoom.t > 0) {
       this.zoom.t -= dt; dist = 2.6; fh = 0.35; ph = 0.38; yw = this.zoom.yaw;
-      var mp = this.me.pet.position; focus = { x: (this.zoom.at.x + mp.x) / 2, z: (this.zoom.at.z + mp.z) / 2 };
+      var zt = this.feedTarget || (this.me.pets && this.me.pets[0]);
+      var mp2 = zt ? zt.pet.position : r.position;
+      focus = { x: (this.zoom.at.x + mp2.x) / 2, z: (this.zoom.at.z + mp2.z) / 2 };
     } else if (this.sitting) dist = 5.2;
     var cx = focus.x + Math.sin(yw) * Math.cos(ph) * dist, cz = focus.z + Math.cos(yw) * Math.cos(ph) * dist, cy = fh + Math.sin(ph) * dist;
     var a = 1 - Math.exp(-dt * 5);
@@ -554,10 +690,10 @@
   };
 
   var current = null;
-  function start(petId) {
+  function start(petIds) {
     if (current) return;
     if (root.PetUI && root.PetUI.close) root.PetUI.close();
-    current = new Lobby(petId); current.open();
+    current = new Lobby(petIds); current.open(petIds);
   }
   root.PetLobby = { shared: { petPose: petPose, mkBtn: mkBtn, angDiff: angDiff, clamp: clamp }, start: start, current: function () { return current; } };
 })(typeof window !== 'undefined' ? window : globalThis);
