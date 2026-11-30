@@ -492,9 +492,11 @@
     if (sk.childNodes.length) { body.appendChild(h('div', { class: 'sec', id: 'petSkills', text: '技能' })); body.appendChild(sk); }
     if (!C.mammal(p)) return;
 
-    var cl = h('div', { class: 'card' }), icons = { normal: '衣', trend: '潮', gold: '金' };
+    var cl = h('div', { class: 'card' }), icons = { normal: '衣', trend: '潮', gold: '金', xmas: '聖' };
     Object.keys(C.CLOTHES).forEach(function (k) {
       var c = C.CLOTHES[k], on = p.wear === k, owned = p.items.clothes[k];
+      if (k === 'xmas' && !owned && !C.xmasOpen(now())) return;
+      if (!C.mammal(p) && k !== 'xmas') return;
       row(cl, icons[k] || '衣', c.name, '穿著時每天開心少掉 ' + c.bonus, owned
         ? h('button', { class: 'btn ' + (on ? 'ghost' : 'soft'), text: on ? '脫下' : '穿上', onclick: function () { act(C.wear(S, p.id, on ? '' : k)); } })
         : buyBtn(c.price, function () { act(C.buyItem(S, p.id, k)); }), k === 'gold' ? 'background:#fff3c4;color:#a87b00' : '');

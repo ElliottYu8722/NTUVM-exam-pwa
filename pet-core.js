@@ -91,10 +91,12 @@
       ? { g: 'f', skin: 0, hair: 4, hairCol: 1, top: 0, topCol: 5, bottom: 2, botCol: 1 }
       : { g: 'm', skin: 0, hair: 0, hairCol: 0, top: 0, topCol: 3, bottom: 0, botCol: 1 };
   }
+  var XMAS_UNTIL = new Date(2027, 0, 5, 23, 59, 59).getTime();
   var CLOTHES = {
     normal: { name: '一般衣服', price: 10, bonus: 1 },
     trend: { name: '潮衣', price: 30, bonus: 3 },
-    gold: { name: '高級華麗金光閃閃衣服', price: 80, bonus: 5 }
+    gold: { name: '高級華麗金光閃閃衣服', price: 80, bonus: 5 },
+    xmas: { name: '聖誕限定服飾（衣服＋帽子＋鈴鐺項圈）', price: 20, bonus: 5, until: XMAS_UNTIL }
   };
   var BREEDS = [
     { id: 'akita', name: '大秋田', sp: 'dog', tier: 'hard' },
@@ -118,6 +120,7 @@
     { id: 'chiBW', name: '吉娃娃（黑白）', sp: 'dog', tier: 'easy' },
     { id: 'poodleBlack', name: '貴賓（黑色）', sp: 'dog', tier: 'easy' },
     { id: 'poodleOrange', name: '貴賓（杏橘）', sp: 'dog', tier: 'easy' },
+    { id: 'poodleCream', name: '貴賓（奶油）', sp: 'dog', tier: 'easy' },
     { id: 'orange', name: '橘色短毛貓（大貓）', sp: 'cat', tier: 'hard' },
     { id: 'bsh', name: '英國短毛貓', sp: 'cat', tier: 'mid' },
     { id: 'ash', name: '美國短毛貓', sp: 'cat', tier: 'mid' },
@@ -181,12 +184,13 @@
   var ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
   function newState() {
-    return { v: 1, owner: null, coins: 0, pets: [], quizSeen: {}, stats: newStats(), ach: {}, friends: [], createdTs: Date.now() };
+    return { v: 1, owner: null, coins: 100, gift100: 1, pets: [], quizSeen: {}, stats: newStats(), ach: {}, friends: [], createdTs: Date.now() };
   }
   function newStats() { return { quizCorrect: 0, meals: 0, canned: 0, snacks: 0, walks: 0 }; }
   function migratePet(p) {
     if (!p.items) p.items = {};
-    if (!p.items.clothes) p.items.clothes = { normal: false, trend: false, gold: false };
+    if (!p.items.clothes) p.items.clothes = { normal: false, trend: false, gold: false, xmas: false };
+    if (p.items.clothes.xmas == null) p.items.clothes.xmas = false;
     if (!p.equip) p.equip = { harness: !!p.items.harness, stroller: false };
     if (p.items.toy == null) p.items.toy = false;
     if (p.items.scratcher == null) p.items.scratcher = false;
@@ -205,6 +209,7 @@
     if (!s.ach) s.ach = {};
     if (!Array.isArray(s.friends)) s.friends = [];
     if (!s.quizSeen) s.quizSeen = {};
+    if (!s.gift100) { s.gift100 = 1; s.coins = (s.coins || 0) + 100; }
     if (s.owner && !s.owner.look) s.owner.look = defaultLook('m');
     (s.pets || []).forEach(migratePet);
     return s;
@@ -388,7 +393,8 @@
       p.items[item] = true; return { ok: true, msg: '買了' + TOYS[item].name + '，放在房間裡了' };
     }
     if (CLOTHES[item]) {
-      if (!mammal(p)) return { ok: false, msg: '這個寵物不適合穿衣服' };
+      if (!mammal(p) && item !== 'xmas') return { ok: false, msg: '這個寵物不適合穿衣服' };
+      if (CLOTHES[item].until && Date.now() > CLOTHES[item].until) return { ok: false, msg: '聖誕限定服飾已經下架了' };
       if (p.items.clothes[item]) return { ok: false, msg: '已經有了' };
       if (!spend(s, CLOTHES[item].price)) return { ok: false, msg: '金幣不夠' };
       p.items.clothes[item] = true; p.wear = item; return { ok: true, msg: '買了' + CLOTHES[item].name + '並穿上' };
@@ -481,6 +487,7 @@
     breed: breed, dayKey: dayKey, monthKey: monthKey, newState: newState, createOwner: createOwner,
     need: need, ageText: ageText, ageDays: ageDays, bcsLabel: bcsLabel, adopt: adopt, tick: tick,
     feed: feed, snack: snack, canPlay: canPlay, playFinish: playFinish, buyItem: buyItem, wear: wear,
-    care: care, upgrade: upgrade, awardQuiz: awardQuiz, findPet: findPet, overdueCare: overdueCare
+    care: care, upgrade: upgrade, awardQuiz: awardQuiz, findPet: findPet, overdueCare: overdueCare,
+    xmasOpen: function (t) { return (t == null ? Date.now() : t) <= XMAS_UNTIL; }
   };
 })(typeof window !== 'undefined' ? window : globalThis);

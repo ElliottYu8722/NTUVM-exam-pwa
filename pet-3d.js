@@ -36,13 +36,14 @@
     twdog: D({ s: 1.05, leg: 1.1, snout: 0.26, tail: 'curl', col: '#3a3029', col2: '#c9a27a' }),
     corgi: D({ s: 0.85, l: 1.1, leg: 0.5, es: 1.3, tail: 'stub', col: '#e0953c', col2: '#ffffff', chest: true }),
     beagle: D({ s: 0.9, snout: 0.22, ear: 'floppy', col: '#f2e4c4', col2: '#ffffff', col3: '#a0602a', earCol: '#9a5a26', saddle: true }),
-    maltese: D({ s: 0.55, l: 0.85, leg: 0.7, head: 1.15, snout: 0.1, ear: 'floppy', tail: 'curl', col: '#fffaf0', col2: '#fffaf0', fluffy: true }),
+    maltese: D({ s: 0.55, l: 0.85, leg: 0.7, head: 1.15, snout: 0.1, ear: 'long', earCol: '#fff0d8', tail: 'curl', col: '#fffaf0', col2: '#fffaf0', fluffy: true }),
     pom: D({ s: 0.5, l: 0.8, leg: 0.65, head: 1.2, snout: 0.08, es: 0.6, tail: 'curl', col: '#e8963c', col2: '#ffd9a0', fluffy: true }),
     yorkie: D({ s: 0.5, l: 0.9, leg: 0.7, head: 1.1, snout: 0.12, es: 0.7, tail: 'stub', col: '#5f5a66', col2: '#d9a860' }),
     schnauzer: D({ s: 0.65, l: 0.95, leg: 0.9, snout: 0.28, ear: 'fold', tail: 'stub', col: '#8d8d93', col2: '#d8d8dc', beard: true }),
     chihuahua: D({ s: 0.45, l: 0.8, leg: 0.8, head: 1.35, snout: 0.1, es: 1.6, col: '#e5c9a0', col2: '#f6e6c8' }),
     poodleBlack: D({ l: 0.85, w: 0.95, leg: 1.1, snout: 0.2, ear: 'floppy', tail: 'stub', col: '#8b8689', col2: '#8b8689', curly: true }),
     poodleOrange: D({ l: 0.85, w: 0.95, leg: 1.1, snout: 0.2, ear: 'floppy', tail: 'stub', col: '#dc8f45', col2: '#dc8f45', curly: true }),
+    poodleCream: D({ l: 0.85, w: 0.95, leg: 1.1, snout: 0.2, ear: 'floppy', tail: 'stub', col: '#ecd6af', col2: '#ecd6af', curly: true }),
     chiBW: D({ s: 0.45, l: 0.8, leg: 0.8, head: 1.35, snout: 0.1, es: 1.6, tail: 'fluffy', col: '#f7f7fa', col2: '#fbfbfd', earCol: '#8d96a8', fluffy: true, patches: ['#5b6270', '#8d96a8'], mask: '#4a5060' }),
     orange: D({ sp: 'cat', s: 1.1, w: 1.2, h: 1.1, leg: 0.8, snout: 0.03, ear: 'cat', col: '#f0922b', col2: '#ffd9a8', col3: '#d9741a', stripes: true }),
     bsh: D({ sp: 'cat', s: 0.95, w: 1.1, leg: 0.8, head: 1.1, snout: 0.02, ear: 'cat', col: '#8c9bab', col2: '#a9b6c4' }),
@@ -97,7 +98,7 @@
   var SIZE = { L: 1.1, M: 0.85, S: 0.55, C: 0.65 };
   var SIZE_OF = { akita: 'L', doberman: 'L', labrador: 'L', blacklab: 'L', golden: 'L', samoyed: 'L', gsd: 'L',
     twnative: 'M', shiba: 'M', mixdog: 'M', twdog: 'M', corgi: 'M', beagle: 'M',
-    maltese: 'S', pom: 'S', yorkie: 'S', schnauzer: 'S', chihuahua: 'S', chiBW: 'S', poodleBlack: 'S', poodleOrange: 'S' };
+    maltese: 'S', pom: 'S', yorkie: 'S', schnauzer: 'S', chihuahua: 'S', chiBW: 'S', poodleBlack: 'S', poodleOrange: 'S', poodleCream: 'S' };
   for (var pk in PARAMS) PARAMS[pk].s = SIZE[PARAMS[pk].sp === 'cat' ? 'C' : (SIZE_OF[pk] || 'M')];
   function B(o) {
     var d = { sp: 'bird', s: 0.6, col: '#7ccf5a', col2: '#c9ec8a', col3: '#4a9a3a', hc: null, ck: null, bk: '#e8e0c8', crest: null, crestN: 0, tc: null, tail: 0.5, leg: '#9a8f8a', bars: false, cap: null, face: null, eye: '#14100e' };
@@ -354,11 +355,46 @@
     g.scale.setScalar(pr.s); U.scale = pr.s; g.userData = U;
     return g;
   }
+  function xmasGear(U, sp) {
+    var hr = U.hr, head = U.head, torso = U.torso, red = toon('#d92d2d', { side: T.DoubleSide });
+    var CF = {
+      dog: { hat: 0.8, hs: 1, cy: -0.5, cz: -0.22, sx: 0.93, sy: 0.93, rx: 1.15, by: -0.9, bz: 0.28 },
+      bird: { hat: 0.82, hs: 0.9, cy: -0.55, cz: -0.12, sx: 0.85, sy: 0.85, rx: 1.15, by: -0.9, bz: 0.28 },
+      turtle: { hat: 0.62, hs: 0.9, cy: -0.2, cz: -0.8, sx: 0.7, sy: 0.62, rx: 0 },
+      gecko: { hat: 0.42, hs: 0.85, cy: -0.05, cz: -0.8, sx: 0.8, sy: 0.5, rx: 0 },
+      frog: { hat: 0.42, hs: 0.75, cy: -0.05, cz: -0.7, sx: 0.85, sy: 0.46, rx: 0 },
+      fish: { hat: 0.88, hs: 0.8, cy: 0, cz: -0.65, sx: 0.6, sy: 0.85, rx: 0 }
+    };
+    var k = CF[sp] || CF.dog, hs = k.hs;
+    var col = mesh(new T.TorusGeometry(1, 0.13, 8, 28), '#d92d2d', 0, k.cy * hr, k.cz * hr, k.sx * hr, k.sy * hr, Math.min(k.sx, k.sy) * hr * 0.75);
+    col.rotation.x = k.rx; head.add(col);
+    var bx = k.rx ? k.by * hr : (k.cy - k.sy) * hr - hr * 0.04, bz = k.rx ? k.bz * hr : k.cz * hr;
+    var bell = mesh(sph(hr * 0.13), '#f2c230', 0, bx, bz, 1, 1, 0.9, 0.05);
+    bell.add(mesh(sph(hr * 0.03), '#6b4a10', 0, -hr * 0.06, hr * 0.1));
+    head.add(bell);
+    var hat = new T.Group(); hat.position.set(0, k.hat * hr, -hr * 0.05); hat.rotation.set(-0.2, 0, 0.15);
+    hat.add(mesh(new T.ConeGeometry(hr * 0.4 * hs, hr * 0.95 * hs, 16), red, 0, hr * 0.47 * hs, 0, 1, 1, 1, 0.05));
+    var brim = mesh(new T.TorusGeometry(hr * 0.4 * hs, hr * 0.1 * hs, 8, 20), '#ffffff', 0, 0, 0, 1, 1, 1, 0.04); brim.rotation.x = Math.PI / 2; hat.add(brim);
+    hat.add(mesh(sph(hr * 0.14 * hs), '#ffffff', 0, hr * 0.95 * hs, 0, 1, 1, 1, 0.05));
+    head.add(hat);
+    if (sp === 'dog') {
+      var tm = toon('#ffffff', { side: T.DoubleSide }), cg3 = new T.CylinderGeometry(1, 1, 1, 24, 1, true); cg3.rotateX(Math.PI / 2);
+      U.upper.add(mesh(cg3, tm, 0, 0.005, U.tl * -0.15, U.tw * 1.07, U.th * 1.07, U.tl * 0.05));
+      U.upper.add(mesh(cg3, tm, 0, 0.005, U.tl * 0.35, U.tw * 1.07, U.th * 1.07, U.tl * 0.05));
+    } else if (torso) {
+      var half = sp === 'turtle', rg = new T.CylinderGeometry(1, 1, 1, 24, 1, true, half ? Math.PI / 2 : 0, half ? Math.PI : Math.PI * 2); rg.rotateX(Math.PI / 2);
+      var wm = toon('#ffffff', { side: T.DoubleSide });
+      torso.add(mesh(rg, red, 0, 0, 0.15, 1.04, 1.04, 0.28));
+      torso.add(mesh(rg, wm, 0, 0, 0.01, 1.06, 1.06, 0.06));
+      torso.add(mesh(rg, wm, 0, 0, 0.29, 1.06, 1.06, 0.06));
+    }
+  }
   function buildPet(p, ageF) {
     var pr = PARAMS[p.breedId] || PARAMS.mixdog, eg0;
     var EXB = { bird: buildBird, turtle: buildTurtle, gecko: buildGecko, frog: buildFrog, fish: buildFish };
     if (EXB[pr.sp]) {
       eg0 = EXB[pr.sp](p, pr);
+      if (p.wear === 'xmas' && p.items && p.items.clothes && p.items.clothes.xmas) xmasGear(eg0.userData, pr.sp);
       var s0 = pr.s * ageF; eg0.scale.setScalar(s0); eg0.userData.scale = s0; return eg0;
     }
     var bc = p.bcs || 5, mus = p.muscle || 0;
@@ -453,6 +489,12 @@
         em = mesh(cone, ec, 0, h2 / 2, 0, 1, 1, 0.6, 0.06);
         eg.position.set(sd * hr * (pr.ear === 'cat' ? 0.58 : 0.55), hr * 0.72, -hr * 0.05);
         kind = 'up';
+      } else if (pr.ear === 'long') {
+        em = new T.Group();
+        em.add(mesh(sph(hr * 0.3), ec, sd * hr * 0.1, -hr * 0.5, 0, 0.6, 2.0, 1.0, 0.06));
+        em.add(mesh(sph(hr * 0.22), ec, sd * hr * 0.12, -hr * 1.0, 0.01, 0.75, 0.9, 0.9));
+        eg.position.set(sd * hr * 0.86, hr * 0.5, -hr * 0.02);
+        kind = 'hang';
       } else {
         var fs = pr.ear === 'fold' ? 0.6 : 1;
         em = mesh(sph(hr * 0.3 * fs), ec, sd * hr * 0.06, -hr * 0.3 * fs, 0, 0.45, 1.2, 0.8, 0.06);
@@ -518,7 +560,7 @@
 
     var wear = p.wear && p.items && p.items.clothes && p.items.clothes[p.wear] ? p.wear : '';
     if (wear) {
-      var cols = { normal: '#4aa3df', trend: '#ff6fae', gold: '#ffd34a' };
+      var cols = { normal: '#4aa3df', trend: '#ff6fae', gold: '#ffd34a', xmas: '#d92d2d' };
       var cg2 = new T.CylinderGeometry(1, 1, 1, 24, 1, true); cg2.rotateX(Math.PI / 2);
       var cm = toon(cols[wear], { side: T.DoubleSide });
       if (wear === 'gold') { cm.emissive = new T.Color(0x886600); }
@@ -526,10 +568,11 @@
       if (wear === 'trend') upper.add(mesh(cg2, toon('#fff27a', { side: T.DoubleSide }), 0, 0.005, tl * 0.12, tw * 1.06, th * 1.06, tl * 0.12));
       if (wear === 'gold') upper.add(mesh(cg2, toon('#ffffff', { side: T.DoubleSide }), 0, 0.005, tl * 0.3, tw * 1.06, th * 1.06, tl * 0.06));
     }
+    if (wear === 'xmas') xmasGear(U, 'dog');
     if (p.items && p.items.harness && (!p.equip || p.equip.harness)) {
       var hm = mesh(new T.TorusGeometry(1, 0.05, 8, 28), '#e03b3b', 0, 0, tl * 0.5, tw * 0.9, th * 0.9, 1);
       upper.add(hm);
-    } else if (!(p.equip && p.equip.stroller && p.items && p.items.stroller)) {
+    } else if (wear !== 'xmas' && !(p.equip && p.equip.stroller && p.items && p.items.stroller)) {
       var cl = mesh(new T.TorusGeometry(1, 0.13, 8, 28), '#2f7de1', 0, -hr * 0.5, -hr * 0.22, hr * 0.93, hr * 0.93, hr * 0.93);
       cl.rotation.x = 1.15; head.add(cl);
       head.add(mesh(sph(hr * 0.12), '#f2c230', 0, -hr * 0.9, hr * 0.28, 1, 1, 0.6));
