@@ -467,8 +467,11 @@
     });
     body.appendChild(seg);
     var grid = h('div', { class: 'breeds', style: 'margin-top:12px' });
-    C.BREEDS.filter(function (b) { return b.sp === adoptSp; }).forEach(function (b) {
-      grid.appendChild(h('button', { class: 'breed' + (adoptPick === b.id ? ' on' : ''), onclick: function () { adoptPick = b.id; render(); setTimeout(function () { var el = body.querySelector('#petAdoptForm'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 30); } }, [swatch(b.id), b.name.replace(/（.*）/, ''), h('small', { text: b.sp === 'dog' ? ({ hard: '大型犬', mid: '中型犬', easy: '小型犬' })[b.tier] || '' : (b.sp === 'bird' ? ({ hard: '大型鳥', mid: '中型鳥', easy: '小型鳥' })[b.tier] || '' : ''), style: 'display:block;color:var(--sub);font-size:11px' })]));
+    var exSub = { hedgehog: '刺蝟', gecko: '守宮', frog: '角蛙', fish: '魚' };
+    C.BREEDS.filter(function (b) { return (C.adoptGroupOf ? C.adoptGroupOf(b) : b.sp) === adoptSp; }).forEach(function (b) {
+      var sub = b.sp === 'dog' ? ({ hard: '大型犬', mid: '中型犬', easy: '小型犬' })[b.tier] || '' : (b.sp === 'bird' ? ({ hard: '大型鳥', mid: '中型鳥', easy: '小型鳥' })[b.tier] || '' : (exSub[b.sp] || ''));
+      var nmTxt = b.name.indexOf('（') > 0 ? b.name.replace(/（/, '\n（') : b.name;
+      grid.appendChild(h('button', { class: 'breed' + (adoptPick === b.id ? ' on' : ''), onclick: function () { adoptPick = b.id; render(); setTimeout(function () { var el = body.querySelector('#petAdoptForm'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 30); } }, [swatch(b.id), h('div', { style: 'white-space:pre-line', text: nmTxt }), sub ? h('small', { text: sub, style: 'display:block;color:var(--sub);font-size:11px' }) : null]));
     });
     body.appendChild(grid);
     if (adoptPick) {

@@ -44,6 +44,7 @@
     poodleBlack: D({ l: 0.85, w: 0.95, leg: 1.1, snout: 0.2, ear: 'floppy', tail: 'stub', col: '#8b8689', col2: '#8b8689', curly: true }),
     poodleOrange: D({ l: 0.85, w: 0.95, leg: 1.1, snout: 0.2, ear: 'floppy', tail: 'stub', col: '#dc8f45', col2: '#dc8f45', curly: true }),
     poodleCream: D({ l: 0.85, w: 0.95, leg: 1.1, snout: 0.2, ear: 'floppy', tail: 'stub', col: '#ecd6af', col2: '#ecd6af', curly: true }),
+    poodleRed: D({ l: 0.85, w: 0.95, leg: 1.1, snout: 0.2, ear: 'floppy', tail: 'stub', col: '#b34722', col2: '#b34722', curly: true }),
     chiBW: D({ s: 0.45, l: 0.8, leg: 0.8, head: 1.35, snout: 0.1, es: 1.6, tail: 'fluffy', col: '#f7f7fa', col2: '#fbfbfd', earCol: '#8d96a8', fluffy: true, patches: ['#5b6270', '#8d96a8'], mask: '#4a5060' }),
     orange: D({ sp: 'cat', s: 1.1, w: 1.2, h: 1.1, leg: 0.8, snout: 0.03, ear: 'cat', col: '#f0922b', col2: '#ffd9a8', col3: '#d9741a', stripes: true }),
     bsh: D({ sp: 'cat', s: 0.95, w: 1.1, leg: 0.8, head: 1.1, snout: 0.02, ear: 'cat', col: '#8c9bab', col2: '#a9b6c4' }),
@@ -98,7 +99,7 @@
   var SIZE = { L: 1.1, M: 0.85, S: 0.55, C: 0.65 };
   var SIZE_OF = { akita: 'L', doberman: 'L', labrador: 'L', blacklab: 'L', golden: 'L', samoyed: 'L', gsd: 'L',
     twnative: 'M', shiba: 'M', mixdog: 'M', twdog: 'M', corgi: 'M', beagle: 'M',
-    maltese: 'S', pom: 'S', yorkie: 'S', schnauzer: 'S', chihuahua: 'S', chiBW: 'S', poodleBlack: 'S', poodleOrange: 'S', poodleCream: 'S' };
+    maltese: 'S', pom: 'S', yorkie: 'S', schnauzer: 'S', chihuahua: 'S', chiBW: 'S', poodleBlack: 'S', poodleOrange: 'S', poodleCream: 'S', poodleRed: 'S' };
   for (var pk in PARAMS) PARAMS[pk].s = SIZE[PARAMS[pk].sp === 'cat' ? 'C' : (SIZE_OF[pk] || 'M')];
   function B(o) {
     var d = { sp: 'bird', s: 0.6, col: '#7ccf5a', col2: '#c9ec8a', col3: '#4a9a3a', hc: null, ck: null, bk: '#e8e0c8', crest: null, crestN: 0, tc: null, tail: 0.5, leg: '#9a8f8a', bars: false, cap: null, face: null, eye: '#14100e' };
@@ -118,7 +119,9 @@
     tielw: B({ s: 0.52, col: '#fbfaf4', col2: '#ffffff', col3: '#f1efe6', hc: '#ffffff', crest: '#fbfaf4', crestN: 3, bk: '#e8d8c8', tc: '#f1efe6', tail: 1.0, eye: '#5a1f2a' }),
     tiely: B({ s: 0.52, col: '#f6eab0', col2: '#fbf2c8', col3: '#efdf98', hc: '#f9e66a', ck: '#f08a3a', crest: '#f6e06a', crestN: 3, bk: '#e8d8c8', tc: '#efdf98', tail: 1.0, eye: '#5a1f2a' }),
     slider: { sp: 'turtle', s: 0.62, col: '#5f8a3a', col2: '#e3d27a', col3: '#3f5f2a', skin: '#6f9a4a', ear: '#d9332b' },
+    hedgehog: { sp: 'hedgehog', s: 0.58, col: '#7a5c47', col2: '#f4e6d2', col3: '#4a3527', col4: '#dfd0ba', skin: '#ebd6be' },
     leo: { sp: 'gecko', s: 0.58, col: '#f2c54a', col2: '#fbe9b0', col3: '#3a2a22', skin: '#f2c54a' },
+    leoBW: { sp: 'gecko', s: 0.58, col: '#f2f3f6', col2: '#ffffff', col3: '#1e2026', skin: '#eceef2' },
     horned: { sp: 'frog', s: 0.62, col: '#8cc04a', col2: '#f3ecd2', col3: '#4f7a2c', col4: '#a5532e', skin: '#8cc04a' },
     tai: { sp: 'fish', s: 0.6, col: '#ef8a86', col2: '#fbe3da', col3: '#5ab4ec', fin: '#f4a6a0' }
   };
@@ -355,14 +358,58 @@
     g.scale.setScalar(pr.s); U.scale = pr.s; g.userData = U;
     return g;
   }
+  function buildHedgehog(p, pr) {
+    var bc = p.bcs || 5, bw = 0.75 + 0.05 * bc;
+    var tw = 0.34 * bw, th = 0.25 * (0.86 + 0.03 * bc), tl = 0.42, leg = 0.11, hr = 0.21;
+    var g = new T.Group();
+    var U = { pr: pr, th: th, tl: tl, tw: tw, leg: leg, hr: hr, legs: [], ears: [], brows: [], cheeks: [], eyes: [], hedgehog: true };
+    var upper = new T.Group(); upper.position.y = leg * 0.7 + th * 0.88; g.add(upper); U.upper = upper; U.upperBase = upper.position.y;
+    // Soft cream round body + dark spiky back mantle
+    var torso = mesh(sph(1), pr.col2, 0, -th * 0.06, 0, tw, th * 0.94, tl, 0.04); upper.add(torso); U.torso = torso;
+    var mantleGeo = new T.SphereGeometry(1, 20, 12, 0, Math.PI * 2, 0, Math.PI * 0.64);
+    var mantle = mesh(mantleGeo, pr.col, 0, th * 0.08, -tl * 0.1, tw * 1.04, th * 1.06, tl * 0.98, 0.035);
+    mantle.rotation.x = -0.22; upper.add(mantle);
+    // Cute layered 3D quills along back and flanks
+    var qCols = [pr.col3, pr.col, pr.col4 || '#dfd0ba'];
+    for (var qi = 0; qi < 38; qi++) {
+      var u = (qi + 0.5) / 38, phi = Math.acos(1 - 0.85 * u), theta = qi * 2.399963;
+      var qx = Math.sin(phi) * Math.cos(theta), qy = Math.cos(phi), qz = Math.sin(phi) * Math.sin(theta);
+      if (qz > 0.62 && qy < 0.52) continue;
+      var qm = mesh(new T.ConeGeometry(0.032, 0.14, 5), qCols[qi % 3], qx * tw * 0.98, qy * th * 1.0 + th * 0.06, qz * tl * 0.92 - tl * 0.1);
+      qm.rotation.set(-0.65 - qz * 0.35, 0, -qx * 0.75);
+      upper.add(qm);
+    }
+    [[-1, 1], [1, 1], [-1, -1], [1, -1]].forEach(function (lp) {
+      limb(g, U, pr, lp[0] * tw * 0.58, leg + 0.03, lp[1] * tl * 0.5, leg + 0.02, 0.042, pr.skin, lp[1] > 0, [-0.5, 0, 0.5]);
+    });
+    // Pointed cute hedgehog head, snout, round ears & button nose
+    var head = new T.Group(); head.position.set(0, -th * 0.02, tl * 0.82); upper.add(head); U.head = head; U.headBase = head.position.y;
+    head.add(mesh(sph(hr), pr.skin, 0, 0, 0, 0.96, 0.86, 1.05, 0.045));
+    var snout = mesh(new T.ConeGeometry(hr * 0.42, hr * 0.95, 12), pr.skin, 0, -hr * 0.14, hr * 0.95, 1, 0.82, 1, 0.05);
+    snout.rotation.x = Math.PI / 2; head.add(snout);
+    head.add(mesh(sph(hr * 0.15), '#221816', 0, -hr * 0.14, hr * 1.4, 1.1, 0.95, 0.95));
+    [-1, 1].forEach(function (sd) {
+      var er = mesh(sph(hr * 0.25), pr.skin, sd * hr * 0.86, hr * 0.34, -hr * 0.14, 0.42, 0.95, 0.9, 0.05);
+      er.add(mesh(sph(hr * 0.16), '#eab3b8', 0, 0, hr * 0.05, 0.5, 0.75, 0.5));
+      head.add(er);
+    });
+    var jaw = mesh(sph(hr * 0.18), '#a84a5a', 0, -hr * 0.34, hr * 0.82, 1, 0.01, 0.7); head.add(jaw); U.jaw = jaw; U.jawR = hr * 0.18;
+    faceKit(head, U, hr, [hr * 0.55, hr * 0.18, hr * 0.68], hr * 0.16, '#1a1210', '#ff8aa8', '#fffaf2');
+    var tail = new T.Group(); tail.position.set(0, -th * 0.22, -tl * 0.95); tail.rotation.order = 'YXZ'; upper.add(tail); U.tail = tail;
+    tail.add(mesh(sph(0.045), pr.skin, 0, 0.03, 0, 1, 1.1, 1, 0.06));
+    tail.rotation.x = -1.2; U.tailBase = tail.rotation.x;
+    g.scale.setScalar(pr.s); U.scale = pr.s; g.userData = U;
+    return g;
+  }
   var SP_OUTFIT = {
-    dog:    { hat: 0.8,  hs: 1,    cy: -0.5,  cz: -0.22, sx: 0.93, sy: 0.93, rx: 1.15, by: -0.9,  bz: 0.28, wingY: 0.92, wingZ: 0.05, wingS: 1.0,  eyeY: 0.12, eyeZ: 0.96, eyeW: 0.95, chestY: -0.82, chestZ: 0.36 },
-    cat:    { hat: 0.8,  hs: 1,    cy: -0.5,  cz: -0.22, sx: 0.93, sy: 0.93, rx: 1.15, by: -0.9,  bz: 0.28, wingY: 0.92, wingZ: 0.05, wingS: 1.0,  eyeY: 0.12, eyeZ: 0.96, eyeW: 0.95, chestY: -0.82, chestZ: 0.36 },
-    bird:   { hat: 0.82, hs: 0.9,  cy: -0.55, cz: -0.12, sx: 0.85, sy: 0.85, rx: 1.15, by: -0.9,  bz: 0.28, wingY: 0.45, wingZ: -0.55, wingS: 0.85, eyeY: 0.15, eyeZ: 0.92, eyeW: 1.05, chestY: -0.8,  chestZ: 0.35 },
-    turtle: { hat: 0.62, hs: 0.9,  cy: -0.2,  cz: -0.8,  sx: 0.7,  sy: 0.62, rx: 0,    by: -0.82, bz: -0.8, wingY: 1.35, wingZ: -0.05, wingS: 0.95, eyeY: 0.28, eyeZ: 1.05, eyeW: 0.95, chestY: -0.78, chestZ: -0.65 },
-    gecko:  { hat: 0.42, hs: 0.85, cy: -0.05, cz: -0.8,  sx: 0.8,  sy: 0.5,  rx: 0,    by: -0.56, bz: -0.8, wingY: 0.95, wingZ: 0.0,  wingS: 0.85, eyeY: 0.26, eyeZ: 0.95, eyeW: 1.05, chestY: -0.52, chestZ: -0.6 },
-    frog:   { hat: 0.42, hs: 0.75, cy: -0.05, cz: -0.7,  sx: 0.85, sy: 0.46, rx: 0,    by: -0.52, bz: -0.7, wingY: 0.92, wingZ: -0.15, wingS: 0.9,  eyeY: 0.52, eyeZ: 0.68, eyeW: 0.95, chestY: -0.45, chestZ: -0.52 },
-    fish:   { hat: 0.88, hs: 0.8,  cy: 0,     cz: -0.65, sx: 0.6,  sy: 0.85, rx: 0,    by: -0.88, bz: -0.65, wingY: 0.82, wingZ: -0.05, wingS: 0.75, eyeY: 0.24, eyeZ: 0.86, eyeW: 0.95, chestY: -0.82, chestZ: -0.48 }
+    dog:      { hat: 0.8,  hs: 1,    cy: -0.5,  cz: -0.22, sx: 0.93, sy: 0.93, rx: 1.15, by: -0.9,  bz: 0.28, wingY: 0.92, wingZ: 0.05, wingS: 1.0,  eyeY: 0.12, eyeZ: 0.96, eyeW: 0.95, chestY: -0.82, chestZ: 0.36 },
+    cat:      { hat: 0.8,  hs: 1,    cy: -0.5,  cz: -0.22, sx: 0.93, sy: 0.93, rx: 1.15, by: -0.9,  bz: 0.28, wingY: 0.92, wingZ: 0.05, wingS: 1.0,  eyeY: 0.12, eyeZ: 0.96, eyeW: 0.95, chestY: -0.82, chestZ: 0.36 },
+    bird:     { hat: 0.82, hs: 0.9,  cy: -0.55, cz: -0.12, sx: 0.85, sy: 0.85, rx: 1.15, by: -0.9,  bz: 0.28, wingY: 0.45, wingZ: -0.55, wingS: 0.85, eyeY: 0.15, eyeZ: 0.92, eyeW: 1.05, chestY: -0.8,  chestZ: 0.35 },
+    turtle:   { hat: 0.62, hs: 0.9,  cy: -0.2,  cz: -0.8,  sx: 0.7,  sy: 0.62, rx: 0,    by: -0.82, bz: -0.8, wingY: 1.35, wingZ: -0.05, wingS: 0.95, eyeY: 0.28, eyeZ: 1.05, eyeW: 0.95, chestY: -0.78, chestZ: -0.65 },
+    hedgehog: { hat: 0.68, hs: 0.85, cy: -0.15, cz: -0.62, sx: 0.88, sy: 0.75, rx: 0.2,  by: -0.78, bz: -0.42, wingY: 1.12, wingZ: -0.08, wingS: 0.9,  eyeY: 0.18, eyeZ: 0.96, eyeW: 0.98, chestY: -0.68, chestZ: -0.25 },
+    gecko:    { hat: 0.42, hs: 0.85, cy: -0.05, cz: -0.8,  sx: 0.8,  sy: 0.5,  rx: 0,    by: -0.56, bz: -0.8, wingY: 0.95, wingZ: 0.0,  wingS: 0.85, eyeY: 0.26, eyeZ: 0.95, eyeW: 1.05, chestY: -0.52, chestZ: -0.6 },
+    frog:     { hat: 0.42, hs: 0.75, cy: -0.05, cz: -0.7,  sx: 0.85, sy: 0.46, rx: 0,    by: -0.52, bz: -0.7, wingY: 0.92, wingZ: -0.15, wingS: 0.9,  eyeY: 0.52, eyeZ: 0.68, eyeW: 0.95, chestY: -0.45, chestZ: -0.52 },
+    fish:     { hat: 0.88, hs: 0.8,  cy: 0,     cz: -0.65, sx: 0.6,  sy: 0.85, rx: 0,    by: -0.88, bz: -0.65, wingY: 0.82, wingZ: -0.05, wingS: 0.75, eyeY: 0.24, eyeZ: 0.86, eyeW: 0.95, chestY: -0.82, chestZ: -0.48 }
   };
   function addOutfitAnim(U, fn) {
     if (!U.outfitAnims) {
@@ -829,6 +876,7 @@
       dog: { hat: 0.8, hs: 1, cy: -0.5, cz: -0.22, sx: 0.93, sy: 0.93, rx: 1.15, by: -0.9, bz: 0.28 },
       bird: { hat: 0.82, hs: 0.9, cy: -0.55, cz: -0.12, sx: 0.85, sy: 0.85, rx: 1.15, by: -0.9, bz: 0.28 },
       turtle: { hat: 0.62, hs: 0.9, cy: -0.2, cz: -0.8, sx: 0.7, sy: 0.62, rx: 0 },
+      hedgehog: { hat: 0.68, hs: 0.85, cy: -0.15, cz: -0.62, sx: 0.88, sy: 0.75, rx: 0.2, by: -0.78, bz: -0.42 },
       gecko: { hat: 0.42, hs: 0.85, cy: -0.05, cz: -0.8, sx: 0.8, sy: 0.5, rx: 0 },
       frog: { hat: 0.42, hs: 0.75, cy: -0.05, cz: -0.7, sx: 0.85, sy: 0.46, rx: 0 },
       fish: { hat: 0.88, hs: 0.8, cy: 0, cz: -0.65, sx: 0.6, sy: 0.85, rx: 0 }
@@ -886,7 +934,7 @@
   }
   function buildPet(p, ageF) {
     var pr = PARAMS[p.breedId] || PARAMS.mixdog, eg0;
-    var EXB = { bird: buildBird, turtle: buildTurtle, gecko: buildGecko, frog: buildFrog, fish: buildFish };
+    var EXB = { bird: buildBird, turtle: buildTurtle, gecko: buildGecko, frog: buildFrog, fish: buildFish, hedgehog: buildHedgehog };
     if (EXB[pr.sp]) {
       eg0 = EXB[pr.sp](p, pr);
       var eWear = p.wear && p.items && p.items.clothes && p.items.clothes[p.wear] ? p.wear : '';
@@ -1446,7 +1494,7 @@
     R.bowl.visible = R.water.visible = sp === 'dog' || sp === 'cat';
     R.cageS.visible = sp === 'bird' && !it.stroller; R.cageL.visible = sp === 'bird' && !!it.stroller;
     R.perch.visible = sp === 'bird' && !!it.harness;
-    var lizard = sp === 'gecko' || sp === 'frog';
+    var lizard = sp === 'gecko' || sp === 'frog' || sp === 'hedgehog';
     R.tub.visible = sp === 'turtle'; R.box.visible = lizard && !it.stroller; R.terra.visible = lizard && !!it.stroller;
     R.uvb.visible = !!it.uvb && (sp === 'turtle' || sp === 'gecko');
     if (this.tr && this.tr.kind === 'nails') return;

@@ -8,7 +8,7 @@
     { id: 'park', name: '公園', desc: '噴水池、水塘、長椅和步道' }
   ];
   var WALK = 2.2, RUN = 5.6, MAPR = 55, LIMIT = 51.5;
-  var SPF = { dog: 1, cat: 1, bird: 0.7, turtle: 0.45, gecko: 0.8, frog: 0.6 };
+  var SPF = { dog: 1, cat: 1, bird: 0.7, turtle: 0.45, gecko: 0.8, frog: 0.6, hedgehog: 0.65 };
 
   function rng(seed) {
     var a = seed >>> 0;
