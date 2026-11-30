@@ -96,7 +96,9 @@
     normal: { name: '一般衣服', price: 10, bonus: 1 },
     trend: { name: '潮衣', price: 30, bonus: 3 },
     gold: { name: '高級華麗金光閃閃衣服', price: 80, bonus: 5, allSp: true },
-    xmas: { name: '聖誕限定服飾（衣服＋帽子＋鈴鐺項圈）', price: 20, bonus: 5, until: XMAS_UNTIL, allSp: true }
+    xmas: { name: '聖誕限定服飾（衣服＋帽子＋鈴鐺項圈）', price: 20, bonus: 5, until: XMAS_UNTIL, allSp: true },
+    butterfly: { name: '大藍閃蝶套裝（蝴蝶翅膀＋觸角）', price: 60, bonus: 5, allSp: true },
+    angel: { name: '天使套裝（光環＋羽毛翅膀）', price: 60, bonus: 5, allSp: true }
   };
   var BREEDS = [
     { id: 'akita', name: '大秋田', sp: 'dog', tier: 'hard' },

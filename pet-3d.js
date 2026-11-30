@@ -474,6 +474,150 @@
     head.add(crown);
     addSparkles(U, 22, [0xfff6a8, 0xffd740, 0xffffff, 0xffc107], 1.48);
   }
+  function morphoWing(sd, ws) {
+    var pv = new T.Group();
+    function shapeGeo(pts, scaleX, scaleY) {
+      var sh = new T.Shape();
+      sh.moveTo(0, 0);
+      for (var i = 0; i < pts.length; i++) sh.lineTo(pts[i][0] * sd * ws * scaleX, pts[i][1] * ws * scaleY);
+      sh.closePath();
+      return new T.ShapeGeometry(sh);
+    }
+    var forePts = [[0.18, 0.25], [0.55, 0.68], [0.98, 0.84], [1.18, 0.65], [1.12, 0.28], [0.85, 0.02], [0.35, -0.05]];
+    var hindPts = [[0.32, 0.02], [0.82, -0.04], [0.95, -0.34], [0.76, -0.68], [0.42, -0.78], [0.16, -0.52], [0.06, -0.18]];
+    var blkMat = toon('#15161f', { side: T.DoubleSide });
+    var blueMat = toon('#008cff', { side: T.DoubleSide }); blueMat.emissive = new T.Color(0x004499);
+    var cyanMat = toon('#42d9ff', { side: T.DoubleSide }); cyanMat.emissive = new T.Color(0x0077bb);
+    var dotMat = new T.MeshBasicMaterial({ color: 0xffffff, side: T.DoubleSide });
+
+    // Outer black Morpho border
+    pv.add(new T.Mesh(shapeGeo(forePts, 1.0, 1.0), blkMat));
+    pv.add(new T.Mesh(shapeGeo(hindPts, 1.0, 1.0), blkMat));
+    // Iridescent royal-blue inner wing (front & back faces so visible from all angles)
+    [-0.008, 0.008].forEach(function (dz) {
+      var fm = new T.Mesh(shapeGeo(forePts, 0.86, 0.86), blueMat); fm.position.z = dz; pv.add(fm);
+      var hm = new T.Mesh(shapeGeo(hindPts, 0.85, 0.85), blueMat); hm.position.z = dz; pv.add(hm);
+    });
+    // Bright cyan iridescent sheen near center
+    [-0.014, 0.014].forEach(function (dz) {
+      var fc = new T.Mesh(shapeGeo(forePts, 0.62, 0.62), cyanMat); fc.position.z = dz; pv.add(fc);
+      var hc = new T.Mesh(shapeGeo(hindPts, 0.6, 0.6), cyanMat); hc.position.z = dz; pv.add(hc);
+    });
+    // Characteristic white spots along the black outer margin of Blue Morpho
+    var spots = [[1.08, 0.62], [1.04, 0.42], [0.95, 0.2], [0.84, -0.22], [0.74, -0.5], [0.54, -0.66]];
+    spots.forEach(function (q) {
+      var spMesh = new T.Mesh(new T.CircleGeometry(ws * 0.042, 8), dotMat);
+      spMesh.position.set(q[0] * sd * ws, q[1] * ws, 0.016);
+      pv.add(spMesh);
+      var spBack = new T.Mesh(new T.CircleGeometry(ws * 0.042, 8), dotMat);
+      spBack.position.set(q[0] * sd * ws, q[1] * ws, -0.016);
+      pv.add(spBack);
+    });
+    return pv;
+  }
+  function butterflyGear(U, sp) {
+    var hr = U.hr, head = U.head, k = SP_OUTFIT[sp] || SP_OUTFIT.dog, hs = k.hs;
+    var navy = toon('#162447', { side: T.DoubleSide });
+    var blue = toon('#00a8ff', { side: T.DoubleSide }); blue.emissive = new T.Color(0x004488);
+    addBodyWrap(U, sp, navy, sp === 'dog' || sp === 'cat' ? 0.1 : 0.15, sp === 'dog' || sp === 'cat' ? 0.46 : 0.3, 1.05);
+    addBodyWrap(U, sp, blue, sp === 'dog' || sp === 'cat' ? 0.1 : 0.15, sp === 'dog' || sp === 'cat' ? 0.1 : 0.08, 1.065);
+    var mount = new T.Group();
+    mount.position.set(0, U.th * k.wingY, U.tl * k.wingZ);
+    mount.rotation.x = -0.35;
+    U.upper.add(mount);
+    var ws = Math.max(0.28, Math.max(U.tw, U.th) * 1.65 * k.wingS);
+    mount.add(mesh(new T.CapsuleGeometry(ws * 0.06, ws * 0.28, 4, 8), '#15161f', 0, 0, 0).rotateX(Math.PI / 2));
+    var wingL = morphoWing(-1, ws), wingR = morphoWing(1, ws);
+    wingL.position.x = -ws * 0.04; wingR.position.x = ws * 0.04;
+    mount.add(wingL); mount.add(wingR);
+    // Cute butterfly antennae on head
+    [-1, 1].forEach(function (sd) {
+      var ant = new T.Group(); ant.position.set(sd * hr * 0.22 * hs, k.hat * hr, hr * 0.08);
+      ant.rotation.set(0.25, 0, -sd * 0.38);
+      ant.add(mesh(new T.CylinderGeometry(hr * 0.022 * hs, hr * 0.028 * hs, hr * 0.65 * hs, 6), '#181820', 0, hr * 0.32 * hs, 0));
+      ant.add(mesh(sph(hr * 0.065 * hs), blue, 0, hr * 0.68 * hs, 0));
+      head.add(ant);
+    });
+    addSparkles(U, 8, [0x42d9ff, 0x00a8ff, 0xffffff], 1.35);
+    U.outfitWings = { type: 'butterfly', left: wingL, right: wingR, freq: 2.0 };
+    addOutfitAnim(U, function (t) {
+      var s = Math.sin(t * 2.0);
+      var flap = 0.24 + 0.56 * (0.5 + 0.5 * s);
+      wingL.rotation.z = flap;
+      wingR.rotation.z = -flap;
+      wingL.rotation.y = 0.22 + 0.18 * s;
+      wingR.rotation.y = -(0.22 + 0.18 * s);
+    });
+  }
+  function angelWing(sd, ws) {
+    var pv = new T.Group();
+    var wMat = toon('#ffffff', { side: T.DoubleSide }); wMat.emissive = new T.Color(0x283040);
+    var cMat = toon('#fff6e0', { side: T.DoubleSide }); cMat.emissive = new T.Color(0x2a2414);
+    var sh = new T.Shape();
+    sh.moveTo(0, 0);
+    sh.lineTo(sd * ws * 0.22, ws * 0.36);
+    sh.lineTo(sd * ws * 0.68, ws * 0.68);
+    sh.lineTo(sd * ws * 1.15, ws * 0.58);
+    sh.lineTo(sd * ws * 1.05, ws * 0.22);
+    sh.lineTo(sd * ws * 0.85, -ws * 0.12);
+    sh.lineTo(sd * ws * 0.52, -ws * 0.36);
+    sh.lineTo(sd * ws * 0.18, -ws * 0.22);
+    sh.closePath();
+    pv.add(new T.Mesh(new T.ShapeGeometry(sh), wMat));
+    // Sculpted layered feather plumes for fluffy 3D volume
+    var plumes = [
+      [0.48, 0.46, 0.55, -0.35],
+      [0.78, 0.42, 0.62, -0.58],
+      [0.92, 0.18, 0.58, -0.95],
+      [0.74, -0.08, 0.50, -1.28],
+      [0.46, -0.22, 0.42, -1.55]
+    ];
+    plumes.forEach(function (q, idx) {
+      var fg = new T.CapsuleGeometry(ws * 0.085, ws * q[2] * 0.55, 4, 8);
+      var fm = mesh(fg, idx % 2 === 0 ? wMat : cMat, sd * ws * q[0], ws * q[1], 0.015 * (idx % 2 ? 1 : -1), 1, 1, 0.45);
+      fm.rotation.z = sd * q[3];
+      pv.add(fm);
+    });
+    return pv;
+  }
+  function angelGear(U, sp) {
+    var hr = U.hr, head = U.head, k = SP_OUTFIT[sp] || SP_OUTFIT.dog, hs = k.hs;
+    var wMat = toon('#ffffff', { side: T.DoubleSide }); wMat.emissive = new T.Color(0x222630);
+    var gMat = toon('#ffe066', { side: T.DoubleSide }); gMat.emissive = new T.Color(0xaa7c00);
+    var mam = sp === 'dog' || sp === 'cat';
+    addBodyWrap(U, sp, wMat, mam ? 0.1 : 0.15, mam ? 0.5 : 0.32, 1.05);
+    addBodyWrap(U, sp, gMat, mam ? -0.14 : 0.0, mam ? 0.05 : 0.05, 1.065);
+    addBodyWrap(U, sp, gMat, mam ? 0.34 : 0.3, mam ? 0.05 : 0.05, 1.065);
+    // Floating golden halo above head
+    var haloY = (k.hat + 0.44 * hs) * hr;
+    var halo = new T.Group(); halo.position.set(0, haloY, -hr * 0.04);
+    var ring = mesh(new T.TorusGeometry(hr * 0.48 * hs, hr * 0.055 * hs, 8, 28), gMat, 0, 0, 0);
+    ring.rotation.x = Math.PI / 2; halo.add(ring);
+    var glow = new T.Mesh(new T.TorusGeometry(hr * 0.48 * hs, hr * 0.095 * hs, 6, 24), new T.MeshBasicMaterial({ color: 0xfff2a6, transparent: true, opacity: 0.32, depthWrite: false }));
+    glow.rotation.x = Math.PI / 2; halo.add(glow);
+    head.add(halo);
+    // Feathered angel wings on back
+    var mount = new T.Group();
+    mount.position.set(0, U.th * k.wingY, U.tl * k.wingZ);
+    mount.rotation.x = -0.25;
+    U.upper.add(mount);
+    var ws = Math.max(0.28, Math.max(U.tw, U.th) * 1.6 * k.wingS);
+    mount.add(mesh(sph(ws * 0.09), gMat, 0, 0, 0));
+    var wingL = angelWing(-1, ws), wingR = angelWing(1, ws);
+    wingL.position.x = -ws * 0.05; wingR.position.x = ws * 0.05;
+    mount.add(wingL); mount.add(wingR);
+    addSparkles(U, 10, [0xffffff, 0xfff6c4, 0xffe066], 1.4);
+    U.outfitWings = { type: 'angel', left: wingL, right: wingR, halo: halo, freq: 1.6 };
+    addOutfitAnim(U, function (t) {
+      var s = Math.sin(t * 1.6);
+      var flap = 0.16 + 0.38 * (0.5 + 0.5 * s);
+      wingL.rotation.z = flap;
+      wingR.rotation.z = -flap;
+      wingL.rotation.y = 0.28 + 0.14 * s;
+      wingR.rotation.y = -(0.28 + 0.14 * s);
+      halo.position.y = haloY + Math.sin(t * 2.1) * hr * 0.07;
+    });
+  }
   function applyOutfit(U, sp, wear) {
     if (!wear) return;
     var mam = sp === 'dog' || sp === 'cat';
@@ -482,6 +626,10 @@
       xmasGear(U, mam ? 'dog' : sp);
     } else if (wear === 'gold') {
       goldGear(U, sp);
+    } else if (wear === 'butterfly') {
+      butterflyGear(U, sp);
+    } else if (wear === 'angel') {
+      angelGear(U, sp);
     } else if (mam && (wear === 'normal' || wear === 'trend')) {
       var cols = { normal: '#4aa3df', trend: '#ff6fae' };
       addBodyWrap(U, sp, toon(cols[wear], { side: T.DoubleSide }), 0.1, 0.5, 1.05);
