@@ -3950,7 +3950,8 @@ function openRandomQuizOverlay(qs, options) {
   const old = document.getElementById('random-quiz-mask');
   if (old) old.remove();
 
-  const petSid = Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  const newPetSid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  let petSid = newPetSid();
   const mask = document.createElement('div');
   mask.id = 'random-quiz-mask';
   mask.className = 'pet-quiz-mask';
@@ -4276,6 +4277,7 @@ function openRandomQuizOverlay(qs, options) {
     const ok = window.confirm('清除前一次作答，再答一次');
     if (!ok) return;
     Object.keys(user).forEach(k => { delete user[k]; });
+    petSid = newPetSid();
     index = 0;
     reviewMode = false;
     render();
