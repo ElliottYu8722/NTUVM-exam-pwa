@@ -3,11 +3,11 @@
   'use strict';
   var T = null, I = null;
   var SCENES = [
-    { id: 'grass', name: '大草原', desc: '開闊的草地、野花和蝴蝶' },
-    { id: 'forest', name: '樹林', desc: '濃密的樹木、倒木和蘑菇' },
-    { id: 'park', name: '公園', desc: '噴水池、水塘、長椅和步道' }
+    { id: 'grass', name: '大草原', desc: '遼闊草地、風車牧場、野餐區、蓮花池與賞景涼亭' },
+    { id: 'forest', name: '樹林', desc: '廣闊樹林、森林木屋、營火露營區、溪流木橋與螢火蟲' },
+    { id: 'park', name: '公園', desc: '大型公園、噴水池、寵物敏捷場、咖啡涼亭、遊樂區與花圃' }
   ];
-  var WALK = 2.2, RUN = 5.6, MAPR = 55, LIMIT = 51.5;
+  var WALK = 2.4, RUN = 6.2, MAPR = 96, LIMIT = 91.5;
   var SPF = { dog: 1, cat: 1, bird: 0.7, turtle: 0.45, gecko: 0.8, frog: 0.6, hedgehog: 0.65 };
 
   function rng(seed) {
@@ -43,13 +43,13 @@
 
   function buildScene(id) {
     var r = rng(id === 'grass' ? 11 : id === 'forest' ? 22 : 33);
-    var g = new T.Group(), obs = [], upd = [];
+    var g = new T.Group(), obs = [], upd = [], landmarks = [];
     var cfg = {
-      grass: { sky: '#a5defa', ground: '#8fd36b', fog: [40, 100], tufts: 1800, greens: ['#7bc65a', '#8fd36b', '#6fb850', '#9ddc78'] },
-      forest: { sky: '#bfe0c9', ground: '#5f9c4f', fog: [14, 50], tufts: 900, greens: ['#4f8a45', '#5f9c4f', '#3f7a3c', '#6aa858'] },
-      park: { sky: '#a9e0ff', ground: '#a5df7a', fog: [40, 105], tufts: 700, greens: ['#94d46c', '#a5df7a', '#86c860', '#b2e888'] }
+      grass: { sky: '#a5defa', ground: '#8fd36b', fog: [68, 185], tufts: 3200, greens: ['#7bc65a', '#8fd36b', '#6fb850', '#9ddc78'] },
+      forest: { sky: '#bfe0c9', ground: '#5f9c4f', fog: [26, 98], tufts: 1800, greens: ['#4f8a45', '#5f9c4f', '#3f7a3c', '#6aa858'] },
+      park: { sky: '#a9e0ff', ground: '#a5df7a', fog: [68, 190], tufts: 1400, greens: ['#94d46c', '#a5df7a', '#86c860', '#b2e888'] }
     }[id];
-    var ground = new T.Mesh(new T.CircleGeometry(120, 64), I.toon(cfg.ground)); ground.rotation.x = -Math.PI / 2; g.add(ground);
+    var ground = new T.Mesh(new T.CircleGeometry(220, 72), I.toon(cfg.ground)); ground.rotation.x = -Math.PI / 2; g.add(ground);
 
     var tufts = [], i;
     for (i = 0; i < cfg.tufts; i++) { var p = ringPos(r, 0, MAPR); tufts.push({ x: p.x, z: p.z, y: 0.2, sx: 0.8 + r() * 0.8, sy: 0.7 + r() * 0.9, sz: 0.8 + r() * 0.8, ry: r() * 6, c: pick(r, cfg.greens) }); }
@@ -58,7 +58,7 @@
     function trees(list, trunkC, leafCs, sc) {
       var tr = [], c1 = [], c2 = [];
       list.forEach(function (p) {
-        var s = (0.8 + r() * 0.7) * sc, lc = pick(r, leafCs);
+        var s = (0.8 + r() * 0.75) * sc, lc = pick(r, leafCs);
         tr.push({ x: p.x, z: p.z, y: 0.8 * s, s: s, c: trunkC });
         c1.push({ x: p.x, z: p.z, y: 2.3 * s, s: s, c: lc });
         c2.push({ x: p.x, z: p.z, y: 3.5 * s, s: s * 0.9, c: lc });
@@ -68,110 +68,484 @@
       g.add(inst(new T.ConeGeometry(1.25, 2.4, 7), I.toon('#ffffff'), c1));
       g.add(inst(new T.ConeGeometry(0.95, 1.9, 7), I.toon('#ffffff'), c2));
     }
-    function rocks(n, minR) {
-      var rk = [];
-      for (var k = 0; k < n; k++) { var p = ringPos(r, minR, LIMIT - 2, obs); var s = 0.5 + r() * 0.9; rk.push({ x: p.x, z: p.z, y: s * 0.4, sx: s * 1.2, sy: s * 0.8, sz: s, ry: r() * 6, c: pick(r, ['#9a9aa0', '#8a8a90', '#aaaab0']) }); obs.push({ x: p.x, z: p.z, r: s * 1.0 + 0.2, kind: 'rock' }); }
+    function rocks(n, minR, avoidExtra) {
+      var rk = [], av = avoidExtra ? obs.concat(avoidExtra) : obs;
+      for (var k = 0; k < n; k++) { var p = ringPos(r, minR, LIMIT - 3, av); var s = 0.5 + r() * 1.0; rk.push({ x: p.x, z: p.z, y: s * 0.4, sx: s * 1.2, sy: s * 0.8, sz: s, ry: r() * 6, c: pick(r, ['#9a9aa0', '#8a8a90', '#aaaab0']) }); obs.push({ x: p.x, z: p.z, r: s * 1.0 + 0.2, kind: 'rock' }); }
       g.add(inst(new T.DodecahedronGeometry(1, 0), I.toon('#ffffff'), rk));
     }
     function flowers(n, minR, maxR) {
-      var fl = [], cs = ['#ff7aa2', '#ffd54a', '#ffffff', '#b58cff', '#ff9f43'];
+      var fl = [], cs = ['#ff7aa2', '#ffd54a', '#ffffff', '#b58cff', '#ff9f43', '#ff6b6b'];
       for (var k = 0; k < n; k++) { var p = ringPos(r, minR, maxR); fl.push({ x: p.x, z: p.z, y: 0.28, s: 1, c: pick(r, cs) }); }
       g.add(inst(new T.SphereGeometry(0.12, 8, 6), I.toon('#ffffff'), fl));
       var st = fl.map(function (f) { return { x: f.x, z: f.z, y: 0.13, sx: 0.4, sy: 1, sz: 0.4, c: '#4f9a3c' }; });
       g.add(inst(new T.CylinderGeometry(0.03, 0.03, 0.26, 4), I.toon('#ffffff'), st));
     }
+    function addBench(bx, bz, ry) {
+      var bn = new T.Group(); bn.position.set(bx, 0, bz); bn.rotation.y = ry;
+      bn.add(I.mesh(new T.BoxGeometry(2.0, 0.12, 0.62), '#a8703a', 0, 0.55, 0, 1, 1, 1, 0.04));
+      bn.add(I.mesh(new T.BoxGeometry(2.0, 0.6, 0.1), '#a8703a', 0, 0.9, -0.28, 1, 1, 1, 0.04));
+      bn.add(I.mesh(new T.BoxGeometry(0.1, 0.55, 0.5), '#6b4a2b', -0.85, 0.27, 0));
+      bn.add(I.mesh(new T.BoxGeometry(0.1, 0.55, 0.5), '#6b4a2b', 0.85, 0.27, 0));
+      g.add(bn); obs.push({ x: bx, z: bz, r: 1.1, kind: 'bench' });
+      return bn;
+    }
+    function addGazebo(gx, gz, roofC) {
+      var gzG = new T.Group(); gzG.position.set(gx, 0, gz);
+      gzG.add(I.mesh(new T.CylinderGeometry(3.5, 3.7, 0.34, 8), '#d9c8b0', 0, 0.17, 0, 1, 1, 1, 0.02));
+      for (var pi = 0; pi < 6; pi++) {
+        var pa = pi / 6 * Math.PI * 2;
+        gzG.add(I.mesh(new T.CylinderGeometry(0.12, 0.14, 3.1, 8), '#8a5a32', Math.cos(pa) * 2.95, 1.85, Math.sin(pa) * 2.95));
+      }
+      gzG.add(I.mesh(new T.ConeGeometry(4.2, 2.0, 8), roofC || '#c05a3c', 0, 4.35, 0, 1, 1, 1, 0.02));
+      gzG.add(I.mesh(new T.SphereGeometry(0.24, 10, 8), '#f6c343', 0, 5.45, 0));
+      gzG.add(I.mesh(new T.CylinderGeometry(0.85, 0.85, 0.72, 12), '#a8703a', 0, 0.68, 0));
+      g.add(gzG);
+      obs.push({ x: gx, z: gz, r: 3.7, kind: 'gazebo', tall: true });
+      landmarks.push({ kind: 'gazebo', x: gx, z: gz });
+      return gzG;
+    }
+    function addPicnic(px, pz, ry, umbC) {
+      var pg = new T.Group(); pg.position.set(px, 0, pz); pg.rotation.y = ry;
+      var blanket = new T.Mesh(new T.PlaneGeometry(3.4, 2.8), I.toon('#f7efe2')); blanket.rotation.x = -Math.PI / 2; blanket.position.set(-2.3, 0.03, 0); pg.add(blanket);
+      var stripe = new T.Mesh(new T.PlaneGeometry(3.2, 0.45), I.toon('#e25c5c')); stripe.rotation.x = -Math.PI / 2; stripe.position.set(-2.3, 0.035, -0.65); pg.add(stripe);
+      var stripe2 = new T.Mesh(new T.PlaneGeometry(3.2, 0.45), I.toon('#e25c5c')); stripe2.rotation.x = -Math.PI / 2; stripe2.position.set(-2.3, 0.035, 0.65); pg.add(stripe2);
+      // Picnic basket
+      pg.add(I.mesh(new T.BoxGeometry(0.65, 0.4, 0.45), '#c99352', -2.3, 0.22, -0.35, 1, 1, 1, 0.04));
+      pg.add(I.mesh(new T.TorusGeometry(0.22, 0.035, 6, 12, Math.PI), '#8a5a32', -2.3, 0.42, -0.35));
+      // Wooden table + benches
+      pg.add(I.mesh(new T.BoxGeometry(2.1, 0.12, 1.05), '#b57a42', 1.2, 0.88, 0, 1, 1, 1, 0.03));
+      pg.add(I.mesh(new T.BoxGeometry(0.14, 0.86, 0.9), '#7a4e26', 0.45, 0.43, 0));
+      pg.add(I.mesh(new T.BoxGeometry(0.14, 0.86, 0.9), '#7a4e26', 1.95, 0.43, 0));
+      pg.add(I.mesh(new T.BoxGeometry(2.0, 0.1, 0.36), '#a8703a', 1.2, 0.48, -0.82));
+      pg.add(I.mesh(new T.BoxGeometry(2.0, 0.1, 0.36), '#a8703a', 1.2, 0.48, 0.82));
+      // Sun umbrella
+      pg.add(I.mesh(new T.CylinderGeometry(0.055, 0.065, 2.7, 8), '#e6e0d6', 1.2, 1.35, 0));
+      pg.add(I.mesh(new T.ConeGeometry(1.75, 0.72, 10), umbC || '#e8684a', 1.2, 2.75, 0, 1, 1, 1, 0.02));
+      g.add(pg);
+      obs.push({ x: px + Math.cos(ry) * 1.2, z: pz - Math.sin(ry) * 1.2, r: 1.5, kind: 'picnic', tall: true });
+      landmarks.push({ kind: 'picnic', x: px, z: pz });
+    }
+    function addSignpost(sx, sz, ry) {
+      var sg = new T.Group(); sg.position.set(sx, 0, sz); sg.rotation.y = ry || 0;
+      sg.add(I.mesh(new T.CylinderGeometry(0.08, 0.1, 2.2, 8), '#7a4e26', 0, 1.1, 0));
+      var b1 = I.mesh(new T.BoxGeometry(1.05, 0.24, 0.08), '#d4a15e', 0.35, 1.85, 0.06, 1, 1, 1, 0.04); b1.rotation.y = 0.18; sg.add(b1);
+      var b2 = I.mesh(new T.BoxGeometry(0.95, 0.24, 0.08), '#c99352', -0.32, 1.5, -0.06, 1, 1, 1, 0.04); b2.rotation.y = -0.22; sg.add(b2);
+      g.add(sg); obs.push({ x: sx, z: sz, r: 0.45, kind: 'sign' });
+      landmarks.push({ kind: 'signpost', x: sx, z: sz });
+    }
+    function addPond(px, pz, rad, opts) {
+      opts = opts || {};
+      var water = new T.Mesh(new T.CircleGeometry(rad, 36), I.toon(opts.waterCol || '#5fb8f0'));
+      water.rotation.x = -Math.PI / 2; water.position.set(px, 0.03, pz); g.add(water);
+      var rim = new T.Mesh(new T.RingGeometry(rad, rad + 0.65, 36), I.toon(opts.rimCol || '#9a9aa0'));
+      rim.rotation.x = -Math.PI / 2; rim.position.set(px, 0.036, pz); g.add(rim);
+      obs.push({ x: px, z: pz, r: rad + 0.55, kind: 'pond' });
+      landmarks.push({ kind: 'pond', x: px, z: pz });
+      upd.push(function (t) { if (water.material && water.material.color && water.material.color.setHSL) water.material.color.setHSL(0.56, 0.78, 0.62 + Math.sin(t * 1.4 + px) * 0.025); });
+      if (opts.lilies) {
+        for (var li = 0; li < opts.lilies; li++) {
+          var la = li / opts.lilies * Math.PI * 2 + 0.4, ld = rad * (0.45 + (li % 3) * 0.16);
+          var lp = new T.Mesh(new T.CircleGeometry(0.45 + (li % 2) * 0.18, 12), I.toon('#4da858'));
+          lp.rotation.x = -Math.PI / 2; lp.position.set(px + Math.cos(la) * ld, 0.045, pz + Math.sin(la) * ld); g.add(lp);
+          if (li % 2 === 0) g.add(I.mesh(new T.SphereGeometry(0.14, 8, 6), '#ff9ec2', px + Math.cos(la) * ld, 0.11, pz + Math.sin(la) * ld));
+        }
+      }
+      if (opts.ducks) {
+        var ducks = [];
+        for (var di = 0; di < opts.ducks; di++) {
+          var dk = new T.Group(), dc = di === 0 ? '#ffd84d' : '#ffffff';
+          dk.add(I.mesh(new T.SphereGeometry(0.24, 10, 8), dc, 0, 0.15, 0, 1.15, 0.8, 1.35));
+          dk.add(I.mesh(new T.SphereGeometry(0.16, 10, 8), dc, 0, 0.36, 0.18));
+          dk.add(I.mesh(new T.ConeGeometry(0.06, 0.16, 6), '#f39c12', 0, 0.34, 0.35).rotateX(Math.PI / 2));
+          g.add(dk);
+          ducks.push({ g: dk, r: rad * (0.35 + (di % 3) * 0.15), sp: 0.25 + di * 0.08, ph: di * 2.1 });
+        }
+        upd.push(function (t) {
+          ducks.forEach(function (d) {
+            var a = t * d.sp + d.ph;
+            d.g.position.set(px + Math.cos(a) * d.r, 0.03 + Math.sin(t * 3 + d.ph) * 0.025, pz + Math.sin(a) * d.r);
+            d.g.rotation.y = -a;
+          });
+        });
+      }
+      if (opts.bridge) {
+        var br = new T.Group(), ba = opts.bridgeAng || 0;
+        br.position.set(px + Math.cos(ba) * (rad + 0.4), 0, pz + Math.sin(ba) * (rad + 0.4));
+        br.rotation.y = -ba + Math.PI / 2;
+        for (var bi = -2; bi <= 2; bi++) {
+          var by = 0.22 + (1 - Math.abs(bi) / 3) * 0.42;
+          br.add(I.mesh(new T.BoxGeometry(1.7, 0.12, 0.72), '#b87d44', 0, by, bi * 0.78, 1, 1, 1, 0.03));
+        }
+        [-0.82, 0.82].forEach(function (rx) {
+          br.add(I.mesh(new T.BoxGeometry(0.1, 0.9, 0.1), '#7a4e26', rx, 0.75, -1.5));
+          br.add(I.mesh(new T.BoxGeometry(0.1, 0.9, 0.1), '#7a4e26', rx, 0.75, 1.5));
+          br.add(I.mesh(new T.BoxGeometry(0.09, 0.1, 3.2), '#8a5a32', rx, 1.15, 0));
+        });
+        g.add(br);
+        obs.push({ x: br.position.x, z: br.position.z, r: 1.8, kind: 'bridge' });
+        landmarks.push({ kind: 'bridge', x: br.position.x, z: br.position.z });
+      }
+    }
 
     if (id === 'grass') {
-      var lone = []; for (i = 0; i < 26; i++) lone.push(ringPos(r, 10, LIMIT - 2, lone.map(function (q) { return { x: q.x, z: q.z, r: 5 }; })));
-      trees(lone, '#8b5a2b', ['#5fb85a', '#6fc868', '#4fa84e'], 1.1);
-      rocks(32, 6); flowers(420, 3, MAPR - 2);
-      var pondG = new T.Mesh(new T.CircleGeometry(6, 32), I.toon('#5fb8f0')); pondG.rotation.x = -Math.PI / 2; pondG.position.set(26, 0.03, -22); g.add(pondG);
-      obs.push({ x: 26, z: -22, r: 6, kind: 'pond' });
+      // 1. Large Wooden Windmill with rotating blades
+      var wm = new T.Group(); wm.position.set(-36, 0, -34); wm.rotation.y = 0.55;
+      wm.add(I.mesh(new T.CylinderGeometry(2.1, 3.2, 8.2, 8), '#e8dcc8', 0, 4.1, 0, 1, 1, 1, 0.02));
+      wm.add(I.mesh(new T.CylinderGeometry(2.4, 2.4, 0.35, 8), '#8a5a32', 0, 5.2, 0));
+      wm.add(I.mesh(new T.ConeGeometry(2.8, 2.8, 8), '#b84a39', 0, 9.5, 0, 1, 1, 1, 0.02));
+      wm.add(I.mesh(new T.BoxGeometry(1.2, 2.0, 0.25), '#6b4226', 0, 1.0, 3.05));
+      var hub = new T.Group(); hub.position.set(0, 7.2, 2.45);
+      hub.add(I.mesh(new T.CylinderGeometry(0.35, 0.35, 0.6, 10), '#5a3a22', 0, 0, 0).rotateX(Math.PI / 2));
+      for (i = 0; i < 4; i++) {
+        var arm = new T.Group(); arm.rotation.z = i * Math.PI / 2;
+        arm.add(I.mesh(new T.BoxGeometry(0.18, 4.2, 0.12), '#7a4e26', 0, 2.1, 0.08));
+        arm.add(I.mesh(new T.BoxGeometry(0.95, 3.3, 0.06), '#f8f2e4', 0.45, 2.45, 0.12));
+        hub.add(arm);
+      }
+      wm.add(hub); g.add(wm);
+      obs.push({ x: -36, z: -34, r: 3.8, kind: 'windmill', tall: true });
+      landmarks.push({ kind: 'windmill', x: -36, z: -34 });
+      upd.push(function (t) { hub.rotation.z = -t * 0.55; });
+
+      // 2. Pasture fence enclosure, red barn shed & golden hay bales
+      var barn = new T.Group(); barn.position.set(-58, 0, 20); barn.rotation.y = 0.65;
+      barn.add(I.mesh(new T.BoxGeometry(6.2, 3.8, 5.0), '#c84b3b', 0, 1.9, 0, 1, 1, 1, 0.02));
+      barn.add(I.mesh(new T.ConeGeometry(4.8, 2.6, 4), '#7a3428', 0, 5.1, 0, 1, 1, 1, 0.02).rotateY(Math.PI / 4));
+      barn.add(I.mesh(new T.BoxGeometry(2.0, 2.4, 0.16), '#f5efe6', 0, 1.2, 2.52));
+      barn.add(I.mesh(new T.BoxGeometry(1.7, 2.1, 0.2), '#a83c2e', 0, 1.2, 2.54));
+      g.add(barn); obs.push({ x: -58, z: 20, r: 4.3, kind: 'cabin', tall: true });
+      landmarks.push({ kind: 'barn', x: -58, z: 20 });
+
+      var fencePosts = [];
+      for (i = 0; i < 14; i++) {
+        var fx = -48 + i * 2.4, fz = 32;
+        fencePosts.push({ x: fx, z: fz, y: 0.65, sx: 0.18, sy: 1.3, sz: 0.18, c: '#a8703a' });
+        if (i % 3 === 0) obs.push({ x: fx, z: fz, r: 0.8, kind: 'fence' });
+      }
+      g.add(inst(new T.BoxGeometry(1, 1, 1), I.toon('#ffffff'), fencePosts));
+      g.add(I.mesh(new T.BoxGeometry(31.5, 0.14, 0.1), '#b88248', -32.4, 0.95, 32));
+      g.add(I.mesh(new T.BoxGeometry(31.5, 0.14, 0.1), '#b88248', -32.4, 0.5, 32));
+      var hayGeo = new T.CylinderGeometry(0.85, 0.85, 1.4, 14); hayGeo.rotateZ(Math.PI / 2);
+      var hays = [[-44, 24, 0.3], [-41.5, 25.5, 0.8], [-39, 23, 0.1], [-46, 19, 1.2], [-34, 26, 0.5], [-43, 24.5, 0.6]];
+      hays.forEach(function (h, hi) {
+        var hy = hi === 5 ? 2.1 : 0.85;
+        var hm = I.mesh(hayGeo, '#e5bd5a', h[0], hy, h[1], 1, 1, 1, 0.03); hm.rotation.y = h[2]; g.add(hm);
+        if (hi < 5) obs.push({ x: h[0], z: h[1], r: 1.15, kind: 'hay' });
+      });
+
+      // 3. Scenic Gazebo, 3 Picnic Zones, 2 Ponds with Lilies/Ducks/Bridge, Signposts
+      addGazebo(44, 30, '#d96b43');
+      addPicnic(-16, 26, 0.35, '#e8684a');
+      addPicnic(22, -48, -0.5, '#3b9ae1');
+      addPicnic(-46, -6, 1.1, '#f2b830');
+      addPond(34, -26, 9.5, { lilies: 8, ducks: 3, bridge: true, bridgeAng: 2.35 });
+      addPond(-22, 58, 7.2, { lilies: 5, ducks: 2 });
+      addSignpost(8, 12, -0.4);
+      addSignpost(-20, -16, 0.9);
+      addBench(22, -18, 0.7);
+      addBench(40, 20, -0.4);
+
+      var lone = [];
+      for (i = 0; i < 62; i++) lone.push(ringPos(r, 12, LIMIT - 3, obs.concat(lone.map(function (q) { return { x: q.x, z: q.z, r: 6 }; }))));
+      trees(lone, '#8b5a2b', ['#5fb85a', '#6fc868', '#4fa84e', '#7fd476'], 1.15);
+      rocks(58, 8);
+      flowers(920, 3, MAPR - 3);
     } else if (id === 'forest') {
-      var tl = []; for (i = 0; i < 270; i++) tl.push(ringPos(r, 10, LIMIT - 1, tl.map(function (q) { return { x: q.x, z: q.z, r: 1.8 }; })));
-      trees(tl, '#6b4a2b', ['#2f7a3c', '#3a8a45', '#256a35', '#4a9a4e'], 1.15);
-      rocks(20, 6);
+      // 1. Forest Log Cabin with warm glowing windows & animated chimney smoke
+      var cab = new T.Group(); cab.position.set(34, 0, -34); cab.rotation.y = -0.65;
+      cab.add(I.mesh(new T.BoxGeometry(6.4, 3.4, 5.2), '#8a5a32', 0, 1.7, 0, 1, 1, 1, 0.02));
+      cab.add(I.mesh(new T.ConeGeometry(5.1, 2.7, 4), '#5a3820', 0, 4.75, 0, 1, 1, 1, 0.02).rotateY(Math.PI / 4));
+      cab.add(I.mesh(new T.BoxGeometry(0.85, 2.4, 0.85), '#9c5244', 1.8, 4.9, -1.2));
+      cab.add(I.mesh(new T.BoxGeometry(1.3, 2.2, 0.16), '#5c381e', 0, 1.1, 2.62));
+      cab.add(new T.Mesh(new T.PlaneGeometry(1.1, 1.0), new T.MeshBasicMaterial({ color: 0xffe48a })).translateX(-1.9).translateY(1.85).translateZ(2.63));
+      cab.add(new T.Mesh(new T.PlaneGeometry(1.1, 1.0), new T.MeshBasicMaterial({ color: 0xffe48a })).translateX(1.9).translateY(1.85).translateZ(2.63));
+      cab.add(I.mesh(new T.BoxGeometry(6.6, 0.25, 1.8), '#a8703a', 0, 0.125, 3.4));
+      g.add(cab);
+      obs.push({ x: 34, z: -34, r: 4.9, kind: 'cabin', tall: true });
+      landmarks.push({ kind: 'cabin', x: 34, z: -34 });
+      var puffs = [];
+      for (i = 0; i < 5; i++) {
+        var pf = new T.Mesh(new T.SphereGeometry(0.42, 8, 6), new T.MeshBasicMaterial({ color: 0xefefef, transparent: true, opacity: 0.5 }));
+        cab.add(pf); puffs.push({ m: pf, ph: i / 5 });
+      }
+      upd.push(function (t) {
+        puffs.forEach(function (p) {
+          var u = (t * 0.22 + p.ph) % 1;
+          p.m.position.set(1.8 + Math.sin(u * 5) * 0.35, 6.2 + u * 3.8, -1.2 + u * 0.5);
+          p.m.scale.setScalar(0.6 + u * 1.4);
+          p.m.material.opacity = 0.55 * (1 - u);
+        });
+      });
+
+      // 2. Forest Campfire & Colorful Tents Clearing
+      var cx0 = -28, cz0 = 28;
+      var camp = new T.Group(); camp.position.set(cx0, 0, cz0);
+      for (i = 0; i < 10; i++) {
+        var sa = i / 10 * Math.PI * 2;
+        camp.add(I.mesh(new T.DodecahedronGeometry(0.28, 0), '#7d7d84', Math.cos(sa) * 0.95, 0.18, Math.sin(sa) * 0.95));
+      }
+      camp.add(I.mesh(new T.CylinderGeometry(0.1, 0.12, 1.1, 6), '#5a3a22', 0, 0.18, 0).rotateZ(Math.PI / 2));
+      camp.add(I.mesh(new T.CylinderGeometry(0.1, 0.12, 1.1, 6), '#5a3a22', 0, 0.18, 0).rotateX(Math.PI / 2));
+      var fl1 = new T.Mesh(new T.ConeGeometry(0.42, 1.15, 7), new T.MeshBasicMaterial({ color: 0xff6b2b })); fl1.position.y = 0.65; camp.add(fl1);
+      var fl2 = new T.Mesh(new T.ConeGeometry(0.24, 0.8, 7), new T.MeshBasicMaterial({ color: 0xffe066 })); fl2.position.y = 0.55; camp.add(fl2);
+      upd.push(function (t) {
+        fl1.scale.set(1 + Math.sin(t * 9) * 0.08, 1 + Math.sin(t * 13) * 0.16, 1 + Math.cos(t * 10) * 0.08);
+        fl2.scale.set(1 + Math.cos(t * 11) * 0.1, 1 + Math.sin(t * 15 + 1) * 0.2, 1);
+      });
+      // Log seats around campfire
+      for (i = 0; i < 4; i++) {
+        var la = i * Math.PI / 2 + 0.4;
+        var st = I.mesh(new T.CylinderGeometry(0.28, 0.3, 0.52, 8), '#7a5230', Math.cos(la) * 2.4, 0.26, Math.sin(la) * 2.4);
+        camp.add(st);
+      }
+      g.add(camp); obs.push({ x: cx0, z: cz0, r: 2.0, kind: 'camp' });
+      landmarks.push({ kind: 'camp', x: cx0, z: cz0 });
+      // 3 Tents around camp
+      [[-7.5, -3.5, 0.7, '#e8833a'], [6.8, -4.5, -0.8, '#3b8ec2'], [-1.5, 7.5, 3.0, '#4caf7a']].forEach(function (tn) {
+        var tg = new T.Group(); tg.position.set(cx0 + tn[0], 0, cz0 + tn[1]); tg.rotation.y = tn[2];
+        tg.add(I.mesh(new T.ConeGeometry(2.3, 2.5, 4), tn[3], 0, 1.25, 0, 1.0, 1, 1.2, 0.03));
+        tg.add(I.mesh(new T.ConeGeometry(0.75, 1.4, 3), '#2b2420', 0, 0.7, 1.35));
+        g.add(tg); obs.push({ x: cx0 + tn[0], z: cz0 + tn[1], r: 2.5, kind: 'camp', tall: true });
+      });
+
+      // 3. Forest Watchtower / Treehouse
+      var wt = new T.Group(); wt.position.set(-44, 0, -38);
+      [[-1.6, -1.6], [1.6, -1.6], [-1.6, 1.6], [1.6, 1.6]].forEach(function (q) {
+        wt.add(I.mesh(new T.CylinderGeometry(0.18, 0.22, 5.2, 8), '#6b4226', q[0], 2.6, q[1]));
+      });
+      wt.add(I.mesh(new T.BoxGeometry(4.2, 0.3, 4.2), '#a8703a', 0, 4.0, 0));
+      wt.add(I.mesh(new T.ConeGeometry(3.5, 1.9, 4), '#3f6a3c', 0, 6.2, 0).rotateY(Math.PI / 4));
+      g.add(wt); obs.push({ x: -44, z: -38, r: 2.8, kind: 'tower', tall: true });
+      landmarks.push({ kind: 'watchtower', x: -44, z: -38 });
+
+      // 4. Forest Spring Pond with Wooden Footbridge & Mossy Stones
+      addPond(42, 34, 8.2, { waterCol: '#4ca6d8', rimCol: '#6d7a6e', lilies: 6, ducks: 2, bridge: true, bridgeAng: -2.2 });
+      addGazebo(-4, -54, '#3d7048');
+      addSignpost(7, -8, 0.5);
+      addSignpost(-14, 14, -0.8);
+
+      // 5. Forest Stone Lanterns
+      [[-12, -24], [18, -22], [-18, 12], [24, 18], [4, 44], [-40, 4]].forEach(function (sl) {
+        var lg2 = new T.Group(); lg2.position.set(sl[0], 0, sl[1]);
+        lg2.add(I.mesh(new T.CylinderGeometry(0.22, 0.34, 1.2, 6), '#8f9296', 0, 0.6, 0));
+        lg2.add(new T.Mesh(new T.BoxGeometry(0.36, 0.36, 0.36), new T.MeshBasicMaterial({ color: 0xffeaa0 })).translateY(1.38));
+        lg2.add(I.mesh(new T.ConeGeometry(0.55, 0.34, 6), '#7c8085', 0, 1.72, 0));
+        g.add(lg2); obs.push({ x: sl[0], z: sl[1], r: 0.5, kind: 'lamp' });
+      });
+
+      var avoidF = obs.concat([
+        { x: 0, z: 0, r: 10 }, { x: 34, z: -34, r: 10 }, { x: cx0, z: cz0, r: 13 },
+        { x: -44, z: -38, r: 8 }, { x: 42, z: 34, r: 12 }, { x: -4, z: -54, r: 8 }
+      ]);
+      var tl = [];
+      for (i = 0; i < 480; i++) tl.push(ringPos(r, 10, LIMIT - 2, avoidF.concat(tl.map(function (q) { return { x: q.x, z: q.z, r: 2.3 }; }))));
+      trees(tl, '#6b4a2b', ['#2f7a3c', '#3a8a45', '#256a35', '#4a9a4e'], 1.2);
+      rocks(42, 8);
+
       var mu = [], mc = [];
-      for (i = 0; i < 80; i++) { var mp = ringPos(r, 3, LIMIT - 1, obs); mu.push({ x: mp.x, z: mp.z, y: 0.2, s: 0.6 + r() * 0.6, c: pick(r, ['#e74c3c', '#f39c12', '#f5e6d0']) }); mc.push({ x: mp.x, z: mp.z, y: 0.1, sx: 0.5, sy: 1, sz: 0.5, c: '#f5efe6' }); }
+      for (i = 0; i < 180; i++) { var mp = ringPos(r, 3, LIMIT - 2, obs); mu.push({ x: mp.x, z: mp.z, y: 0.2, s: 0.6 + r() * 0.75, c: pick(r, ['#e74c3c', '#f39c12', '#f5e6d0', '#b56fd8']) }); mc.push({ x: mp.x, z: mp.z, y: 0.1, sx: 0.5, sy: 1, sz: 0.5, c: '#f5efe6' }); }
       g.add(inst(new T.SphereGeometry(0.22, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), I.toon('#ffffff'), mu));
       g.add(inst(new T.CylinderGeometry(0.06, 0.07, 0.2, 6), I.toon('#ffffff'), mc));
-      var lg = [];
-      for (i = 0; i < 16; i++) { var lp = ringPos(r, 6, LIMIT - 2, obs); lg.push({ x: lp.x, z: lp.z, y: 0.3, sx: 1, sy: 3.2, sz: 1, ry: r() * 3, c: '#7a5230' }); obs.push({ x: lp.x, z: lp.z, r: 1.4, kind: 'log' }); }
+
+      var lg = [], stumps = [];
+      for (i = 0; i < 28; i++) { var lp = ringPos(r, 7, LIMIT - 3, obs); lg.push({ x: lp.x, z: lp.z, ry: r() * 3 }); obs.push({ x: lp.x, z: lp.z, r: 1.4, kind: 'log' }); }
       var lgGeo = new T.CylinderGeometry(0.32, 0.32, 1, 8); lgGeo.rotateZ(Math.PI / 2);
       g.add(inst(lgGeo, I.toon('#ffffff'), lg.map(function (q) { return { x: q.x, z: q.z, y: 0.32, sx: 3.2, sy: 1, sz: 1, ry: q.ry, c: '#7a5230' }; })));
-      flowers(110, 3, LIMIT);
-    } else {
-      var path = new T.Mesh(new T.RingGeometry(8.5, 11.5, 56), I.toon('#ecdcb8')); path.rotation.x = -Math.PI / 2; path.position.y = 0.02; g.add(path);
-      var path2 = new T.Mesh(new T.RingGeometry(32, 35, 96), I.toon('#ecdcb8')); path2.rotation.x = -Math.PI / 2; path2.position.y = 0.02; g.add(path2);
-      for (i = 0; i < 16; i++) {
-        var la2 = i / 16 * Math.PI * 2 + Math.PI / 16, lx2 = Math.cos(la2) * 35.8, lz2 = Math.sin(la2) * 35.8, lp3 = new T.Group(); lp3.position.set(lx2, 0, lz2);
-        lp3.add(I.mesh(new T.CylinderGeometry(0.06, 0.08, 2.6, 8), '#3a3a42', 0, 1.3, 0));
-        lp3.add(new T.Mesh(new T.SphereGeometry(0.22, 10, 8), new T.MeshBasicMaterial({ color: 0xfff1b0 })).translateY(2.7));
-        g.add(lp3); obs.push({ x: lx2, z: lz2, r: 0.3, kind: 'lamp' });
+      for (i = 0; i < 24; i++) { var sp2 = ringPos(r, 6, LIMIT - 3, obs); stumps.push({ x: sp2.x, z: sp2.z, y: 0.32, s: 0.8 + r() * 0.5, c: '#8a5d36' }); obs.push({ x: sp2.x, z: sp2.z, r: 0.65, kind: 'stump' }); }
+      g.add(inst(new T.CylinderGeometry(0.42, 0.52, 0.64, 10), I.toon('#ffffff'), stumps));
+      flowers(240, 3, LIMIT);
+
+      // Glowing drifting forest fireflies
+      var flies = [];
+      for (i = 0; i < 36; i++) {
+        var ff = new T.Mesh(new T.SphereGeometry(0.09, 6, 6), new T.MeshBasicMaterial({ color: 0xe8ff7a }));
+        g.add(ff);
+        flies.push({ m: ff, cx: -75 + r() * 150, cz: -75 + r() * 150, rad: 1.8 + r() * 3.5, sp: 0.4 + r() * 0.6, ph: r() * 6 });
       }
-      var pond2 = new T.Mesh(new T.CircleGeometry(4.5, 32), I.toon('#5fb8f0')); pond2.rotation.x = -Math.PI / 2; pond2.position.set(23, 0.03, 22); g.add(pond2);
-      var rim2 = new T.Mesh(new T.RingGeometry(4.5, 5, 32), I.toon('#9a9aa0')); rim2.rotation.x = -Math.PI / 2; rim2.position.set(23, 0.035, 22); g.add(rim2);
-      obs.push({ x: 23, z: 22, r: 4.9, kind: 'pond' });
-      var cross = new T.Mesh(new T.PlaneGeometry(3, 106), I.toon('#ecdcb8')); cross.rotation.x = -Math.PI / 2; cross.position.y = 0.021; g.add(cross);
-      var cross2 = cross.clone(); cross2.rotation.z = Math.PI / 2; g.add(cross2);
-      var fo = new T.Group(); fo.add(I.mesh(new T.CylinderGeometry(2.2, 2.4, 0.6, 24), '#d9d9e0', 0, 0.3, 0, 1, 1, 1, 0.03));
-      fo.add(I.mesh(new T.CylinderGeometry(1.8, 1.8, 0.1, 24), '#6fc3ff', 0, 0.58, 0));
-      fo.add(I.mesh(new T.CylinderGeometry(0.2, 0.3, 1.6, 12), '#d9d9e0', 0, 1.0, 0, 1, 1, 1, 0.04));
-      fo.add(I.mesh(new T.SphereGeometry(0.45, 14, 10), '#8fd6ff', 0, 1.9, 0)); g.add(fo); obs.push({ x: 0, z: 0, r: 2.7, kind: 'pond' });
-      var pondM = new T.Mesh(new T.CircleGeometry(5, 32), I.toon('#5fb8f0')); pondM.rotation.x = -Math.PI / 2; pondM.position.set(-17, 0.03, -12); g.add(pondM);
-      var rim = new T.Mesh(new T.RingGeometry(5, 5.5, 32), I.toon('#9a9aa0')); rim.rotation.x = -Math.PI / 2; rim.position.set(-17, 0.035, -12); g.add(rim);
-      obs.push({ x: -17, z: -12, r: 5.4, kind: 'pond' });
-      upd.push(function (t) { pondM.material.color.setHSL(0.56, 0.8, 0.62 + Math.sin(t * 1.5) * 0.02); });
-      [[Math.PI / 4, 1], [Math.PI * 3 / 4, 1], [-Math.PI / 4, 1], [-Math.PI * 3 / 4, 1]].forEach(function (b) {
-        var bx = Math.cos(b[0]) * 7.2, bz = Math.sin(b[0]) * 7.2, bn = new T.Group(); bn.position.set(bx, 0, bz); bn.rotation.y = -b[0] + Math.PI / 2;
-        bn.add(I.mesh(new T.BoxGeometry(2.0, 0.12, 0.6), '#a8703a', 0, 0.55, 0, 1, 1, 1, 0.04));
-        bn.add(I.mesh(new T.BoxGeometry(2.0, 0.6, 0.1), '#a8703a', 0, 0.9, -0.28, 1, 1, 1, 0.04));
-        bn.add(I.mesh(new T.BoxGeometry(0.1, 0.55, 0.5), '#6b4a2b', -0.85, 0.27, 0)); bn.add(I.mesh(new T.BoxGeometry(0.1, 0.55, 0.5), '#6b4a2b', 0.85, 0.27, 0));
-        g.add(bn); obs.push({ x: bx, z: bz, r: 1.1, kind: 'bench' });
+      upd.push(function (t) {
+        flies.forEach(function (f) {
+          var a = t * f.sp + f.ph;
+          f.m.position.set(f.cx + Math.cos(a) * f.rad, 1.3 + Math.sin(t * 2.2 + f.ph) * 0.55, f.cz + Math.sin(a) * f.rad);
+          f.m.scale.setScalar(0.75 + Math.sin(t * 5 + f.ph) * 0.35);
+        });
       });
+    } else {
+      // PARK: 3 concentric boulevards + wide cross paths
+      [11.5, 37.5, 67.5].forEach(function (rr) {
+        var rp = new T.Mesh(new T.RingGeometry(rr - 1.6, rr + 1.6, 84), I.toon('#ecdcb8'));
+        rp.rotation.x = -Math.PI / 2; rp.position.y = 0.02; g.add(rp);
+      });
+      var cross = new T.Mesh(new T.PlaneGeometry(3.4, 184), I.toon('#ecdcb8')); cross.rotation.x = -Math.PI / 2; cross.position.y = 0.021; g.add(cross);
+      var cross2 = cross.clone(); cross2.rotation.z = Math.PI / 2; g.add(cross2);
+
+      // Central Grand 2-Tier Fountain with animated sparkling water jets
+      var fo = new T.Group();
+      fo.add(I.mesh(new T.CylinderGeometry(3.2, 3.5, 0.68, 28), '#dcdce4', 0, 0.34, 0, 1, 1, 1, 0.03));
+      fo.add(I.mesh(new T.CylinderGeometry(2.75, 2.75, 0.12, 28), '#6fc3ff', 0, 0.65, 0));
+      fo.add(I.mesh(new T.CylinderGeometry(0.32, 0.45, 1.9, 14), '#dcdce4', 0, 1.2, 0, 1, 1, 1, 0.03));
+      fo.add(I.mesh(new T.CylinderGeometry(1.35, 1.0, 0.3, 20), '#e6e6ee', 0, 1.85, 0));
+      fo.add(I.mesh(new T.CylinderGeometry(1.1, 1.1, 0.08, 20), '#7fd0ff', 0, 1.98, 0));
+      fo.add(I.mesh(new T.SphereGeometry(0.42, 14, 10), '#9be0ff', 0, 2.55, 0));
+      var drops = [];
+      for (i = 0; i < 12; i++) {
+        var dr = new T.Mesh(new T.SphereGeometry(0.12, 6, 6), new T.MeshBasicMaterial({ color: 0xd9f3ff }));
+        fo.add(dr); drops.push({ m: dr, ang: i / 12 * Math.PI * 2, ph: (i % 4) * 0.25 });
+      }
+      upd.push(function (t) {
+        drops.forEach(function (d) {
+          var u = (t * 0.85 + d.ph) % 1;
+          var r0 = 0.25 + u * 2.1, y0 = 2.5 + Math.sin(u * Math.PI) * 1.1 - u * 1.7;
+          d.m.position.set(Math.cos(d.ang) * r0, Math.max(0.72, y0), Math.sin(d.ang) * r0);
+          d.m.scale.setScalar(0.7 + (1 - u) * 0.6);
+        });
+      });
+      g.add(fo); obs.push({ x: 0, z: 0, r: 3.7, kind: 'pond', tall: true });
+      landmarks.push({ kind: 'fountain', x: 0, z: 0 });
+
+      // 2 Large Scenic Park Ponds with Ducks & Footbridges
+      addPond(-24, -22, 6.4, { lilies: 6, ducks: 2, bridge: true, bridgeAng: 0.7 });
+      addPond(28, 46, 7.0, { lilies: 7, ducks: 3, bridge: true, bridgeAng: -1.9 });
+
+      // Pet Agility Course (NE quadrant)
+      var ag = new T.Group(); ag.position.set(24, 0, -24);
+      // Agility tunnel
+      var tun = I.mesh(new T.CylinderGeometry(0.82, 0.82, 3.6, 16, 1, true), '#3498db', -2.5, 0.82, -2.0);
+      tun.rotation.z = Math.PI / 2; ag.add(tun);
+      // 3 Jump hurdles
+      for (i = 0; i < 3; i++) {
+        var hx = 2.5, hz = -3.6 + i * 3.0;
+        ag.add(I.mesh(new T.CylinderGeometry(0.06, 0.06, 1.1, 8), '#ffffff', hx - 0.9, 0.55, hz));
+        ag.add(I.mesh(new T.CylinderGeometry(0.06, 0.06, 1.1, 8), '#ffffff', hx + 0.9, 0.55, hz));
+        ag.add(I.mesh(new T.CylinderGeometry(0.05, 0.05, 1.9, 8), '#e74c3c', hx, 0.72, hz).rotateZ(Math.PI / 2));
+      }
+      // 5 Weave slalom poles
+      for (i = 0; i < 5; i++) {
+        ag.add(I.mesh(new T.CylinderGeometry(0.045, 0.05, 1.35, 8), i % 2 ? '#ffffff' : '#f39c12', -3.8 + i * 1.1, 0.675, 2.8));
+      }
+      // A-frame ramp
+      var r1 = I.mesh(new T.BoxGeometry(1.5, 0.14, 2.6), '#e67e22', 0, 0.8, -5.6); r1.rotation.x = 0.58; ag.add(r1);
+      var r2 = I.mesh(new T.BoxGeometry(1.5, 0.14, 2.6), '#e67e22', 0, 0.8, -7.8); r2.rotation.x = -0.58; ag.add(r2);
+      g.add(ag);
+      obs.push({ x: 21.5, z: -26, r: 2.0, kind: 'agility' });
+      obs.push({ x: 24, z: -30.7, r: 2.1, kind: 'agility' });
+      landmarks.push({ kind: 'agility', x: 24, z: -24 });
+
+      // Park Coffee Kiosk & Outdoor Cafe (NW quadrant)
+      var kk = new T.Group(); kk.position.set(-24, 0, 22); kk.rotation.y = 0.78;
+      kk.add(I.mesh(new T.BoxGeometry(3.4, 2.6, 2.6), '#fbf4e6', 0, 1.3, 0, 1, 1, 1, 0.02));
+      kk.add(I.mesh(new T.BoxGeometry(3.6, 0.18, 0.65), '#8a5a32', 0, 1.12, 1.45));
+      kk.add(I.mesh(new T.BoxGeometry(3.8, 0.45, 3.3), '#d9534f', 0, 2.82, 0.25));
+      kk.add(I.mesh(new T.BoxGeometry(3.82, 0.48, 0.65), '#ffffff', 0, 2.82, 1.55));
+      g.add(kk); obs.push({ x: -24, z: 22, r: 2.6, kind: 'kiosk', tall: true });
+      landmarks.push({ kind: 'kiosk', x: -24, z: 22 });
+      addPicnic(-19, 28, 0.7, '#27ae60');
+
+      // Playground Area (SE quadrant): Slide + Seesaw + Sandbox
+      var pg2 = new T.Group(); pg2.position.set(48, 0, -44);
+      // Slide tower
+      pg2.add(I.mesh(new T.BoxGeometry(1.8, 2.4, 1.8), '#3498db', 0, 1.2, 0));
+      pg2.add(I.mesh(new T.ConeGeometry(1.65, 1.2, 4), '#e74c3c', 0, 3.0, 0).rotateY(Math.PI / 4));
+      var chute = I.mesh(new T.BoxGeometry(1.0, 0.14, 3.4), '#f1c40f', 0, 1.15, 2.1); chute.rotation.x = 0.64; pg2.add(chute);
+      // Seesaw
+      pg2.add(I.mesh(new T.ConeGeometry(0.45, 0.65, 4), '#7f8c8d', 4.2, 0.32, 0));
+      var plank = I.mesh(new T.BoxGeometry(3.6, 0.14, 0.45), '#2ecc71', 4.2, 0.72, 0); plank.rotation.z = 0.2; pg2.add(plank);
+      // Sandbox
+      pg2.add(I.mesh(new T.BoxGeometry(3.6, 0.28, 3.6), '#c99352', -4.2, 0.14, 1.4));
+      pg2.add(I.mesh(new T.BoxGeometry(3.2, 0.3, 3.2), '#f2d99b', -4.2, 0.16, 1.4));
+      g.add(pg2);
+      obs.push({ x: 48, z: -44, r: 3.0, kind: 'playground', tall: true });
+      obs.push({ x: 52.2, z: -44, r: 1.8, kind: 'playground' });
+      obs.push({ x: 43.8, z: -42.6, r: 2.2, kind: 'playground' });
+      landmarks.push({ kind: 'playground', x: 48, z: -44 });
+
+      // 2 Park Gazebos + 2 Extra Picnic Areas + Drinking Fountains
+      addGazebo(52, 18, '#c95c48');
+      addGazebo(-52, -18, '#4a85b8');
+      addPicnic(-48, 48, -0.6, '#e67e22');
+      addPicnic(54, 48, 2.4, '#9b59b6');
+      addSignpost(10, 10, -0.7);
+      addSignpost(-34, -4, 0.2);
+
+      // Park Benches (inner + mid rings)
+      [7.8, 33.8].forEach(function (br, bi) {
+        var cnt = bi === 0 ? 4 : 8;
+        for (var k = 0; k < cnt; k++) {
+          var ba = k / cnt * Math.PI * 2 + Math.PI / cnt;
+          addBench(Math.cos(ba) * br, Math.sin(ba) * br, -ba + Math.PI / 2);
+        }
+      });
+
+      // Vintage Street Lamps along all 3 rings
+      [[13.4, 8], [39.6, 16], [69.6, 20]].forEach(function (pair) {
+        var lr = pair[0], cnt = pair[1];
+        for (var k = 0; k < cnt; k++) {
+          var la = k / cnt * Math.PI * 2 + Math.PI / cnt;
+          var lx = Math.cos(la) * lr, lz = Math.sin(la) * lr;
+          if (Math.abs(lx) < 2.6 || Math.abs(lz) < 2.6) continue;
+          var lp2 = new T.Group(); lp2.position.set(lx, 0, lz);
+          lp2.add(I.mesh(new T.CylinderGeometry(0.06, 0.09, 2.8, 8), '#3a3a42', 0, 1.4, 0));
+          lp2.add(new T.Mesh(new T.SphereGeometry(0.24, 10, 8), new T.MeshBasicMaterial({ color: 0xfff1b0 })).translateY(2.9));
+          g.add(lp2); obs.push({ x: lx, z: lz, r: 0.35, kind: 'lamp' });
+        }
+      });
+
+      // Raised Flower Beds
       for (i = 0; i < 8; i++) {
-        var la = i / 8 * Math.PI * 2 + Math.PI / 8, lx = Math.cos(la) * 12.2, lz = Math.sin(la) * 12.2, lp2 = new T.Group(); lp2.position.set(lx, 0, lz);
-        lp2.add(I.mesh(new T.CylinderGeometry(0.06, 0.08, 2.6, 8), '#3a3a42', 0, 1.3, 0));
-        lp2.add(new T.Mesh(new T.SphereGeometry(0.22, 10, 8), new T.MeshBasicMaterial({ color: 0xfff1b0 })).translateY(2.7));
-        g.add(lp2); obs.push({ x: lx, z: lz, r: 0.3, kind: 'lamp' });
+        var fba = i / 8 * Math.PI * 2 + Math.PI / 8, fbr = i % 2 === 0 ? 15.8 : 44.0;
+        var fbx = Math.cos(fba) * fbr, fbz = Math.sin(fba) * fbr;
+        if (Math.abs(fbx) < 3 || Math.abs(fbz) < 3) continue;
+        var fb = new T.Group(); fb.position.set(fbx, 0, fbz);
+        fb.add(I.mesh(new T.CylinderGeometry(1.4, 1.45, 0.34, 14), '#7a5230', 0, 0.17, 0));
+        fb.add(I.mesh(new T.CylinderGeometry(1.2, 1.2, 0.36, 14), '#5a9c46', 0, 0.19, 0));
+        for (var fi = 0; fi < 6; fi++) {
+          var fia = fi / 6 * Math.PI * 2;
+          fb.add(I.mesh(new T.SphereGeometry(0.18, 8, 6), ['#ff7aa2', '#ffd54a', '#b58cff'][fi % 3], Math.cos(fia) * 0.65, 0.45, Math.sin(fia) * 0.65));
+        }
+        g.add(fb); obs.push({ x: fbx, z: fbz, r: 1.7, kind: 'bed' });
       }
-      var ring = []; for (i = 0; i < 16; i++) { var ta = i / 16 * Math.PI * 2 + 0.2, tr2 = 17 + (i % 3) * 4; ring.push({ x: Math.cos(ta) * tr2, z: Math.sin(ta) * tr2 }); }
-      var avoidP = [{ x: -17, z: -12, r: 7 }, { x: 23, z: 22, r: 7 }];
-      for (i = 0; i < 40; i++) {
-        var q2 = ringPos(r, 37.5, LIMIT - 1.5, avoidP.concat(ring.map(function (q) { return { x: q.x, z: q.z, r: 4 }; })));
-        if (Math.abs(q2.x) > 2.5 && Math.abs(q2.z) > 2.5) ring.push(q2);
+
+      // Park Trees (Green + Cherry Blossoms) well clear of paths & facilities
+      var avoidP = obs.concat([
+        { x: 0, z: 0, r: 15 }, { x: 24, z: -24, r: 10 }, { x: -24, z: 22, r: 8 },
+        { x: 48, z: -44, r: 10 }, { x: -24, z: -22, r: 9 }, { x: 28, z: 46, r: 10 }
+      ]);
+      var ring = [];
+      function onParkPath(pt) {
+        var d = Math.hypot(pt.x, pt.z);
+        if (Math.abs(pt.x) < 3.4 || Math.abs(pt.z) < 3.4) return true;
+        if (Math.abs(d - 11.5) < 3.2 || Math.abs(d - 37.5) < 3.4 || Math.abs(d - 67.5) < 3.4) return true;
+        return false;
       }
-      for (i = 0; i < 14; i++) {
-        var q3 = ringPos(r, 22, 30, avoidP.concat(ring.map(function (q) { return { x: q.x, z: q.z, r: 4 }; })));
-        if (Math.abs(q3.x) > 2.5 && Math.abs(q3.z) > 2.5) ring.push(q3);
+      for (i = 0; i < 120; i++) {
+        var qt = ringPos(r, 17, LIMIT - 2.5, avoidP.concat(ring.map(function (q) { return { x: q.x, z: q.z, r: 4.5 }; })));
+        if (!onParkPath(qt)) ring.push(qt);
       }
-      trees(ring, '#8b5a2b', ['#6fc868', '#5fb85a', '#ff9fb8'], 1.0);
-      flowers(300, 13, MAPR - 2);
-      for (i = 0; i < 4; i++) { var ba = i / 4 * Math.PI * 2 + 0.78; var fb = new T.Mesh(new T.CylinderGeometry(1.3, 1.3, 0.3, 14), I.toon('#7a5230')); fb.position.set(Math.cos(ba) * 14.5, 0.15, Math.sin(ba) * 14.5); g.add(fb); obs.push({ x: fb.position.x, z: fb.position.z, r: 1.6, kind: 'bed' }); }
+      trees(ring, '#8b5a2b', ['#6fc868', '#5fb85a', '#ff9fb8', '#ffb7cc'], 1.08);
+      flowers(650, 14, MAPR - 3);
     }
 
-    var bush = []; for (i = 0; i < 84; i++) { var ba2 = i / 84 * Math.PI * 2; bush.push({ x: Math.cos(ba2) * (MAPR - 1.5), z: Math.sin(ba2) * (MAPR - 1.5), y: 1.0, sx: 2.2, sy: 1.6, sz: 2.2, c: pick(r, cfg.greens) }); }
+    var bush = []; for (i = 0; i < 144; i++) { var ba2 = i / 144 * Math.PI * 2; bush.push({ x: Math.cos(ba2) * (MAPR - 1.5), z: Math.sin(ba2) * (MAPR - 1.5), y: 1.1, sx: 2.5, sy: 1.8, sz: 2.5, c: pick(r, cfg.greens) }); }
     g.add(inst(new T.SphereGeometry(1, 10, 8), I.toon('#ffffff'), bush));
-    var hills = []; for (i = 0; i < 10; i++) { var ha = i / 10 * Math.PI * 2; hills.push({ x: Math.cos(ha) * (MAPR + 32), z: Math.sin(ha) * (MAPR + 32), y: -4, sx: 16 + r() * 8, sy: 9 + r() * 6, sz: 16 + r() * 8, c: id === 'forest' ? '#3f7a4a' : '#7bc07a' }); }
+    var hills = []; for (i = 0; i < 16; i++) { var ha = i / 16 * Math.PI * 2; hills.push({ x: Math.cos(ha) * (MAPR + 48), z: Math.sin(ha) * (MAPR + 48), y: -5, sx: 22 + r() * 12, sy: 12 + r() * 8, sz: 22 + r() * 12, c: id === 'forest' ? '#3f7a4a' : '#7bc07a' }); }
     g.add(inst(new T.SphereGeometry(1, 14, 10), I.toon('#ffffff'), hills));
-    var sun = new T.Mesh(new T.SphereGeometry(4, 16, 12), new T.MeshBasicMaterial({ color: 0xfff1a0, fog: false })); sun.position.set(50, 55, -100); g.add(sun);
+    var sun = new T.Mesh(new T.SphereGeometry(5.5, 16, 12), new T.MeshBasicMaterial({ color: 0xfff1a0, fog: false })); sun.position.set(85, 82, -165); g.add(sun);
 
     var clouds = [];
-    for (i = 0; i < 12; i++) {
-      var cg = new T.Group(); cg.position.set(-90 + r() * 180, 26 + r() * 10, -80 + r() * 120);
-      for (var j = 0; j < 3; j++) cg.add(I.mesh(new T.SphereGeometry(3 + r() * 2, 10, 8), new T.MeshBasicMaterial({ color: 0xffffff, fog: false }), j * 3.2, r(), 0, 1.2, 0.7, 0.9));
+    for (i = 0; i < 22; i++) {
+      var cg = new T.Group(); cg.position.set(-160 + r() * 320, 32 + r() * 14, -150 + r() * 240);
+      for (var j = 0; j < 3; j++) cg.add(I.mesh(new T.SphereGeometry(3.8 + r() * 2.5, 10, 8), new T.MeshBasicMaterial({ color: 0xffffff, fog: false }), j * 4.0, r(), 0, 1.2, 0.7, 0.9));
       g.add(cg); clouds.push(cg);
     }
-    upd.push(function (t, dt) { clouds.forEach(function (c) { c.position.x += dt * 0.8; if (c.position.x > 100) c.position.x = -100; }); });
+    upd.push(function (t, dt) { clouds.forEach(function (c) { c.position.x += dt * 0.9; if (c.position.x > 170) c.position.x = -170; }); });
 
     if (id !== 'forest') {
       var bfs = [];
-      for (i = 0; i < 12; i++) {
-        var bf = new T.Group(), col = pick(r, [0xffa8d0, 0xfff27a, 0xa8d8ff, 0xffffff]);
+      for (i = 0; i < 26; i++) {
+        var bf = new T.Group(), col = pick(r, [0xffa8d0, 0xfff27a, 0xa8d8ff, 0xffffff, 0xffc680]);
         var wing = new T.PlaneGeometry(0.4, 0.3), wm = new T.MeshBasicMaterial({ color: col, side: T.DoubleSide });
         var w1 = new T.Mesh(wing, wm), w2 = new T.Mesh(wing, wm); w1.position.x = -0.2; w2.position.x = 0.2;
         var p1 = new T.Group(), p2 = new T.Group(); p1.add(w1); p2.add(w2); bf.add(p1); bf.add(p2);
-        g.add(bf); bfs.push({ g: bf, p1: p1, p2: p2, cx: -40 + r() * 80, cz: -40 + r() * 80, rad: 2 + r() * 4, sp: 0.4 + r() * 0.5, ph: r() * 6 });
+        g.add(bf); bfs.push({ g: bf, p1: p1, p2: p2, cx: -75 + r() * 150, cz: -75 + r() * 150, rad: 2.5 + r() * 5, sp: 0.4 + r() * 0.5, ph: r() * 6 });
       }
       upd.push(function (t) {
         bfs.forEach(function (b) {
@@ -180,7 +554,7 @@
         });
       });
     }
-    return { id: id, group: g, obstacles: obs, ground: cfg.ground, update: function (t, dt) { for (var k = 0; k < upd.length; k++) upd[k](t, dt); }, sky: cfg.sky, fog: cfg.fog };
+    return { id: id, group: g, obstacles: obs, landmarks: landmarks, ground: cfg.ground, update: function (t, dt) { for (var k = 0; k < upd.length; k++) upd[k](t, dt); }, sky: cfg.sky, fog: cfg.fog };
   }
 
   function animatePet(g, S, dt, act) {
@@ -268,7 +642,7 @@
     var cv = document.createElement('div'); cv.style.cssText = 'position:absolute;inset:0'; this.el.appendChild(cv);
     this.ren = new T.WebGLRenderer({ antialias: true }); this.ren.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     this.ren.domElement.style.cssText = 'display:block;width:100%;height:100%'; cv.appendChild(this.ren.domElement);
-    this.scene = new T.Scene(); this.cam = new T.PerspectiveCamera(50, 1.6, 0.1, 200);
+    this.scene = new T.Scene(); this.cam = new T.PerspectiveCamera(50, 1.6, 0.1, 340);
     this.world = buildScene(sceneId); this.scene.add(this.world.group);
     this.scene.background = new T.Color(this.world.sky); this.scene.fog = new T.Fog(this.world.sky, this.world.fog[0], this.world.fog[1]);
     this.scene.add(new T.HemisphereLight(0xffffff, 0xb8d89a, 1.15));
@@ -520,17 +894,24 @@
       this.blob.scale.set(0.8 * this.cartK, 1.3 * this.cartK, 1);
     }
   };
-  var MAPC = { tree: null, rock: '#9a9aa0', log: '#7a5230', pond: '#5fb8f0', bench: '#a8703a', lamp: '#3a3a42', bed: '#7a5230' };
+  var MAPC = {
+    tree: null, rock: '#9a9aa0', log: '#7a5230', stump: '#8a5d36', pond: '#5fb8f0',
+    bench: '#a8703a', lamp: '#3a3a42', bed: '#7a5230',
+    gazebo: '#d96b43', windmill: '#c84b3b', cabin: '#8a5a32', camp: '#ff7840',
+    picnic: '#e8684a', agility: '#3498db', kiosk: '#d9534f', playground: '#f1c40f',
+    bridge: '#b87d44', fence: '#b88248', hay: '#e5bd5a', tower: '#5a7a4a', sign: '#c99352'
+  };
   Game.prototype.mapInit = function () {
     var cv = document.createElement('canvas'), N = 440, x = cv.getContext('2d'), k = N / (2 * MAPR), w = this.world;
     cv.width = N; cv.height = N; this.mapK = k; this.mapBase = cv;
     function P(v) { return N / 2 + v * k; }
     x.fillStyle = w.ground; x.beginPath(); x.arc(N / 2, N / 2, N / 2, 0, Math.PI * 2); x.fill();
     if (w.id === 'park') {
-      x.strokeStyle = '#ecdcb8'; x.lineWidth = 3 * k;
-      x.beginPath(); x.arc(N / 2, N / 2, 10 * k, 0, Math.PI * 2); x.stroke();
-      x.beginPath(); x.arc(N / 2, N / 2, 33.5 * k, 0, Math.PI * 2); x.stroke();
-      x.fillStyle = '#ecdcb8'; x.fillRect(P(-1.5), P(-53), 3 * k, 106 * k); x.fillRect(P(-53), P(-1.5), 106 * k, 3 * k);
+      x.strokeStyle = '#ecdcb8'; x.lineWidth = 3.2 * k;
+      [11.5, 37.5, 67.5].forEach(function (rr) {
+        x.beginPath(); x.arc(N / 2, N / 2, rr * k, 0, Math.PI * 2); x.stroke();
+      });
+      x.fillStyle = '#ecdcb8'; x.fillRect(P(-1.7), P(-92), 3.4 * k, 184 * k); x.fillRect(P(-92), P(-1.7), 184 * k, 3.4 * k);
     }
     w.obstacles.forEach(function (o) {
       x.fillStyle = MAPC[o.kind] || o.c || '#3f8a45';
@@ -595,5 +976,5 @@
   function startGame(petId, opts) {
     if (current) return; current = new Game(petId, opts); current.ui();
   }
-  root.PetPlay = { start: startGame, SCENES: SCENES, _Game: Game, _animatePet: animatePet };
+  root.PetPlay = { start: startGame, SCENES: SCENES, MAPR: MAPR, LIMIT: LIMIT, _Game: Game, _animatePet: animatePet };
   })(typeof window !== 'undefined' ? window : globalThis);
