@@ -618,6 +618,168 @@
       halo.position.y = haloY + Math.sin(t * 2.1) * hr * 0.07;
     });
   }
+  function addGlasses(head, hr, k, lensCol, frameCol, opaque) {
+    var gg = new T.Group(), w = hr * k.eyeW, y = hr * k.eyeY, z = hr * k.eyeZ;
+    var fMat = toon(frameCol || '#22242a');
+    var lMat = opaque
+      ? toon(lensCol || '#14151a')
+      : new T.MeshToonMaterial({ color: new T.Color(lensCol || '#dff2ff'), gradientMap: grad(), transparent: true, opacity: 0.45 });
+    var rw = w * 0.44, rh = w * 0.28;
+    [-1, 1].forEach(function (sd) {
+      gg.add(mesh(new T.BoxGeometry(rw + hr * 0.05, rh + hr * 0.05, hr * 0.04), fMat, sd * w * 0.44, y, z));
+      gg.add(mesh(new T.BoxGeometry(rw, rh, hr * 0.055), lMat, sd * w * 0.44, y, z + hr * 0.01));
+    });
+    gg.add(mesh(new T.BoxGeometry(w * 0.22, hr * 0.045, hr * 0.04), fMat, 0, y + hr * 0.03, z + hr * 0.01));
+    head.add(gg);
+    return gg;
+  }
+  function salesGear(U, sp) {
+    var hr = U.hr, head = U.head, k = SP_OUTFIT[sp] || SP_OUTFIT.dog, mam = sp === 'dog' || sp === 'cat';
+    var white = toon('#ffffff', { side: T.DoubleSide });
+    var navy = toon('#24344d', { side: T.DoubleSide });
+    var red = toon('#c92a2a', { side: T.DoubleSide });
+    var gold = toon('#f2c230', { side: T.DoubleSide });
+    addBodyWrap(U, sp, white, mam ? 0.14 : 0.16, mam ? 0.52 : 0.34, 1.05);
+    addBodyWrap(U, sp, navy, mam ? -0.02 : 0.06, mam ? 0.28 : 0.16, 1.062);
+    // Crisp white shirt collar around neck
+    var col = mesh(new T.TorusGeometry(1, 0.14, 8, 28), white, 0, k.cy * hr, k.cz * hr, k.sx * hr, k.sy * hr, Math.min(k.sx, k.sy) * hr * 0.78);
+    col.rotation.x = k.rx; head.add(col);
+    // Red necktie + knot + golden tie clip
+    var ty = k.rx ? k.chestY * hr : (k.cy - k.sy) * hr - hr * 0.02;
+    var tz = k.rx ? k.chestZ * hr : k.cz * hr + hr * 0.06;
+    var tie = new T.Group(); tie.position.set(0, ty, tz);
+    tie.add(mesh(new T.BoxGeometry(hr * 0.16, hr * 0.12, hr * 0.08), red, 0, 0, 0));
+    var blade = new T.ConeGeometry(hr * 0.12, hr * 0.44, 4); blade.rotateX(Math.PI);
+    tie.add(mesh(blade, red, 0, -hr * 0.26, hr * 0.01, 1, 1, 0.35));
+    tie.add(mesh(new T.BoxGeometry(hr * 0.14, hr * 0.03, hr * 0.09), gold, 0, -hr * 0.2, hr * 0.03));
+    head.add(tie);
+    // Employee ID badge on lanyard
+    var badge = new T.Group(); badge.position.set(hr * 0.22, ty - hr * 0.18, tz + hr * 0.03);
+    badge.rotation.z = -0.15;
+    badge.add(mesh(new T.BoxGeometry(hr * 0.16, hr * 0.22, hr * 0.025), white, 0, 0, 0));
+    badge.add(mesh(new T.BoxGeometry(hr * 0.16, hr * 0.06, hr * 0.03), '#2f7de1', 0, hr * 0.08, 0));
+    head.add(badge);
+    addGlasses(head, hr, k, '#e6f4ff', '#22262e', false);
+    U.outfitTag = 'sales';
+  }
+  function sailorGear(U, sp) {
+    var hr = U.hr, head = U.head, k = SP_OUTFIT[sp] || SP_OUTFIT.dog, hs = k.hs, mam = sp === 'dog' || sp === 'cat';
+    var white = toon('#ffffff', { side: T.DoubleSide });
+    var navy = toon('#1d3566', { side: T.DoubleSide });
+    var red = toon('#e03c3c', { side: T.DoubleSide });
+    var gold = toon('#ffd34a', { side: T.DoubleSide });
+    addBodyWrap(U, sp, white, mam ? 0.12 : 0.15, mam ? 0.5 : 0.32, 1.05);
+    addBodyWrap(U, sp, navy, mam ? -0.1 : 0.02, mam ? 0.14 : 0.1, 1.065);
+    addBodyWrap(U, sp, white, mam ? -0.1 : 0.02, mam ? 0.035 : 0.03, 1.072);
+    // Navy sailor collar with white stripe
+    var col = mesh(new T.TorusGeometry(1, 0.16, 8, 28), navy, 0, k.cy * hr, k.cz * hr, k.sx * hr * 1.03, k.sy * hr * 1.03, Math.min(k.sx, k.sy) * hr * 0.8);
+    col.rotation.x = k.rx; head.add(col);
+    var stp = mesh(new T.TorusGeometry(1, 0.045, 6, 28), white, 0, (k.cy - 0.03) * hr, (k.cz + 0.04) * hr, k.sx * hr * 1.06, k.sy * hr * 1.06, Math.min(k.sx, k.sy) * hr * 0.8);
+    stp.rotation.x = k.rx; head.add(stp);
+    // Red sailor ribbon bow at chest
+    var by = k.rx ? k.chestY * hr : (k.cy - k.sy) * hr - hr * 0.02;
+    var bz = k.rx ? k.chestZ * hr : k.cz * hr + hr * 0.06;
+    var bow = new T.Group(); bow.position.set(0, by, bz);
+    bow.add(mesh(sph(hr * 0.08), red, 0, 0, 0));
+    [-1, 1].forEach(function (sd) {
+      var wing = mesh(new T.ConeGeometry(hr * 0.12, hr * 0.24, 4), red, sd * hr * 0.14, 0, 0, 1, 1, 0.4);
+      wing.rotation.z = sd * Math.PI / 2; bow.add(wing);
+      var tail = mesh(new T.BoxGeometry(hr * 0.08, hr * 0.26, hr * 0.025), red, sd * hr * 0.08, -hr * 0.18, 0);
+      tail.rotation.z = -sd * 0.28; bow.add(tail);
+    });
+    head.add(bow);
+    // Sailor cap on head
+    var cap = new T.Group(); cap.position.set(0, k.hat * hr, -hr * 0.04); cap.rotation.set(-0.15, 0, -0.1);
+    cap.add(mesh(new T.CylinderGeometry(hr * 0.44 * hs, hr * 0.36 * hs, hr * 0.2 * hs, 18), white, 0, hr * 0.14 * hs, 0, 1, 1, 1, 0.04));
+    cap.add(mesh(new T.CylinderGeometry(hr * 0.37 * hs, hr * 0.37 * hs, hr * 0.09 * hs, 18), navy, 0, hr * 0.04 * hs, 0));
+    cap.add(mesh(sph(hr * 0.06 * hs), gold, 0, hr * 0.14 * hs, hr * 0.41 * hs));
+    head.add(cap);
+    U.outfitTag = 'sailor';
+  }
+  function rockerGear(U, sp) {
+    var hr = U.hr, head = U.head, k = SP_OUTFIT[sp] || SP_OUTFIT.dog, hs = k.hs, mam = sp === 'dog' || sp === 'cat';
+    var leather = toon('#1d1d24', { side: T.DoubleSide });
+    var silver = toon('#d5dce6', { side: T.DoubleSide }); silver.emissive = new T.Color(0x3a404a);
+    var red = toon('#d62839', { side: T.DoubleSide });
+    addBodyWrap(U, sp, leather, mam ? 0.1 : 0.15, mam ? 0.52 : 0.34, 1.055);
+    addBodyWrap(U, sp, red, mam ? 0.1 : 0.15, mam ? 0.08 : 0.07, 1.068);
+    // Studded punk collar
+    var colG = new T.Group(); colG.position.set(0, k.cy * hr, k.cz * hr); colG.rotation.x = k.rx;
+    colG.add(mesh(new T.TorusGeometry(1, 0.13, 8, 28), leather, 0, 0, 0, k.sx * hr, k.sy * hr, Math.min(k.sx, k.sy) * hr * 0.75));
+    for (var si = 0; si < 7; si++) {
+      var sa = si * Math.PI * 2 / 7;
+      var stud = mesh(new T.ConeGeometry(hr * 0.065, hr * 0.15, 4), silver, Math.cos(sa) * k.sx * hr * 1.1, Math.sin(sa) * k.sy * hr * 1.1, 0);
+      stud.rotation.z = sa - Math.PI / 2;
+      colG.add(stud);
+    }
+    head.add(colG);
+    // Dark rock sunglasses
+    addGlasses(head, hr, k, '#111116', '#d62839', true);
+    // Punk spiky mohawk crest
+    var mk = new T.Group(); mk.position.set(0, k.hat * hr, -hr * 0.04);
+    for (var mi = -2; mi <= 2; mi++) {
+      var spk = mesh(new T.ConeGeometry(hr * 0.11 * hs, hr * (0.42 - Math.abs(mi) * 0.05) * hs, 5), mi % 2 === 0 ? red : '#1d1d24', 0, hr * 0.18 * hs, mi * hr * 0.15 * hs);
+      spk.rotation.x = mi * 0.14;
+      mk.add(spk);
+    }
+    head.add(mk);
+    // Mini crimson electric guitar slung on back
+    var gt = new T.Group();
+    gt.position.set(0, U.th * k.wingY + 0.02, U.tl * k.wingZ);
+    gt.rotation.set(Math.PI / 2 - 0.18, 0, 0.55);
+    var gs = Math.max(0.24, Math.max(U.tw, U.th) * 0.95);
+    gt.add(mesh(new T.BoxGeometry(gs * 0.55, gs * 0.65, gs * 0.1), red, 0, -gs * 0.2, 0, 1, 1, 1, 0.04));
+    gt.add(mesh(new T.BoxGeometry(gs * 0.25, gs * 0.35, gs * 0.11), '#ffffff', gs * 0.08, -gs * 0.22, 0.01));
+    gt.add(mesh(new T.BoxGeometry(gs * 0.12, gs * 0.85, gs * 0.07), '#222228', 0, gs * 0.45, 0));
+    gt.add(mesh(new T.BoxGeometry(gs * 0.22, gs * 0.22, gs * 0.08), red, 0, gs * 0.92, 0));
+    U.upper.add(gt);
+    U.outfitTag = 'rocker';
+  }
+  function vetGear(U, sp) {
+    var hr = U.hr, head = U.head, k = SP_OUTFIT[sp] || SP_OUTFIT.dog, mam = sp === 'dog' || sp === 'cat';
+    var white = toon('#ffffff', { side: T.DoubleSide });
+    var teal = toon('#2a9d8f', { side: T.DoubleSide });
+    var silver = toon('#cfd6e0', { side: T.DoubleSide });
+    var red = toon('#e63946', { side: T.DoubleSide });
+    addBodyWrap(U, sp, white, mam ? 0.1 : 0.15, mam ? 0.54 : 0.34, 1.055);
+    addBodyWrap(U, sp, teal, mam ? 0.32 : 0.28, mam ? 0.08 : 0.07, 1.066);
+    if (mam) [-1, 1].forEach(function (sd) {
+      U.upper.add(mesh(new T.BoxGeometry(0.02, U.th * 0.28, U.th * 0.09), red, sd * U.tw * 1.08, 0.02, U.tl * 0.1));
+      U.upper.add(mesh(new T.BoxGeometry(0.02, U.th * 0.09, U.th * 0.28), red, sd * U.tw * 1.08, 0.02, U.tl * 0.1));
+    });
+    // Stethoscope draped around neck
+    var st = mesh(new T.TorusGeometry(1, 0.1, 8, 28), teal, 0, k.cy * hr, k.cz * hr, k.sx * hr, k.sy * hr, Math.min(k.sx, k.sy) * hr * 0.78);
+    st.rotation.x = k.rx; head.add(st);
+    var sy = k.rx ? k.chestY * hr : (k.cy - k.sy) * hr - hr * 0.02;
+    var sz = k.rx ? k.chestZ * hr : k.cz * hr + hr * 0.06;
+    head.add(mesh(new T.CylinderGeometry(hr * 0.03, hr * 0.03, hr * 0.26, 8), teal, 0, sy - hr * 0.12, sz));
+    var drum = mesh(new T.CylinderGeometry(hr * 0.12, hr * 0.12, hr * 0.05, 16), silver, 0, sy - hr * 0.28, sz + hr * 0.02);
+    drum.rotation.x = Math.PI / 2; head.add(drum);
+    // Cute vet medical cap with red cross on head
+    var hs = k.hs, cap = new T.Group(); cap.position.set(0, k.hat * hr, -hr * 0.03);
+    cap.add(mesh(new T.CylinderGeometry(hr * 0.38 * hs, hr * 0.4 * hs, hr * 0.18 * hs, 16), white, 0, hr * 0.09 * hs, 0, 1, 1, 0.85, 0.04));
+    cap.add(mesh(new T.BoxGeometry(hr * 0.18 * hs, hr * 0.055 * hs, hr * 0.04 * hs), red, 0, hr * 0.11 * hs, hr * 0.34 * hs));
+    cap.add(mesh(new T.BoxGeometry(hr * 0.055 * hs, hr * 0.18 * hs, hr * 0.04 * hs), red, 0, hr * 0.11 * hs, hr * 0.34 * hs));
+    head.add(cap);
+    U.outfitTag = 'vet';
+  }
+  function wizardGear(U, sp) {
+    var hr = U.hr, head = U.head, k = SP_OUTFIT[sp] || SP_OUTFIT.dog, hs = k.hs, mam = sp === 'dog' || sp === 'cat';
+    var purple = toon('#3a1f6d', { side: T.DoubleSide }); purple.emissive = new T.Color(0x160830);
+    var gold = toon('#ffd34a', { side: T.DoubleSide }); gold.emissive = new T.Color(0x886600);
+    addBodyWrap(U, sp, purple, mam ? 0.1 : 0.15, mam ? 0.54 : 0.34, 1.055);
+    addBodyWrap(U, sp, gold, mam ? -0.15 : 0.0, mam ? 0.05 : 0.05, 1.068);
+    addBodyWrap(U, sp, gold, mam ? 0.35 : 0.3, mam ? 0.05 : 0.05, 1.068);
+    // Pointed wizard hat with wide brim and golden band
+    var hat = new T.Group(); hat.position.set(0, k.hat * hr, -hr * 0.04); hat.rotation.set(-0.18, 0, 0.1);
+    hat.add(mesh(new T.CylinderGeometry(hr * 0.68 * hs, hr * 0.72 * hs, hr * 0.05 * hs, 22), purple, 0, 0, 0, 1, 1, 1, 0.04));
+    hat.add(mesh(new T.ConeGeometry(hr * 0.42 * hs, hr * 1.15 * hs, 16), purple, 0, hr * 0.58 * hs, 0, 1, 1, 1, 0.04));
+    var band = mesh(new T.TorusGeometry(hr * 0.4 * hs, hr * 0.055 * hs, 8, 20), gold, 0, hr * 0.12 * hs, 0); band.rotation.x = Math.PI / 2; hat.add(band);
+    hat.add(mesh(sparkleStarGeo(hr * 0.15 * hs), gold, 0, hr * 0.36 * hs, hr * 0.34 * hs));
+    head.add(hat);
+    addSparkles(U, 12, [0xc77dff, 0xffd740, 0x72efdd, 0xffffff], 1.42);
+    U.outfitTag = 'wizard';
+  }
   function applyOutfit(U, sp, wear) {
     if (!wear) return;
     var mam = sp === 'dog' || sp === 'cat';
@@ -630,6 +792,16 @@
       butterflyGear(U, sp);
     } else if (wear === 'angel') {
       angelGear(U, sp);
+    } else if (wear === 'sales') {
+      salesGear(U, sp);
+    } else if (wear === 'sailor') {
+      sailorGear(U, sp);
+    } else if (wear === 'rocker') {
+      rockerGear(U, sp);
+    } else if (wear === 'vet') {
+      vetGear(U, sp);
+    } else if (wear === 'wizard') {
+      wizardGear(U, sp);
     } else if (mam && (wear === 'normal' || wear === 'trend')) {
       var cols = { normal: '#4aa3df', trend: '#ff6fae' };
       addBodyWrap(U, sp, toon(cols[wear], { side: T.DoubleSide }), 0.1, 0.5, 1.05);

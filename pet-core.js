@@ -98,7 +98,12 @@
     gold: { name: '高級華麗金光閃閃衣服', price: 80, bonus: 5, allSp: true },
     xmas: { name: '聖誕限定服飾（衣服＋帽子＋鈴鐺項圈）', price: 20, bonus: 5, until: XMAS_UNTIL, allSp: true },
     butterfly: { name: '大藍閃蝶套裝（蝴蝶翅膀＋觸角）', price: 60, bonus: 5, allSp: true },
-    angel: { name: '天使套裝（光環＋羽毛翅膀）', price: 60, bonus: 5, allSp: true }
+    angel: { name: '天使套裝（光環＋羽毛翅膀）', price: 60, bonus: 5, allSp: true },
+    sales: { name: '業務員襯衫套裝（白襯衫＋領帶＋識別證）', price: 35, bonus: 4, allSp: true },
+    sailor: { name: '學生水手服套裝（水手領＋蝴蝶結＋水手帽）', price: 35, bonus: 4, allSp: true },
+    rocker: { name: 'Rocker 搖滾套裝（皮衣＋墨鏡＋鉚釘＋電吉他）', price: 45, bonus: 4, allSp: true },
+    vet: { name: '小小獸醫白袍套裝（醫師袍＋聽診器）', price: 40, bonus: 4, allSp: true },
+    wizard: { name: '星空魔法師套裝（巫師帽＋星月披風）', price: 50, bonus: 5, allSp: true }
   };
   var BREEDS = [
     { id: 'akita', name: '大秋田', sp: 'dog', tier: 'hard' },
