@@ -3,6 +3,20 @@
   'use strict';
   var T = null, I = null, AV = null, SH = null;
   var WALK = 2.2, RUN = 4.2, RW = 12, RD = 9, HW = RW / 2, HD = RD / 2, NEAR = 3.2, STUDY_COINS = 2;
+  var NOTES_KEY = 'vetpet_desk_notes';
+  var NOTE_COLS = ['#fff2a6', '#ffd6e0', '#d4ecff', '#d4f5dd'];
+  function loadDeskNotes() {
+    try {
+      var raw = root.localStorage && root.localStorage.getItem(NOTES_KEY);
+      if (!raw) return [];
+      var arr = JSON.parse(raw);
+      return Array.isArray(arr) ? arr : [];
+    } catch (e) { return []; }
+  }
+  function saveDeskNotes(list) {
+    try { if (root.localStorage) root.localStorage.setItem(NOTES_KEY, JSON.stringify(list || [])); return true; }
+    catch (e) { return false; }
+  }
   var VIEWS = {
     front: { yaw: -Math.PI / 2, pitch: 0.18, dist: 2.5, name: '正面' },
     side: { yaw: 0, pitch: 0.18, dist: 2.7, name: '側面' },
@@ -137,6 +151,23 @@
     miniPot.add(M(new T.SphereGeometry(0.13, 10, 8), '#4caf50', 0, 0.14, 0));
     shelf.add(miniPot);
 
+    // 書桌正前方牆面便利貼軟木板（點擊可紀錄待辦／筆記，存在本機）
+    var stickyBoard = new T.Group(); stickyBoard.position.set(3.4, 1.48, -HD + 0.06); g.add(stickyBoard);
+    stickyBoard.add(M(B(1.56, 0.72, 0.05), '#7a4e26', 0, 0, 0, 1, 1, 1, 0.03));
+    stickyBoard.add(M(B(1.44, 0.60, 0.04), '#cfa06a', 0, 0, 0.02));
+    var stickySlots = [];
+    for (var si = 0; si < 8; si++) {
+      var sc = si % 4, sr = Math.floor(si / 4);
+      var snMat = new T.MeshBasicMaterial({ color: new T.Color(NOTE_COLS[si % NOTE_COLS.length]) });
+      var sn = new T.Mesh(B(0.24, 0.22, 0.015), snMat);
+      sn.position.set(-0.48 + sc * 0.32, 0.14 - sr * 0.28, 0.05);
+      sn.rotation.z = ((si % 3) - 1) * 0.06;
+      stickyBoard.add(sn); stickySlots.push(sn);
+    }
+    stickyBoard.userData = { slots: stickySlots };
+    // 書桌上的小便利貼本
+    desk.add(M(B(0.16, 0.03, 0.16), '#fff2a6', 0.18, 0.705, -0.22, 1, 1, 1, 0.04));
+
     // 左前角落盆栽擺設
     var plant = new T.Group(); plant.position.set(-5.25, 0, 3.55); g.add(plant);
     plant.add(M(new T.CylinderGeometry(0.32, 0.24, 0.45, 14), '#c0714a', 0, 0.225, 0, 1, 1, 1, 0.04));
@@ -166,7 +197,7 @@
       tanks.push({ pet: fp, g: f, tb: tb, x: x, z: z, sc: sc, top: 0.64 + 1.0575 * sc, bot: 0.64 + 0.14 * sc, cy: 0.64 + 0.57 * sc, ph: 0, react: 0, rise: 0, boost: 0, bubs: bubs, jaw0: null });
     });
     return {
-      group: g, boxes: boxes, tanks: tanks, frame: frame, lamp: lamp,
+      group: g, boxes: boxes, tanks: tanks, frame: frame, lamp: lamp, stickyBoard: stickyBoard,
       bed: { side: { x: -2.45, z: -2.4 }, lie: { x: -4.8, y: 0.9, z: -2.78 }, pet: { x: -3.95, y: 0.73, z: -2.2 }, edge: { x: -2.45, z: -2.2 } },
       desk: { seat: { x: 3.4, z: -2.8, ry: Math.PI }, out: { x: 3.4, z: -1.7 }, pet: { x: 2.3, z: -2.5 } }
     };
@@ -304,6 +335,7 @@
     this.world = buildRoom(S.pets.filter(function (x) { return C.spOf(x) === 'fish'; }));
     this.scene.add(this.world.group);
     if (S.roomPhoto) this.applyFramePhoto(S.roomPhoto);
+    this.syncStickyBoard();
 
     this.me = { root: AV.build(o.look), A: AV.newAnim() };
     this.me.root.position.set(0, 0, 2.6); this.me.root.rotation.y = Math.PI;
@@ -353,11 +385,12 @@
     this.studyBtn = SH.mkBtn('讀書', 'background:#3f8f63;min-width:96px', function () { self.pickDesk('study'); });
     this.phoneBtn = SH.mkBtn('玩手機', 'background:#8d6bd1;min-width:96px', function () { self.pickDesk('phone'); });
     this.pauseBtn = SH.mkBtn('暫停', 'background:#d9822b;min-width:96px', function () { self.togglePause(); });
+    this.notesBtn = SH.mkBtn('便利貼', 'background:#d49b24;min-width:96px', function () { self.openNotesModal(); });
     this.statsBtn = SH.mkBtn('讀書分析', 'background:#2e7d5b;min-width:96px', function () { self.openStudyStats(); });
     this.endBtn = SH.mkBtn('結束', 'background:#c0392b;min-width:96px', function () { self.endSession(); });
     this.tankBtn = SH.mkBtn('看魚缸', 'background:#2e8bb0;min-width:96px', function () { var t = self.nearestTank(); if (t) self.enterTank(t); });
     this.backBtn = SH.mkBtn('返回', 'background:#6b6258;min-width:96px', function () { self.exitTank(); });
-    [this.tankBtn, this.backBtn, this.statsBtn, this.sleepBtn, this.studyBtn, this.phoneBtn, this.pauseBtn, this.endBtn].forEach(function (b) { self.side.appendChild(b); });
+    [this.tankBtn, this.backBtn, this.notesBtn, this.statsBtn, this.sleepBtn, this.studyBtn, this.phoneBtn, this.pauseBtn, this.endBtn].forEach(function (b) { self.side.appendChild(b); });
     this.el.appendChild(this.side);
     this.viewBar = div('position:absolute;left:50%;transform:translateX(-50%);top:calc(max(10px,env(safe-area-inset-top)) + 108px);display:none;gap:6px;z-index:3;white-space:nowrap');
     this.viewBtns = {};
@@ -561,6 +594,7 @@
     this.sleepBtn.style.display = (m === 'free' || bed) ? '' : 'none';
     this.studyBtn.style.display = this.phoneBtn.style.display = (bed || tk) ? 'none' : '';
     if (this.statsBtn) this.statsBtn.style.display = (bed || tk) ? 'none' : '';
+    if (this.notesBtn) this.notesBtn.style.display = (bed || tk) ? 'none' : '';
     this.tankBtn.style.display = m === 'free' && this.near ? '' : 'none';
     this.backBtn.style.display = this.viewBar.style.display = tk ? '' : 'none';
     if (tk) { this.viewBar.style.display = 'flex'; this.nextBtn.style.display = this.world.tanks.length > 1 ? '' : 'none'; }
@@ -684,6 +718,125 @@
     }
     this.toast(this.lampOn ? '檯燈已開啟' : '檯燈已關閉');
   };
+  Room.prototype.syncStickyBoard = function () {
+    var sb = this.world && this.world.stickyBoard && this.world.stickyBoard.userData;
+    if (!sb || !sb.slots) return;
+    var notes = loadDeskNotes();
+    for (var i = 0; i < sb.slots.length; i++) {
+      var sl = sb.slots[i];
+      if (!notes.length) {
+        sl.visible = i < 3;
+      } else {
+        sl.visible = i < notes.length;
+        if (i < notes.length && sl.material && sl.material.color) {
+          var col = notes[i].color || NOTE_COLS[0];
+          if (sl.material.color.set) sl.material.color.set(col);
+          else sl.material.color = col;
+        }
+      }
+    }
+  };
+  Room.prototype.addDeskNote = function (text, color) {
+    text = String(text || '').trim().slice(0, 120);
+    if (!text) return null;
+    var list = loadDeskNotes();
+    var note = { id: 'n' + Date.now().toString(36) + Math.floor(Math.random() * 999), text: text, color: color || NOTE_COLS[0], done: false, ts: Date.now() };
+    list.unshift(note);
+    if (list.length > 50) list.length = 50;
+    saveDeskNotes(list);
+    this.syncStickyBoard();
+    return note;
+  };
+  Room.prototype.toggleDeskNote = function (id) {
+    var list = loadDeskNotes();
+    for (var i = 0; i < list.length; i++) if (list[i].id === id) { list[i].done = !list[i].done; break; }
+    saveDeskNotes(list);
+    this.syncStickyBoard();
+    return list;
+  };
+  Room.prototype.deleteDeskNote = function (id) {
+    var list = loadDeskNotes().filter(function (x) { return x.id !== id; });
+    saveDeskNotes(list);
+    this.syncStickyBoard();
+    return list;
+  };
+  Room.prototype.closeNotesModal = function () {
+    if (this.notesModal) { this.notesModal.remove(); this.notesModal = null; }
+  };
+  Room.prototype.openNotesModal = function () {
+    var self = this, pickCol = NOTE_COLS[0];
+    this.closeNotesModal();
+    var mk = div('position:fixed;inset:0;z-index:10026;background:rgba(20,16,12,.58);display:flex;align-items:center;justify-content:center;padding:16px');
+    mk.id = 'petDeskNotesModal';
+    mk.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+    mk.addEventListener('click', function (e) { if (e.target === mk) self.closeNotesModal(); });
+    var card = div('background:#fff;color:#2b2620;border-radius:20px;padding:18px;width:min(400px,100%);max-height:85dvh;display:flex;flex-direction:column;gap:10px;box-shadow:0 20px 50px rgba(0,0,0,.35)');
+    var hd = div('display:flex;align-items:center;justify-content:space-between');
+    hd.appendChild(div('font-size:18px;font-weight:800', '書桌便利貼'));
+    var x = document.createElement('button'); x.textContent = '✕';
+    x.style.cssText = 'border:0;background:#f1ebe3;color:#2b2620;border-radius:10px;padding:6px 10px;font-size:14px;font-weight:700;cursor:pointer';
+    x.addEventListener('click', function (e) { e.stopPropagation(); self.closeNotesModal(); });
+    hd.appendChild(x); card.appendChild(hd);
+    card.appendChild(div('font-size:12px;color:#8a7f72;margin-top:-4px', '紀錄待辦事項或重點筆記，自動儲存在本機'));
+
+    var colRow = div('display:flex;align-items:center;gap:8px');
+    var colBtns = [];
+    NOTE_COLS.forEach(function (c) {
+      var cb = document.createElement('button');
+      cb.style.cssText = 'width:26px;height:26px;border-radius:50%;border:2px solid ' + (c === pickCol ? '#2b2620' : '#ddd') + ';background:' + c + ';cursor:pointer;padding:0';
+      cb.addEventListener('click', function (e) {
+        e.stopPropagation(); pickCol = c;
+        colBtns.forEach(function (o) { o.b.style.border = '2px solid ' + (o.c === pickCol ? '#2b2620' : '#ddd'); });
+      });
+      colBtns.push({ b: cb, c: c }); colRow.appendChild(cb);
+    });
+    card.appendChild(colRow);
+
+    var form = div('display:flex;gap:8px');
+    var inp = document.createElement('input');
+    inp.type = 'text'; inp.maxLength = 120; inp.placeholder = '寫一張便利貼…';
+    inp.style.cssText = 'flex:1;min-width:0;font-size:15px;padding:10px 12px;border:1px solid #e2d9cd;border-radius:12px;background:#fbf7f1;color:#2b2620;outline:none;font-family:inherit';
+    ['keydown', 'keyup', 'keypress'].forEach(function (ev) { inp.addEventListener(ev, function (e) { e.stopPropagation(); }); });
+    var addBtn = document.createElement('button'); addBtn.textContent = '貼上';
+    addBtn.style.cssText = 'border:0;border-radius:12px;padding:10px 14px;font-size:14px;font-weight:700;background:#e8833a;color:#fff;cursor:pointer;font-family:inherit;flex:none';
+    function doAdd() {
+      if (!self.addDeskNote(inp.value, pickCol)) { self.toast('請輸入便利貼內容'); return; }
+      inp.value = ''; renderList();
+    }
+    inp.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.isComposing) doAdd(); });
+    addBtn.addEventListener('click', function (e) { e.stopPropagation(); doAdd(); });
+    form.appendChild(inp); form.appendChild(addBtn); card.appendChild(form);
+
+    var listBox = div('flex:1;min-height:100px;max-height:42dvh;overflow-y:auto;display:flex;flex-direction:column;gap:8px;-webkit-overflow-scrolling:touch');
+    function renderList() {
+      while (listBox.firstChild) listBox.removeChild(listBox.firstChild);
+      var notes = loadDeskNotes();
+      if (!notes.length) {
+        listBox.appendChild(div('text-align:center;color:#9a8f82;font-size:13px;padding:24px 8px;background:#fbf7f1;border-radius:12px', '還沒有便利貼，在上方寫下今天的讀書清單吧！'));
+        return;
+      }
+      notes.forEach(function (n) {
+        var row = div('display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:12px;background:' + (n.color || NOTE_COLS[0]) + ';box-shadow:0 2px 6px rgba(0,0,0,.07)');
+        if (row.setAttribute) row.setAttribute('data-note-id', n.id);
+        var chk = document.createElement('button');
+        chk.textContent = n.done ? '✓' : '○';
+        chk.style.cssText = 'width:26px;height:26px;border:0;border-radius:50%;background:rgba(43,38,32,.12);color:#2b2620;font-weight:800;cursor:pointer;flex:none;padding:0';
+        chk.addEventListener('click', function (e) { e.stopPropagation(); self.toggleDeskNote(n.id); renderList(); });
+        var tx = div('flex:1;min-width:0;font-size:14px;line-height:1.45;word-break:break-word;color:#2b2620' + (n.done ? ';text-decoration:line-through;opacity:.55' : ''), n.text);
+        var del = document.createElement('button'); del.textContent = '✕';
+        del.style.cssText = 'border:0;background:rgba(43,38,32,.1);color:#7a4e26;border-radius:8px;padding:4px 8px;font-size:12px;font-weight:700;cursor:pointer;flex:none';
+        del.addEventListener('click', function (e) { e.stopPropagation(); self.deleteDeskNote(n.id); renderList(); });
+        row.appendChild(chk); row.appendChild(tx); row.appendChild(del);
+        listBox.appendChild(row);
+      });
+    }
+    renderList();
+    card.appendChild(listBox);
+    mk.appendChild(card);
+    this.el.appendChild(mk);
+    this.notesModal = mk;
+    return mk;
+  };
   Room.prototype.closePhotoModal = function () {
     if (this.photoModal) { this.photoModal.remove(); this.photoModal = null; }
   };
@@ -766,6 +919,10 @@
     }
     if (this.world.frame && rc.intersectObject(this.world.frame, true).length) {
       this.openPhotoModal();
+      return;
+    }
+    if (this.world.stickyBoard && rc.intersectObject(this.world.stickyBoard, true).length) {
+      this.openNotesModal();
       return;
     }
     if (this.world.lamp && rc.intersectObject(this.world.lamp, true).length) {
@@ -1064,6 +1221,7 @@
   Room.prototype.close = function () {
     if (this.state === 'closed') return;
     this.closePhotoModal();
+    this.closeNotesModal();
     if (this.statsModal) { this.statsModal.remove(); this.statsModal = null; }
     this.endSession(); this.state = 'closed';
     if (this.raf) cancelAnimationFrame(this.raf);
