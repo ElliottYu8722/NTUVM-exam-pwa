@@ -236,7 +236,7 @@
   }
 
   function Room(petId) {
-    this.petId = petId; this.pets = []; this.keys = {}; this.jx = 0; this.jy = 0; this.yaw = 0; this.pitch = 0.7; this.tt = 0; this.state = 'load';
+    this.petId = petId; this.pets = []; this.keys = {}; this.jx = 0; this.jy = 0; this.yaw = 0; this.pitch = 0.7; this.camDist = 5.2; this.tt = 0; this.state = 'load';
     this.mode = 'free'; this.dim = 1; this.sess = null; this.want = ''; this.statusKey = '';
     this.feed = null; this.fx = null; this.dOpen = false; this.dTab = 'feed';
     this.tk = null; this.near = null; this.hearts = []; this.tkHinted = false; this.lampOn = true; this.photoModal = null;
@@ -366,6 +366,10 @@
     });
     this.nextBtn = SH.mkBtn('換一缸', 'background:rgba(30,26,22,.6);padding:8px 14px;box-shadow:none', function () { self.nextTank(); });
     this.viewBar.appendChild(this.nextBtn); this.el.appendChild(this.viewBar);
+    var zbar = div('position:absolute;left:12px;top:calc(max(10px,env(safe-area-inset-top)) + 68px);display:flex;flex-direction:column;gap:6px;z-index:3');
+    zbar.appendChild(SH.mkBtn('＋', 'width:38px;height:38px;padding:0;border-radius:12px;background:rgba(30,26,22,.58);font-size:18px;box-shadow:none', function () { var z = self.zoomVal(); if (z) self.zoomTo(z * 0.85); }));
+    zbar.appendChild(SH.mkBtn('－', 'width:38px;height:38px;padding:0;border-radius:12px;background:rgba(30,26,22,.58);font-size:18px;box-shadow:none', function () { var z = self.zoomVal(); if (z) self.zoomTo(z * 1.18); }));
+    this.el.appendChild(zbar);
     this.buildDrawer();
     this.syncBtns(); this.updCoins();
   };
@@ -634,10 +638,13 @@
   Room.prototype.onOrbit = function () {
     if (this.mode === 'tank' && this.tk) { this.tk.goal = null; if (this.tk.view !== 'free') { this.tk.view = 'free'; this.syncBtns(); } }
   };
-  Room.prototype.zoomVal = function () { return this.mode === 'tank' && this.tk ? this.tk.dist : 0; };
+  Room.prototype.zoomVal = function () { return this.mode === 'tank' && this.tk ? this.tk.dist : this.camDist; };
   Room.prototype.zoomTo = function (d) {
-    if (this.mode !== 'tank' || !this.tk) return;
-    d = SH.clamp(d, 1.3, 3.6); this.tk.dist = d; if (this.tk.goal) this.tk.goal.dist = d;
+    if (this.mode === 'tank' && this.tk) {
+      d = SH.clamp(d, 1.3, 3.6); this.tk.dist = d; if (this.tk.goal) this.tk.goal.dist = d;
+      return;
+    }
+    this.camDist = SH.clamp(d, 2.2, 9.5);
   };
   Room.prototype.applyFramePhoto = function (dataUrl) {
     if (!this.world || !this.world.frame || !this.world.frame.userData) return;
@@ -1026,7 +1033,7 @@
     this.dim += ((sleeping ? 0.55 : 1) - this.dim) * Math.min(1, dt * 3);
     this.hemi.intensity = 1.15 * this.dim; this.sun.intensity = 1.3 * this.dim;
 
-    var focus = r.position, dist = 5.2, ph = this.pitch, fh = 1.0, yw = this.yaw, tkv = this.mode === 'tank' ? this.tk : null;
+    var focus = r.position, dist = this.camDist, ph = this.pitch, fh = 1.0, yw = this.yaw, tkv = this.mode === 'tank' ? this.tk : null;
     if (tkv) {
       var gl = tkv.goal, kg = Math.min(1, dt * 6);
       if (gl) { tkv.yaw += SH.angDiff(gl.yaw, tkv.yaw) * kg; tkv.pitch += (gl.pitch - tkv.pitch) * kg; tkv.dist += (gl.dist - tkv.dist) * kg; }

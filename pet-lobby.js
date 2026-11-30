@@ -164,9 +164,10 @@
   function Lobby(petIds) {
     this.petIds = normIds(petIds);
     this.petId = this.petIds[0] || '';
-    this.keys = {}; this.jx = 0; this.jy = 0; this.yaw = 0; this.pitch = 0.42; this.tt = 0;
+    this.keys = {}; this.jx = 0; this.jy = 0; this.yaw = 0; this.pitch = 0.42; this.zoomScale = 1; this.tt = 0;
     this.players = {}; this.state = 'load'; this.act = 'idle'; this.seat = null; this.waveT = 0; this.feedT = 0; this.feedTarget = null; this.studySec = 0;
   }
+  Lobby.prototype.setZoom = function (z) { this.zoomScale = clamp(z, 0.45, 2.0); };
   Lobby.prototype.S = function () { return root.PetUI.state(); };
   Lobby.prototype.petsData = function () {
     var S = this.S(), C = root.PetCore, list = [];
@@ -310,15 +311,33 @@
 
     var look = document.createElement('div'); look.style.cssText = 'position:absolute;inset:0;z-index:1;touch-action:none';
     el.appendChild(look);
-    var drag = null;
-    look.addEventListener('pointerdown', function (e) { drag = { id: e.pointerId, x: e.clientX, y: e.clientY, yaw: self.yaw, pitch: self.pitch }; look.setPointerCapture(e.pointerId); });
+    var pts = {}, drag = null, pinch = null;
+    function pd() { var k = Object.keys(pts); if (k.length < 2) return 0; var p = pts[k[0]], q = pts[k[1]]; return Math.sqrt((p.x - q.x) * (p.x - q.x) + (p.y - q.y) * (p.y - q.y)); }
+    look.addEventListener('pointerdown', function (e) {
+      pts[e.pointerId] = { x: e.clientX, y: e.clientY };
+      look.setPointerCapture(e.pointerId);
+      if (Object.keys(pts).length >= 2) { pinch = { d: pd(), z: self.zoomScale }; drag = null; return; }
+      drag = { id: e.pointerId, x: e.clientX, y: e.clientY, yaw: self.yaw, pitch: self.pitch };
+    });
     look.addEventListener('pointermove', function (e) {
+      if (pts[e.pointerId]) { pts[e.pointerId].x = e.clientX; pts[e.pointerId].y = e.clientY; }
+      if (pinch) { var d = pd(); if (d > 10) self.setZoom(pinch.z * pinch.d / d); return; }
       if (!drag || e.pointerId !== drag.id) return;
       self.yaw = drag.yaw - (e.clientX - drag.x) * 0.008;
       self.pitch = clamp(drag.pitch + (e.clientY - drag.y) * 0.004, 0.15, 0.95);
     });
-    function lu(e) { if (drag && e.pointerId === drag.id) drag = null; }
+    function lu(e) {
+      delete pts[e.pointerId];
+      if (pinch && Object.keys(pts).length < 2) pinch = null;
+      if (drag && e.pointerId === drag.id) drag = null;
+    }
     look.addEventListener('pointerup', lu); look.addEventListener('pointercancel', lu);
+    look.addEventListener('wheel', function (e) { self.setZoom(self.zoomScale * (e.deltaY > 0 ? 1.08 : 0.93)); e.preventDefault(); }, { passive: false });
+    var zbar = document.createElement('div');
+    zbar.style.cssText = 'position:absolute;left:12px;top:calc(max(10px,env(safe-area-inset-top)) + 68px);display:flex;flex-direction:column;gap:6px;z-index:3';
+    zbar.appendChild(mkBtn('＋', 'width:38px;height:38px;padding:0;border-radius:12px;background:rgba(30,26,22,.58);font-size:18px;box-shadow:none', function () { self.setZoom(self.zoomScale * 0.85); }));
+    zbar.appendChild(mkBtn('－', 'width:38px;height:38px;padding:0;border-radius:12px;background:rgba(30,26,22,.58);font-size:18px;box-shadow:none', function () { self.setZoom(self.zoomScale * 1.18); }));
+    el.appendChild(zbar);
 
     var zone = document.createElement('div'); zone.style.cssText = 'position:absolute;left:0;bottom:0;width:48%;height:48%;touch-action:none;z-index:2';
     var base = document.createElement('div'); base.style.cssText = 'position:absolute;left:24px;bottom:calc(30px + env(safe-area-inset-bottom));width:132px;height:132px;border-radius:50%;background:rgba(255,255,255,.2);border:2px solid rgba(255,255,255,.55)';
@@ -660,14 +679,14 @@
     }
 
     this.world.update(this.tt, dt);
-    var dist = 7.5, ph = this.pitch, focus = r.position, fh = 1.1;
+    var dist = (this.sitting ? 5.2 : 7.5) * this.zoomScale, ph = this.pitch, focus = r.position, fh = 1.1;
     var yw = this.yaw;
     if (this.zoom && this.zoom.t > 0) {
       this.zoom.t -= dt; dist = 2.6; fh = 0.35; ph = 0.38; yw = this.zoom.yaw;
       var zt = this.feedTarget || (this.me.pets && this.me.pets[0]);
       var mp2 = zt ? zt.pet.position : r.position;
       focus = { x: (this.zoom.at.x + mp2.x) / 2, z: (this.zoom.at.z + mp2.z) / 2 };
-    } else if (this.sitting) dist = 5.2;
+    }
     var cx = focus.x + Math.sin(yw) * Math.cos(ph) * dist, cz = focus.z + Math.cos(yw) * Math.cos(ph) * dist, cy = fh + Math.sin(ph) * dist;
     var a = 1 - Math.exp(-dt * 5);
     this.camPos.x += (cx - this.camPos.x) * a; this.camPos.y += (cy - this.camPos.y) * a; this.camPos.z += (cz - this.camPos.z) * a;

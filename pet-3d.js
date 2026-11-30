@@ -1375,7 +1375,7 @@
     this.scene.add(new T.HemisphereLight(0xffffff, 0xd9c2a0, 1.1));
     var dl = new T.DirectionalLight(0xffffff, 1.4); dl.position.set(3, 6, 5); this.scene.add(dl);
     this.room = buildRoom(this.scene);
-    this.camP = new T.Vector3(0, 3.1, 6.6); this.camL = new T.Vector3(0, 0.95, 0); this.camGoal = null; this.camK = 2.5;
+    this.camP = new T.Vector3(0, 3.1, 6.6); this.camL = new T.Vector3(0, 0.95, 0); this.camGoal = null; this.camK = 2.5; this.zoomScale = 1;
     this.parts = []; this.heartG = heartGeo(); this.tr = null; this.food = 'kibble';
     var bl = new T.Mesh(new T.CircleGeometry(1, 24), new T.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.22 }));
     bl.rotation.x = -Math.PI / 2; bl.position.y = 0.045; this.scene.add(bl); this.blob = bl;
@@ -1386,7 +1386,34 @@
     this.mode = 'wander'; this.act = 'idle'; this.wait = 1.5; this.tx = 0; this.tz = 0.8; this.eatT = 0; this.jumpT = 0; this.blinkT = 3;
     this.legRot = [0, 0, 0, 0]; this.sleepK = 0; this.eatK = 0; this.openAmt = 0;
     this.ray = new T.Raycaster(); this.mv = new T.Vector2();
-    this.ren.domElement.addEventListener('pointerdown', function (e) { self.poke(e); });
+    var spts = {}, spinch = null;
+    function spd() { var k = Object.keys(spts); if (k.length < 2) return 0; var p = spts[k[0]], q = spts[k[1]]; return Math.sqrt((p.x - q.x) * (p.x - q.x) + (p.y - q.y) * (p.y - q.y)); }
+    this.ren.domElement.addEventListener('pointerdown', function (e) {
+      spts[e.pointerId] = { x: e.clientX, y: e.clientY };
+      if (Object.keys(spts).length >= 2) { spinch = { d: spd(), z: self.zoomScale }; return; }
+      self.poke(e);
+    });
+    this.ren.domElement.addEventListener('pointermove', function (e) {
+      if (spts[e.pointerId]) { spts[e.pointerId].x = e.clientX; spts[e.pointerId].y = e.clientY; }
+      if (spinch) { var d = spd(); if (d > 10) self.setZoom(spinch.z * spinch.d / d); }
+    });
+    function spUp(e) { delete spts[e.pointerId]; if (spinch && Object.keys(spts).length < 2) spinch = null; }
+    this.ren.domElement.addEventListener('pointerup', spUp);
+    this.ren.domElement.addEventListener('pointercancel', spUp);
+    this.ren.domElement.addEventListener('wheel', function (e) { self.setZoom(self.zoomScale * (e.deltaY > 0 ? 1.08 : 0.93)); e.preventDefault(); }, { passive: false });
+    if (typeof document !== 'undefined' && document.createElement) {
+      var zbar = document.createElement('div');
+      zbar.style.cssText = 'position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:5px;z-index:2';
+      function zbtn(lbl, factor) {
+        var b = document.createElement('button'); b.textContent = lbl;
+        b.style.cssText = 'width:30px;height:30px;border:0;border-radius:10px;background:rgba(43,38,32,.48);color:#fff;font-size:16px;font-weight:700;cursor:pointer;padding:0;line-height:30px';
+        b.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+        b.addEventListener('click', function (e) { e.stopPropagation(); self.setZoom(self.zoomScale * factor); });
+        return b;
+      }
+      zbar.appendChild(zbtn('＋', 0.85)); zbar.appendChild(zbtn('－', 1.18));
+      this.el.appendChild(zbar); this.zoomBar = zbar;
+    }
     this.onFrame = function (ts) { self.frame(ts); };
     if (typeof ResizeObserver !== 'undefined') { this.ro = new ResizeObserver(function () { self.resize(); }); this.ro.observe(this.el); }
     this.resize();
@@ -1570,8 +1597,10 @@
     if (on) { this.last = 0; this.resize(); this.raf = requestAnimationFrame(this.onFrame); }
     else if (this.raf) { cancelAnimationFrame(this.raf); this.raf = 0; }
   };
+  Stage.prototype.setZoom = function (z) { this.zoomScale = clamp(z, 0.45, 1.75); };
   Stage.prototype.dispose = function () {
     this.setActive(false); if (this.ro) this.ro.disconnect();
+    if (this.zoomBar && this.zoomBar.parentNode) this.zoomBar.parentNode.removeChild(this.zoomBar);
     if (this.ren.domElement.parentNode) this.ren.domElement.parentNode.removeChild(this.ren.domElement);
     this.ren.dispose();
   };
@@ -1587,7 +1616,11 @@
     if (G) {
       P = G.p; Lk = G.l;
       if (G.nails && this.pet) { var pw = new T.Vector3(); this.pet.userData.claws[1][1].getWorldPosition(pw); Lk = pw; }
-    } else { P = this.camDefP(); Lk = new T.Vector3(0, 0.95, 0); }
+    } else {
+      var P0 = this.camDefP(), z = this.zoomScale || 1;
+      Lk = new T.Vector3(0, 0.95, 0);
+      P = new T.Vector3(Lk.x + (P0.x - Lk.x) * z, Lk.y + (P0.y - Lk.y) * z, Lk.z + (P0.z - Lk.z) * z);
+    }
     var a = 1 - Math.exp(-dt * this.camK);
     this.camP.lerp(P, a); this.camL.lerp(Lk, a);
     this.cam.position.copy(this.camP); this.cam.lookAt(this.camL);

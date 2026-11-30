@@ -197,13 +197,43 @@
       var dl = new T.DirectionalLight(0xffffff, 1.3); dl.position.set(2, 4, 3); scene.add(dl);
       var floor = new T.Mesh(new T.CircleGeometry(0.75, 32), new T.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.12 }));
       floor.rotation.x = -Math.PI / 2; scene.add(floor);
-      var av = build(look), A = newAnim(), yaw = 0.5, drag = null, raf = 0, last = 0, alive = true, waveT = 0;
+      var av = build(look), A = newAnim(), yaw = 0.5, zoomScale = 1, drag = null, pts = {}, pinch = null, raf = 0, last = 0, alive = true, waveT = 0;
       scene.add(av);
+      function updCam() { cam.position.set(0, 0.82 + 0.23 * zoomScale, 3.6 * zoomScale); cam.lookAt(0, 0.82, 0); }
+      function setZoom(z) { zoomScale = Math.max(0.5, Math.min(1.8, z)); updCam(); }
+      function pd() { var k = Object.keys(pts); if (k.length < 2) return 0; var p = pts[k[0]], q = pts[k[1]]; return Math.sqrt((p.x - q.x) * (p.x - q.x) + (p.y - q.y) * (p.y - q.y)); }
       function size() { var w = container.clientWidth || 200, h = container.clientHeight || 220; ren.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
-      size();
-      ren.domElement.addEventListener('pointerdown', function (e) { drag = { x: e.clientX, y: yaw, moved: false }; });
-      ren.domElement.addEventListener('pointermove', function (e) { if (drag) { var d = e.clientX - drag.x; if (Math.abs(d) > 4) drag.moved = true; yaw = drag.y + d * 0.012; } });
-      root.addEventListener('pointerup', function () { if (drag && !drag.moved) waveT = 1.6; drag = null; });
+      size(); updCam();
+      ren.domElement.addEventListener('pointerdown', function (e) {
+        pts[e.pointerId] = { x: e.clientX, y: e.clientY };
+        if (Object.keys(pts).length >= 2) { pinch = { d: pd(), z: zoomScale }; drag = null; return; }
+        drag = { id: e.pointerId, x: e.clientX, y: yaw, moved: false };
+      });
+      ren.domElement.addEventListener('pointermove', function (e) {
+        if (pts[e.pointerId]) { pts[e.pointerId].x = e.clientX; pts[e.pointerId].y = e.clientY; }
+        if (pinch) { var d = pd(); if (d > 10) setZoom(pinch.z * pinch.d / d); return; }
+        if (drag && e.pointerId === drag.id) { var dx = e.clientX - drag.x; if (Math.abs(dx) > 4) drag.moved = true; yaw = drag.y + dx * 0.012; }
+      });
+      function up(e) {
+        if (e) delete pts[e.pointerId];
+        if (pinch && Object.keys(pts).length < 2) pinch = null;
+        if (drag && (!e || e.pointerId === drag.id)) { if (!drag.moved) waveT = 1.6; drag = null; }
+      }
+      root.addEventListener('pointerup', up);
+      root.addEventListener('pointercancel', up);
+      ren.domElement.addEventListener('wheel', function (e) { setZoom(zoomScale * (e.deltaY > 0 ? 1.08 : 0.93)); e.preventDefault(); }, { passive: false });
+      var zbar = null;
+      if (typeof document !== 'undefined' && document.createElement) {
+        zbar = document.createElement('div'); zbar.style.cssText = 'position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:4px;z-index:2';
+        [['＋', 0.85], ['－', 1.18]].forEach(function (it) {
+          var b = document.createElement('button'); b.textContent = it[0];
+          b.style.cssText = 'width:28px;height:28px;border:0;border-radius:9px;background:rgba(43,38,32,.48);color:#fff;font-size:15px;font-weight:700;cursor:pointer;padding:0;line-height:28px';
+          b.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+          b.addEventListener('click', function (e) { e.stopPropagation(); setZoom(zoomScale * it[1]); });
+          zbar.appendChild(b);
+        });
+        container.appendChild(zbar);
+      }
       function frame(ts) {
         if (!alive) return;
         if (!container.isConnected) { api.dispose(); return; }
@@ -215,8 +245,9 @@
       }
       raf = requestAnimationFrame(frame);
       var api = {
+        setZoom: setZoom,
         update: function (lk) { scene.remove(av); av = build(lk); av.rotation.y = yaw; scene.add(av); waveT = 1.2; },
-        dispose: function () { alive = false; cancelAnimationFrame(raf); ren.dispose(); if (ren.forceContextLoss) ren.forceContextLoss(); if (ren.domElement.parentNode) ren.domElement.parentNode.removeChild(ren.domElement); }
+        dispose: function () { alive = false; cancelAnimationFrame(raf); root.removeEventListener('pointerup', up); root.removeEventListener('pointercancel', up); if (zbar && zbar.parentNode) zbar.parentNode.removeChild(zbar); ren.dispose(); if (ren.forceContextLoss) ren.forceContextLoss(); if (ren.domElement.parentNode) ren.domElement.parentNode.removeChild(ren.domElement); }
       };
       return api;
     });
@@ -234,24 +265,51 @@
       var dl = new T.DirectionalLight(0xffffff, 1.3); dl.position.set(2, 4, 3); scene.add(dl);
       var floor = new T.Mesh(new T.CircleGeometry(1, 32), new T.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.12 }));
       floor.rotation.x = -Math.PI / 2; scene.add(floor);
-      var pet, ps, yaw = 0.7, drag = null, raf = 0, last = 0, alive = true;
+      var pet, ps, yaw = 0.7, zoomScale = 1, baseD = 2, baseCt = { y: 0.4 }, drag = null, pts = {}, pinch = null, raf = 0, last = 0, alive = true;
       var anim = root.PetPlay && root.PetPlay._animatePet;
+      function updCam() { cam.position.set(0, baseCt.y + baseD * 0.28 * zoomScale, baseD * zoomScale); cam.lookAt(0, baseCt.y * 0.9, 0); }
+      function setZoom(z) { zoomScale = Math.max(0.5, Math.min(1.8, z)); updCam(); }
+      function pd() { var k = Object.keys(pts); if (k.length < 2) return 0; var p = pts[k[0]], q = pts[k[1]]; return Math.sqrt((p.x - q.x) * (p.x - q.x) + (p.y - q.y) * (p.y - q.y)); }
       function make(id) {
         if (pet) scene.remove(pet);
         pet = I.buildPet({ breedId: id, bcs: 5, muscle: 0, wear: '', items: { harness: false, clothes: {} }, equip: {} }, 1);
         ps = { t: 0, phase: 0, leg: [0, 0, 0, 0], lean: 0, blink: 2 };
         scene.add(pet); pet.rotation.y = yaw; pet.updateMatrixWorld(true);
         var bx = new T.Box3().setFromObject(pet), sz = new T.Vector3(), ct = new T.Vector3(); bx.getSize(sz); bx.getCenter(ct);
-        var r = Math.max(sz.x, sz.y, sz.z) * 0.62 + 0.05, d = r / Math.tan(15 * Math.PI / 180);
+        var r = Math.max(sz.x, sz.y, sz.z) * 0.62 + 0.05;
+        baseD = r / Math.tan(15 * Math.PI / 180); baseCt = { y: ct.y };
         floor.scale.setScalar(Math.max(sz.x, sz.z) * 0.6);
-        cam.position.set(0, ct.y + d * 0.28, d); cam.lookAt(0, ct.y * 0.9, 0);
+        updCam();
       }
       make(breedId);
       function size() { var w = container.clientWidth || 200, h = container.clientHeight || 200; ren.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
       size();
-      ren.domElement.addEventListener('pointerdown', function (e) { drag = { x: e.clientX, y: yaw }; });
-      ren.domElement.addEventListener('pointermove', function (e) { if (drag) yaw = drag.y + (e.clientX - drag.x) * 0.012; });
-      root.addEventListener('pointerup', function () { drag = null; });
+      ren.domElement.addEventListener('pointerdown', function (e) {
+        pts[e.pointerId] = { x: e.clientX, y: e.clientY };
+        if (Object.keys(pts).length >= 2) { pinch = { d: pd(), z: zoomScale }; drag = null; return; }
+        drag = { id: e.pointerId, x: e.clientX, y: yaw };
+      });
+      ren.domElement.addEventListener('pointermove', function (e) {
+        if (pts[e.pointerId]) { pts[e.pointerId].x = e.clientX; pts[e.pointerId].y = e.clientY; }
+        if (pinch) { var d = pd(); if (d > 10) setZoom(pinch.z * pinch.d / d); return; }
+        if (drag && e.pointerId === drag.id) yaw = drag.y + (e.clientX - drag.x) * 0.012;
+      });
+      function up(e) { if (e) delete pts[e.pointerId]; if (pinch && Object.keys(pts).length < 2) pinch = null; if (drag && (!e || e.pointerId === drag.id)) drag = null; }
+      root.addEventListener('pointerup', up);
+      root.addEventListener('pointercancel', up);
+      ren.domElement.addEventListener('wheel', function (e) { setZoom(zoomScale * (e.deltaY > 0 ? 1.08 : 0.93)); e.preventDefault(); }, { passive: false });
+      var zbar = null;
+      if (typeof document !== 'undefined' && document.createElement) {
+        zbar = document.createElement('div'); zbar.style.cssText = 'position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:4px;z-index:2';
+        [['＋', 0.85], ['－', 1.18]].forEach(function (it) {
+          var b = document.createElement('button'); b.textContent = it[0];
+          b.style.cssText = 'width:28px;height:28px;border:0;border-radius:9px;background:rgba(43,38,32,.48);color:#fff;font-size:15px;font-weight:700;cursor:pointer;padding:0;line-height:28px';
+          b.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+          b.addEventListener('click', function (e) { e.stopPropagation(); setZoom(zoomScale * it[1]); });
+          zbar.appendChild(b);
+        });
+        container.appendChild(zbar);
+      }
       function frame(ts) {
         if (!alive) return;
         if (!container.isConnected) { api.dispose(); return; }
@@ -262,8 +320,9 @@
       }
       raf = requestAnimationFrame(frame);
       var api = {
+        setZoom: setZoom,
         update: function (id) { make(id); },
-        dispose: function () { alive = false; cancelAnimationFrame(raf); ren.dispose(); if (ren.forceContextLoss) ren.forceContextLoss(); if (ren.domElement.parentNode) ren.domElement.parentNode.removeChild(ren.domElement); }
+        dispose: function () { alive = false; cancelAnimationFrame(raf); root.removeEventListener('pointerup', up); root.removeEventListener('pointercancel', up); if (zbar && zbar.parentNode) zbar.parentNode.removeChild(zbar); ren.dispose(); if (ren.forceContextLoss) ren.forceContextLoss(); if (ren.domElement.parentNode) ren.domElement.parentNode.removeChild(ren.domElement); }
       };
       return api;
     });

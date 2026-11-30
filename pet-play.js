@@ -209,9 +209,10 @@
   }
 
   function Game(petId, opts) {
-    this.petId = petId; this.opts = opts || {}; this.yaw = 0; this.pitch = 0.5; this.sec = 0; this.state = 'menu'; this.keys = {}; this.jx = 0; this.jy = 0;
+    this.petId = petId; this.opts = opts || {}; this.yaw = 0; this.pitch = 0.5; this.zoomScale = 1; this.sec = 0; this.state = 'menu'; this.keys = {}; this.jx = 0; this.jy = 0;
     this.ps = { t: 0, phase: 0, leg: [0, 0, 0, 0], lean: 0, blink: 3 }; this.tt = 0; this.sceneId = null;
   }
+  Game.prototype.setZoom = function (z) { this.zoomScale = clamp(z, 0.45, 1.8); };
   Game.prototype.petData = function () { return root.PetCore.findPet(root.PetUI.state(), this.petId); };
   Game.prototype.ui = function () {
     var self = this, el = document.createElement('div');
@@ -340,14 +341,36 @@
     el.appendChild(this.hint);
     var look = document.createElement('div'); look.style.cssText = 'position:absolute;inset:0;touch-action:none';
     el.insertBefore(look, top);
-    var drag = null;
-    look.addEventListener('pointerdown', function (e) { drag = { id: e.pointerId, x: e.clientX, y: e.clientY, yaw: self.yaw, pitch: self.pitch }; look.setPointerCapture(e.pointerId); });
+    var pts = {}, drag = null, pinch = null;
+    function pd() { var k = Object.keys(pts); if (k.length < 2) return 0; var p = pts[k[0]], q = pts[k[1]]; return Math.sqrt((p.x - q.x) * (p.x - q.x) + (p.y - q.y) * (p.y - q.y)); }
+    look.addEventListener('pointerdown', function (e) {
+      pts[e.pointerId] = { x: e.clientX, y: e.clientY };
+      look.setPointerCapture(e.pointerId);
+      if (Object.keys(pts).length >= 2) { pinch = { d: pd(), z: self.zoomScale }; drag = null; return; }
+      drag = { id: e.pointerId, x: e.clientX, y: e.clientY, yaw: self.yaw, pitch: self.pitch };
+    });
     look.addEventListener('pointermove', function (e) {
+      if (pts[e.pointerId]) { pts[e.pointerId].x = e.clientX; pts[e.pointerId].y = e.clientY; }
+      if (pinch) { var d = pd(); if (d > 10) self.setZoom(pinch.z * pinch.d / d); return; }
       if (!drag || e.pointerId !== drag.id) return;
       self.yaw = drag.yaw - (e.clientX - drag.x) * 0.008; self.pitch = clamp(drag.pitch + (e.clientY - drag.y) * 0.004, 0.2, 1.0);
     });
-    function lu(e) { if (drag && e.pointerId === drag.id) drag = null; }
+    function lu(e) {
+      delete pts[e.pointerId];
+      if (pinch && Object.keys(pts).length < 2) pinch = null;
+      if (drag && e.pointerId === drag.id) drag = null;
+    }
     look.addEventListener('pointerup', lu); look.addEventListener('pointercancel', lu);
+    look.addEventListener('wheel', function (e) { self.setZoom(self.zoomScale * (e.deltaY > 0 ? 1.08 : 0.93)); e.preventDefault(); }, { passive: false });
+    var zbar = document.createElement('div');
+    zbar.style.cssText = 'position:absolute;left:12px;top:calc(max(10px,env(safe-area-inset-top)) + 108px);display:flex;flex-direction:column;gap:6px';
+    var zp = btn('＋', 'rgba(30,26,22,.58)', function () { self.setZoom(self.zoomScale * 0.85); });
+    zp.style.cssText += ';width:38px;height:38px;padding:0;margin:0;border-radius:12px;font-size:18px';
+    zp.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+    var zm = btn('－', 'rgba(30,26,22,.58)', function () { self.setZoom(self.zoomScale * 1.18); });
+    zm.style.cssText += ';width:38px;height:38px;padding:0;margin:0;border-radius:12px;font-size:18px';
+    zm.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+    zbar.appendChild(zp); zbar.appendChild(zm); el.appendChild(zbar);
     var zone = document.createElement('div'); zone.style.cssText = 'position:absolute;left:0;bottom:0;width:60%;height:55%;touch-action:none';
     var base = document.createElement('div'); base.style.cssText = 'position:absolute;left:28px;bottom:calc(34px + env(safe-area-inset-bottom));width:140px;height:140px;border-radius:50%;background:rgba(255,255,255,.18);border:2px solid rgba(255,255,255,.5);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)';
     var thumb = document.createElement('div'); thumb.style.cssText = 'position:absolute;left:40px;top:40px;width:60px;height:60px;border-radius:50%;background:rgba(255,255,255,.75)';
@@ -446,7 +469,7 @@
     this.blob.position.x = g.position.x; this.blob.position.z = g.position.z;
     if (bird) { var bs = Math.max(0.35, 1 - F.alt * 0.3); this.blob.scale.set(this.petBlobS.x * bs, this.petBlobS.y * bs, 1); this.blob.visible = !F.perch; }
     this.world.update(this.tt, dt);
-    var a = 1 - Math.exp(-dt * 4.5), dist = this.camDist(g, 8.5), ph = this.pitch;
+    var a = 1 - Math.exp(-dt * 4.5), dist = this.camDist(g, 8.5 * this.zoomScale), ph = this.pitch;
     var tx = g.position.x + Math.sin(this.yaw) * Math.cos(ph) * dist, tz = g.position.z + Math.cos(this.yaw) * Math.cos(ph) * dist, ty = 0.8 + Math.sin(ph) * dist;
     this.camPos.x += (tx - this.camPos.x) * a; this.camPos.z += (tz - this.camPos.z) * a; this.camPos.y += (ty - this.camPos.y) * a;
     this.cam.position.copy(this.camPos); this.cam.lookAt(g.position.x, 0.8 + (this.fly ? this.fly.alt * 0.5 : 0), g.position.z);
