@@ -366,8 +366,8 @@
     return tex;
   }
 
-  function buildRoom(fishPets) {
-    var g = new T.Group(), boxes = [], tanks = [], M = I.mesh, toon = I.toon;
+  function buildRoom(fishPets, landPets) {
+    var g = new T.Group(), boxes = [], tanks = [], petBeds = [], M = I.mesh, toon = I.toon;
     function B(w, h, d) { return new T.BoxGeometry(w, h, d); }
     var floor = new T.Mesh(new T.PlaneGeometry(RW, RD), toon('#d9b88a')); floor.rotation.x = -Math.PI / 2; g.add(floor);
     var wallMain = [], wallSide = [];
@@ -438,10 +438,48 @@
     var quiltMat = toon('#7da7d9');
     var quiltMesh = M(B(2.55, 0.14, 1.7), quiltMat, 0, 0.66, 0.55, 1, 1, 1, 0.03);
     bed.add(quiltMesh);
-    var quiltMeshes = [quiltMesh];
+    // 睡覺時隆起覆蓋在人身上的棉被（人在被子底下、頭露在枕頭上）
+    var quiltCover = new T.Group();
+    quiltCover.position.set(-0.50, 0.61, 0.34);
+    var qcMain = M(B(1.34, 0.36, 2.04), quiltMat, 0, 0.19, 0, 1, 1, 1, 0.03);
+    var qcArch = M(B(1.06, 0.09, 1.94), quiltMat, 0, 0.38, 0.02);
+    var qcCuff = M(B(1.36, 0.08, 0.18), '#ffffff', 0, 0.36, -0.96, 1, 1, 1, 0.04);
+    quiltCover.add(qcMain); quiltCover.add(qcArch); quiltCover.add(qcCuff);
+    quiltCover.visible = false;
+    quiltCover.userData = { topY: 1.03, coversZ: [-3.63, -1.59] };
+    bed.add(quiltCover);
+    var quiltMeshes = [quiltMesh, qcMain, qcArch];
     bed.add(M(B(1.6, 0.16, 0.55), '#ffffff', -0.25, 0.68, -1.05, 1, 1, 1, 0.04));
     bed.add(M(B(2.7, 0.95, 0.12), '#7a4e26', 0, 0.7, -1.44, 1, 1, 1, 0.03));
     boxes.push({ x0: -5.65, x1: -2.95, z0: -4.45, z1: -1.45 });
+
+    // 每隻寵物預設都有自己的小床，跟著主人的床並列排在旁邊
+    var petBedCols = ['#f29b88', '#8ec9a4', '#f4d17a', '#8eb2e6', '#c2a2e2', '#f0b17e'];
+    (landPets || []).forEach(function (lp, idx) {
+      var row = idx < 5 ? 0 : Math.floor((idx - 5) / 4) + 1;
+      var col = idx < 5 ? idx : ((idx - 5) % 4) + 1;
+      var bx = -2.38 + col * 0.86;
+      var bz = -3.96 + row * 0.86;
+      var pb = new T.Group(); pb.position.set(bx, 0, bz);
+      var rimC = petBedCols[idx % petBedCols.length];
+      // 木頭小床底座與床頭板（呼應主人大床風格）
+      pb.add(M(B(0.76, 0.10, 0.70), '#b57d4a', 0, 0.05, 0, 1, 1, 1, 0.03));
+      pb.add(M(B(0.76, 0.32, 0.06), '#8a5a32', 0, 0.18, -0.33, 1, 1, 1, 0.03));
+      // 柔軟內墊
+      pb.add(M(B(0.64, 0.08, 0.58), '#fff6e6', 0, 0.14, 0.01, 1, 1, 1, 0.04));
+      // 圍邊軟枕（左、右、後、低矮前緣）
+      pb.add(M(B(0.09, 0.12, 0.62), rimC, -0.32, 0.18, 0.01, 1, 1, 1, 0.04));
+      pb.add(M(B(0.09, 0.12, 0.62), rimC, 0.32, 0.18, 0.01, 1, 1, 1, 0.04));
+      pb.add(M(B(0.68, 0.13, 0.09), rimC, 0, 0.19, -0.26, 1, 1, 1, 0.04));
+      pb.add(M(B(0.56, 0.06, 0.07), rimC, 0, 0.15, 0.29));
+      // 小枕頭與折疊小被子
+      pb.add(M(B(0.32, 0.07, 0.15), '#ffffff', 0, 0.20, -0.15, 1, 1, 1, 0.04));
+      pb.add(M(B(0.54, 0.05, 0.26), rimC, 0, 0.195, 0.12, 1, 1, 1, 0.04));
+      pb.userData = { petId: lp.id, petName: lp.name || '', index: idx };
+      g.add(pb);
+      petBeds.push(pb);
+      boxes.push({ x0: bx - 0.36, x1: bx + 0.36, z0: bz - 0.36, z1: bz + 0.34 });
+    });
 
     var desk = new T.Group(); desk.position.set(3.4, 0, -3.55); g.add(desk);
     desk.add(M(B(2.6, 0.1, 1.1), '#a8703a', 0, 0.64, 0, 1, 1, 1, 0.03));
@@ -691,10 +729,10 @@
     lightSwitch.userData = { ledMat: swLedMat };
 
     return {
-      group: g, boxes: boxes, tanks: tanks, win: win, frame: frame, lamp: lamp, stickyBoard: stickyBoard,
+      group: g, boxes: boxes, tanks: tanks, petBeds: petBeds, quiltCover: quiltCover, win: win, frame: frame, lamp: lamp, stickyBoard: stickyBoard,
       laptop: laptop, wardrobe: wardrobe, petShelf: petShelf, ac: ac, airPurifier: airPurifier, door: door, lightSwitch: lightSwitch,
       decorRefs: { wallMain: wallMain, wallSide: wallSide, rugMesh: rugMesh, quiltMeshes: quiltMeshes, plants: plants },
-      bed: { side: { x: -2.45, z: -2.4 }, lie: { x: -4.8, y: 0.9, z: -2.78 }, pet: { x: -3.95, y: 0.73, z: -2.2 }, edge: { x: -2.45, z: -2.2 } },
+      bed: { side: { x: -2.45, z: -2.4 }, lie: { x: -4.8, y: 0.71, z: -2.78 }, pet: { x: -3.95, y: 0.73, z: -2.2 }, edge: { x: -2.45, z: -2.2 } },
       desk: { seat: { x: 3.4, z: -2.8, ry: Math.PI }, out: { x: 3.4, z: -1.7 }, pet: { x: 2.3, z: -2.5 } }
     };
   }
@@ -788,7 +826,7 @@
     this.mode = 'free'; this.dim = 1; this.sess = null; this.want = ''; this.statusKey = '';
     this.feed = null; this.fx = null; this.dOpen = false; this.dTab = this.visit ? 'visit' : 'feed';
     this.tk = null; this.near = null; this.isNearDesk = false; this.isNearBed = false; this.isNearWin = false; this.isNearSwitch = false;
-    this.winOpen = false; this.winOpenK = 0; this.winAnimT = 0; this._testHour = null;
+    this.winOpen = false; this.winOpenK = 0; this.winAnimT = 0; this._testHour = null; this.sleepCoverK = 0;
     this.roomLight = this.visit ? { on: true, brightness: 1.0, warmth: 0.25 } : loadRoomLight();
     this.decor = this.visit ? Object.assign({}, DEFAULT_DECOR) : loadRoomDecor();
     this.hearts = []; this.tkHinted = false; this.lampOn = true; this.photoModal = null; this.lightModal = null; this.editModal = null;
@@ -866,7 +904,8 @@
     this.cam = new T.PerspectiveCamera(50, 1.6, 0.1, 80);
     this.hemi = new T.HemisphereLight(0xffffff, 0xd9c2a0, 1.15); this.scene.add(this.hemi);
     this.sun = new T.DirectionalLight(0xffffff, 1.3); this.sun.position.set(4, 9, 6); this.scene.add(this.sun);
-    this.world = buildRoom(allPets.filter(function (x) { return C.spOf(x) === 'fish'; }));
+    var land = allPets.filter(function (x) { return C.spOf(x) !== 'fish'; });
+    this.world = buildRoom(allPets.filter(function (x) { return C.spOf(x) === 'fish'; }), land);
     this.scene.add(this.world.group);
     this.applyRoomLight();
     this.applyRoomDecor();
@@ -895,7 +934,6 @@
       var hlb = AV.label((this.visit.name || '朋友') + '（屋主）', { bg: 'rgba(141,107,209,.92)' }); hlb.position.y = 1.95; this.hostChar.root.add(hlb);
       this.hostChar.shadow = shadow(0.42, 0.22); this.hostChar.root.add(this.hostChar.shadow); this.scene.add(this.hostChar.root);
     }
-    var land = allPets.filter(function (x) { return C.spOf(x) !== 'fish'; });
     var baseX = this.visit ? 0.4 : 0, baseZ = this.visit ? -0.7 : 2.6;
     this.pets = land.map(function (lp, i) {
       var g = I.buildPet(lp, 0.9), U = g.userData || {}, sc = U.scale || 1;
@@ -2279,6 +2317,13 @@
 
     this.dim += ((sleeping ? 0.55 : 1) - this.dim) * Math.min(1, dt * 3);
     this.applyRoomLight();
+
+    // 睡覺時棉被覆蓋在人身上（人在被子底下），起床時收平
+    if (this.world && this.world.quiltCover) {
+      this.sleepCoverK += ((sleeping ? 1 : 0) - this.sleepCoverK) * Math.min(1, dt * 5);
+      this.world.quiltCover.visible = this.sleepCoverK > 0.02;
+      this.world.quiltCover.scale.y = 0.15 + 0.85 * this.sleepCoverK;
+    }
 
     var focus = r.position, dist = this.camDist, ph = this.pitch, fh = 1.0, yw = this.yaw, tkv = this.mode === 'tank' ? this.tk : null;
     if (tkv) {
