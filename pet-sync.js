@@ -19,8 +19,67 @@
   function norm(c) { return String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); }
   function pretty(c) { return c ? c.replace(/(.{4})(?=.)/g, '$1-') : ''; }
   function myCode() { var s = S(); return s && s.owner && s.owner.recoveryCode ? norm(s.owner.recoveryCode) : ''; }
+  var ROOM_DECOR_KEY = 'vetpet_room_decor', ROOM_LIGHT_KEY = 'vetpet_room_light', DESK_NOTES_KEY = 'vetpet_desk_notes';
+  function compactDecor(v) {
+    if (!v || typeof v !== 'object') return null;
+    var out = {};
+    if (typeof v.quiltColor === 'string') out.quiltColor = v.quiltColor.slice(0, 16);
+    if (typeof v.wallColor === 'string') out.wallColor = v.wallColor.slice(0, 16);
+    if (typeof v.rugColor === 'string') out.rugColor = v.rugColor.slice(0, 16);
+    if (typeof v.plantCount === 'number') out.plantCount = Math.max(0, Math.min(8, Math.round(v.plantCount)));
+    return Object.keys(out).length ? out : null;
+  }
+  function compactLight(v) {
+    if (!v || typeof v !== 'object') return null;
+    var out = {};
+    if (typeof v.on === 'boolean') out.on = v.on;
+    if (typeof v.brightness === 'number') out.brightness = Math.round(Math.max(0.15, Math.min(1.45, v.brightness)) * 100) / 100;
+    if (typeof v.warmth === 'number') out.warmth = Math.round(Math.max(0, Math.min(1, v.warmth)) * 100) / 100;
+    return Object.keys(out).length ? out : null;
+  }
+  function compactNotes(arr) {
+    if (!Array.isArray(arr)) return null;
+    return arr.slice(0, 24).map(function (n) {
+      return {
+        id: String((n && n.id) || '').slice(0, 24),
+        text: String((n && n.text) || '').trim().slice(0, 120),
+        color: (n && typeof n.color === 'string') ? n.color.slice(0, 16) : '#fff2a6',
+        done: !!(n && n.done),
+        ts: Number(n && n.ts) || 0
+      };
+    }).filter(function (n) { return !!n.text; });
+  }
+  function hydrateRoomFields(target) {
+    if (!target || typeof target !== 'object') return target;
+    if (!target.roomDecor) {
+      var ld = compactDecor(jget(ROOM_DECOR_KEY));
+      if (ld) target.roomDecor = ld;
+    } else {
+      target.roomDecor = compactDecor(target.roomDecor);
+    }
+    if (!target.roomLight) {
+      var ll = compactLight(jget(ROOM_LIGHT_KEY));
+      if (ll) target.roomLight = ll;
+    } else {
+      target.roomLight = compactLight(target.roomLight);
+    }
+    if (!Array.isArray(target.deskNotes)) {
+      var ln = compactNotes(jget(DESK_NOTES_KEY));
+      if (ln && ln.length) target.deskNotes = ln;
+    } else {
+      target.deskNotes = compactNotes(target.deskNotes);
+    }
+    return target;
+  }
+  function mirrorRoomFieldsToLocal(s) {
+    try {
+      if (s && s.roomDecor) localStorage.setItem(ROOM_DECOR_KEY, JSON.stringify(s.roomDecor));
+      if (s && s.roomLight) localStorage.setItem(ROOM_LIGHT_KEY, JSON.stringify(s.roomLight));
+      if (s && Array.isArray(s.deskNotes)) localStorage.setItem(DESK_NOTES_KEY, JSON.stringify(s.deskNotes));
+    } catch (e) {}
+  }
   function sig(s) {
-    var c = JSON.parse(JSON.stringify(s));
+    var c = hydrateRoomFields(JSON.parse(JSON.stringify(s)));
     delete c.lastTs; delete c.createdTs; delete c.syncTs;
     (c.pets || []).forEach(function (p) { VOL.forEach(function (k) { delete p[k]; }); });
     return JSON.stringify(c);
@@ -36,7 +95,7 @@
   function fmt(ts) { if (!ts) return '-'; var d = new Date(ts), p = function (n) { return (n < 10 ? '0' : '') + n; }; return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()); }
 
   function doPush(code) {
-    var s = S(), ts = Date.now(), payload = JSON.stringify(s);
+    var s = hydrateRoomFields(S()), ts = Date.now(), payload = JSON.stringify(s);
     if (payload.length > 850000) { stMsg = '存檔太大，無法上傳'; return Promise.resolve(false); }
     return ref(code).set({ v: 1, ts: ts, payload: payload, dev: dev() }).then(function () {
       setMeta({ code: code, baseTs: ts, lastSig: sig(s) }); lastOk = ts; stMsg = ''; return true;
@@ -51,7 +110,12 @@
     Object.keys(s).forEach(function (k) { delete s[k]; });
     var mig = root.PetCore && root.PetCore.migrate ? root.PetCore.migrate(ns) : ns;
     Object.keys(mig).forEach(function (k) { s[k] = mig[k]; });
+    mirrorRoomFieldsToLocal(s);
     if (UI().refresh) UI().refresh(); else if (UI().save) UI().save();
+    if (root.PetRoom && root.PetRoom.current) {
+      var curRoom = root.PetRoom.current();
+      if (curRoom && curRoom.refreshFromState) { try { curRoom.refreshFromState(); } catch (e) {} }
+    }
     setMeta({ code: code, baseTs: v.ts || 0, lastSig: sig(s) }); lastOk = Date.now(); stMsg = '';
     if (root.PetSocial && oldFc !== (s.owner && s.owner.friendCode)) { try { root.PetSocial.stop(); root.PetSocial.start(); } catch (e) {} }
     if (why) toast(why);

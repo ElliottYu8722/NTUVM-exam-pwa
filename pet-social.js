@@ -47,14 +47,18 @@
     var s = S(), p = root.PetUI.current ? root.PetUI.current() : (s.pets[0] || null);
     var pets = (s.pets || []).map(petSummary).filter(Boolean);
     var rp = s.roomPhoto && s.roomPhoto.length <= 120000 ? s.roomPhoto : '';
-    var doc = { name: o.name, look: o.look || null, pet: petSummary(p), pets: pets, roomPhoto: rp, ts: Date.now() };
+    var rd = s.roomDecor || lsGet('vetpet_room_decor');
+    if (rd && !Object.keys(rd).length) rd = null;
+    var rl = s.roomLight || lsGet('vetpet_room_light');
+    if (rl && !Object.keys(rl).length) rl = null;
+    var doc = { name: o.name, look: o.look || null, pet: petSummary(p), pets: pets, roomPhoto: rp, roomDecor: rd || null, roomLight: rl || null, ts: Date.now() };
     if (extra) for (var k in extra) doc[k] = extra[k];
     return d.collection('petUsers').doc(o.friendCode).set(doc, { merge: true }).then(function () { if (st !== 'ok') { st = 'ok'; rer(); } return true; }, function (e) { fail(e); return false; });
   }
   function buildRoomInfo(code, v, fallbackName) {
     v = v || {};
     var list = Array.isArray(v.pets) && v.pets.length ? v.pets : (v.pet ? [v.pet] : []);
-    return { code: code, name: clean(v.name, 20) || clean(fallbackName, 20) || code, look: v.look || null, pets: list, roomPhoto: v.roomPhoto || '' };
+    return { code: code, name: clean(v.name, 20) || clean(fallbackName, 20) || code, look: v.look || null, pets: list, roomPhoto: v.roomPhoto || '', roomDecor: v.roomDecor || null, roomLight: v.roomLight || null };
   }
   function fetchFriendRoom(code, fallbackName) {
     var d = db(), cached = profiles[code];
@@ -251,7 +255,7 @@
     var sb = el('button', '', '送出');
     sb.addEventListener('mousedown', function (e) { e.preventDefault(); });
     var qk = el('div', 'qk');
-    ['嗨！', '一起讀書嗎？', '你的寵物好可愛', '加油！', '要去吃飯了'].forEach(function (q) { var b = el('button', '', q); b.onclick = function () { send(q); }; qk.appendChild(b); });
+    ['嗨！', '掰掰！', '一起讀書嗎？', '你的寵物好可愛', '加油！', '要去吃飯了'].forEach(function (q) { var b = el('button', '', q); b.onclick = function () { send(q); }; qk.appendChild(b); });
     ft.appendChild(inp); ft.appendChild(sb);
     w.appendChild(hd); w.appendChild(ms); w.appendChild(qk); w.appendChild(ft); chatEl.appendChild(w);
     chatEl.addEventListener('pointerdown', function (e) { e.stopPropagation(); });

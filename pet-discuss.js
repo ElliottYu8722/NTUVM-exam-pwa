@@ -708,6 +708,10 @@
     this.senders = {};
     this.audios = {};
     this.remoteVideos = {};
+    this.makingOffer = {};
+    this.needRenegotiate = {};
+    this.pendingIce = {};
+    this.peerMediaState = {};
     this.sigUnsub = null;
     this.seenSigs = {};
   }
@@ -735,24 +739,71 @@
   GroupVoice.prototype.attachExtraTracks = function (peerCode, pc) {
     if (!pc || !pc.addTrack) return;
     var sd = this.senders[peerCode] = this.senders[peerCode] || {};
+    if (this.localStream && !sd.audio && this.localStream.getAudioTracks) {
+      var at = this.localStream.getAudioTracks()[0];
+      if (at && at.readyState !== 'ended') sd.audio = pc.addTrack(at, this.localStream);
+    }
     if (this.camStream && !sd.cam && this.camStream.getVideoTracks) {
       var vt = this.camStream.getVideoTracks()[0];
-      if (vt) sd.cam = pc.addTrack(vt, this.camStream);
+      if (vt && vt.readyState !== 'ended') sd.cam = pc.addTrack(vt, this.camStream);
     }
     if (this.screenStream && !sd.screen && this.screenStream.getVideoTracks) {
       var st = this.screenStream.getVideoTracks()[0];
-      if (st) sd.screen = pc.addTrack(st, this.screenStream);
+      if (st && st.readyState !== 'ended') sd.screen = pc.addTrack(st, this.screenStream);
     }
+  };
+  GroupVoice.prototype.hasUnnegotiatedLocalTracks = function (peerCode, pc) {
+    if (!pc || typeof pc.getTransceivers !== 'function') return false;
+    var sd = this.senders[peerCode];
+    if (!sd) return false;
+    var activeSenders = [];
+    if (sd.cam && this.camOn) activeSenders.push(sd.cam);
+    if (sd.screen && this.screenOn) activeSenders.push(sd.screen);
+    if (!activeSenders.length) return false;
+    var trs = pc.getTransceivers() || [];
+    for (var i = 0; i < activeSenders.length; i++) {
+      var sender = activeSenders[i];
+      var tr = null;
+      for (var j = 0; j < trs.length; j++) {
+        if (trs[j] && trs[j].sender === sender) { tr = trs[j]; break; }
+      }
+      if (!tr) continue;
+      var curDir = tr.currentDirection || '';
+      if (tr.mid == null || (curDir !== 'sendonly' && curDir !== 'sendrecv')) return true;
+    }
+    return false;
+  };
+  GroupVoice.prototype.flushPendingIce = function (peerCode, pc) {
+    var q = this.pendingIce[peerCode];
+    if (!q || !q.length || !pc || !pc.addIceCandidate) return;
+    this.pendingIce[peerCode] = [];
+    q.forEach(function (cand) {
+      try { pc.addIceCandidate(cand).catch(function () {}); } catch (e) {}
+    });
+  };
+  GroupVoice.prototype.renegotiatePeer = function (code) {
+    var self = this, pc = this.peers[code];
+    if (!pc || !pc.createOffer) return;
+    this.attachExtraTracks(code, pc);
+    if (this.makingOffer[code] || (pc.signalingState && pc.signalingState !== 'stable')) {
+      this.needRenegotiate[code] = true;
+      return;
+    }
+    this.needRenegotiate[code] = false;
+    this.makingOffer[code] = true;
+    pc.createOffer().then(function (off) {
+      if (self.peers[code] !== pc) return;
+      return pc.setLocalDescription(off).then(function () { self.sendSignal(code, 'offer', off); });
+    }).catch(function () {
+      if (self.peers[code] === pc) self.needRenegotiate[code] = true;
+    }).then(function () {
+      self.makingOffer[code] = false;
+    });
   };
   GroupVoice.prototype.renegotiateAll = function () {
     var self = this;
     Object.keys(this.peers).forEach(function (code) {
-      var pc = self.peers[code];
-      if (!pc || !pc.createOffer) return;
-      self.attachExtraTracks(code, pc);
-      pc.createOffer().then(function (off) {
-        return pc.setLocalDescription(off).then(function () { self.sendSignal(code, 'offer', off); });
-      }).catch(function () {});
+      self.renegotiatePeer(code);
     });
   };
   GroupVoice.prototype.stopStreamKind = function (kind) {
@@ -887,20 +938,29 @@
     return true;
   };
   GroupVoice.prototype.prunePeerVideos = function (peerCode, camOn, screenOn) {
-    var self = this, changed = false;
+    var self = this, changed = false, now = Date.now();
+    var prev = this.peerMediaState[peerCode];
+    var hadVideoBefore = !!(prev && (prev.camOn || prev.screenOn));
+    this.peerMediaState[peerCode] = { camOn: !!camOn, screenOn: !!screenOn };
     var keys = Object.keys(this.remoteVideos).filter(function (k) {
       return self.remoteVideos[k] && self.remoteVideos[k].code === peerCode;
     });
     if (!keys.length) return false;
     var expected = (camOn ? 1 : 0) + (screenOn ? 1 : 0);
     if (expected === 0) {
-      keys.forEach(function (k) { delete self.remoteVideos[k]; });
-      changed = true;
+      keys.forEach(function (k) {
+        var rv = self.remoteVideos[k];
+        var freshWebRtc = !hadVideoBefore && rv && rv.addedAt && (now - rv.addedAt < 4000) && rv.track && rv.track.readyState !== 'ended';
+        if (freshWebRtc) return;
+        delete self.remoteVideos[k];
+        changed = true;
+      });
     } else {
       keys.forEach(function (k) {
         var rv = self.remoteVideos[k];
         var vts = rv && rv.stream && rv.stream.getVideoTracks ? rv.stream.getVideoTracks() : [];
-        var dead = (rv && rv.track && rv.track.readyState === 'ended') || (vts.length > 0 && vts.every(function (t) { return t.readyState === 'ended' || t.muted; }));
+        // 注意：新建立的遠端視訊軌在首張影格抵達前 muted 為 true，不可因 muted 而誤刪！
+        var dead = (rv && rv.track && rv.track.readyState === 'ended') || (vts.length > 0 && vts.every(function (t) { return t.readyState === 'ended'; }));
         if (dead) { delete self.remoteVideos[k]; changed = true; }
       });
     }
@@ -913,28 +973,38 @@
     if (typeof RTCPeerConnection !== 'function') return null;
     var pc = new RTCPeerConnection(ICE_CFG);
     this.peers[peerCode] = pc;
-    if (this.localStream && pc.addTrack) {
-      this.localStream.getTracks().forEach(function (tr) { pc.addTrack(tr, self.localStream); });
-    }
+    this.pendingIce[peerCode] = this.pendingIce[peerCode] || [];
     this.attachExtraTracks(peerCode, pc);
     pc.onicecandidate = function (ev) {
       if (ev && ev.candidate) self.sendSignal(peerCode, 'ice', ev.candidate);
     };
     pc.ontrack = function (ev) {
-      var stream = ev && ev.streams && ev.streams[0];
+      var stream = (ev && ev.streams && ev.streams[0]) || (ev && ev.track && typeof MediaStream === 'function' ? new MediaStream([ev.track]) : null);
       if (!stream || typeof document === 'undefined') return;
       var isVid = (ev.track && ev.track.kind === 'video') || (stream.getVideoTracks && stream.getVideoTracks().length > 0);
       if (isVid) {
         var vidKey = peerCode + '_' + (stream.id || (ev.track && ev.track.id) || 'v');
-        self.remoteVideos[vidKey] = { code: peerCode, stream: stream, streamId: stream.id || '', track: ev.track || null };
+        var entry = { code: peerCode, stream: stream, streamId: stream.id || '', track: ev.track || null, addedAt: Date.now(), unmuted: !(ev.track && ev.track.muted) };
+        self.remoteVideos[vidKey] = entry;
         if (ev.track) {
           ev.track.onended = function () { self.removeRemoteVideo(vidKey); };
+          ev.track.onunmute = function () {
+            if (ev.track.readyState === 'ended') return;
+            entry.unmuted = true;
+            entry.addedAt = Date.now();
+            self.remoteVideos[vidKey] = entry;
+            self.onUpdate();
+          };
           ev.track.onmute = function () {
+            if (ev.track.readyState === 'ended') { self.removeRemoteVideo(vidKey); return; }
+            if (!entry.unmuted) return; // 尚未收到首張影格前的初始 mute 不得誤刪
             setTimeout(function () {
               var rv = self.remoteVideos[vidKey];
-              if (!rv) return;
-              if (ev.track.readyState === 'ended' || ev.track.muted) self.removeRemoteVideo(vidKey);
-            }, 600);
+              if (!rv || rv !== entry) return;
+              if (ev.track.readyState === 'ended' || (ev.track.muted && self.peerMediaState[peerCode] && !self.peerMediaState[peerCode].camOn && !self.peerMediaState[peerCode].screenOn)) {
+                self.removeRemoteVideo(vidKey);
+              }
+            }, 2500);
           };
         }
         if (stream.addEventListener) {
@@ -969,12 +1039,13 @@
     (callMemberCodes || []).forEach(function (code) {
       if (!code || code === self.myCode) return;
       keep[code] = 1;
-      if (!self.peers[code] && self.active && self.myCode < code) {
-        var pc = self.ensurePeer(code);
-        if (pc && pc.createOffer) {
-          pc.createOffer().then(function (off) {
-            return pc.setLocalDescription(off).then(function () { self.sendSignal(code, 'offer', off); });
-          }).catch(function () {});
+      if (!self.peers[code] && self.active) {
+        var peerMeta = roomMemberMap && roomMemberMap[code];
+        var peerIsActive = !peerMeta || !!(peerMeta.micOn || peerMeta.camOn || peerMeta.screenOn);
+        // 雙方都在通話／視訊時用 code 大小決定誰先發 offer 避免撞車；若對方僅被動觀看，由主動方直接發 offer
+        if (!peerIsActive || self.myCode < code) {
+          var pc = self.ensurePeer(code);
+          if (pc && pc.createOffer) self.renegotiatePeer(code);
         }
       }
     });
@@ -1015,40 +1086,71 @@
     var pc = this.ensurePeer(fromCode);
     if (!pc) return;
     if (kind === 'offer') {
-      pc.setRemoteDescription(data).then(function () {
-        // 移除遠端已透過 renegotiation 停用的視訊軌道，避免卡黑畫面
-        if (typeof pc.getTransceivers === 'function') {
-          var liveTrackIds = {};
-          pc.getTransceivers().forEach(function (tr) {
-            var dir = tr.currentDirection || tr.direction || '';
-            var tk = tr.receiver && tr.receiver.track;
-            if (tk && tk.kind === 'video' && tk.readyState !== 'ended' && (dir === 'recvonly' || dir === 'sendrecv')) {
-              liveTrackIds[tk.id] = 1;
-            }
-          });
-          var pruned = false;
-          Object.keys(self.remoteVideos).forEach(function (k) {
-            var rv = self.remoteVideos[k];
-            if (rv && rv.code === fromCode && rv.track && rv.track.id && !liveTrackIds[rv.track.id]) {
-              delete self.remoteVideos[k];
-              pruned = true;
-            }
-          });
-          if (pruned) self.onUpdate();
-        }
+      var offerCollision = !!self.makingOffer[fromCode] || (pc.signalingState && pc.signalingState !== 'stable');
+      var polite = self.myCode > fromCode;
+      if (offerCollision && !polite) return;
+      var prep = Promise.resolve();
+      if (offerCollision && polite && pc.setLocalDescription) {
+        prep = pc.setLocalDescription({ type: 'rollback' }).catch(function () {});
+      }
+      prep.then(function () {
+        return pc.setRemoteDescription(data);
+      }).then(function () {
+        self.flushPendingIce(fromCode, pc);
+        self.attachExtraTracks(fromCode, pc);
         return pc.createAnswer();
       }).then(function (ans) {
-        return pc.setLocalDescription(ans).then(function () { self.sendSignal(fromCode, 'answer', ans); });
+        return pc.setLocalDescription(ans).then(function () {
+          self.sendSignal(fromCode, 'answer', ans);
+          // 在 setLocalDescription(answer) 後再檢查 transceiver 方向，避免誤刪剛加入的新視訊軌
+          if (typeof pc.getTransceivers === 'function') {
+            var liveTrackIds = {};
+            pc.getTransceivers().forEach(function (tr) {
+              var dir = tr.currentDirection || tr.direction || '';
+              var tk = tr.receiver && tr.receiver.track;
+              if (tk && tk.kind === 'video' && tk.readyState !== 'ended' && (dir === 'recvonly' || dir === 'sendrecv')) {
+                liveTrackIds[tk.id] = 1;
+              }
+            });
+            var pruned = false;
+            Object.keys(self.remoteVideos).forEach(function (k) {
+              var rv = self.remoteVideos[k];
+              if (rv && rv.code === fromCode && rv.track && rv.track.id && !liveTrackIds[rv.track.id]) {
+                delete self.remoteVideos[k];
+                pruned = true;
+              }
+            });
+            if (pruned) self.onUpdate();
+          }
+          // 若本地仍有尚未被對方 offer m-line 納入的視訊／螢幕軌（例如對方先開視訊或僅開語音），立即補發一次 offer
+          if (self.needRenegotiate[fromCode] || self.hasUnnegotiatedLocalTracks(fromCode, pc)) {
+            self.renegotiatePeer(fromCode);
+          }
+        });
       }).catch(function () {});
     } else if (kind === 'answer') {
-      pc.setRemoteDescription(data).catch(function () {});
+      if (pc.signalingState && pc.signalingState !== 'have-local-offer') return;
+      pc.setRemoteDescription(data).then(function () {
+        self.flushPendingIce(fromCode, pc);
+        if (self.needRenegotiate[fromCode] || self.hasUnnegotiatedLocalTracks(fromCode, pc)) {
+          self.renegotiatePeer(fromCode);
+        }
+      }).catch(function () {});
     } else if (kind === 'ice') {
+      if (pc.signalingState && !pc.remoteDescription) {
+        (self.pendingIce[fromCode] = self.pendingIce[fromCode] || []).push(data);
+        return;
+      }
       pc.addIceCandidate(data).catch(function () {});
     }
   };
   GroupVoice.prototype.dropPeer = function (code) {
     if (this.peers[code]) { try { this.peers[code].close(); } catch (e) {} delete this.peers[code]; }
     if (this.senders[code]) delete this.senders[code];
+    if (this.makingOffer[code]) delete this.makingOffer[code];
+    if (this.needRenegotiate[code]) delete this.needRenegotiate[code];
+    if (this.pendingIce[code]) delete this.pendingIce[code];
+    if (this.peerMediaState[code]) delete this.peerMediaState[code];
     if (this.audios[code]) { try { this.audios[code].remove(); } catch (e) {} delete this.audios[code]; }
     Object.keys(this.remoteVideos).forEach(function (k) {
       if (this.remoteVideos[k] && this.remoteVideos[k].code === code) delete this.remoteVideos[k];
@@ -1067,6 +1169,7 @@
     });
     this.localStream = null; this.camStream = null; this.screenStream = null;
     this.remoteVideos = {}; this.senders = {};
+    this.makingOffer = {}; this.needRenegotiate = {}; this.pendingIce = {}; this.peerMediaState = {};
     this.onUpdate();
   };
 
@@ -1551,7 +1654,8 @@
       }
       var pl = self.players[rv.code];
       var nm = (pl && pl.name) || rv.code;
-      tiles.push({ key: k, label: nm + '・畫面', stream: rv.stream, muted: false });
+      // 語音已由獨立 <audio> 播放，視訊格設為 muted 可避免手機瀏覽器 autoplay 政策阻擋畫面播放
+      tiles.push({ key: k, label: nm + '・畫面', stream: rv.stream, muted: true });
     });
     if (this.mediaFocus && this._focusKey && !tiles.some(function (t) { return t.key === self._focusKey; })) {
       this.closeMediaFocus();
@@ -1562,7 +1666,11 @@
       if (wrap.setAttribute) wrap.setAttribute('data-media-tile', t.key);
       var vid = el('video', 'width:100%;height:100%;object-fit:cover;display:block');
       vid.autoplay = true; vid.muted = !!t.muted;
-      if (vid.setAttribute) { vid.setAttribute('playsinline', ''); vid.setAttribute('autoplay', ''); }
+      if (vid.setAttribute) {
+        vid.setAttribute('playsinline', '');
+        vid.setAttribute('autoplay', '');
+        if (t.muted) vid.setAttribute('muted', '');
+      }
       vid.srcObject = t.stream;
       if (vid.play) try { vid.play().catch(function () {}); } catch (e) {}
       var cap = el('div', 'position:absolute;left:4px;bottom:4px;right:4px;font-size:11px;font-weight:700;background:rgba(16,18,24,.72);color:#fff;padding:2px 6px;border-radius:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis', t.label + ' ⤢');
@@ -1593,11 +1701,14 @@
   };
   DiscussRoom.prototype.syncVoicePeers = function () {
     var codes = [], hasRemoteVideo = false;
+    var iBroadcastVideo = !!(this.voice && (this.voice.camOn || this.voice.screenOn));
     Object.keys(this.players).forEach(function (k) {
       var d = this.players[k].data;
       if (d && (d.micOn || d.camOn || d.screenOn)) {
         codes.push(k);
         if (d.camOn || d.screenOn) hasRemoteVideo = true;
+      } else if (iBroadcastVideo) {
+        codes.push(k);
       }
     }, this);
     if (!this.voice.active && hasRemoteVideo) {
@@ -1871,7 +1982,7 @@
     this._chatListEl = ms;
 
     var qk = el('div', 'flex:none;display:flex;gap:6px;padding:6px 12px;background:#fff;overflow-x:auto');
-    ['嗨大家！', '開始專注讀書', '這題怎麼看？', '休息一下嗎？', '加油！'].forEach(function (q) {
+    ['嗨大家！', '掰掰！', '開始專注讀書', '這題怎麼看？', '休息一下嗎？', '加油！'].forEach(function (q) {
       var qb = el('button', 'flex:none;border:1px solid #e2d9cb;background:#fff;border-radius:999px;padding:5px 10px;font-size:12px;color:#2b2620;cursor:pointer;font-family:inherit', q);
       qb.onclick = function () { self.sendChatMessage(q); };
       qk.appendChild(qb);

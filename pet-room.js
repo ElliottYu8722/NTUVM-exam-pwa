@@ -7,20 +7,27 @@
   var VIS_KEY = 'vetpet_room_vis';
   var LIGHT_KEY = 'vetpet_room_light';
   var DEFAULT_LIGHT = { on: true, brightness: 1.0, warmth: 0.25 };
-  function loadRoomLight() {
+  function normalizeRoomLight(v) {
+    return {
+      on: v && typeof v.on === 'boolean' ? v.on : DEFAULT_LIGHT.on,
+      brightness: v && typeof v.brightness === 'number' ? Math.round(Math.max(0.15, Math.min(1.45, v.brightness)) * 100) / 100 : DEFAULT_LIGHT.brightness,
+      warmth: v && typeof v.warmth === 'number' ? Math.round(Math.max(0, Math.min(1, v.warmth)) * 100) / 100 : DEFAULT_LIGHT.warmth
+    };
+  }
+  function loadRoomLight(state) {
+    if (state && state.roomLight && typeof state.roomLight === 'object') {
+      var fromState = normalizeRoomLight(state.roomLight);
+      saveRoomLight(fromState);
+      return fromState;
+    }
     try {
       var raw = root.localStorage && root.localStorage.getItem(LIGHT_KEY);
-      if (!raw) return { on: DEFAULT_LIGHT.on, brightness: DEFAULT_LIGHT.brightness, warmth: DEFAULT_LIGHT.warmth };
-      var v = JSON.parse(raw);
-      return {
-        on: v && typeof v.on === 'boolean' ? v.on : DEFAULT_LIGHT.on,
-        brightness: v && typeof v.brightness === 'number' ? Math.max(0.15, Math.min(1.45, v.brightness)) : DEFAULT_LIGHT.brightness,
-        warmth: v && typeof v.warmth === 'number' ? Math.max(0, Math.min(1, v.warmth)) : DEFAULT_LIGHT.warmth
-      };
-    } catch (e) { return { on: DEFAULT_LIGHT.on, brightness: DEFAULT_LIGHT.brightness, warmth: DEFAULT_LIGHT.warmth }; }
+      if (!raw) return normalizeRoomLight(null);
+      return normalizeRoomLight(JSON.parse(raw));
+    } catch (e) { return normalizeRoomLight(null); }
   }
   function saveRoomLight(v) {
-    try { if (root.localStorage) root.localStorage.setItem(LIGHT_KEY, JSON.stringify(v || DEFAULT_LIGHT)); return true; }
+    try { if (root.localStorage) root.localStorage.setItem(LIGHT_KEY, JSON.stringify(normalizeRoomLight(v))); return true; }
     catch (e) { return false; }
   }
   function tempToRgb(w) {
@@ -62,21 +69,28 @@
     ['#e5c16c', '暖芥末'], ['#dfa0b5', '玫瑰粉'], ['#b89376', '焦糖棕'], ['#8f9aa8', '石板灰']
   ];
   var MAX_PLANTS = 8;
-  function loadRoomDecor() {
+  function normalizeRoomDecor(v) {
+    return {
+      quiltColor: (v && typeof v.quiltColor === 'string') ? v.quiltColor : DEFAULT_DECOR.quiltColor,
+      wallColor: (v && typeof v.wallColor === 'string') ? v.wallColor : DEFAULT_DECOR.wallColor,
+      rugColor: (v && typeof v.rugColor === 'string') ? v.rugColor : DEFAULT_DECOR.rugColor,
+      plantCount: (v && typeof v.plantCount === 'number') ? Math.max(0, Math.min(MAX_PLANTS, Math.round(v.plantCount))) : DEFAULT_DECOR.plantCount
+    };
+  }
+  function loadRoomDecor(state) {
+    if (state && state.roomDecor && typeof state.roomDecor === 'object') {
+      var fromState = normalizeRoomDecor(state.roomDecor);
+      saveRoomDecor(fromState);
+      return fromState;
+    }
     try {
       var raw = root.localStorage && root.localStorage.getItem(DECOR_KEY);
       if (!raw) return Object.assign({}, DEFAULT_DECOR);
-      var v = JSON.parse(raw);
-      return {
-        quiltColor: (v && typeof v.quiltColor === 'string') ? v.quiltColor : DEFAULT_DECOR.quiltColor,
-        wallColor: (v && typeof v.wallColor === 'string') ? v.wallColor : DEFAULT_DECOR.wallColor,
-        rugColor: (v && typeof v.rugColor === 'string') ? v.rugColor : DEFAULT_DECOR.rugColor,
-        plantCount: (v && typeof v.plantCount === 'number') ? Math.max(0, Math.min(MAX_PLANTS, Math.round(v.plantCount))) : DEFAULT_DECOR.plantCount
-      };
+      return normalizeRoomDecor(JSON.parse(raw));
     } catch (e) { return Object.assign({}, DEFAULT_DECOR); }
   }
   function saveRoomDecor(v) {
-    try { if (root.localStorage) root.localStorage.setItem(DECOR_KEY, JSON.stringify(v || DEFAULT_DECOR)); return true; }
+    try { if (root.localStorage) root.localStorage.setItem(DECOR_KEY, JSON.stringify(normalizeRoomDecor(v))); return true; }
     catch (e) { return false; }
   }
   function shadeHex(hex, factor) {
@@ -114,7 +128,24 @@
     try { if (root.localStorage) root.localStorage.setItem(VIS_KEY, JSON.stringify(v || { pets: {}, btns: {} })); return true; }
     catch (e) { return false; }
   }
-  function loadDeskNotes() {
+  function compactDeskNotes(list) {
+    if (!Array.isArray(list)) return [];
+    return list.slice(0, 24).map(function (n) {
+      return {
+        id: String((n && n.id) || ''),
+        text: String((n && n.text) || '').trim().slice(0, 120),
+        color: (n && typeof n.color === 'string') ? n.color : NOTE_COLS[0],
+        done: !!(n && n.done),
+        ts: Number(n && n.ts) || 0
+      };
+    }).filter(function (n) { return !!n.text; });
+  }
+  function loadDeskNotes(state) {
+    if (state && Array.isArray(state.deskNotes)) {
+      var fromState = compactDeskNotes(state.deskNotes);
+      saveDeskNotes(fromState);
+      return fromState;
+    }
     try {
       var raw = root.localStorage && root.localStorage.getItem(NOTES_KEY);
       if (!raw) return [];
@@ -967,9 +998,12 @@
     this.feed = null; this.fx = null; this.dOpen = false; this.dTab = this.visit ? 'visit' : 'feed';
     this.tk = null; this.near = null; this.isNearDesk = false; this.isNearBed = false; this.isNearWin = false; this.isNearSwitch = false;
     this.winOpen = false; this.winOpenK = 0; this.winAnimT = 0; this._testHour = null; this.sleepCoverK = 0;
-    this.roomLight = this.visit ? { on: true, brightness: 1.0, warmth: 0.25 } : loadRoomLight();
-    this.decor = this.visit ? Object.assign({}, DEFAULT_DECOR) : loadRoomDecor();
+    var st0 = (!this.visit && root.PetUI && root.PetUI.state) ? root.PetUI.state() : null;
+    this.roomLight = this.visit ? normalizeRoomLight(this.visit.roomLight) : loadRoomLight(st0);
+    this.decor = this.visit ? normalizeRoomDecor(this.visit.roomDecor) : loadRoomDecor(st0);
+    this._decorDirty = false;
     this.hearts = []; this.tkHinted = false; this.lampOn = true; this.speakerMode = 'on'; this.partyMode = false; this.photoModal = null; this.lightModal = null; this.editModal = null;
+    this.meBub = null; this.meBubT = 0; this.hostBub = null; this.hostBubT = 0;
     this.vis = this.visit ? { pets: {}, btns: {} } : loadRoomVis();
   }
   Room.prototype.S = function () { return root.PetUI.state(); };
@@ -1140,13 +1174,15 @@
     this.examBtn = SH.mkBtn('歷屆考題', 'background:#2b7cd3;min-width:96px', function () { self.enterExamMode(); });
     if (this.examBtn.setAttribute) this.examBtn.setAttribute('data-study-exam-btn', '1');
     this.endBtn = SH.mkBtn('結束', 'background:#c0392b;min-width:96px', function () { self.endSession(); });
-    this.greetBtn = SH.mkBtn('打招呼', 'background:#f07aa0;min-width:96px', function () { self.greetHost(); });
+    this.greetBtn = SH.mkBtn('打招呼', 'background:#f07aa0;min-width:96px', function () { self.greetHost('hi'); });
+    this.byeBtn = SH.mkBtn('說掰掰', 'background:#f09c5a;min-width:96px', function () { self.greetHost('bye'); });
+    if (this.byeBtn.setAttribute) this.byeBtn.setAttribute('data-room-bye-btn', '1');
     this.chatBtn = SH.mkBtn('聊天', 'background:#4aa3df;min-width:96px', function () { if (root.PetSocial && root.PetSocial.openChat && self.visit) root.PetSocial.openChat(self.visit.code, self.visit.name); });
     this.tankBtn = SH.mkBtn('看魚缸', 'background:#2e8bb0;min-width:96px', function () { var t = self.nearestTank(); if (t) self.enterTank(t); });
     this.winBtn = SH.mkBtn('開窗', 'background:#2d9cdb;min-width:96px', function () { self.toggleWindow(); });
     this.lightBtn = SH.mkBtn('電燈', 'background:#e5a93c;min-width:96px', function () { self.openLightModal(); });
     this.backBtn = SH.mkBtn('返回', 'background:#6b6258;min-width:96px', function () { self.exitTank(); });
-    [this.tankBtn, this.winBtn, this.lightBtn, this.backBtn, this.greetBtn, this.chatBtn, this.notesBtn, this.statsBtn, this.sleepBtn, this.studyBtn, this.phoneBtn, this.examBtn, this.pauseBtn, this.endBtn].forEach(function (b) { self.side.appendChild(b); });
+    [this.tankBtn, this.winBtn, this.lightBtn, this.backBtn, this.greetBtn, this.byeBtn, this.chatBtn, this.notesBtn, this.statsBtn, this.sleepBtn, this.studyBtn, this.phoneBtn, this.examBtn, this.pauseBtn, this.endBtn].forEach(function (b) { self.side.appendChild(b); });
     this.el.appendChild(this.side);
     this.viewBar = div('position:absolute;left:50%;transform:translateX(-50%);top:calc(max(10px,env(safe-area-inset-top)) + 108px);display:none;gap:6px;z-index:3;white-space:nowrap');
     this.viewBtns = {};
@@ -1271,7 +1307,8 @@
     var self = this, hn = (this.visit && this.visit.name) || '朋友';
     body.appendChild(head('拜訪 ' + hn + ' 的房間'));
     var hg = grid();
-    hg.appendChild(dbtn('向屋主打招呼', hn, self.go(function () { self.greetHost(); }), '#f07aa0'));
+    hg.appendChild(dbtn('向屋主打招呼', hn, self.go(function () { self.greetHost('hi'); }), '#f07aa0'));
+    hg.appendChild(dbtn('揮手說掰掰', hn, self.go(function () { self.greetHost('bye'); }), '#f09c5a'));
     if (root.PetSocial && root.PetSocial.openChat && self.visit) {
       hg.appendChild(dbtn('跟朋友聊天', '開啟私訊', self.go(function () { root.PetSocial.openChat(self.visit.code, self.visit.name); }), '#4aa3df'));
     }
@@ -1553,6 +1590,7 @@
     }
     if (this.lightBtn) this.lightBtn.style.display = ns ? '' : 'none';
     if (this.greetBtn) this.greetBtn.style.display = (v && m === 'free') ? '' : 'none';
+    if (this.byeBtn) this.byeBtn.style.display = (v && m === 'free') ? '' : 'none';
     if (this.chatBtn) this.chatBtn.style.display = (v && m === 'free' && root.PetSocial && root.PetSocial.openChat) ? '' : 'none';
     this.tankBtn.style.display = m === 'free' && this.near ? '' : 'none';
     this.backBtn.style.display = this.viewBar.style.display = tk ? '' : 'none';
@@ -1776,7 +1814,7 @@
       }
     }
     if (this.scene && this.scene.background && typeof this.scene.background.set === 'function') {
-      this.scene.background.set('#f1dfc4');
+      this.scene.background.set(shadeHex((this.decor || DEFAULT_DECOR).wallColor, 0.96));
     }
     var rgb = tempToRgb(L.warmth);
     var mult = L.on ? L.brightness : 0.14;
@@ -1794,13 +1832,20 @@
     }
   };
   Room.prototype.setRoomLight = function (patch) {
-    if (!this.roomLight) this.roomLight = loadRoomLight();
+    var S = this.S && this.S();
+    if (!this.roomLight) this.roomLight = loadRoomLight(this.visit ? null : S);
     if (patch) {
       if (typeof patch.on === 'boolean') this.roomLight.on = patch.on;
-      if (typeof patch.brightness === 'number') this.roomLight.brightness = Math.max(0.15, Math.min(1.45, patch.brightness));
-      if (typeof patch.warmth === 'number') this.roomLight.warmth = Math.max(0, Math.min(1, patch.warmth));
+      if (typeof patch.brightness === 'number') this.roomLight.brightness = Math.round(Math.max(0.15, Math.min(1.45, patch.brightness)) * 100) / 100;
+      if (typeof patch.warmth === 'number') this.roomLight.warmth = Math.round(Math.max(0, Math.min(1, patch.warmth)) * 100) / 100;
     }
-    if (!this.visit) saveRoomLight(this.roomLight);
+    if (!this.visit) {
+      saveRoomLight(this.roomLight);
+      if (S) {
+        S.roomLight = normalizeRoomLight(this.roomLight);
+        if (root.PetStore && root.PetStore.save) root.PetStore.save(S);
+      }
+    }
     this.applyRoomLight();
     return this.roomLight;
   };
@@ -1826,19 +1871,46 @@
     }
   };
   Room.prototype.setRoomDecor = function (patch) {
-    if (!this.decor) this.decor = loadRoomDecor();
+    var S = this.S && this.S();
+    if (!this.decor) this.decor = loadRoomDecor(this.visit ? null : S);
     if (patch) {
       if (typeof patch.quiltColor === 'string') this.decor.quiltColor = patch.quiltColor;
       if (typeof patch.wallColor === 'string') this.decor.wallColor = patch.wallColor;
       if (typeof patch.rugColor === 'string') this.decor.rugColor = patch.rugColor;
       if (typeof patch.plantCount === 'number') this.decor.plantCount = Math.max(0, Math.min(MAX_PLANTS, Math.round(patch.plantCount)));
     }
-    if (!this.visit) saveRoomDecor(this.decor);
+    if (!this.visit) {
+      saveRoomDecor(this.decor);
+      if (S) {
+        S.roomDecor = normalizeRoomDecor(this.decor);
+        if (root.PetStore && root.PetStore.save) root.PetStore.save(S);
+      }
+      this._decorDirty = true;
+    }
     this.applyRoomDecor();
     return this.decor;
   };
+  Room.prototype.refreshFromState = function () {
+    if (this.visit || this.state === 'closed') return false;
+    var S = this.S && this.S();
+    if (!S) return false;
+    this.decor = loadRoomDecor(S);
+    this.roomLight = loadRoomLight(S);
+    this.applyRoomLight();
+    this.applyRoomDecor();
+    this.applyFramePhoto(S.roomPhoto || '');
+    this.syncStickyBoard();
+    this.updCoins();
+    return true;
+  };
   Room.prototype.closeRoomEditor = function () {
     if (this.editModal) { this.editModal.remove(); this.editModal = null; }
+    if (!this.visit && this._decorDirty) {
+      this._decorDirty = false;
+      if (root.PetSocial && root.PetSocial.publish) {
+        try { root.PetSocial.publish(); } catch (e) {}
+      }
+    }
   };
   Room.prototype.openRoomEditor = function () {
     var self = this;
@@ -2013,7 +2085,8 @@
   Room.prototype.syncStickyBoard = function () {
     var sb = this.world && this.world.stickyBoard && this.world.stickyBoard.userData;
     if (!sb || !sb.slots) return;
-    var notes = loadDeskNotes();
+    var S = (!this.visit && this.S) ? this.S() : null;
+    var notes = loadDeskNotes(S);
     for (var i = 0; i < sb.slots.length; i++) {
       var sl = sb.slots[i];
       if (!notes.length) {
@@ -2028,27 +2101,38 @@
       }
     }
   };
+  Room.prototype.persistDeskNotes = function (list) {
+    saveDeskNotes(list);
+    var S = (!this.visit && this.S) ? this.S() : null;
+    if (S) {
+      S.deskNotes = compactDeskNotes(list);
+      if (root.PetStore && root.PetStore.save) root.PetStore.save(S);
+    }
+  };
   Room.prototype.addDeskNote = function (text, color) {
     text = String(text || '').trim().slice(0, 120);
     if (!text) return null;
-    var list = loadDeskNotes();
+    var S = (!this.visit && this.S) ? this.S() : null;
+    var list = loadDeskNotes(S);
     var note = { id: 'n' + Date.now().toString(36) + Math.floor(Math.random() * 999), text: text, color: color || NOTE_COLS[0], done: false, ts: Date.now() };
     list.unshift(note);
     if (list.length > 50) list.length = 50;
-    saveDeskNotes(list);
+    this.persistDeskNotes(list);
     this.syncStickyBoard();
     return note;
   };
   Room.prototype.toggleDeskNote = function (id) {
-    var list = loadDeskNotes();
+    var S = (!this.visit && this.S) ? this.S() : null;
+    var list = loadDeskNotes(S);
     for (var i = 0; i < list.length; i++) if (list[i].id === id) { list[i].done = !list[i].done; break; }
-    saveDeskNotes(list);
+    this.persistDeskNotes(list);
     this.syncStickyBoard();
     return list;
   };
   Room.prototype.deleteDeskNote = function (id) {
-    var list = loadDeskNotes().filter(function (x) { return x.id !== id; });
-    saveDeskNotes(list);
+    var S = (!this.visit && this.S) ? this.S() : null;
+    var list = loadDeskNotes(S).filter(function (x) { return x.id !== id; });
+    this.persistDeskNotes(list);
     this.syncStickyBoard();
     return list;
   };
@@ -2215,14 +2299,31 @@
     this.hostWaveT = Math.max(this.hostWaveT, 1.5);
     this.toast('摸了 ' + ((this.visit && this.visit.name) || '朋友') + ' 的 ' + (entry.name || '寵物') + '，牠好開心！');
   };
-  Room.prototype.greetHost = function () {
+  Room.prototype.showAvatarBubble = function (who, text) {
+    if (!AV || !AV.label) return;
+    var target = who === 'host' ? this.hostChar : this.me;
+    if (!target || !target.root) return;
+    var key = who === 'host' ? 'hostBub' : 'meBub';
+    var tKey = who === 'host' ? 'hostBubT' : 'meBubT';
+    if (this[key] && target.root.remove) target.root.remove(this[key]);
+    var b = AV.label(text, { bg: 'rgba(255,255,255,.95)', fg: '#2b2620', h: 0.32 });
+    if (b && b.position) b.position.y = 2.35;
+    if (b && target.root.add) target.root.add(b);
+    this[key] = b;
+    this[tKey] = 2.4;
+  };
+  Room.prototype.greetHost = function (kind) {
+    var isBye = kind === 'bye';
     this.meWaveT = 1.8;
     this.hostWaveT = 2.0;
+    this.showAvatarBubble('me', isBye ? '掰掰！' : '嗨！');
     if (this.hostChar) {
+      this.showAvatarBubble('host', isBye ? '掰掰～' : '嗨～');
       var p = this.hostChar.root.position;
-      this.spawnHearts(p.x, p.y + 1.85, p.z);
+      if (!isBye) this.spawnHearts(p.x, p.y + 1.85, p.z);
     }
-    this.toast('向 ' + ((this.visit && this.visit.name) || '朋友') + ' 打招呼！');
+    var hn = (this.visit && this.visit.name) || '朋友';
+    this.toast(isBye ? ('向 ' + hn + ' 揮手說掰掰！') : ('向 ' + hn + ' 打招呼！'));
   };
   Room.prototype.tap = function (x, y) {
     if (this.dOpen) { this.toggleDrawer(false); return; }
@@ -2495,6 +2596,10 @@
       if (act === 'idle') act = 'wave';
     }
     AV.animate(r, this.me.A, dt, act);
+    if (this.meBubT > 0) {
+      this.meBubT -= dt;
+      if (this.meBubT <= 0 && this.meBub) { r.remove(this.meBub); this.meBub = null; }
+    }
     this.me.shadow.visible = this.mode !== 'sleep';
     if (this.hostChar) {
       if (this.hostWaveT > 0) this.hostWaveT = Math.max(0, this.hostWaveT - dt);
@@ -2503,6 +2608,10 @@
         this.hostChar.root.rotation.y += SH.angDiff(Math.atan2(hdx, hdz), this.hostChar.root.rotation.y) * Math.min(1, dt * 3);
       }
       AV.animate(this.hostChar.root, this.hostChar.A, dt, this.hostWaveT > 0 ? 'wave' : 'idle');
+      if (this.hostBubT > 0) {
+        this.hostBubT -= dt;
+        if (this.hostBubT <= 0 && this.hostBub) { this.hostChar.root.remove(this.hostBub); this.hostBub = null; }
+      }
     }
 
     var sleeping = this.mode === 'sleep', deskRest = this.mode === 'desk' ? { t: desk.pet, f: desk.seat } : null;

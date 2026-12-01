@@ -472,7 +472,10 @@
     this.near.style.cssText = 'position:absolute;left:50%;transform:translateX(-50%);bottom:calc(190px + env(safe-area-inset-bottom));display:none;flex-direction:column;align-items:center;gap:8px;z-index:3';
     this.nearName = document.createElement('div'); this.nearName.style.cssText = 'font-size:13px;background:rgba(30,26,22,.6);padding:5px 12px;border-radius:999px;white-space:nowrap';
     var row = document.createElement('div'); row.style.cssText = 'display:flex;gap:8px';
-    row.appendChild(mkBtn('打招呼', 'background:#f07aa0', function () { self.wave(); }));
+    row.appendChild(mkBtn('打招呼', 'background:#f07aa0', function () { self.wave('hi'); }));
+    var byeBtn = mkBtn('說掰掰', 'background:#f09c5a', function () { self.wave('bye'); });
+    if (byeBtn.setAttribute) byeBtn.setAttribute('data-lobby-bye-btn', '1');
+    row.appendChild(byeBtn);
     row.appendChild(mkBtn('交流', 'background:#4aa3df', function () { if (self.nearP && root.PetSocial) root.PetSocial.openChat(self.nearP.code, self.nearP.name); }));
     this.near.appendChild(this.nearName); this.near.appendChild(row); el.appendChild(this.near);
     this.updCoins();
@@ -645,13 +648,23 @@
     }
     this.zoom = { t: this.feedT + 0.6, at: obj.position.clone(), yaw: best };
   };
-  Lobby.prototype.wave = function () {
+  Lobby.prototype.meBubble = function (text) {
+    if (!this.me || !this.me.root || !AV || !AV.label) return;
+    if (this.meBub && this.me.root.remove) this.me.root.remove(this.meBub);
+    var b = AV.label(text, { bg: 'rgba(255,255,255,.95)', fg: '#2b2620', h: 0.32 });
+    if (b && b.position) b.position.y = 2.35;
+    if (b && this.me.root.add) this.me.root.add(b);
+    this.meBub = b; this.meBubT = 2.5;
+  };
+  Lobby.prototype.wave = function (kind) {
+    var k = kind === 'bye' ? 'bye' : 'hi';
     this.waveT = 1.8;
+    this.meBubble(k === 'bye' ? '掰掰！' : '嗨！');
     if (this.nearP) {
       var me = this.me.root.position, o = this.nearP.cur;
       this.me.root.rotation.y = Math.atan2(o.x - me.x, o.z - me.z);
-      this.sendPresence(true, { wave: { to: this.nearP.code, ts: Date.now() } });
-    } else this.sendPresence(true, { wave: { to: '', ts: Date.now() } });
+      this.sendPresence(true, { wave: { to: this.nearP.code, kind: k, ts: Date.now() } });
+    } else this.sendPresence(true, { wave: { to: '', kind: k, ts: Date.now() } });
   };
   Lobby.prototype.sendPresence = function (force, extra) {
     if (!root.PetSocial || !this.me) return;
@@ -683,8 +696,11 @@
       pl.data = v; pl.name = v.name;
       if (v.wave && v.wave.ts > pl.waveSeen) {
         pl.waveSeen = v.wave.ts; pl.wv = 1.8;
-        if (v.wave.to === myCode) { self.toast(v.name + ' 向你打招呼'); self.bubble(pl, '嗨！'); }
-        else self.bubble(pl, '嗨～');
+        var isBye = v.wave.kind === 'bye';
+        if (v.wave.to === myCode) {
+          self.toast(v.name + (isBye ? ' 向你揮手說掰掰！' : ' 向你打招呼'));
+          self.bubble(pl, isBye ? '掰掰！' : '嗨！');
+        } else self.bubble(pl, isBye ? '掰掰～' : '嗨～');
       }
     });
     Object.keys(this.players).forEach(function (k) {
@@ -761,6 +777,7 @@
     if (!this.auto) this.collide(r.position, 0.35);
     if (this.waveT > 0) { this.waveT -= dt; if (act === 'idle') act = 'wave'; }
     AV.animate(r, me.A, dt, act);
+    if (this.meBubT > 0) { this.meBubT -= dt; if (this.meBubT <= 0 && this.meBub) { r.remove(this.meBub); this.meBub = null; } }
     if (act === 'study') r.position.y = 0.0; else r.position.y = 0;
     if (this.sitting) {
       var sec = Math.floor((Date.now() - this.studyT0) / 1000);
