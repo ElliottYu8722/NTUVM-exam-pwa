@@ -850,7 +850,7 @@
     if (T.PointLight) {
       for (var pli = 0; pli < 3; pli++) {
         var lAng = pli * Math.PI * 2 / 3;
-        var pl = new T.PointLight(PARTY_PALETTE[pli * 2].hex, 2.2, 16);
+        var pl = new T.PointLight(PARTY_PALETTE[pli * 2].hex, 0, 16);
         pl.position.set(Math.cos(lAng) * 2.6, -0.55, Math.sin(lAng) * 2.2);
         partyRotor.add(pl);
         partyLights.push(pl);
@@ -1729,7 +1729,12 @@
       }
       return;
     }
-    if (pr) pr.visible = false;
+    if (pr) {
+      pr.visible = false;
+      if (pr.userData && pr.userData.lights) {
+        for (var lOff = 0; lOff < pr.userData.lights.length; lOff++) pr.userData.lights[lOff].intensity = 0;
+      }
+    }
     if (this.scene && this.scene.background && typeof this.scene.background.set === 'function') {
       this.scene.background.set('#f1dfc4');
     }

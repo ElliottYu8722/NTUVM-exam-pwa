@@ -275,6 +275,82 @@ function makeNode3D(kind, geo, mat) {
   const afterDel = await D.fetchRoom(rDef.room.id);
   assert.strictEqual(afterDel, null, 'Deleted room must no longer exist');
 
+  // 6. Verify Lobby pauses when entering DiscussRoom from Lobby and resumes on close
+  win.PetLobby.start(['dog1']);
+  await new Promise((r) => setImmediate(r));
+  await new Promise((r) => setImmediate(r));
+  const lob2 = win.PetLobby.current();
+  const rLob = await D.createRoom({ name: '大廳切換測試', seatCount: 5 });
+  await D.enterRoom(rLob.room.id, '', { fromLobby: true });
+  await new Promise((r) => setImmediate(r));
+  await new Promise((r) => setImmediate(r));
+  assert.strictEqual(lob2.paused, true, 'Lobby must pause while user is inside 3D DiscussRoom');
+  D.current().close();
+  assert.strictEqual(lob2.paused, false, 'Lobby must resume when leaving 3D DiscussRoom');
+  lob2.close();
+
+  // 7. Verify Firestore FieldValue.delete() actually deletes kicked member & permission-denied UI delete refreshes immediately
+  const fsStore = {};
+  const fsListeners = {};
+  function notifyFs(col) {
+    const docs = Object.keys(fsStore[col] || {}).map((id) => ({ id, exists: true, data: () => JSON.parse(JSON.stringify(fsStore[col][id])) }));
+    (fsListeners[col] || []).forEach((fn) => fn({ forEach: (cb) => docs.forEach(cb) }));
+  }
+  win.firebase = { firestore: { FieldValue: { delete: () => ({ __DEL__: true }) } } };
+  win.db = {
+    collection: (col) => ({
+      doc: (id) => ({
+        get: () => Promise.resolve({ id, exists: !!(fsStore[col] && fsStore[col][id]), data: () => fsStore[col] && fsStore[col][id] && JSON.parse(JSON.stringify(fsStore[col][id])) }),
+        set: (v) => { fsStore[col] = fsStore[col] || {}; fsStore[col][id] = JSON.parse(JSON.stringify(v)); notifyFs(col); return Promise.resolve(); },
+        update: (patch) => {
+          fsStore[col] = fsStore[col] || {};
+          const cur = fsStore[col][id] = fsStore[col][id] || {};
+          Object.keys(patch).forEach((k) => {
+            const parts = k.split('.');
+            let obj = cur;
+            for (let i = 0; i < parts.length - 1; i++) { obj[parts[i]] = obj[parts[i]] || {}; obj = obj[parts[i]]; }
+            if (patch[k] && patch[k].__DEL__) delete obj[parts[parts.length - 1]];
+            else obj[parts[parts.length - 1]] = JSON.parse(JSON.stringify(patch[k]));
+          });
+          notifyFs(col);
+          return Promise.resolve();
+        },
+        delete: () => { if (fsStore[col]) delete fsStore[col][id]; notifyFs(col); return Promise.resolve(); },
+        onSnapshot: () => () => {}
+      }),
+      onSnapshot: (cb) => { (fsListeners[col] = fsListeners[col] || []).push(cb); notifyFs(col); return () => {}; }
+    })
+  };
+  const rFs = await D.createRoom({ name: '雲端踢人測試', seatCount: 5 });
+  await win.db.collection('petDiscuss').doc(rFs.room.id).update({ 'members.GUES2222': { code: 'GUES2222', name: '阿花', ts: Date.now() } });
+  await D.kickMember(rFs.room.id, 'GUES2222');
+  const fsSnap = await win.db.collection('petDiscuss').doc(rFs.room.id).get();
+  assert.strictEqual(Object.prototype.hasOwnProperty.call(fsSnap.data().members || {}, 'GUES2222'), false, 'Kicked member must be truly deleted from Firestore members map');
+
+  // Permission-denied fallback must still refresh UI immediately on delete
+  win.db = {
+    collection: () => ({
+      doc: () => ({
+        get: () => Promise.reject({ code: 'permission-denied' }),
+        set: () => Promise.reject({ code: 'permission-denied' }),
+        update: () => Promise.reject({ code: 'permission-denied' }),
+        delete: () => Promise.reject({ code: 'permission-denied' }),
+        onSnapshot: (_, err) => { if (err) err({ code: 'permission-denied' }); return () => {}; }
+      }),
+      onSnapshot: (_, err) => { if (err) err({ code: 'permission-denied' }); return () => {}; }
+    })
+  };
+  const rDen = await D.createRoom({ name: '降級刪除測試', seatCount: 5 });
+  const mDen = D.openMenu();
+  const dBtn = findAll(mDen, (n) => n.getAttribute && n.getAttribute('data-menu-delete') === rDen.room.id)[0];
+  assert(dBtn, 'Delete button must exist for creator in menu');
+  dBtn.onclick();
+  await new Promise((r) => setImmediate(r));
+  await new Promise((r) => setImmediate(r));
+  const stillThere = findAll(mDen, (n) => n.getAttribute && n.getAttribute('data-room-id') === rDen.room.id);
+  assert.strictEqual(stillThere.length, 0, 'Deleted room must disappear from UI immediately even under permission-denied');
+  D.closeMenu();
+
   console.log('PASS: Main Library discussion room buttons, lobby menu, 3D round table & rolling swivel chairs (default 5 / custom), study, group voice call, password copy/parse, permanent save, host-only delete & host kick tests passed');
   process.exit(0);
 })().catch((e) => {

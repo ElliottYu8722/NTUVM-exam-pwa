@@ -2025,7 +2025,7 @@
         head.add(ruff); bcDetails.push(ruff);
       });
       // 3. 蓬鬆白色大圍脖＋胸毛層次（Irish white collar & chest mane）
-      var neckShawl = mesh(new T.TorusGeometry(1, 0.22, 10, 26), pr.col2, 0, -hr * 0.56, -hr * 0.18, hr * 0.98, hr * 0.98, hr * 0.88);
+      var neckShawl = mesh(new T.TorusGeometry(1, 0.18, 10, 26), pr.col2, 0, -hr * 0.66, -hr * 0.20, hr * 1.01, hr * 1.01, hr * 0.88);
       neckShawl.rotation.x = 1.15;
       head.add(neckShawl); bcDetails.push(neckShawl);
       [[0, -th * 0.28, tl * 0.84, tw * 0.58, th * 0.52, tl * 0.36],

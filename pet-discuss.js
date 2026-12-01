@@ -55,6 +55,11 @@
   }
 
   /* ---------- 本機快取 / 離線降級 ---------- */
+  var localSubs = [], cloudStatus = 'init';
+  function fieldDelete() {
+    var fv = root.firebase && root.firebase.firestore && root.firebase.firestore.FieldValue;
+    return fv && typeof fv.delete === 'function' ? fv.delete() : null;
+  }
   function loadLocalRooms() {
     try {
       var raw = JSON.parse(localStorage.getItem(LS_KEY) || '{}');
@@ -64,15 +69,22 @@
   function saveLocalRooms(map) {
     try { localStorage.setItem(LS_KEY, JSON.stringify(map || {})); } catch (e) {}
   }
+  function notifyLocalRooms() {
+    var map = loadLocalRooms();
+    for (var i = 0; i < localSubs.length; i++) {
+      try { localSubs[i](map); } catch (e) {}
+    }
+  }
   function upsertLocalRoom(rm) {
     if (!rm || !rm.id) return;
     var map = loadLocalRooms();
     map[rm.id] = rm;
     saveLocalRooms(map);
+    notifyLocalRooms();
   }
   function removeLocalRoom(id) {
     var map = loadLocalRooms();
-    if (map[id]) { delete map[id]; saveLocalRooms(map); }
+    if (map[id]) { delete map[id]; saveLocalRooms(map); notifyLocalRooms(); }
   }
 
   /* ---------- 討論室資料正規化與操作 ---------- */
@@ -150,11 +162,10 @@
   }
 
   function listRooms(cb) {
-    var d = db();
-    var local = loadLocalRooms();
+    var d = db(), cloudLive = false;
     function emit(merged) {
       var now = Date.now(), arr = [];
-      Object.keys(merged).forEach(function (k) {
+      Object.keys(merged || {}).forEach(function (k) {
         var r = normRoom(merged[k], k);
         if (r && !isRoomExpired(r, now)) arr.push(r);
       });
@@ -164,25 +175,39 @@
       });
       cb(arr);
     }
-    emit(local);
-    if (!d) return function () {};
-    try {
-      var unsub = d.collection(COL).onSnapshot(function (qs) {
-        var cloud = Object.assign({}, loadLocalRooms());
-        var cloudIds = {};
-        qs.forEach(function (doc) {
-          var r = normRoom(doc.data(), doc.id);
-          if (r) { cloud[r.id] = r; cloudIds[r.id] = 1; }
+    var onLocal = function (map) { if (!cloudLive) emit(map); };
+    localSubs.push(onLocal);
+    emit(loadLocalRooms());
+    var cloudUnsub = null;
+    if (d) {
+      try {
+        cloudUnsub = d.collection(COL).onSnapshot(function (qs) {
+          cloudLive = true;
+          cloudStatus = 'ok';
+          var cloud = {};
+          qs.forEach(function (doc) {
+            var r = normRoom(doc.data(), doc.id);
+            if (r) cloud[r.id] = r;
+          });
+          saveLocalRooms(cloud);
+          emit(cloud);
+        }, function (err) {
+          cloudLive = false;
+          var msg = String((err && (err.code || err.message)) || '');
+          cloudStatus = /permission/i.test(msg) ? 'denied' : 'off';
+          emit(loadLocalRooms());
         });
-        saveLocalRooms(cloud);
-        emit(cloud);
-      }, function () {
-        emit(loadLocalRooms());
-      });
-      return function () { try { unsub(); } catch (e) {} };
-    } catch (e) {
-      return function () {};
+      } catch (e) {
+        cloudLive = false;
+        cloudStatus = 'off';
+      }
+    } else {
+      cloudStatus = 'off';
     }
+    return function () {
+      localSubs = localSubs.filter(function (f) { return f !== onLocal; });
+      if (cloudUnsub) { try { cloudUnsub(); } catch (e) {} }
+    };
   }
 
   function fetchRoom(roomId) {
@@ -303,7 +328,19 @@
       upsertLocalRoom(room);
       var d = db();
       if (!d) return { ok: true, room: room, msg: '已將 ' + targetName + ' 移出討論室' };
-      return d.collection(COL).doc(room.id).set({ members: room.members, kicked: room.kicked, updatedTs: room.updatedTs }, { merge: true }).then(function () {
+      var delVal = fieldDelete();
+      var writeP;
+      if (delVal) {
+        var patch = { updatedTs: room.updatedTs };
+        patch['members.' + targetCode] = delVal;
+        patch['kicked.' + targetCode] = room.kicked[targetCode];
+        writeP = d.collection(COL).doc(room.id).update(patch).catch(function () {
+          return d.collection(COL).doc(room.id).set(room);
+        });
+      } else {
+        writeP = d.collection(COL).doc(room.id).set(room);
+      }
+      return writeP.then(function () {
         return { ok: true, room: room, msg: '已將 ' + targetName + ' 移出討論室' };
       }, function () {
         return { ok: true, room: room, msg: '已將 ' + targetName + ' 移出討論室' };
@@ -665,6 +702,10 @@
   DiscussRoom.prototype.isHost = function () { return isHost(this.room); };
   DiscussRoom.prototype.open = function () {
     var self = this;
+    if (this.returnToLobby && root.PetLobby && root.PetLobby.current) {
+      var lob = root.PetLobby.current();
+      if (lob && lob.setPaused) lob.setPaused(true);
+    }
     var wrap = el('div', 'position:fixed;inset:0;z-index:10012;background:#e8dfd2;color:#fff;font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC",sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;overflow:hidden');
     wrap.id = 'petDiscussRoot';
     var ld = el('div', 'position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#3d352d;font-size:16px;font-weight:700;background:#f4efe6', '走進討論室「' + this.room.name + '」…');
@@ -717,6 +758,7 @@
     this.onResize = function () { self.resize(); }; window.addEventListener('resize', this.onResize);
 
     // 訂閱房間狀態（成員、座位、永久/密碼更新、踢人、刪房）
+    this.syncMembers(activeMembers(this.room, Date.now()));
     this.subscribeRoom();
     this.pushMember(true);
     this.hb = setInterval(function () { self.pushMember(true); }, 15000);
@@ -1202,6 +1244,14 @@
         this.statusEl.style.display = 'block';
         this.statusEl.textContent = '讀書中 ' + fmtTimer(sec) + (this.voice.active ? '・🎙️通話中' : '');
       }
+    } else if (this.statusEl) {
+      if (this.voice.active) {
+        var cCnt = 1 + Object.keys(this.players).filter(function (k) { return self.players[k].data && self.players[k].data.micOn; }).length;
+        this.statusEl.style.display = 'block';
+        this.statusEl.textContent = (this.voice.muted ? '🔇 靜音中' : '🎙️ 群組通話中') + '（' + cCnt + ' 人）';
+      } else {
+        this.statusEl.style.display = 'none';
+      }
     }
 
     // 自己寵物跟隨或趴在椅子旁
@@ -1270,10 +1320,18 @@
     var o = me();
     if (o && this.room && this.room.members && this.room.members[o.friendCode]) {
       delete this.room.members[o.friendCode];
+      this.room.updatedTs = Date.now();
       upsertLocalRoom(this.room);
       var d = db();
       if (d) {
-        d.collection(COL).doc(this.room.id).set({ members: this.room.members, updatedTs: Date.now() }, { merge: true }).catch(function () {});
+        var delVal = fieldDelete();
+        if (delVal) {
+          var patch = { updatedTs: this.room.updatedTs };
+          patch['members.' + o.friendCode] = delVal;
+          d.collection(COL).doc(this.room.id).update(patch).catch(function () {});
+        } else {
+          d.collection(COL).doc(this.room.id).set(this.room).catch(function () {});
+        }
       }
     }
     window.removeEventListener('keydown', this.kd);
@@ -1284,7 +1342,12 @@
     if (this.el) this.el.remove();
     document.body.style.overflow = this.prevOverflow || '';
     currentRoom = null;
-    if (!this.returnToLobby && root.PetUI && root.PetUI.open) root.PetUI.open();
+    if (this.returnToLobby && root.PetLobby && root.PetLobby.current) {
+      var lob = root.PetLobby.current();
+      if (lob && lob.setPaused) lob.setPaused(false);
+    } else if (!this.returnToLobby && root.PetUI && root.PetUI.open) {
+      root.PetUI.open();
+    }
   };
 
   /* ---------- 總圖討論室大廳選單 UI ---------- */
@@ -1311,7 +1374,9 @@
     closeMenu();
     var mk = el('div', 'position:fixed;inset:0;z-index:10018;background:rgba(18,22,26,.6);display:flex;align-items:center;justify-content:center;padding:14px;font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC",sans-serif');
     mk.id = 'petDiscussMenu';
-    mk.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+    ['pointerdown', 'touchstart', 'touchmove', 'wheel'].forEach(function (evName) {
+      mk.addEventListener(evName, function (e) { e.stopPropagation(); });
+    });
     mk.addEventListener('click', function (e) { if (e.target === mk) closeMenu(); });
 
     var card = el('div', 'background:#fff;color:#2b2620;border-radius:22px;padding:18px;width:min(460px,100%);max-height:90dvh;overflow:auto;box-shadow:0 22px 55px rgba(0,0,0,.38);display:flex;flex-direction:column;gap:12px');
@@ -1470,12 +1535,6 @@
           delB.onclick = function () {
             deleteRoom(rm.id).then(function (r) {
               toast(r.msg);
-              if (r.ok && !db()) {
-                var arr = [];
-                var loc = loadLocalRooms();
-                Object.keys(loc).forEach(function (k) { var nr = normRoom(loc[k], k); if (nr) arr.push(nr); });
-                renderList(arr);
-              }
             });
           };
           actRow.appendChild(delB);

@@ -207,7 +207,7 @@
     var ld = document.createElement('div'); ld.style.cssText = 'position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#24431c;font-size:16px;font-weight:600;background:linear-gradient(160deg,#cbeaff,#9fd88a)'; ld.textContent = '走進椰林大道…';
     el.appendChild(ld); this.ld = ld;
     this.el = el; document.body.appendChild(el); this.prevOverflow = document.body.style.overflow; document.body.style.overflow = 'hidden';
-    this.kd = function (e) { if (e.target && e.target.tagName === 'INPUT') return; self.keys[e.key.toLowerCase()] = true; };
+    this.kd = function (e) { if (self.paused || (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA'))) return; self.keys[e.key.toLowerCase()] = true; };
     this.ku = function (e) { self.keys[e.key.toLowerCase()] = false; };
     window.addEventListener('keydown', this.kd); window.addEventListener('keyup', this.ku);
     root.Pet3D.loadThree().then(function () {
@@ -661,8 +661,22 @@
     });
     p.x = clamp(p.x, -BX, BX); p.z = clamp(p.z, -31, BZ);
   };
+  Lobby.prototype.setPaused = function (on) {
+    this.paused = !!on;
+    if (this.paused) {
+      this.keys = {}; this.jx = 0; this.jy = 0;
+      if (this.raf) { cancelAnimationFrame(this.raf); this.raf = 0; }
+      if (this.el) this.el.style.visibility = 'hidden';
+    } else {
+      if (this.el) this.el.style.visibility = '';
+      if (this.state === 'play' && !this.raf && this.onFrame) {
+        this.last = 0;
+        this.raf = requestAnimationFrame(this.onFrame);
+      }
+    }
+  };
   Lobby.prototype.frame = function (ts) {
-    if (this.state !== 'play') return;
+    if (this.state !== 'play' || this.paused) return;
     var dt = this.last ? Math.min(0.1, (ts - this.last) / 1000) : 0.016; this.last = ts;
     this.step(dt); this.ren.render(this.scene, this.cam);
     this.raf = requestAnimationFrame(this.onFrame);
