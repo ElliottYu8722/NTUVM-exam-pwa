@@ -43,7 +43,7 @@
 
   function buildScene(id) {
     var r = rng(id === 'grass' ? 11 : id === 'forest' ? 22 : 33);
-    var g = new T.Group(), obs = [], upd = [], landmarks = [];
+    var g = new T.Group(), obs = [], upd = [], landmarks = [], benches = [];
     var cfg = {
       grass: { sky: '#a5defa', ground: '#8fd36b', fog: [68, 185], tufts: 3200, greens: ['#7bc65a', '#8fd36b', '#6fb850', '#9ddc78'] },
       forest: { sky: '#bfe0c9', ground: '#5f9c4f', fog: [26, 98], tufts: 1800, greens: ['#4f8a45', '#5f9c4f', '#3f7a3c', '#6aa858'] },
@@ -87,6 +87,15 @@
       bn.add(I.mesh(new T.BoxGeometry(0.1, 0.55, 0.5), '#6b4a2b', -0.85, 0.27, 0));
       bn.add(I.mesh(new T.BoxGeometry(0.1, 0.55, 0.5), '#6b4a2b', 0.85, 0.27, 0));
       g.add(bn); obs.push({ x: bx, z: bz, r: 1.1, kind: 'bench' });
+      benches.push({
+        id: 'bench-' + benches.length,
+        x: bx, z: bz, ry: ry,
+        seatX: bx + Math.sin(ry) * 0.08,
+        seatZ: bz + Math.cos(ry) * 0.08,
+        seatY: 0.55,
+        frontX: bx + Math.sin(ry) * 1.45,
+        frontZ: bz + Math.cos(ry) * 1.45
+      });
       return bn;
     }
     function addGazebo(gx, gz, roofC) {
@@ -522,6 +531,40 @@
       }
       trees(ring, '#8b5a2b', ['#6fc868', '#5fb85a', '#ff9fb8', '#ffb7cc'], 1.08);
       flowers(650, 14, MAPR - 3);
+      // 公園野生鳥類 NPC 族群：小麻雀群（飛翔、落地、砂浴）、鴿子群、珠頸斑鳩、地瓜（黑冠麻鷺）、綠繡眼群、白頭翁群
+      var birdSys = null;
+      if (I && I.createWildBirds) {
+        birdSys = I.createWildBirds({
+          seed: 3307,
+          avoid: obs,
+          area: { shape: 'circle', radius: 58 },
+          dustPatches: [
+            { x: 5.5, z: 14.2, r: 1.5 },
+            { x: -9.8, z: 6.8, r: 1.55 },
+            { x: 40.5, z: -41.0, r: 1.7 }
+          ],
+          floorZones: [
+            { x: 0, z: 11.5, r: 6.5 },
+            { x: 11.5, z: 0, r: 6.5 },
+            { x: -11.5, z: 0, r: 6.5 },
+            { x: 0, z: -11.5, r: 6.5 },
+            { x: 18, z: 14, r: 9 },
+            { x: -18, z: 12, r: 9 },
+            { x: 16, z: -16, r: 9 }
+          ],
+          counts: {
+            sparrow: 14,
+            pigeon: 10,
+            spotted_dove: 6,
+            night_heron: 3,
+            white_eye: 10,
+            bulbul: 8
+          }
+        });
+        g.add(birdSys.group);
+        upd.push(function (t, dt) { birdSys.update(t, dt); });
+      }
+      g._birdSys = birdSys;
     }
 
     var bush = []; for (i = 0; i < 144; i++) { var ba2 = i / 144 * Math.PI * 2; bush.push({ x: Math.cos(ba2) * (MAPR - 1.5), z: Math.sin(ba2) * (MAPR - 1.5), y: 1.1, sx: 2.5, sy: 1.8, sz: 2.5, c: pick(r, cfg.greens) }); }
@@ -554,7 +597,12 @@
         });
       });
     }
-    return { id: id, group: g, obstacles: obs, landmarks: landmarks, ground: cfg.ground, update: function (t, dt) { for (var k = 0; k < upd.length; k++) upd[k](t, dt); }, sky: cfg.sky, fog: cfg.fog };
+    var bs = g._birdSys || null;
+    return {
+      id: id, group: g, obstacles: obs, landmarks: landmarks, benches: benches,
+      birds: bs ? bs.birds : [], dustPatches: bs ? bs.dustPatches : [],
+      ground: cfg.ground, update: function (t, dt) { for (var k = 0; k < upd.length; k++) upd[k](t, dt); }, sky: cfg.sky, fog: cfg.fog
+    };
   }
 
   function animatePet(g, S, dt, act) {
@@ -585,6 +633,7 @@
   function Game(petId, opts) {
     this.petId = petId; this.opts = opts || {}; this.yaw = 0; this.pitch = 0.5; this.zoomScale = 1; this.sec = 0; this.state = 'menu'; this.keys = {}; this.jx = 0; this.jy = 0;
     this.ps = { t: 0, phase: 0, leg: [0, 0, 0, 0], lean: 0, blink: 3 }; this.tt = 0; this.sceneId = null;
+    this.seatedBench = null; this.restSec = 0; this.firstPerson = false; this.fpPitch = 0;
   }
   Game.prototype.setZoom = function (z) { this.zoomScale = clamp(z, 0.45, 1.8); };
   Game.prototype.petData = function () { return root.PetCore.findPet(root.PetUI.state(), this.petId); };
@@ -593,7 +642,13 @@
     el.id = 'petPlayRoot'; el.style.cssText = 'position:fixed;left:0;top:0;width:100%;height:100%;z-index:10001;background:#000;color:#fff;font-family:-apple-system,BlinkMacSystemFont,\'PingFang TC\',\'Noto Sans TC\',sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;overflow:hidden';
     this.el = el; document.body.appendChild(el); this.prevOverflow = document.body.style.overflow; document.body.style.overflow = 'hidden';
     this.menu();
-    this.onKey = function (e, d) { self.keys[e.key.toLowerCase()] = d; };
+    this.onKey = function (e, d) {
+      var k = e.key ? e.key.toLowerCase() : '';
+      self.keys[k] = d;
+      if (d && self.state === 'play' && !(e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA'))) {
+        if (k === 'v' && !e.ctrlKey && !e.metaKey && !e.altKey) self.toggleFirstPerson();
+      }
+    };
     this.kd = function (e) { self.onKey(e, true); }; this.ku = function (e) { self.onKey(e, false); };
     window.addEventListener('keydown', this.kd); window.addEventListener('keyup', this.ku);
   };
@@ -698,20 +753,38 @@
     top.appendChild(this.timeEl); top.appendChild(bar);
     var eb = btn('結束', 'rgba(255,255,255,.18)', function () { self.endEarly(); }); eb.style.margin = '0'; eb.style.padding = '8px 14px'; top.appendChild(eb);
     el.appendChild(top);
+    var trBar = document.createElement('div');
+    trBar.style.cssText = 'position:absolute;right:10px;top:calc(max(10px,env(safe-area-inset-top)) + 64px);display:flex;gap:6px;align-items:center';
+    var cb = btn('第一人稱', 'rgba(30,26,22,.58)', function () { self.toggleFirstPerson(); });
+    cb.title = '切換第一人稱 / 第三人稱視角 (V)';
+    cb.style.cssText += ';margin:0;padding:8px 12px;font-size:14px;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)';
+    if (cb.setAttribute) { cb.setAttribute('data-cam-mode-btn', '1'); cb.setAttribute('data-cam-mode', '3p'); }
+    cb.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+    trBar.appendChild(cb); this.camModeBtn = cb;
     var mb = btn('地圖', 'rgba(30,26,22,.55)', function () { self.mapToggle(); });
-    mb.style.cssText += ';position:absolute;right:10px;top:calc(max(10px,env(safe-area-inset-top)) + 64px);margin:0;padding:8px 14px;font-size:14px;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)';
-    el.appendChild(mb); this.mapBtn = mb;
+    mb.style.cssText += ';margin:0;padding:8px 14px;font-size:14px;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)';
+    mb.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+    trBar.appendChild(mb); this.mapBtn = mb;
+    el.appendChild(trBar);
     var mp = document.createElement('div'); mp.style.cssText = 'position:absolute;right:10px;top:calc(max(10px,env(safe-area-inset-top)) + 108px);width:min(46vw,220px);aspect-ratio:1;border-radius:50%;overflow:hidden;background:rgba(30,26,22,.55);border:2px solid rgba(255,255,255,.7);box-shadow:0 6px 18px rgba(0,0,0,.25);display:none;pointer-events:none';
     var mc = document.createElement('canvas'); mc.width = 440; mc.height = 440; mc.style.cssText = 'display:block;width:100%;height:100%'; mp.appendChild(mc);
     el.appendChild(mp); this.mapEl = mp; this.mapCv = mc;
+    this.restEl = document.createElement('div');
+    this.restEl.style.cssText = 'position:absolute;left:50%;transform:translateX(-50%);top:calc(max(10px,env(safe-area-inset-top)) + 64px);font-size:14px;font-weight:700;background:rgba(78,154,120,.88);padding:7px 15px;border-radius:999px;pointer-events:none;display:none;font-variant-numeric:tabular-nums';
+    el.appendChild(this.restEl);
     if (this.owner && this.opts.stroller && this.opts.go) {
       var go = this.opts.go || ['下推車', '上推車'];
       var gb = btn(go[0], 'rgba(232,131,58,.92)', function () { self.toggleCart(); });
       gb.style.cssText += ';position:absolute;right:18px;bottom:calc(40px + env(safe-area-inset-bottom));margin:0;padding:14px 20px;font-size:16px;border-radius:18px;box-shadow:0 6px 16px rgba(0,0,0,.25)';
       el.appendChild(gb); this.goBtn = gb;
     }
-    this.hint = document.createElement('div'); this.hint.style.cssText = 'position:absolute;left:10px;top:calc(max(10px,env(safe-area-inset-top)) + 64px);text-align:center;font-size:13px;background:rgba(30,26,22,.55);padding:8px 14px;border-radius:999px;pointer-events:none;white-space:nowrap;max-width:calc(100vw - 150px);overflow:hidden;text-overflow:ellipsis';
-    this.hint.textContent = ('ontouchstart' in window) ? '左下圓盤移動，推到底快跑，右邊滑動轉視角' : 'WASD 移動，Shift 快跑，拖曳畫面轉視角';
+    var bb = btn('坐下休息', 'rgba(78,154,120,.92)', function () { self.toggleBenchSit(); });
+    bb.style.cssText += ';position:absolute;right:18px;bottom:calc(' + (this.goBtn ? 104 : 40) + 'px + env(safe-area-inset-bottom));margin:0;padding:13px 18px;font-size:15px;border-radius:18px;box-shadow:0 6px 16px rgba(0,0,0,.25);display:none';
+    if (bb.setAttribute) bb.setAttribute('data-bench-rest-btn', '1');
+    bb.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+    el.appendChild(bb); this.benchBtn = bb;
+    this.hint = document.createElement('div'); this.hint.style.cssText = 'position:absolute;left:10px;top:calc(max(10px,env(safe-area-inset-top)) + 64px);text-align:center;font-size:13px;background:rgba(30,26,22,.55);padding:8px 14px;border-radius:999px;pointer-events:none;white-space:nowrap;max-width:calc(100vw - 180px);overflow:hidden;text-overflow:ellipsis';
+    this.hint.textContent = ('ontouchstart' in window) ? '左下圓盤移動，推到底快跑，右邊滑動轉視角' : 'WASD 移動，Shift 快跑，拖曳轉視角，V 切換視角';
     el.appendChild(this.hint);
     var look = document.createElement('div'); look.style.cssText = 'position:absolute;inset:0;touch-action:none';
     el.insertBefore(look, top);
@@ -721,13 +794,18 @@
       pts[e.pointerId] = { x: e.clientX, y: e.clientY };
       look.setPointerCapture(e.pointerId);
       if (Object.keys(pts).length >= 2) { pinch = { d: pd(), z: self.zoomScale }; drag = null; return; }
-      drag = { id: e.pointerId, x: e.clientX, y: e.clientY, yaw: self.yaw, pitch: self.pitch };
+      drag = { id: e.pointerId, x: e.clientX, y: e.clientY, yaw: self.yaw, pitch: self.pitch, fpPitch: self.fpPitch };
     });
     look.addEventListener('pointermove', function (e) {
       if (pts[e.pointerId]) { pts[e.pointerId].x = e.clientX; pts[e.pointerId].y = e.clientY; }
       if (pinch) { var d = pd(); if (d > 10) self.setZoom(pinch.z * pinch.d / d); return; }
       if (!drag || e.pointerId !== drag.id) return;
-      self.yaw = drag.yaw - (e.clientX - drag.x) * 0.008; self.pitch = clamp(drag.pitch + (e.clientY - drag.y) * 0.004, 0.2, 1.0);
+      if (self.firstPerson) {
+        self.yaw = drag.yaw + (e.clientX - drag.x) * 0.006;
+        self.fpPitch = clamp(drag.fpPitch + (e.clientY - drag.y) * 0.0045, -0.85, 0.85);
+      } else {
+        self.yaw = drag.yaw - (e.clientX - drag.x) * 0.008; self.pitch = clamp(drag.pitch + (e.clientY - drag.y) * 0.004, 0.2, 1.0);
+      }
     });
     function lu(e) {
       delete pts[e.pointerId];
@@ -762,6 +840,135 @@
     function up(e) { if (e.pointerId !== pid) return; act = false; self.jx = 0; self.jy = 0; thumb.style.left = '40px'; thumb.style.top = '40px'; thumb.style.background = 'rgba(255,255,255,.75)'; }
     zone.addEventListener('pointerup', up); zone.addEventListener('pointercancel', up);
   };
+  Game.prototype.nearestBench = function (maxDist) {
+    var list = this.world && this.world.benches;
+    if (!list || !list.length || !this.ctl) return null;
+    var p = this.ctl.position, best = null, bd = (maxDist || 5.0) * (maxDist || 5.0);
+    for (var i = 0; i < list.length; i++) {
+      var b = list[i], dx = b.x - p.x, dz = b.z - p.z, d2 = dx * dx + dz * dz;
+      if (d2 < bd) { bd = d2; best = b; }
+    }
+    return best;
+  };
+  Game.prototype.sitOnBench = function (bench) {
+    var b = bench || this.nearestBench(5.0);
+    if (!b) {
+      if (root.PetUI && root.PetUI.toast) root.PetUI.toast('走到公園椅子旁再坐下休息');
+      return false;
+    }
+    this.seatedBench = b;
+    this.restSec = 0;
+    if (this.owner) {
+      if (this.opts.stroller) {
+        if (!this._benchOwnerParent) {
+          this._benchOwnerParent = this.owner.parent;
+          this._benchOwnerLocalPos = this.owner.position.clone();
+        }
+        if (this.owner.parent && this.owner.parent.remove) this.owner.parent.remove(this.owner);
+        this.scene.add(this.owner);
+        this.owner.position.set(b.seatX, 0.08, b.seatZ);
+        this.owner.rotation.set(0, b.ry, 0);
+        this.rig.position.set(b.frontX + Math.cos(b.ry) * 1.15, 0, b.frontZ - Math.sin(b.ry) * 1.15);
+        this.rig.rotation.set(0, b.ry, 0);
+        if (!this.inCart) {
+          this.pet.position.set(b.frontX - Math.cos(b.ry) * 0.72, 0, b.frontZ + Math.sin(b.ry) * 0.72);
+          this.pet.rotation.set(0, b.ry, 0);
+        }
+      } else {
+        this.rig.position.set(b.seatX, 0.08, b.seatZ);
+        this.rig.rotation.set(0, b.ry, 0);
+        if (this.fly) { this.fly.alt = 0; this.fly.perch = false; }
+        this.pet.position.set(b.seatX + Math.cos(b.ry) * 0.56, b.seatY, b.seatZ - Math.sin(b.ry) * 0.56);
+        this.pet.rotation.set(0, b.ry, 0);
+      }
+    } else {
+      if (this.fly) { this.fly.alt = 0; this.fly.perch = false; }
+      this.pet.position.set(b.seatX, b.seatY, b.seatZ);
+      this.pet.rotation.set(0, b.ry, 0);
+      if (this.blob) this.blob.visible = false;
+    }
+    if (this.benchBtn) { this.benchBtn.textContent = '起身'; this.benchBtn.style.display = ''; }
+    if (this.restEl) { this.restEl.style.display = 'block'; this.restEl.textContent = '休息中 00:00'; }
+    if (this.hint) { this.hint.remove(); this.hint = null; }
+    if (this.firstPerson) { this.yaw = b.ry + Math.PI; this.fpPitch = 0; }
+    this.syncFirstPersonVis();
+    if (root.PetUI && root.PetUI.toast) root.PetUI.toast('坐下休息中，享受公園微風～');
+    return true;
+  };
+  Game.prototype.standUpBench = function () {
+    var b = this.seatedBench;
+    if (!b) return false;
+    this.seatedBench = null;
+    if (this.owner) {
+      if (this.opts.stroller && this._benchOwnerParent) {
+        if (this.owner.parent && this.owner.parent.remove) this.owner.parent.remove(this.owner);
+        this._benchOwnerParent.add(this.owner);
+        if (this._benchOwnerLocalPos) this.owner.position.copy(this._benchOwnerLocalPos);
+        this.owner.rotation.set(0, 0, 0);
+        this._benchOwnerParent = null;
+        this.rig.position.set(b.frontX, 0, b.frontZ);
+        this.rig.rotation.set(0, b.ry, 0);
+        if (!this.inCart) {
+          this.pet.position.set(b.frontX + Math.sin(b.ry) * 0.9, 0, b.frontZ + Math.cos(b.ry) * 0.9);
+          this.pet.rotation.set(0, b.ry, 0);
+        }
+      } else {
+        this.rig.position.set(b.frontX, 0, b.frontZ);
+        this.rig.rotation.set(0, b.ry, 0);
+        this.pet.position.set(b.frontX + Math.sin(b.ry) * 0.8, 0, b.frontZ + Math.cos(b.ry) * 0.8);
+        this.pet.rotation.set(0, b.ry, 0);
+      }
+    } else {
+      this.pet.position.set(b.frontX, 0, b.frontZ);
+      this.pet.rotation.set(0, b.ry, 0);
+      if (this.blob) this.blob.visible = true;
+    }
+    if (this.benchBtn) this.benchBtn.textContent = '坐下休息';
+    if (this.restEl) this.restEl.style.display = 'none';
+    this.syncFirstPersonVis();
+    return true;
+  };
+  Game.prototype.toggleBenchSit = function () {
+    if (this.seatedBench) return this.standUpBench();
+    return this.sitOnBench();
+  };
+  Game.prototype.syncFirstPersonVis = function () {
+    if (!this.firstPerson) {
+      if (this.owner) this.owner.visible = true;
+      if (this.pet) this.pet.visible = true;
+      if (this.blob && !this.seatedBench) this.blob.visible = !(this.fly && this.fly.perch);
+      return;
+    }
+    var ownerPov = !!(this.owner && (this.inCart || this.seatedBench));
+    if (ownerPov) {
+      if (this.owner) this.owner.visible = false;
+      if (this.pet) this.pet.visible = true;
+    } else {
+      if (this.owner) this.owner.visible = true;
+      if (this.pet) this.pet.visible = false;
+      if (this.blob) this.blob.visible = false;
+    }
+  };
+  Game.prototype.setFirstPerson = function (on) {
+    this.firstPerson = !!on;
+    if (this.firstPerson) {
+      var ref = (this.owner && (this.inCart || this.seatedBench)) ? (this.seatedBench ? { rotation: { y: this.seatedBench.ry } } : this.rig) : this.ctl;
+      if (ref && ref.rotation) this.yaw = ref.rotation.y + Math.PI;
+      this.fpPitch = 0;
+    }
+    this.syncFirstPersonVis();
+    if (this.camModeBtn) {
+      this.camModeBtn.textContent = this.firstPerson ? '第三人稱' : '第一人稱';
+      this.camModeBtn.style.background = this.firstPerson ? 'rgba(232,131,58,.9)' : 'rgba(30,26,22,.58)';
+      if (this.camModeBtn.setAttribute) this.camModeBtn.setAttribute('data-cam-mode', this.firstPerson ? '1p' : '3p');
+    }
+    return this.firstPerson;
+  };
+  Game.prototype.toggleFirstPerson = function () {
+    var next = this.setFirstPerson(!this.firstPerson);
+    if (root.PetUI && root.PetUI.toast) root.PetUI.toast(next ? '已切換為第一人稱視角' : '已切換為第三人稱視角');
+    return next;
+  };
   Game.prototype.frame = function (ts) {
     if (this.state !== 'play') return;
     var dt = this.last ? Math.min(0.1, (ts - this.last) / 1000) : 0.016; this.last = ts;
@@ -774,79 +981,135 @@
     var kx = (k.arrowright || k.d ? 1 : 0) - (k.arrowleft || k.a ? 1 : 0), kz = (k.arrowdown || k.s ? 1 : 0) - (k.arrowup || k.w ? 1 : 0);
     if (kx || kz) { var kl = Math.sqrt(kx * kx + kz * kz); jx = kx / kl * (k.shift ? 1 : 0.6); jy = kz / kl * (k.shift ? 1 : 0.6); }
     if (k.q) this.yaw += dt * 1.8; if (k.e) this.yaw -= dt * 1.8;
-    var mag = Math.min(1, Math.sqrt(jx * jx + jy * jy)), act = 'idle', g = this.ctl, riding = this.owner && this.inCart;
-    if (mag > 0.1) {
-      act = mag > 0.72 ? 'run' : 'walk';
-      var cy = Math.cos(this.yaw), sy = Math.sin(this.yaw);
-      var sp = act === 'run' ? RUN : WALK * (0.5 + mag * 0.7), nx = (jx * cy + jy * sy) / mag, nz = (-jx * sy + jy * cy) / mag;
-      if (riding) sp *= act === 'run' ? 0.75 : 1; else sp *= this.sp === 'bird' ? 1.15 : this.spf;
-      g.position.x += nx * sp * dt; g.position.z += nz * sp * dt;
-      var want = Math.atan2(nx, nz), diff = want - g.rotation.y;
-      while (diff > Math.PI) diff -= Math.PI * 2; while (diff < -Math.PI) diff += Math.PI * 2;
-      g.rotation.y += diff * Math.min(1, dt * 10);
-    }
-    var i, pr = riding ? 0.7 * this.cartK : 0.5 * this.pet.userData.scale + 0.2, F = this.fly, bird = this.sp === 'bird' && !riding;
-    if (bird) {
-      if (mag > 0.1) { F.idle = 0; F.perch = false; }
-      else F.idle += dt;
-      if (F.perch || (F.idle > 0.6 && this.owner)) {
-        var sw = this.owner.localToWorld(this.shoulder.clone().sub(this.owner.position));
-        var hx = sw.x - g.position.x, hz = sw.z - g.position.z, hd = Math.sqrt(hx * hx + hz * hz), ha = sw.y - F.alt;
-        if (F.perch || (hd < 0.12 && Math.abs(ha) < 0.12)) { F.perch = true; g.position.x = sw.x; g.position.z = sw.z; F.alt = sw.y; g.rotation.y = this.rig.rotation.y; }
-        else {
-          var fs = Math.min(1, dt * 4);
-          g.position.x += hx * fs; g.position.z += hz * fs; F.alt += ha * fs; if (hd > 0.05) g.rotation.y = Math.atan2(hx, hz);
-        }
-      } else if (!F.perch) {
-        var ta = mag > 0.1 ? 1.9 : 0;
-        F.alt += (ta - F.alt) * Math.min(1, dt * 2.5);
+    var mag = Math.min(1, Math.sqrt(jx * jx + jy * jy)), act = 'idle', g = this.ctl, riding = this.owner && this.inCart, i;
+    if (mag > 0.15 && this.seatedBench) this.standUpBench();
+    var F = this.fly, bird = this.sp === 'bird' && !riding;
+    if (this.seatedBench) {
+      this.restSec += dt;
+      if (this.restEl) this.restEl.textContent = '休息中 ' + fmt(this.restSec);
+      if (this.owner && root.PetAvatar) {
+        root.PetAvatar.animate(this.owner, this.ownA, dt, 'sit');
       }
-      g.position.y = F.alt;
-    }
-    if (!F.perch) this.collide(g, pr);
-    var landing = bird && this.owner && (F.perch || F.idle > 0.6);
-    if (this.owner && !this.inCart && !landing) {
-      var rg = this.rig, py = g.rotation.y, sk = 1.7 * this.cartK, bk = 1.3 * this.cartK;
-      var gx = g.position.x - Math.sin(py) * bk - Math.cos(py) * sk, gz = g.position.z - Math.cos(py) * bk + Math.sin(py) * sk;
-      var fx = gx - rg.position.x, fz = gz - rg.position.z, fd = Math.sqrt(fx * fx + fz * fz), ract = 'idle';
-      if (fd > 0.25) {
-        var rs = Math.min(fd, Math.max(WALK, fd) * dt * 1.6);
-        rg.position.x += fx / fd * rs; rg.position.z += fz / fd * rs; ract = this.opts.stroller ? 'push' : 'walk';
-        var rw = Math.atan2(fx, fz), rdf = rw - rg.rotation.y;
-        while (rdf > Math.PI) rdf -= Math.PI * 2; while (rdf < -Math.PI) rdf += Math.PI * 2;
-        rg.rotation.y += rdf * Math.min(1, dt * 6);
-      }
-      this.collide(rg, 0.7 * this.cartK);
-      root.PetAvatar.animate(this.owner, this.ownA, dt, ract);
-      this.walkSec += dt;
-    }
-    if (riding) {
+      animatePet(this.pet, this.ps, dt, 'idle');
       if (this.mammal) {
-        animatePet(this.pet, this.ps, dt, 'idle');
-        var PU = this.pet.userData;
-        for (i = 0; i < 4; i++) PU.legs[i].rotation.x = i < 2 ? -1.2 : 1.2;
-        PU.upper.position.y = PU.upperBase - PU.leg * 0.7;
-      } else animatePet(this.pet, this.ps, dt, 'idle');
-      this.pet.userData.head.rotation.y = Math.sin(this.tt * 0.8) * 0.5;
-      root.PetAvatar.animate(this.owner, this.ownA, dt, act === 'idle' ? 'idle' : 'push');
-    } else {
-      var flying = bird && F.alt > 0.15 && !F.perch;
-      animatePet(this.pet, this.ps, dt, flying ? 'idle' : act);
-      if (bird) {
-        var WU = this.pet.userData;
-        if (WU.wings) for (i = 0; i < WU.wings.length; i++) { var sd = i ? 1 : -1; WU.wings[i].rotation.z = flying ? sd * (0.9 + Math.sin(this.tt * 28) * 0.8) : sd * 0.05; }
-        if (flying) { for (i = 0; i < 2; i++) WU.legs[i].rotation.x = 0.9; WU.upper.rotation.x = 0.35; }
+        var PUs = this.pet.userData;
+        for (i = 0; i < 4; i++) PUs.legs[i].rotation.x = i < 2 ? -1.2 : 1.2;
+        PUs.upper.position.y = PUs.upperBase - PUs.leg * 0.7;
       }
-      if (!this.owner) this.walkSec += dt;
+      this.pet.userData.head.rotation.y = Math.sin(this.tt * 0.7) * 0.4;
+      this.walkSec += dt;
+    } else {
+      if (mag > 0.1) {
+        act = mag > 0.72 ? 'run' : 'walk';
+        var cy = Math.cos(this.yaw), sy = Math.sin(this.yaw);
+        var sp = act === 'run' ? RUN : WALK * (0.5 + mag * 0.7), nx = (jx * cy + jy * sy) / mag, nz = (-jx * sy + jy * cy) / mag;
+        if (riding) sp *= act === 'run' ? 0.75 : 1; else sp *= this.sp === 'bird' ? 1.15 : this.spf;
+        g.position.x += nx * sp * dt; g.position.z += nz * sp * dt;
+        var want = Math.atan2(nx, nz), diff = want - g.rotation.y;
+        while (diff > Math.PI) diff -= Math.PI * 2; while (diff < -Math.PI) diff += Math.PI * 2;
+        g.rotation.y += diff * Math.min(1, dt * 10);
+      }
+      var pr = riding ? 0.7 * this.cartK : 0.5 * this.pet.userData.scale + 0.2;
+      if (bird) {
+        if (mag > 0.1) { F.idle = 0; F.perch = false; }
+        else F.idle += dt;
+        if (F.perch || (F.idle > 0.6 && this.owner)) {
+          var sw = this.owner.localToWorld(this.shoulder.clone().sub(this.owner.position));
+          var hx = sw.x - g.position.x, hz = sw.z - g.position.z, hd = Math.sqrt(hx * hx + hz * hz), ha = sw.y - F.alt;
+          if (F.perch || (hd < 0.12 && Math.abs(ha) < 0.12)) { F.perch = true; g.position.x = sw.x; g.position.z = sw.z; F.alt = sw.y; g.rotation.y = this.rig.rotation.y; }
+          else {
+            var fs = Math.min(1, dt * 4);
+            g.position.x += hx * fs; g.position.z += hz * fs; F.alt += ha * fs; if (hd > 0.05) g.rotation.y = Math.atan2(hx, hz);
+          }
+        } else if (!F.perch) {
+          var ta = mag > 0.1 ? 1.9 : 0;
+          F.alt += (ta - F.alt) * Math.min(1, dt * 2.5);
+        }
+        g.position.y = F.alt;
+      }
+      if (!F.perch) this.collide(g, pr);
+      var landing = bird && this.owner && (F.perch || F.idle > 0.6);
+      if (this.owner && !this.inCart && !landing) {
+        var rg = this.rig, py = g.rotation.y, sk = 1.7 * this.cartK, bk = 1.3 * this.cartK;
+        var gx = g.position.x - Math.sin(py) * bk - Math.cos(py) * sk, gz = g.position.z - Math.cos(py) * bk + Math.sin(py) * sk;
+        var fx = gx - rg.position.x, fz = gz - rg.position.z, fd = Math.sqrt(fx * fx + fz * fz), ract = 'idle';
+        if (fd > 0.25) {
+          var rs = Math.min(fd, Math.max(WALK, fd) * dt * 1.6);
+          rg.position.x += fx / fd * rs; rg.position.z += fz / fd * rs; ract = this.opts.stroller ? 'push' : 'walk';
+          var rw = Math.atan2(fx, fz), rdf = rw - rg.rotation.y;
+          while (rdf > Math.PI) rdf -= Math.PI * 2; while (rdf < -Math.PI) rdf += Math.PI * 2;
+          rg.rotation.y += rdf * Math.min(1, dt * 6);
+        }
+        this.collide(rg, 0.7 * this.cartK);
+        root.PetAvatar.animate(this.owner, this.ownA, dt, ract);
+        this.walkSec += dt;
+      }
+      if (riding) {
+        if (this.mammal) {
+          animatePet(this.pet, this.ps, dt, 'idle');
+          var PU = this.pet.userData;
+          for (i = 0; i < 4; i++) PU.legs[i].rotation.x = i < 2 ? -1.2 : 1.2;
+          PU.upper.position.y = PU.upperBase - PU.leg * 0.7;
+        } else animatePet(this.pet, this.ps, dt, 'idle');
+        this.pet.userData.head.rotation.y = Math.sin(this.tt * 0.8) * 0.5;
+        root.PetAvatar.animate(this.owner, this.ownA, dt, act === 'idle' ? 'idle' : 'push');
+      } else {
+        var flying = bird && F.alt > 0.15 && !F.perch;
+        animatePet(this.pet, this.ps, dt, flying ? 'idle' : act);
+        if (bird) {
+          var WU = this.pet.userData;
+          if (WU.wings) for (i = 0; i < WU.wings.length; i++) { var sd = i ? 1 : -1; WU.wings[i].rotation.z = flying ? sd * (0.9 + Math.sin(this.tt * 28) * 0.8) : sd * 0.05; }
+          if (flying) { for (i = 0; i < 2; i++) WU.legs[i].rotation.x = 0.9; WU.upper.rotation.x = 0.35; }
+        }
+        if (!this.owner) this.walkSec += dt;
+      }
+      if (landing) { root.PetAvatar.animate(this.owner, this.ownA, dt, 'idle'); this.walkSec += dt; }
+      this.blob.position.x = g.position.x; this.blob.position.z = g.position.z;
+      if (bird) { var bs = Math.max(0.35, 1 - F.alt * 0.3); this.blob.scale.set(this.petBlobS.x * bs, this.petBlobS.y * bs, 1); this.blob.visible = !F.perch && !this.firstPerson; }
     }
-    if (landing) { root.PetAvatar.animate(this.owner, this.ownA, dt, 'idle'); this.walkSec += dt; }
-    this.blob.position.x = g.position.x; this.blob.position.z = g.position.z;
-    if (bird) { var bs = Math.max(0.35, 1 - F.alt * 0.3); this.blob.scale.set(this.petBlobS.x * bs, this.petBlobS.y * bs, 1); this.blob.visible = !F.perch; }
+    if (this.benchBtn) {
+      var nearB = this.seatedBench || this.nearestBench(5.0);
+      this.benchBtn.style.display = nearB ? '' : 'none';
+      this.benchBtn.textContent = this.seatedBench ? '起身' : '坐下休息';
+    }
     this.world.update(this.tt, dt);
-    var a = 1 - Math.exp(-dt * 4.5), dist = this.camDist(g, 8.5 * this.zoomScale), ph = this.pitch;
-    var tx = g.position.x + Math.sin(this.yaw) * Math.cos(ph) * dist, tz = g.position.z + Math.cos(this.yaw) * Math.cos(ph) * dist, ty = 0.8 + Math.sin(ph) * dist;
-    this.camPos.x += (tx - this.camPos.x) * a; this.camPos.z += (tz - this.camPos.z) * a; this.camPos.y += (ty - this.camPos.y) * a;
-    this.cam.position.copy(this.camPos); this.cam.lookAt(g.position.x, 0.8 + (this.fly ? this.fly.alt * 0.5 : 0), g.position.z);
+    if (this.firstPerson) {
+      this.syncFirstPersonVis();
+      var ex, ey, ez;
+      if (this.seatedBench) {
+        if (this.owner) { ex = this.seatedBench.seatX; ey = 1.38; ez = this.seatedBench.seatZ; }
+        else {
+          var pU0 = this.pet.userData || {}, sc0 = pU0.scale || 1;
+          ex = this.seatedBench.seatX; ey = this.seatedBench.seatY + Math.max(0.35, ((pU0.upperBase || 0.45) + (pU0.headBase || 0.25)) * sc0); ez = this.seatedBench.seatZ;
+        }
+      } else if (this.owner && this.inCart) {
+        var ow = new T.Vector3();
+        if (this.rig && this.rig.updateMatrixWorld) this.rig.updateMatrixWorld(true);
+        if (this.owner.getWorldPosition) this.owner.getWorldPosition(ow);
+        else ow.copy(this.rig.position);
+        ex = ow.x; ey = 1.52; ez = ow.z;
+      } else {
+        var pU1 = this.pet.userData || {}, sc1 = pU1.scale || 1;
+        ex = g.position.x;
+        ey = Math.max(0.45, ((pU1.upperBase || 0.45) + (pU1.headBase || 0.25)) * sc1 + (F ? F.alt : 0));
+        ez = g.position.z;
+      }
+      var fpA = 1 - Math.exp(-dt * 16);
+      this.camPos.x += (ex - this.camPos.x) * fpA;
+      this.camPos.y += (ey - this.camPos.y) * fpA;
+      this.camPos.z += (ez - this.camPos.z) * fpA;
+      this.cam.position.copy(this.camPos);
+      var ldx = -Math.sin(this.yaw) * Math.cos(this.fpPitch);
+      var ldy = Math.sin(this.fpPitch);
+      var ldz = -Math.cos(this.yaw) * Math.cos(this.fpPitch);
+      this.cam.lookAt(this.camPos.x + ldx * 6, this.camPos.y + ldy * 6, this.camPos.z + ldz * 6);
+    } else {
+      var focus = this.seatedBench ? { x: this.seatedBench.seatX, z: this.seatedBench.seatZ } : g.position;
+      var a = 1 - Math.exp(-dt * 4.5), dist = this.camDist(g, (this.seatedBench ? 5.6 : 8.5) * this.zoomScale), ph = this.pitch;
+      var tx = focus.x + Math.sin(this.yaw) * Math.cos(ph) * dist, tz = focus.z + Math.cos(this.yaw) * Math.cos(ph) * dist, ty = 0.8 + Math.sin(ph) * dist;
+      this.camPos.x += (tx - this.camPos.x) * a; this.camPos.z += (tz - this.camPos.z) * a; this.camPos.y += (ty - this.camPos.y) * a;
+      this.cam.position.copy(this.camPos); this.cam.lookAt(focus.x, 0.8 + (this.fly ? this.fly.alt * 0.5 : 0), focus.z);
+    }
     this.timeEl.textContent = fmt(this.sec) + ' / 10:00 ・ +' + Math.floor(50 * Math.min(this.sec, 600) / 600) + ' 開心';
     this.barEl.style.width = (Math.min(this.sec, 600) / 6) + '%';
     if (this.sec > 6 && this.hint) { this.hint.remove(); this.hint = null; }
@@ -877,6 +1140,7 @@
   };
   Game.prototype.toggleCart = function () {
     if (!this.owner || !this.goBtn) return;
+    if (this.seatedBench) this.standUpBench();
     var go = this.opts.go || ['下推車', '上推車'], rg = this.rig, pet = this.pet;
     if (this.inCart) {
       rg.remove(pet); this.scene.add(pet);
@@ -893,6 +1157,7 @@
       this.inCart = true; this.ctl = rg; this.goBtn.textContent = go[0];
       this.blob.scale.set(0.8 * this.cartK, 1.3 * this.cartK, 1);
     }
+    this.syncFirstPersonVis();
   };
   var MAPC = {
     tree: null, rock: '#9a9aa0', log: '#7a5230', stump: '#8a5d36', pond: '#5fb8f0',

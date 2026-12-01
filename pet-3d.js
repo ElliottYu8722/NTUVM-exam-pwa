@@ -121,6 +121,7 @@
     tielw: B({ s: 0.52, col: '#fbfaf4', col2: '#ffffff', col3: '#f1efe6', hc: '#ffffff', crest: '#fbfaf4', crestN: 3, bk: '#e8d8c8', tc: '#f1efe6', tail: 1.0, eye: '#5a1f2a' }),
     tiely: B({ s: 0.52, col: '#f6eab0', col2: '#fbf2c8', col3: '#efdf98', hc: '#f9e66a', ck: '#f08a3a', crest: '#f6e06a', crestN: 3, bk: '#e8d8c8', tc: '#efdf98', tail: 1.0, eye: '#5a1f2a' }),
     slider: { sp: 'turtle', s: 0.62, col: '#5f8a3a', col2: '#e3d27a', col3: '#3f5f2a', skin: '#6f9a4a', ear: '#d9332b' },
+    stripedTurtle: { sp: 'turtle', s: 0.64, striped: true, col: '#55442b', col2: '#e4c96d', col3: '#3e3220', shellMot: '#7d6741', skin: '#363d24', stripe: '#d8df66', chin: '#dce378', spot: '#2e261c' },
     hedgehog: { sp: 'hedgehog', s: 0.58, col: '#7a5c47', col2: '#f4e6d2', col3: '#4a3527', col4: '#dfd0ba', skin: '#ebd6be' },
     ferret: { sp: 'ferret', s: 0.64, col: '#eadcc3', col2: '#fffaf0', col3: '#3b2b22', col4: '#6e5240', skin: '#f0b2ba' },
     guineaPig: { sp: 'rodent', kind: 'guinea', s: 0.60, col: '#d97c3a', col2: '#fff8ee', col3: '#5b3a24', skin: '#f0b6be' },
@@ -211,33 +212,127 @@
     return g;
   }
   function buildTurtle(p, pr) {
-    var bc = p.bcs || 5, bw = 0.8 + 0.04 * bc;
-    var tw = 0.42 * bw, th = 0.2 * (0.85 + 0.03 * bc), tl = 0.5, leg = 0.12, hr = 0.13;
+    var bc = p.bcs || 5, bw = 0.8 + 0.04 * bc, isStriped = !!pr.striped;
+    var tw = (isStriped ? 0.43 : 0.42) * bw, th = (isStriped ? 0.21 : 0.2) * (0.85 + 0.03 * bc), tl = isStriped ? 0.54 : 0.5, leg = isStriped ? 0.14 : 0.12, hr = 0.13;
     var g = new T.Group();
     var U = { pr: pr, th: th, tl: tl, tw: tw, leg: leg, hr: hr, legs: [], ears: [], brows: [], cheeks: [], eyes: [], reptile: true };
+    if (isStriped) { U.stripedTurtle = true; U.neckStripes = []; U.plastronSpots = []; }
     var upper = new T.Group(); upper.position.y = leg + 0.02; g.add(upper); U.upper = upper; U.upperBase = upper.position.y;
     var dome = new T.SphereGeometry(1, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2);
     var torso = mesh(dome, pr.col, 0, 0, 0, tw, th * 1.6, tl, 0.035); upper.add(torso); U.torso = torso;
-    upper.add(mesh(new T.CylinderGeometry(1, 1, 0.04, 24), pr.col2, 0, 0, 0, tw * 1.01, 1, tl * 1.01));
-    [[0, 0.9, 0], [0.45, 0.65, 0.45], [-0.45, 0.65, 0.45], [0.45, 0.65, -0.45], [-0.45, 0.65, -0.45], [0, 0.7, 0.55], [0, 0.7, -0.55]].forEach(function (q) {
-      var sc = mesh(new T.CircleGeometry(0.2, 6), toon(pr.col3, { side: T.DoubleSide }), q[0] * tw * 0.75, q[1] * th * 1.6, q[2] * tl * 0.8, tw, 1, tl);
-      sc.lookAt(new T.Vector3(q[0] * 4, q[1] * 4 + 2, q[2] * 4)); sc.scale.set(tw * 1.2, tl * 1.2, 1); upper.add(sc);
-      var ln = mesh(new T.TorusGeometry(0.2, 0.012, 4, 6), pr.col2, 0, 0, 0.002); sc.add(ln);
-    });
+
+    if (isStriped) {
+      // 斑龜（台灣斑龜 / Mauremys sinensis）：
+      // 1. 較厚實的金黃腹甲與甲橋，兩側帶有招牌深褐黑色大斑塊與小斑點
+      upper.add(mesh(new T.CylinderGeometry(1.01, 0.9, 0.095, 24), pr.col2, 0, -0.032, 0, tw, 1, tl));
+      upper.add(mesh(new T.TorusGeometry(1, 0.026, 6, 28), pr.col2, 0, 0.012, 0, tw * 1.005, tl * 1.005, 1).rotateX(Math.PI / 2));
+      // 背甲中央微隆起脊稜
+      upper.add(mesh(new T.CapsuleGeometry(0.022, tl * 1.25, 4, 8), pr.col3, 0, th * 1.56, 0).rotateX(Math.PI / 2));
+      // 背甲六角盾片（含深色邊線與內部淺橄欖棕紋路）
+      [
+        [0, 0.92, 0, 0.2], [0, 0.78, 0.48, 0.18], [0, 0.78, -0.48, 0.18],
+        [0.48, 0.64, 0.42, 0.19], [-0.48, 0.64, 0.42, 0.19],
+        [0.54, 0.62, 0, 0.2], [-0.54, 0.62, 0, 0.2],
+        [0.48, 0.64, -0.42, 0.19], [-0.48, 0.64, -0.42, 0.19]
+      ].forEach(function (q) {
+        var sc = mesh(new T.CircleGeometry(q[3], 6), toon(pr.col3, { side: T.DoubleSide }), q[0] * tw * 0.76, q[1] * th * 1.6, q[2] * tl * 0.82, tw, 1, tl);
+        sc.lookAt(new T.Vector3(q[0] * 4, q[1] * 4 + 2, q[2] * 4)); sc.scale.set(tw * 1.15, tl * 1.15, 1); upper.add(sc);
+        sc.add(mesh(new T.TorusGeometry(q[3], 0.013, 4, 6), '#2a2216', 0, 0, 0.002));
+        // 盾片內淡棕橄欖花紋
+        sc.add(mesh(new T.BoxGeometry(q[3] * 0.68, 0.022, 0.006), pr.shellMot, 0, 0.015, 0.004));
+        sc.add(mesh(new T.BoxGeometry(0.022, q[3] * 0.56, 0.006), pr.shellMot, 0.012, -0.01, 0.004));
+      });
+      // 甲橋與腹甲邊緣深色大／小斑點（對照參考圖腹甲花紋！）
+      [-1, 1].forEach(function (sd) {
+        [-0.58, -0.26, 0.08, 0.42].forEach(function (fz, idx) {
+          var ang = fz * 1.05;
+          var sx = sd * tw * (0.94 - Math.abs(fz) * 0.18);
+          var sz = tl * fz * 0.88;
+          var spm = mesh(sph(0.042 - (idx % 2) * 0.007), pr.spot, sx, -0.036, sz, 0.45, 0.62, 1.35);
+          spm.rotation.y = -sd * ang * 0.35;
+          upper.add(spm);
+          U.plastronSpots.push(spm);
+          // 伴隨小黑斑點
+          var spm2 = mesh(sph(0.02), pr.spot, sx * 0.96, -0.06, sz + 0.045, 0.45, 0.55, 0.9);
+          upper.add(spm2);
+          U.plastronSpots.push(spm2);
+        });
+      });
+    } else {
+      upper.add(mesh(new T.CylinderGeometry(1, 1, 0.04, 24), pr.col2, 0, 0, 0, tw * 1.01, 1, tl * 1.01));
+      [[0, 0.9, 0], [0.45, 0.65, 0.45], [-0.45, 0.65, 0.45], [0.45, 0.65, -0.45], [-0.45, 0.65, -0.45], [0, 0.7, 0.55], [0, 0.7, -0.55]].forEach(function (q) {
+        var sc = mesh(new T.CircleGeometry(0.2, 6), toon(pr.col3, { side: T.DoubleSide }), q[0] * tw * 0.75, q[1] * th * 1.6, q[2] * tl * 0.8, tw, 1, tl);
+        sc.lookAt(new T.Vector3(q[0] * 4, q[1] * 4 + 2, q[2] * 4)); sc.scale.set(tw * 1.2, tl * 1.2, 1); upper.add(sc);
+        var ln = mesh(new T.TorusGeometry(0.2, 0.012, 4, 6), pr.col2, 0, 0, 0.002); sc.add(ln);
+      });
+    }
+
     [[-1, 1], [1, 1], [-1, -1], [1, -1]].forEach(function (lp) {
-      limb(g, U, pr, lp[0] * tw * 0.72, leg + 0.04, lp[1] * tl * 0.62, leg + 0.04, 0.05, pr.skin, lp[1] > 0, [-0.6, 0, 0.6]);
+      var toes = isStriped ? [-0.9, -0.3, 0.3, 0.9] : [-0.6, 0, 0.6];
+      var pv = limb(g, U, pr, lp[0] * tw * 0.72, leg + 0.04, lp[1] * tl * 0.62, leg + 0.04, isStriped ? 0.056 : 0.05, pr.skin, lp[1] > 0, toes);
+      if (isStriped) {
+        // 深色彎爪＋四肢黃綠細縱紋
+        for (var ci = 1; ci < pv.children.length; ci++) {
+          if (pv.children[ci].material && pv.children[ci].material.color && pv.children[ci].material.color.set) {
+            pv.children[ci].material.color.set('#2a231c');
+          }
+        }
+        [-0.75, -0.25, 0.25, 0.75].forEach(function (ang) {
+          var stL = mesh(new T.CapsuleGeometry(0.0075, Math.max(0.03, leg * 0.72), 3, 6), pr.stripe, Math.sin(ang) * 0.052, -(leg + 0.04) * 0.48, Math.cos(ang) * 0.052);
+          pv.add(stL);
+        });
+      }
     });
-    var head = new T.Group(); head.position.set(0, th * 0.35, tl * 1.0); upper.add(head); U.head = head; U.headBase = head.position.y;
-    var neck = mesh(new T.CapsuleGeometry(hr * 0.55, hr * 0.8, 4, 10), pr.skin, 0, -hr * 0.2, -hr * 0.8, 1, 1, 1, 0.05); neck.rotation.x = Math.PI / 2 - 0.3; head.add(neck);
-    head.add(mesh(sph(hr), pr.skin, 0, 0, 0, 0.95, 0.85, 1.25, 0.05));
-    [-1, 1].forEach(function (sd) {
-      head.add(mesh(sph(hr * 0.32), pr.ear, sd * hr * 0.78, -hr * 0.02, -hr * 0.35, 0.4, 0.7, 1.4));
-      for (var i = 0; i < 2; i++) head.add(mesh(new T.CapsuleGeometry(hr * 0.05, hr * 0.9, 3, 6), pr.col2, sd * hr * 0.72, -hr * (0.35 + i * 0.22), -hr * 0.2, 1, 1, 1).rotateX(Math.PI / 2));
-    });
+
+    var head = new T.Group(); head.position.set(0, th * (isStriped ? 0.56 : 0.35), tl * (isStriped ? 1.08 : 1.0)); upper.add(head); U.head = head; U.headBase = head.position.y;
+    var neck = mesh(new T.CapsuleGeometry(hr * (isStriped ? 0.56 : 0.55), hr * (isStriped ? 1.15 : 0.8), 4, 10), pr.skin, 0, -hr * (isStriped ? 0.32 : 0.2), -hr * (isStriped ? 0.88 : 0.8), 1, 1, 1, 0.05);
+    neck.rotation.x = Math.PI / 2 - (isStriped ? 0.48 : 0.3); head.add(neck);
+    head.add(mesh(sph(hr), pr.skin, 0, 0, 0, 0.92, 0.84, isStriped ? 1.32 : 1.25, 0.05));
+
+    if (isStriped) {
+      // 略尖微翹吻端＋淡黃綠下巴
+      head.add(mesh(sph(hr * 0.52), pr.chin, 0, -hr * 0.16, hr * 0.88, 0.82, 0.65, 0.92));
+      head.add(mesh(sph(hr * 0.42), pr.skin, 0, hr * 0.1, hr * 0.92, 0.78, 0.58, 0.88));
+      // 招牌密集淡黃綠縱紋（從臉頰延伸整段修長脖子！）
+      [-1, 1].forEach(function (sd) {
+        for (var si = 0; si < 5; si++) {
+          var yOff = hr * (0.28 - si * 0.18);
+          var xOff = sd * hr * (0.86 - Math.abs(si - 2) * 0.06);
+          var stH = mesh(new T.CapsuleGeometry(hr * 0.045, hr * 1.15, 3, 6), pr.stripe, xOff, yOff, -hr * 0.06);
+          stH.rotation.x = Math.PI / 2 - 0.12;
+          head.add(stH);
+          U.neckStripes.push(stH);
+          var stN = mesh(new T.CapsuleGeometry(hr * 0.042, hr * 1.3, 3, 6), pr.stripe, sd * hr * (0.56 - Math.abs(si - 2) * 0.05), -hr * (0.04 + si * 0.14), -hr * 0.92);
+          stN.rotation.x = Math.PI / 2 - 0.48;
+          head.add(stN);
+          U.neckStripes.push(stN);
+        }
+      });
+      // 喉部中央淡黃綠縱紋
+      [-0.18, 0, 0.18].forEach(function (tx) {
+        var stC = mesh(new T.CapsuleGeometry(hr * 0.04, hr * 1.15, 3, 6), pr.chin, tx * hr, -hr * 0.66, -hr * 0.72);
+        stC.rotation.x = Math.PI / 2 - 0.48;
+        head.add(stC);
+        U.neckStripes.push(stC);
+      });
+    } else {
+      [-1, 1].forEach(function (sd) {
+        head.add(mesh(sph(hr * 0.32), pr.ear, sd * hr * 0.78, -hr * 0.02, -hr * 0.35, 0.4, 0.7, 1.4));
+        for (var i = 0; i < 2; i++) head.add(mesh(new T.CapsuleGeometry(hr * 0.05, hr * 0.9, 3, 6), pr.col2, sd * hr * 0.72, -hr * (0.35 + i * 0.22), -hr * 0.2, 1, 1, 1).rotateX(Math.PI / 2));
+      });
+    }
+
     var jaw = mesh(sph(hr * 0.3), '#7a3a3a', 0, -hr * 0.35, hr * 0.85, 1, 0.01, 0.6); head.add(jaw); U.jaw = jaw; U.jawR = hr * 0.3;
-    faceKit(head, U, hr, [hr * 0.55, hr * 0.28, hr * 0.7], hr * 0.2, '#1a1410', null, '#e8c84a');
+    faceKit(head, U, hr, [hr * 0.55, hr * 0.28, hr * 0.7], hr * 0.2, '#1a1410', null, isStriped ? '#d8df66' : '#e8c84a');
     var tail = new T.Group(); tail.position.set(0, 0.02, -tl * 0.98); tail.rotation.order = 'YXZ'; upper.add(tail); U.tail = tail;
-    var tg = new T.ConeGeometry(0.04, 0.16, 8); tg.translate(0, 0.08, 0); tail.add(mesh(tg, pr.skin, 0, 0, 0, 1, 1, 1, 0.06));
+    var tailLen = isStriped ? 0.28 : 0.16;
+    var tg = new T.ConeGeometry(isStriped ? 0.036 : 0.04, tailLen, 8); tg.translate(0, tailLen * 0.5, 0);
+    tail.add(mesh(tg, pr.skin, 0, 0, 0, 1, 1, 1, 0.06));
+    if (isStriped) {
+      [-1, 1].forEach(function (sd) {
+        tail.add(mesh(new T.CapsuleGeometry(0.006, tailLen * 0.68, 3, 5), pr.stripe, sd * 0.022, tailLen * 0.42, 0.008));
+      });
+    }
     tail.rotation.x = -1.75; U.tailBase = tail.rotation.x;
     g.scale.setScalar(pr.s); U.scale = pr.s; g.userData = U;
     return g;
@@ -2576,6 +2671,793 @@
     return g;
   }
 
+  /* ---------- 公園 / 椰林大廳 野生鳥類 NPC 族群 ---------- */
+  // 包含：小麻雀群（飛來飛去、落地、砂浴）、鴿子群（地板走路點頭）、
+  // 朱頸環鳩/珠頸斑鳩、地瓜/黑冠麻鷺（招牌扭脖子＋衝刺吃蚯蚓）、綠繡眼群、白頭翁群
+  var WILD_BIRD_INFO = {
+    sparrow: { name: '麻雀', scale: 0.72 },
+    pigeon: { name: '鴿子', scale: 0.92 },
+    spotted_dove: { name: '珠頸斑鳩', scale: 0.88 },
+    night_heron: { name: '地瓜（黑冠麻鷺）', scale: 0.88 },
+    white_eye: { name: '綠繡眼', scale: 0.62 },
+    bulbul: { name: '白頭翁', scale: 0.80 }
+  };
+
+  function wbRng(seed) {
+    var a = (seed >>> 0) || 1;
+    return function () {
+      a = (a + 0x6D2B79F5) | 0;
+      var t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function wbAngDiff(a, b) {
+    var d = a - b;
+    while (d > Math.PI) d -= Math.PI * 2;
+    while (d < -Math.PI) d += Math.PI * 2;
+    return d;
+  }
+
+  function buildWildBirdMesh(species, variant) {
+    var rootG = new T.Group();
+    var info = WILD_BIRD_INFO[species] || WILD_BIRD_INFO.sparrow;
+    var sc = info.scale;
+    var bodyPivot = new T.Group();
+    rootG.add(bodyPivot);
+    var U = {
+      species: species,
+      scale: sc,
+      body: bodyPivot,
+      head: null,
+      wingL: null,
+      wingR: null,
+      tail: null,
+      legL: null,
+      legR: null,
+      neckLower: null,
+      neckUpper: null,
+      worm: null,
+      dustPuffs: null
+    };
+
+    var sh = new T.Mesh(new T.CircleGeometry(0.18 * sc, 12), new T.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.22 }));
+    sh.rotation.x = -Math.PI / 2;
+    sh.position.y = 0.025;
+    rootG.add(sh);
+    U.shadow = sh;
+
+    function addEyes(headG, r, ex, ey, ez, irisC, ringC) {
+      [-1, 1].forEach(function (sd) {
+        if (ringC) {
+          var rg = new T.Mesh(new T.TorusGeometry(r * 1.48, r * 0.42, 6, 12), toon(ringC));
+          rg.position.set(sd * ex, ey, ez);
+          rg.rotation.y = sd * Math.PI / 2;
+          headG.add(rg);
+        }
+        if (irisC) {
+          headG.add(mesh(sph(r * 1.28), irisC, sd * ex, ey, ez));
+          headG.add(mesh(sph(r * 0.72), '#141418', sd * (ex + 0.008), ey, ez + 0.004));
+        } else {
+          headG.add(mesh(sph(r), '#141418', sd * ex, ey, ez));
+        }
+      });
+    }
+
+    function addLegs(legH, xOff, col) {
+      [-1, 1].forEach(function (sd) {
+        var lg = new T.Group();
+        lg.position.set(sd * xOff, legH, 0.01);
+        lg.add(mesh(new T.CylinderGeometry(0.012, 0.014, legH, 6), col, 0, -legH * 0.5, 0));
+        lg.add(mesh(new T.BoxGeometry(0.042, 0.012, 0.075), col, 0, -legH + 0.006, 0.02));
+        rootG.add(lg);
+        if (sd < 0) U.legL = lg; else U.legR = lg;
+      });
+    }
+
+    function addWings(wx, wy, wz, wLen, wThick, mainC, tipC, barC) {
+      [-1, 1].forEach(function (sd) {
+        var wp = new T.Group();
+        wp.position.set(sd * wx, wy, wz);
+        wp.add(mesh(sph(wLen), mainC, sd * wThick * 0.6, -wLen * 0.12, -0.02, 0.42, 0.72, 1.35));
+        if (tipC) wp.add(mesh(sph(wLen * 0.74), tipC, sd * wThick * 0.7, -wLen * 0.22, -wLen * 0.72, 0.35, 0.52, 1.1));
+        if (barC) {
+          wp.add(mesh(new T.BoxGeometry(0.016, 0.024, wLen * 1.15), barC, sd * (wThick * 1.05), -wLen * 0.05, -0.02));
+          if (species === 'pigeon') {
+            wp.add(mesh(new T.BoxGeometry(0.016, 0.024, wLen * 1.0), barC, sd * (wThick * 1.05), -wLen * 0.22, -0.04));
+          }
+        }
+        bodyPivot.add(wp);
+        if (sd < 0) U.wingL = wp; else U.wingR = wp;
+      });
+    }
+
+    if (species === 'night_heron') {
+      // 地瓜（黑冠麻鷺）：紅棕色壯碩身體、黑冠與飾羽、長黃綠腳、多節可扭動脖子與蚯蚓
+      var legH = 0.27;
+      addLegs(legH, 0.068, '#95ac4a');
+      bodyPivot.position.set(0, legH + 0.09, 0);
+      U.bodyBaseY = bodyPivot.position.y;
+
+      bodyPivot.add(mesh(sph(0.155), '#9e502a', 0, 0.03, -0.01, 0.92, 0.98, 1.38));
+      bodyPivot.add(mesh(sph(0.132), '#d9b186', 0, -0.015, 0.065, 0.84, 0.85, 0.92));
+      // 腹部縱斑紋
+      [-0.04, 0, 0.04].forEach(function (sx) {
+        bodyPivot.add(mesh(new T.BoxGeometry(0.014, 0.12, 0.02), '#7a4222', sx, -0.02, 0.165));
+      });
+      addWings(0.125, 0.045, -0.03, 0.145, 0.04, '#7d3e20', '#25272e', null);
+
+      var tailH = new T.Group(); tailH.position.set(0, 0.02, -0.19);
+      tailH.add(mesh(new T.ConeGeometry(0.055, 0.16, 6), '#4c2c1b', 0, 0, -0.06).rotateX(-Math.PI / 2 - 0.18));
+      bodyPivot.add(tailH); U.tail = tailH;
+
+      // 多節脖子（支援招牌 S 型扭脖子！）
+      var neckLo = new T.Group(); neckLo.position.set(0, 0.09, 0.13);
+      neckLo.add(mesh(new T.CylinderGeometry(0.056, 0.072, 0.14, 8), '#a6552e', 0, 0.065, 0));
+      bodyPivot.add(neckLo); U.neckLower = neckLo;
+
+      var neckUp = new T.Group(); neckUp.position.set(0, 0.125, 0.01);
+      neckUp.add(mesh(new T.CylinderGeometry(0.046, 0.056, 0.135, 8), '#ac5a32', 0, 0.062, 0));
+      neckLo.add(neckUp); U.neckUpper = neckUp;
+
+      var headH = new T.Group(); headH.position.set(0, 0.125, 0.015);
+      headH.add(mesh(sph(0.072), '#a6552e', 0, 0.01, 0, 0.92, 0.94, 1.12));
+      // 黑冠與後腦黑色長飾羽
+      headH.add(mesh(sph(0.066), '#1d1f24', 0, 0.042, -0.008, 0.92, 0.62, 1.12));
+      headH.add(mesh(new T.ConeGeometry(0.02, 0.14, 5), '#1d1f24', 0, 0.048, -0.095).rotateX(-Math.PI / 2 + 0.32));
+      headH.add(mesh(new T.ConeGeometry(0.014, 0.11, 5), '#25272e', 0, 0.032, -0.09).rotateX(-Math.PI / 2 + 0.45));
+      // 臉部藍綠裸皮＋亮黃眼
+      [-1, 1].forEach(function (sd) {
+        headH.add(mesh(sph(0.026), '#4b8c84', sd * 0.044, 0.012, 0.045, 0.7, 0.85, 1.1));
+      });
+      addEyes(headH, 0.017, 0.055, 0.018, 0.038, '#f5c831', null);
+      // 粗壯鷺嘴
+      headH.add(mesh(new T.ConeGeometry(0.026, 0.145, 6), '#3d4538', 0, 0.008, 0.125).rotateX(Math.PI / 2));
+      headH.add(mesh(new T.ConeGeometry(0.02, 0.12, 6), '#c9b763', 0, -0.006, 0.115).rotateX(Math.PI / 2));
+      // 咬住的粉紅蚯蚓（衝刺吃東西時顯示）
+      var worm = new T.Group(); worm.position.set(0, -0.01, 0.18); worm.visible = false;
+      worm.add(mesh(new T.CylinderGeometry(0.01, 0.01, 0.06, 6), '#e87d8b', 0, -0.02, 0.01).rotateZ(0.35));
+      worm.add(mesh(new T.CylinderGeometry(0.009, 0.009, 0.06, 6), '#f094a0', 0.018, -0.06, 0.02).rotateZ(-0.4));
+      worm.add(mesh(new T.CylinderGeometry(0.008, 0.007, 0.05, 6), '#e87d8b', 0.002, -0.1, 0.025).rotateZ(0.3));
+      headH.add(worm); U.worm = worm;
+
+      neckUp.add(headH); U.head = headH;
+    } else {
+      // 小麻雀、鴿子、珠頸斑鳩、綠繡眼、白頭翁
+      var legH2 = species === 'pigeon' || species === 'spotted_dove' ? 0.12 : 0.095;
+      var legCol = species === 'pigeon' || species === 'spotted_dove' ? '#d96464' : (species === 'sparrow' ? '#b8886e' : '#4a4642');
+      addLegs(legH2, 0.042, legCol);
+      bodyPivot.position.set(0, legH2 + 0.075, 0);
+      U.bodyBaseY = bodyPivot.position.y;
+
+      if (species === 'sparrow') {
+        bodyPivot.add(mesh(sph(0.11), '#a67245', 0, 0.015, 0, 0.96, 0.94, 1.24));
+        bodyPivot.add(mesh(sph(0.095), '#efe4d2', 0, -0.02, 0.035, 0.92, 0.85, 1.05));
+        addWings(0.09, 0.025, -0.01, 0.095, 0.03, '#8f5c34', '#52331a', '#ead6b5');
+        var tailS = new T.Group(); tailS.position.set(0, 0.015, -0.125);
+        tailS.add(mesh(new T.BoxGeometry(0.068, 0.016, 0.125), '#6e4728', 0, 0.01, -0.055));
+        tailS.rotation.x = 0.22; bodyPivot.add(tailS); U.tail = tailS;
+
+        var headS = new T.Group(); headS.position.set(0, 0.105, 0.088);
+        headS.add(mesh(sph(0.076), '#f7f4ec', 0, 0, 0, 0.98, 0.96, 1.02));
+        // 栗棕色頭頂帽
+        headS.add(mesh(sph(0.078), '#753d21', 0, 0.024, -0.008, 0.98, 0.72, 1.02));
+        // 麻雀招牌黑臉頰斑點＋黑喉結
+        [-1, 1].forEach(function (sd) {
+          headS.add(mesh(sph(0.022), '#1b1b20', sd * 0.066, -0.014, 0.01, 0.55, 0.8, 0.95));
+        });
+        headS.add(mesh(sph(0.028), '#1d1d22', 0, -0.048, 0.052, 0.95, 0.85, 0.65));
+        addEyes(headS, 0.015, 0.058, 0.012, 0.038, null, null);
+        headS.add(mesh(new T.ConeGeometry(0.02, 0.06, 6), '#2f2822', 0, -0.008, 0.086).rotateX(Math.PI / 2));
+        bodyPivot.add(headS); U.head = headS;
+
+        // 砂浴揚塵微粒群
+        var puffs = [];
+        for (var dp = 0; dp < 4; dp++) {
+          var pm = new T.Mesh(sph(0.045), new T.MeshBasicMaterial({ color: 0xe2cc9e, transparent: true, opacity: 0.6 }));
+          pm.visible = false;
+          rootG.add(pm);
+          puffs.push({ m: pm, ph: dp * 0.25 });
+        }
+        U.dustPuffs = puffs;
+      } else if (species === 'pigeon') {
+        var pv = variant % 3;
+        var pBody = pv === 0 ? '#7f8f9e' : (pv === 1 ? '#5d6772' : '#cfd6dc');
+        var pHead = pv === 0 ? '#586675' : (pv === 1 ? '#454d56' : '#657382');
+        var pWing = pv === 0 ? '#97a6b5' : (pv === 1 ? '#707b87' : '#8f9ca8');
+        bodyPivot.add(mesh(sph(0.125), pBody, 0, 0.025, 0, 0.95, 0.96, 1.34));
+        // 澎澎鴿胸與虹彩頸環
+        bodyPivot.add(mesh(sph(0.095), pHead, 0, 0.04, 0.085, 0.88, 0.92, 0.85));
+        bodyPivot.add(mesh(new T.TorusGeometry(0.064, 0.016, 6, 12), '#4aa37a', 0, 0.095, 0.095).rotateX(Math.PI / 2 - 0.25));
+        bodyPivot.add(mesh(new T.TorusGeometry(0.068, 0.013, 6, 12), '#815ea8', 0, 0.075, 0.1).rotateX(Math.PI / 2 - 0.25));
+        addWings(0.105, 0.035, -0.015, 0.115, 0.034, pWing, '#2b3038', '#22262c');
+        var tailP = new T.Group(); tailP.position.set(0, 0.018, -0.155);
+        tailP.add(mesh(new T.BoxGeometry(0.09, 0.018, 0.15), '#687582', 0, 0, -0.06));
+        tailP.add(mesh(new T.BoxGeometry(0.092, 0.02, 0.045), '#252930', 0, 0, -0.125));
+        tailP.rotation.x = -0.08; bodyPivot.add(tailP); U.tail = tailP;
+
+        var headP = new T.Group(); headP.position.set(0, 0.145, 0.105);
+        headP.add(mesh(sph(0.068), pHead, 0, 0, 0, 0.92, 0.95, 1.05));
+        addEyes(headP, 0.013, 0.052, 0.012, 0.032, '#eb8c26', null);
+        headP.add(mesh(sph(0.018), '#efeee8', 0, 0.008, 0.068, 1.0, 0.7, 0.8));
+        headP.add(mesh(new T.ConeGeometry(0.016, 0.062, 6), '#2e3238', 0, -0.004, 0.09).rotateX(Math.PI / 2));
+        bodyPivot.add(headP); U.head = headP;
+      } else if (species === 'spotted_dove') {
+        // 朱頸環鳩（珠頸斑鳩）：溫潤灰褐羽、粉灰胸、招牌黑底白珍珠點頸環、長尾
+        bodyPivot.add(mesh(sph(0.115), '#8f7868', 0, 0.02, 0, 0.9, 0.92, 1.38));
+        bodyPivot.add(mesh(sph(0.095), '#cfa996', 0, 0.022, 0.072, 0.86, 0.9, 0.9));
+        // 招牌黑色珠頸環＋白色珍珠斑點
+        var collar = new T.Group(); collar.position.set(0, 0.095, 0.082);
+        collar.add(mesh(new T.TorusGeometry(0.058, 0.018, 6, 14), '#1f1f24', 0, 0, 0).rotateX(Math.PI / 2 - 0.18));
+        for (var ci = 0; ci < 9; ci++) {
+          var ca = -Math.PI * 0.78 + (ci / 8) * Math.PI * 1.56;
+          collar.add(mesh(sph(0.0095), '#ffffff', Math.sin(ca) * 0.068, (ci % 2 ? 0.008 : -0.006), -Math.cos(ca) * 0.068));
+        }
+        bodyPivot.add(collar);
+        addWings(0.096, 0.03, -0.015, 0.11, 0.03, '#836c5c', '#4a3d35', '#b59d8a');
+        var tailD = new T.Group(); tailD.position.set(0, 0.016, -0.15);
+        tailD.add(mesh(new T.BoxGeometry(0.078, 0.016, 0.21), '#5c4b40', 0, 0, -0.09));
+        tailD.add(mesh(new T.BoxGeometry(0.082, 0.018, 0.042), '#f2f0ea', 0, 0, -0.185));
+        tailD.rotation.x = -0.05; bodyPivot.add(tailD); U.tail = tailD;
+
+        var headD = new T.Group(); headD.position.set(0, 0.145, 0.098);
+        headD.add(mesh(sph(0.062), '#8c939e', 0, 0, 0, 0.92, 0.94, 1.06));
+        addEyes(headD, 0.012, 0.048, 0.01, 0.03, '#d97a40', null);
+        headD.add(mesh(new T.ConeGeometry(0.014, 0.062, 6), '#2c2928', 0, -0.004, 0.082).rotateX(Math.PI / 2));
+        bodyPivot.add(headD); U.head = headD;
+      } else if (species === 'white_eye') {
+        // 綠繡眼：亮黃綠羽、檸檬黃喉部、白腹、招牌雪白眼圈！
+        bodyPivot.add(mesh(sph(0.102), '#7bc034', 0, 0.015, 0, 0.92, 0.92, 1.24));
+        bodyPivot.add(mesh(sph(0.088), '#f4f4ec', 0, -0.022, 0.025, 0.88, 0.82, 1.0));
+        bodyPivot.add(mesh(sph(0.06), '#f8e046', 0, 0.018, 0.085, 0.85, 0.82, 0.72));
+        addWings(0.082, 0.022, -0.01, 0.09, 0.026, '#64a326', '#446b1e', null);
+        var tailW = new T.Group(); tailW.position.set(0, 0.015, -0.115);
+        tailW.add(mesh(new T.BoxGeometry(0.052, 0.014, 0.115), '#558724', 0, 0.008, -0.05));
+        tailW.rotation.x = 0.18; bodyPivot.add(tailW); U.tail = tailW;
+
+        var headW = new T.Group(); headW.position.set(0, 0.095, 0.085);
+        headW.add(mesh(sph(0.068), '#7bc034', 0, 0, 0, 0.95, 0.94, 1.04));
+        headW.add(mesh(sph(0.045), '#f8e046', 0, -0.032, 0.04, 0.92, 0.72, 0.8));
+        addEyes(headW, 0.014, 0.052, 0.01, 0.032, null, '#ffffff');
+        headW.add(mesh(new T.ConeGeometry(0.013, 0.062, 6), '#2a2a28', 0, -0.005, 0.084).rotateX(Math.PI / 2));
+        bodyPivot.add(headW); U.head = headW;
+      } else {
+        // 白頭翁：招牌雪白後腦枕部、黑頭頂與黑臉頰、橄欖綠翅背、長尾
+        bodyPivot.add(mesh(sph(0.106), '#859e40', 0, 0.018, 0, 0.92, 0.92, 1.3));
+        bodyPivot.add(mesh(sph(0.092), '#eceae0', 0, -0.02, 0.035, 0.88, 0.85, 1.05));
+        addWings(0.088, 0.026, -0.012, 0.1, 0.028, '#6e8832', '#4c5e25', null);
+        var tailB = new T.Group(); tailB.position.set(0, 0.018, -0.135);
+        tailB.add(mesh(new T.BoxGeometry(0.066, 0.015, 0.175), '#57692d', 0, 0.006, -0.08));
+        tailB.rotation.x = 0.1; bodyPivot.add(tailB); U.tail = tailB;
+
+        var headB = new T.Group(); headB.position.set(0, 0.115, 0.09);
+        headB.add(mesh(sph(0.072), '#1e1f24', 0, 0.004, 0.005, 0.94, 0.96, 1.04));
+        // 招牌白色後腦（白頭翁！）
+        headB.add(mesh(sph(0.066), '#fafaf6', 0, 0.014, -0.032, 0.92, 0.86, 0.88));
+        // 白色小頰斑與白喉
+        [-1, 1].forEach(function (sd) {
+          headB.add(mesh(sph(0.022), '#f7f7f2', sd * 0.06, -0.018, -0.006, 0.52, 0.72, 0.9));
+        });
+        headB.add(mesh(sph(0.036), '#f5f4ee', 0, -0.044, 0.04, 0.9, 0.7, 0.78));
+        addEyes(headB, 0.014, 0.056, 0.012, 0.036, null, null);
+        headB.add(mesh(new T.ConeGeometry(0.015, 0.068, 6), '#242426', 0, -0.006, 0.088).rotateX(Math.PI / 2));
+        bodyPivot.add(headB); U.head = headB;
+      }
+    }
+
+    U.headBaseY = U.head ? U.head.position.y : 0;
+    U.headBaseZ = U.head ? U.head.position.z : 0;
+    rootG.scale.setScalar(sc);
+    rootG.userData = U;
+    return rootG;
+  }
+
+  function createWildBirds(opts) {
+    opts = opts || {};
+    var r = wbRng(opts.seed || 7331);
+    var group = new T.Group();
+    var birds = [];
+    var avoid = opts.avoid || [];
+    var boxes = opts.boxes || [];
+    var area = opts.area || { shape: 'circle', radius: 42 };
+    var dustPatches = opts.dustPatches || [];
+
+    // 在公園 / 大廳地板加上自然沙土區供麻雀砂浴
+    dustPatches.forEach(function (dp) {
+      var dg = new T.Group();
+      dg.position.set(dp.x, 0, dp.z);
+      var outer = new T.Mesh(new T.CircleGeometry((dp.r || 1.5) * 1.16, 18), toon('#cbb586'));
+      outer.rotation.x = -Math.PI / 2; outer.position.y = 0.024; dg.add(outer);
+      var inner = new T.Mesh(new T.CircleGeometry(dp.r || 1.5, 18), toon('#e3cfa0'));
+      inner.rotation.x = -Math.PI / 2; inner.position.y = 0.028; dg.add(inner);
+      group.add(dg);
+    });
+
+    function inArea(x, z) {
+      if (area.shape === 'rect') {
+        return x >= area.x0 && x <= area.x1 && z >= area.z0 && z <= area.z1;
+      }
+      var rad = area.radius || 42;
+      return x * x + z * z <= rad * rad;
+    }
+    function clearPoint(x, z, pad) {
+      pad = pad || 0.7;
+      if (!inArea(x, z)) return false;
+      for (var i = 0; i < avoid.length; i++) {
+        var o = avoid[i], dx = x - o.x, dz = z - o.z, mr = (o.r || 1) + pad;
+        if (dx * dx + dz * dz < mr * mr) return false;
+      }
+      for (var j = 0; j < boxes.length; j++) {
+        var b = boxes[j];
+        if (x > b.x0 - pad && x < b.x1 + pad && z > b.z0 - pad && z < b.z1 + pad) return false;
+      }
+      return true;
+    }
+    function pickSpot(near, spread) {
+      for (var k = 0; k < 28; k++) {
+        var x, z;
+        if (near) {
+          var a = r() * Math.PI * 2, d = 0.8 + Math.sqrt(r()) * (spread || 6);
+          x = near.x + Math.cos(a) * d; z = near.z + Math.sin(a) * d;
+        } else if (area.shape === 'rect') {
+          x = area.x0 + r() * (area.x1 - area.x0);
+          z = area.z0 + r() * (area.z1 - area.z0);
+        } else {
+          var a2 = r() * Math.PI * 2, d2 = 4 + Math.sqrt(r()) * ((area.radius || 42) - 5);
+          x = Math.cos(a2) * d2; z = Math.sin(a2) * d2;
+        }
+        if (clearPoint(x, z, 0.8)) return { x: x, z: z };
+      }
+      return near ? { x: near.x, z: near.z } : { x: 0, z: 10 };
+    }
+
+    var counts = opts.counts || {
+      sparrow: 12,
+      pigeon: 8,
+      spotted_dove: 6,
+      night_heron: 3,
+      white_eye: 9,
+      bulbul: 8
+    };
+    var floorZones = opts.floorZones || [];
+
+    function pickFloorPoint(prefNear, spread) {
+      if (!prefNear && floorZones.length && r() < 0.65) {
+        var zc = floorZones[Math.floor(r() * floorZones.length)];
+        return pickSpot(zc, zc.r || 7);
+      }
+      return pickSpot(prefNear, spread);
+    }
+
+    var flockAnchors = {};
+    function getFlockAnchor(species, flockIdx) {
+      var key = species + ':' + flockIdx;
+      if (!flockAnchors[key]) flockAnchors[key] = pickFloorPoint(null, 8);
+      return flockAnchors[key];
+    }
+
+    var speciesOrder = ['sparrow', 'pigeon', 'spotted_dove', 'night_heron', 'white_eye', 'bulbul'];
+    speciesOrder.forEach(function (sp) {
+      var n = counts[sp] || 0;
+      var flockSize = sp === 'night_heron' ? 1 : (sp === 'spotted_dove' ? 3 : 4);
+      for (var i = 0; i < n; i++) {
+        var flockIdx = Math.floor(i / flockSize);
+        var anchor = getFlockAnchor(sp, flockIdx);
+        var pos = pickSpot(anchor, sp === 'night_heron' ? 2.5 : 4.2);
+        var meshG = buildWildBirdMesh(sp, i);
+        meshG.position.set(pos.x, 0, pos.z);
+        meshG.rotation.y = r() * Math.PI * 2;
+        group.add(meshG);
+
+        // 地瓜專屬地板蚯蚓道具
+        var groundWorm = null;
+        if (sp === 'night_heron') {
+          groundWorm = new T.Group();
+          groundWorm.add(mesh(new T.CylinderGeometry(0.015, 0.015, 0.09, 6), '#e87d8b', 0, 0.04, 0).rotateZ(0.28));
+          groundWorm.add(mesh(new T.CylinderGeometry(0.013, 0.012, 0.08, 6), '#f29aa6', 0.025, 0.09, 0.01).rotateZ(-0.35));
+          groundWorm.visible = false;
+          group.add(groundWorm);
+        }
+
+        var b = {
+          species: sp,
+          name: WILD_BIRD_INFO[sp].name,
+          flockId: sp + '-' + flockIdx,
+          group: meshG,
+          groundWorm: groundWorm,
+          state: 'idle',
+          timer: 1.5 + r() * 3,
+          phase: r() * 12,
+          sx: pos.x, sz: pos.z,
+          tx: pos.x, tz: pos.z,
+          flyT: 0, flyDur: 2.5, flyPeak: 3.2,
+          alt: 0,
+          wiggleT: 0,
+          dustSpot: null
+        };
+
+        // 起始狀態錯開，進場馬上就能看到飛翔、落地、砂浴、走路、扭脖子衝刺！
+        if (sp === 'sparrow') {
+          if (i < 2 && dustPatches.length) {
+            var dp0 = dustPatches[i % dustPatches.length];
+            var da = r() * Math.PI * 2, dr = r() * (dp0.r || 1.2) * 0.6;
+            b.group.position.set(dp0.x + Math.cos(da) * dr, 0, dp0.z + Math.sin(da) * dr);
+            b.state = 'dustbath'; b.timer = 4.5 + r() * 3.5; b.dustSpot = dp0;
+          } else if (i % 3 === 0) {
+            startFly(b, pickFloorPoint(null, 10), 2.4 + r() * 2.5);
+            b.flyT = r() * 0.65;
+          } else {
+            b.state = i % 2 === 0 ? 'hop' : 'peck';
+            var hp = pickSpot({ x: pos.x, z: pos.z }, 3.2);
+            b.tx = hp.x; b.tz = hp.z; b.timer = 2.2 + r() * 3;
+          }
+        } else if (sp === 'pigeon' || sp === 'spotted_dove') {
+          b.state = i % 3 === 0 ? 'peck' : 'walk';
+          var wp = pickSpot({ x: pos.x, z: pos.z }, 5.5);
+          b.tx = wp.x; b.tz = wp.z; b.timer = 2.8 + r() * 3.5;
+        } else if (sp === 'night_heron') {
+          // 讓第一隻地瓜很快就進入扭脖子→衝刺吃蚯蚓，讓玩家立即看得到！
+          if (i === 0) {
+            startHeronStalk(b, true);
+          } else if (i === 1) {
+            b.state = 'statue'; b.timer = 2.0;
+          } else {
+            b.state = 'walk';
+            var np = pickFloorPoint(null, 8);
+            b.tx = np.x; b.tz = np.z; b.timer = 3.0;
+          }
+        } else if (sp === 'white_eye' || sp === 'bulbul') {
+          if (i % 2 === 0) {
+            startFly(b, pickFloorPoint(null, 12), (sp === 'white_eye' ? 2.2 : 2.8) + r() * 2.8);
+            b.flyT = r() * 0.7;
+          } else {
+            b.state = 'hop';
+            var fp = pickSpot({ x: pos.x, z: pos.z }, 3.2);
+            b.tx = fp.x; b.tz = fp.z; b.timer = 2.0 + r() * 2.8;
+          }
+        }
+        birds.push(b);
+      }
+    });
+
+    function startFly(b, dest, peak) {
+      b.state = 'fly';
+      b.sx = b.group.position.x; b.sz = b.group.position.z;
+      b.tx = dest.x; b.tz = dest.z;
+      var dist = Math.hypot(b.tx - b.sx, b.tz - b.sz);
+      var spd = b.species === 'white_eye' ? 5.8 : (b.species === 'bulbul' ? 6.2 : (b.species === 'sparrow' ? 5.2 : 4.8));
+      b.flyDur = clamp(dist / spd, 1.4, 5.2);
+      b.flyT = 0;
+      b.flyPeak = peak || (2.2 + r() * 2.8);
+    }
+
+    function startHeronStalk(b, fastWiggle) {
+      var p = b.group.position;
+      var target = pickSpot({ x: p.x, z: p.z }, 3.2);
+      var dx = target.x - p.x, dz = target.z - p.z, d = Math.hypot(dx, dz);
+      if (d < 1.5) {
+        var ang = r() * Math.PI * 2;
+        target = { x: p.x + Math.cos(ang) * 2.4, z: p.z + Math.sin(ang) * 2.4 };
+        if (!clearPoint(target.x, target.z, 0.7)) target = pickSpot(null, 8);
+      }
+      b.tx = target.x; b.tz = target.z;
+      if (b.groundWorm) {
+        b.groundWorm.position.set(b.tx, 0, b.tz);
+        b.groundWorm.visible = true;
+      }
+      if (fastWiggle) {
+        b.state = 'neck_wiggle';
+        b.timer = 2.2;
+        b.wiggleT = 0;
+      } else {
+        b.state = 'stalk';
+        b.timer = 3.6;
+      }
+    }
+
+    function pickNextState(b) {
+      var sp = b.species, p = b.group.position;
+      if (sp === 'sparrow') {
+        var roll = r();
+        if (dustPatches.length && roll < 0.28) {
+          var dp = dustPatches[Math.floor(r() * dustPatches.length)];
+          var a = r() * Math.PI * 2, rad = r() * (dp.r || 1.2) * 0.65;
+          var dest = { x: dp.x + Math.cos(a) * rad, z: dp.z + Math.sin(a) * rad };
+          b.dustSpot = dp;
+          if (Math.hypot(dest.x - p.x, dest.z - p.z) > 3.5) {
+            startFly(b, dest, 2.0 + r() * 2.0);
+            b._afterFly = 'dustbath';
+          } else {
+            b.state = 'dustbath'; b.timer = 4.5 + r() * 3.0;
+          }
+        } else if (roll < 0.68) {
+          b._afterFly = null;
+          startFly(b, pickFloorPoint(null, 10), 2.2 + r() * 2.6);
+        } else if (roll < 0.86) {
+          b.state = 'hop';
+          var hp = pickSpot({ x: p.x, z: p.z }, 3.4);
+          b.tx = hp.x; b.tz = hp.z; b.timer = 2.2 + r() * 2.6;
+        } else {
+          b.state = 'peck'; b.timer = 2.0 + r() * 2.2;
+        }
+      } else if (sp === 'pigeon') {
+        var rollP = r();
+        if (rollP < 0.56) {
+          b.state = 'walk';
+          var wp = pickSpot({ x: p.x, z: p.z }, 6.5);
+          b.tx = wp.x; b.tz = wp.z; b.timer = 3.2 + r() * 3.8;
+        } else if (rollP < 0.82) {
+          b.state = 'peck'; b.timer = 2.2 + r() * 2.4;
+        } else if (rollP < 0.94) {
+          b.state = 'idle'; b.timer = 2.0 + r() * 2.0;
+        } else {
+          startFly(b, pickFloorPoint({ x: p.x, z: p.z }, 12), 1.8 + r() * 1.4);
+        }
+      } else if (sp === 'spotted_dove') {
+        var rollD = r();
+        if (rollD < 0.46) {
+          b.state = 'walk';
+          var wd = pickSpot({ x: p.x, z: p.z }, 5.8);
+          b.tx = wd.x; b.tz = wd.z; b.timer = 3.0 + r() * 3.5;
+        } else if (rollD < 0.72) {
+          b.state = 'peck'; b.timer = 2.2 + r() * 2.2;
+        } else if (rollD < 0.88) {
+          b.state = 'idle'; b.timer = 2.2 + r() * 2.4;
+        } else {
+          startFly(b, pickFloorPoint(null, 12), 2.2 + r() * 2.0);
+        }
+      } else if (sp === 'night_heron') {
+        if (b.state === 'statue') {
+          startHeronStalk(b, false);
+        } else if (b.state === 'stalk') {
+          b.state = 'neck_wiggle'; b.timer = 2.0 + r() * 0.8; b.wiggleT = 0;
+        } else if (b.state === 'neck_wiggle') {
+          b.state = 'dash_eat'; b.timer = 2.2;
+        } else if (b.state === 'dash_eat') {
+          if (b.groundWorm) b.groundWorm.visible = false;
+          b.state = 'eat_gulp'; b.timer = 1.6 + r() * 0.6;
+        } else if (b.state === 'eat_gulp') {
+          b.state = 'walk';
+          var nw = pickFloorPoint({ x: p.x, z: p.z }, 8);
+          b.tx = nw.x; b.tz = nw.z; b.timer = 3.5 + r() * 2.5;
+        } else {
+          b.state = 'statue'; b.timer = 2.4 + r() * 2.4;
+        }
+      } else if (sp === 'white_eye' || sp === 'bulbul') {
+        var rollS = r();
+        if (rollS < 0.5) {
+          startFly(b, pickFloorPoint(null, 14), (sp === 'white_eye' ? 2.0 : 2.6) + r() * 3.0);
+        } else if (rollS < 0.82) {
+          b.state = 'hop';
+          var sh = pickSpot({ x: p.x, z: p.z }, 3.8);
+          b.tx = sh.x; b.tz = sh.z; b.timer = 2.0 + r() * 2.5;
+        } else {
+          b.state = 'peck'; b.timer = 1.8 + r() * 2.0;
+        }
+      }
+    }
+
+    function animateBird(b, t, dt) {
+      var g = b.group, U = g.userData, st = b.state, sp = b.species;
+      var body = U.body, head = U.head, wL = U.wingL, wR = U.wingR, lL = U.legL, lR = U.legR, tail = U.tail;
+      var ph = b.phase;
+      // 基礎還原
+      body.position.y = U.bodyBaseY;
+      body.rotation.x = 0; body.rotation.z = 0;
+      body.scale.set(1, 1, 1);
+      if (head) { head.position.y = U.headBaseY; head.position.z = U.headBaseZ; head.rotation.set(0, 0, 0); }
+      if (wL) { wL.rotation.set(0, 0, 0.06); }
+      if (wR) { wR.rotation.set(0, 0, -0.06); }
+      if (lL) lL.rotation.x = 0;
+      if (lR) lR.rotation.x = 0;
+      if (tail) tail.rotation.x = sp === 'sparrow' ? 0.22 : (sp === 'white_eye' ? 0.18 : 0.05);
+      if (U.neckLower) { U.neckLower.rotation.set(0, 0, 0); U.neckLower.position.x = 0; }
+      if (U.neckUpper) { U.neckUpper.rotation.set(0, 0, 0); U.neckUpper.position.x = 0; }
+      if (U.worm) U.worm.visible = false;
+      if (U.dustPuffs) U.dustPuffs.forEach(function (dp) { dp.m.visible = false; });
+
+      if (st === 'fly') {
+        var flapRate = sp === 'white_eye' ? 28 : (sp === 'sparrow' ? 25 : (sp === 'bulbul' ? 21 : 16));
+        var fl = Math.sin(t * flapRate + ph) * 0.95;
+        if (wL) wL.rotation.z = 0.65 + fl;
+        if (wR) wR.rotation.z = -0.65 - fl;
+        body.rotation.x = 0.24;
+        if (lL) lL.rotation.x = 0.9;
+        if (lR) lR.rotation.x = 0.9;
+      } else if (st === 'dustbath') {
+        // 小麻雀砂浴：貼地蹲低、膨毛、左右翻滾抖翅、揚起細沙微粒！
+        body.position.y = U.bodyBaseY * 0.42;
+        body.scale.set(1.22, 0.92, 1.15);
+        body.rotation.z = Math.sin(t * 22 + ph) * 0.52;
+        body.rotation.x = 0.15 + Math.sin(t * 14 + ph) * 0.12;
+        var df = Math.abs(Math.sin(t * 26 + ph));
+        if (wL) wL.rotation.z = 0.45 + df * 0.65;
+        if (wR) wR.rotation.z = -0.45 - df * 0.65;
+        if (head) { head.rotation.z = Math.sin(t * 16 + ph) * 0.3; head.rotation.x = 0.22; }
+        if (lL) lL.rotation.x = Math.sin(t * 24 + ph) * 0.5;
+        if (lR) lR.rotation.x = -Math.sin(t * 24 + ph) * 0.5;
+        if (U.dustPuffs) {
+          U.dustPuffs.forEach(function (dp, di) {
+            var u = (t * 1.1 + dp.ph + ph * 0.1) % 1;
+            var ang = di * Math.PI * 0.5 + t * 1.8;
+            dp.m.visible = true;
+            dp.m.position.set(Math.cos(ang) * (0.12 + u * 0.24), 0.04 + u * 0.26, Math.sin(ang) * (0.12 + u * 0.24));
+            dp.m.scale.setScalar(0.6 + u * 1.1);
+            if (dp.m.material) dp.m.material.opacity = 0.65 * (1 - u);
+          });
+        }
+      } else if (st === 'hop') {
+        var hopU = Math.abs(Math.sin(t * 9.5 + ph));
+        body.position.y = U.bodyBaseY + hopU * 0.095;
+        body.rotation.x = hopU * 0.16;
+        if (lL) lL.rotation.x = -hopU * 0.45;
+        if (lR) lR.rotation.x = -hopU * 0.45;
+        if (head) head.rotation.y = Math.sin(t * 3.2 + ph) * 0.28;
+        if (tail) tail.rotation.x += Math.sin(t * 9.5 + ph) * 0.16;
+      } else if (st === 'walk') {
+        var wSpd = sp === 'night_heron' ? 6.5 : 10.5;
+        var ws = Math.sin(t * wSpd + ph);
+        if (lL) lL.rotation.x = ws * 0.58;
+        if (lR) lR.rotation.x = -ws * 0.58;
+        body.position.y = U.bodyBaseY + Math.abs(ws) * 0.018;
+        if (sp === 'pigeon' || sp === 'spotted_dove') {
+          // 鴿子與斑鳩經典走路點頭！
+          var bob = Math.sin(t * wSpd * 2 + ph);
+          if (head) { head.position.z = U.headBaseZ + bob * 0.032; head.rotation.x = bob * 0.16; }
+        } else if (sp === 'night_heron' && U.neckLower && U.neckUpper) {
+          U.neckLower.rotation.x = 0.24;
+          U.neckUpper.rotation.x = -0.14;
+        }
+      } else if (st === 'peck') {
+        var pk = Math.pow(Math.max(0, Math.sin(t * 7.5 + ph)), 2);
+        body.rotation.x = 0.25 + pk * 0.42;
+        if (head) head.rotation.x = 0.3 + pk * 0.55;
+        if (tail) tail.rotation.x += pk * 0.25;
+      } else if (st === 'statue' && sp === 'night_heron') {
+        // 地瓜裝木頭：縮起脖子圓滾滾像烤地瓜！
+        body.position.y = U.bodyBaseY - 0.02;
+        body.rotation.x = -0.18;
+        if (U.neckLower) { U.neckLower.rotation.x = -0.32; }
+        if (U.neckUpper) { U.neckUpper.rotation.x = 0.42; }
+        if (head) { head.rotation.y = Math.sin(t * 0.7 + ph) * 0.14; }
+      } else if (st === 'stalk' && sp === 'night_heron') {
+        var ss = Math.sin(t * 4.2 + ph);
+        if (lL) lL.rotation.x = ss * 0.42;
+        if (lR) lR.rotation.x = -ss * 0.42;
+        body.rotation.x = 0.28;
+        if (U.neckLower) U.neckLower.rotation.x = 0.35;
+        if (U.neckUpper) U.neckUpper.rotation.x = -0.12;
+      } else if (st === 'neck_wiggle' && sp === 'night_heron') {
+        // 地瓜招牌動作：S 型左右扭脖子鎖定獵物！！
+        b.wiggleT += dt;
+        var wt = b.wiggleT * 10.5;
+        body.rotation.x = 0.34;
+        body.rotation.z = Math.sin(wt) * 0.06;
+        if (U.neckLower) {
+          U.neckLower.rotation.x = 0.36;
+          U.neckLower.rotation.z = Math.sin(wt) * 0.44;
+          U.neckLower.position.x = Math.sin(wt) * 0.025;
+        }
+        if (U.neckUpper) {
+          U.neckUpper.rotation.x = -0.16;
+          U.neckUpper.rotation.z = -Math.sin(wt - 0.55) * 0.58;
+          U.neckUpper.position.x = Math.sin(wt + 0.5) * 0.032;
+        }
+        if (head) {
+          head.rotation.z = Math.sin(wt - 0.95) * 0.26;
+          head.rotation.y = Math.sin(wt) * 0.18;
+          head.rotation.x = 0.18;
+        }
+        if (wL) wL.rotation.z = 0.18;
+        if (wR) wR.rotation.z = -0.18;
+      } else if (st === 'dash_eat' && sp === 'night_heron') {
+        // 地瓜衝刺吃東西：高速狂奔＋伸長脖子低頭猛啄！
+        var ds = Math.sin(t * 22 + ph);
+        if (lL) lL.rotation.x = ds * 0.95;
+        if (lR) lR.rotation.x = -ds * 0.95;
+        body.position.y = U.bodyBaseY + Math.abs(ds) * 0.035;
+        var distW = Math.hypot(b.tx - g.position.x, b.tz - g.position.z);
+        var lunge = distW < 0.7 ? 1 : 0;
+        body.rotation.x = lunge ? 0.72 : 0.48;
+        if (U.neckLower) U.neckLower.rotation.x = lunge ? 0.65 : 0.45;
+        if (U.neckUpper) U.neckUpper.rotation.x = lunge ? 0.25 : -0.08;
+        if (wL) wL.rotation.z = 0.42 + Math.sin(t * 18) * 0.18;
+        if (wR) wR.rotation.z = -0.42 - Math.sin(t * 18) * 0.18;
+      } else if (st === 'eat_gulp' && sp === 'night_heron') {
+        // 叼起蚯蚓抬頭吞下！
+        var gp = Math.sin(t * 9 + ph);
+        body.rotation.x = -0.12;
+        if (U.neckLower) U.neckLower.rotation.x = -0.18;
+        if (U.neckUpper) U.neckUpper.rotation.x = -0.12 + gp * 0.14;
+        if (head) head.rotation.x = -0.25 + gp * 0.22;
+        if (U.worm) {
+          U.worm.visible = b.timer > 0.55;
+          U.worm.rotation.z = Math.sin(t * 24) * 0.45;
+        }
+      } else {
+        // idle / 咕咕叫
+        body.scale.y = 1 + Math.sin(t * 3 + ph) * 0.035;
+        if (head) {
+          head.rotation.y = Math.sin(t * 1.4 + ph) * 0.35;
+          if (sp === 'spotted_dove' || sp === 'pigeon') {
+            head.rotation.x = Math.max(0, Math.sin(t * 3.5 + ph)) * 0.18;
+          }
+        }
+      }
+
+      // 飛行高度與陰影縮放
+      g.position.y = b.alt;
+      if (U.shadow) {
+        U.shadow.position.y = 0.025 - b.alt / U.scale;
+        var ss2 = clamp(1 - b.alt * 0.14, 0.28, 1);
+        U.shadow.scale.set(ss2, ss2, 1);
+      }
+      if (b.groundWorm && b.groundWorm.visible) {
+        b.groundWorm.rotation.y = Math.sin(t * 10 + ph) * 0.8;
+        b.groundWorm.position.y = Math.max(0, Math.sin(t * 6 + ph) * 0.015);
+      }
+    }
+
+    function update(t, dt) {
+      dt = Math.min(0.1, dt || 0.016);
+      for (var i = 0; i < birds.length; i++) {
+        var b = birds[i], g = b.group, sp = b.species;
+        if (b.state === 'fly') {
+          b.flyT += dt / b.flyDur;
+          var u = clamp(b.flyT, 0, 1);
+          var nx = b.sx + (b.tx - b.sx) * u;
+          var nz = b.sz + (b.tz - b.sz) * u;
+          var dx = b.tx - b.sx, dz = b.tz - b.sz;
+          if (dx * dx + dz * dz > 1e-4) {
+            g.rotation.y += wbAngDiff(Math.atan2(dx, dz), g.rotation.y) * Math.min(1, dt * 8);
+          }
+          g.position.x = nx; g.position.z = nz;
+          b.alt = Math.sin(u * Math.PI) * b.flyPeak;
+          if (u >= 1) {
+            b.alt = 0;
+            if (b._afterFly === 'dustbath') {
+              b._afterFly = null;
+              b.state = 'dustbath'; b.timer = 4.5 + r() * 3.0;
+            } else {
+              b.state = (sp === 'pigeon' || sp === 'spotted_dove') ? 'walk' : 'hop';
+              var lp = pickSpot({ x: g.position.x, z: g.position.z }, 3.0);
+              b.tx = lp.x; b.tz = lp.z; b.timer = 2.0 + r() * 2.6;
+            }
+          }
+        } else {
+          b.alt = 0;
+          b.timer -= dt;
+          if (b.state === 'walk' || b.state === 'hop' || b.state === 'stalk' || b.state === 'dash_eat') {
+            var mx = b.tx - g.position.x, mz = b.tz - g.position.z, md = Math.hypot(mx, mz);
+            var stopD = b.state === 'stalk' ? 1.45 : (b.state === 'dash_eat' ? 0.28 : 0.18);
+            if (md > stopD) {
+              var spd = b.state === 'dash_eat' ? 5.6 : (b.state === 'stalk' ? 0.72 : (b.state === 'hop' ? 1.35 : (sp === 'night_heron' ? 1.0 : 1.15)));
+              var step = Math.min(md - stopD * 0.5, spd * dt);
+              var candX = g.position.x + mx / md * step, candZ = g.position.z + mz / md * step;
+              if (clearPoint(candX, candZ, 0.45) || b.state === 'dash_eat') {
+                g.position.x = candX; g.position.z = candZ;
+              } else {
+                b.timer = 0;
+              }
+              g.rotation.y += wbAngDiff(Math.atan2(mx, mz), g.rotation.y) * Math.min(1, dt * (b.state === 'dash_eat' ? 14 : 7));
+            } else {
+              b.timer = 0;
+            }
+          } else if (b.state === 'neck_wiggle') {
+            var wx = b.tx - g.position.x, wz = b.tz - g.position.z;
+            if (wx * wx + wz * wz > 1e-4) {
+              g.rotation.y += wbAngDiff(Math.atan2(wx, wz), g.rotation.y) * Math.min(1, dt * 10);
+            }
+          }
+          if (b.timer <= 0) pickNextState(b);
+        }
+        animateBird(b, t, dt);
+      }
+    }
+
+    return { group: group, birds: birds, dustPatches: dustPatches, update: update };
+  }
+
   var MOOD_KEYS = EK;
   function Stage(container, opts) {
     var self = this; opts = opts || {};
@@ -2591,6 +3473,7 @@
     var dl = new T.DirectionalLight(0xffffff, 1.4); dl.position.set(3, 6, 5); this.scene.add(dl);
     this.room = buildRoom(this.scene);
     this.camP = new T.Vector3(0, 3.1, 6.6); this.camL = new T.Vector3(0, 0.95, 0); this.camGoal = null; this.camK = 2.5; this.zoomScale = 1; this.panX = 0;
+    this.firstPerson = false; this.fpYaw = 0; this.fpPitch = -0.05;
     this.parts = []; this.heartG = heartGeo(); this.tr = null; this.food = 'kibble';
     var bl = new T.Mesh(new T.CircleGeometry(1, 24), new T.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.22 }));
     bl.rotation.x = -Math.PI / 2; bl.position.y = 0.045; this.scene.add(bl); this.blob = bl;
@@ -2606,7 +3489,7 @@
     this.ren.domElement.addEventListener('pointerdown', function (e) {
       spts[e.pointerId] = { x: e.clientX, y: e.clientY };
       if (Object.keys(spts).length >= 2) { spinch = { d: spd(), z: self.zoomScale }; sdrag = null; return; }
-      sdrag = { id: e.pointerId, x: e.clientX, y: e.clientY, panX: self.panX || 0, moved: 0, dragging: false };
+      sdrag = { id: e.pointerId, x: e.clientX, y: e.clientY, panX: self.panX || 0, fpYaw: self.fpYaw || 0, fpPitch: self.fpPitch || 0, moved: 0, dragging: false };
     });
     this.ren.domElement.addEventListener('pointermove', function (e) {
       if (spts[e.pointerId]) { spts[e.pointerId].x = e.clientX; spts[e.pointerId].y = e.clientY; }
@@ -2614,17 +3497,22 @@
       if (!sdrag || e.pointerId !== sdrag.id) return;
       var dx = e.clientX - sdrag.x, dy = e.clientY - sdrag.y;
       sdrag.moved = Math.max(sdrag.moved, Math.abs(dx), Math.abs(dy));
-      if (!sdrag.dragging && Math.abs(dx) > 6 && Math.abs(dx) >= Math.abs(dy) * 0.75) {
+      if (!sdrag.dragging && (self.firstPerson ? (Math.abs(dx) > 5 || Math.abs(dy) > 5) : (Math.abs(dx) > 6 && Math.abs(dx) >= Math.abs(dy) * 0.75))) {
         sdrag.dragging = true;
         self.ren.domElement.style.cursor = 'grabbing';
         if (self.ren.domElement.setPointerCapture) { try { self.ren.domElement.setPointerCapture(e.pointerId); } catch (err) {} }
       }
       if (sdrag.dragging) {
-        if (!self.busy()) self.camGoal = null;
-        var w = Math.max(200, self.el.clientWidth || 320);
-        var span = 5.6 * (self.zoomScale || 1);
-        self.setPan(sdrag.panX - (dx / w) * span * 1.15);
-        if (self.panHint) self.panHint.style.display = 'none';
+        if (self.firstPerson) {
+          self.fpYaw = sdrag.fpYaw - dx * 0.007;
+          self.fpPitch = clamp(sdrag.fpPitch + dy * 0.0045, -0.75, 0.75);
+        } else {
+          if (!self.busy()) self.camGoal = null;
+          var w = Math.max(200, self.el.clientWidth || 320);
+          var span = 5.6 * (self.zoomScale || 1);
+          self.setPan(sdrag.panX - (dx / w) * span * 1.15);
+          if (self.panHint) self.panHint.style.display = 'none';
+        }
       }
     });
     function spUp(e) {
@@ -2652,11 +3540,25 @@
       }
       zbar.appendChild(zbtn('＋', 0.85)); zbar.appendChild(zbtn('－', 1.18));
       this.el.appendChild(zbar); this.zoomBar = zbar;
+      var cb = document.createElement('button');
+      cb.textContent = '第一人稱';
+      cb.title = '切換第一人稱 / 第三人稱視角 (V)';
+      cb.style.cssText = 'position:absolute;left:8px;top:8px;z-index:2;border:0;border-radius:10px;background:rgba(43,38,32,.56);color:#fff;font-size:12px;font-weight:700;cursor:pointer;padding:5px 10px;font-family:inherit';
+      if (cb.setAttribute) { cb.setAttribute('data-cam-mode-btn', '1'); cb.setAttribute('data-cam-mode', '3p'); }
+      cb.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+      cb.addEventListener('click', function (e) { e.stopPropagation(); self.toggleFirstPerson(); });
+      this.el.appendChild(cb); this.camModeBtn = cb;
       var ph = document.createElement('div');
       ph.textContent = '← 左右滑動 →';
       ph.style.cssText = 'position:absolute;left:8px;bottom:8px;z-index:2;padding:4px 9px;border-radius:999px;background:rgba(43,38,32,.48);color:#fff;font-size:11px;font-weight:600;pointer-events:none;display:none';
       this.el.appendChild(ph); this.panHint = ph;
     }
+    this.onKey = function (e) {
+      if (!self.active) return;
+      if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.isContentEditable)) return;
+      if (e.key && e.key.toLowerCase() === 'v' && !e.ctrlKey && !e.metaKey && !e.altKey) self.toggleFirstPerson();
+    };
+    if (typeof root.addEventListener === 'function') root.addEventListener('keydown', this.onKey);
     this.onFrame = function (ts) { self.frame(ts); };
     if (typeof ResizeObserver !== 'undefined') { this.ro = new ResizeObserver(function () { self.resize(); }); this.ro.observe(this.el); }
     this.resize();
@@ -2855,9 +3757,24 @@
       else if (this.zoomScale >= 0.96) this.panHint.style.display = 'none';
     }
   };
+  Stage.prototype.setFirstPerson = function (on) {
+    this.firstPerson = !!on;
+    if (this.firstPerson) { this.fpYaw = 0; this.fpPitch = -0.05; }
+    if (this.pet) this.pet.visible = !this.firstPerson;
+    if (this.blob) this.blob.visible = !this.firstPerson;
+    if (this.camModeBtn) {
+      this.camModeBtn.textContent = this.firstPerson ? '第三人稱' : '第一人稱';
+      this.camModeBtn.style.background = this.firstPerson ? 'rgba(232,131,58,.88)' : 'rgba(43,38,32,.56)';
+      if (this.camModeBtn.setAttribute) this.camModeBtn.setAttribute('data-cam-mode', this.firstPerson ? '1p' : '3p');
+    }
+    return this.firstPerson;
+  };
+  Stage.prototype.toggleFirstPerson = function () { return this.setFirstPerson(!this.firstPerson); };
   Stage.prototype.dispose = function () {
     this.setActive(false); if (this.ro) this.ro.disconnect();
+    if (this.onKey && typeof root.removeEventListener === 'function') root.removeEventListener('keydown', this.onKey);
     if (this.zoomBar && this.zoomBar.parentNode) this.zoomBar.parentNode.removeChild(this.zoomBar);
+    if (this.camModeBtn && this.camModeBtn.parentNode) this.camModeBtn.parentNode.removeChild(this.camModeBtn);
     if (this.panHint && this.panHint.parentNode) this.panHint.parentNode.removeChild(this.panHint);
     if (this.ren.domElement.parentNode) this.ren.domElement.parentNode.removeChild(this.ren.domElement);
     this.ren.dispose();
@@ -2870,7 +3787,23 @@
     this.raf = requestAnimationFrame(this.onFrame);
   };
   Stage.prototype.stepCam = function (dt) {
-    var G = this.camGoal, P, Lk;
+    var P, Lk;
+    if (this.firstPerson && this.pet) {
+      this.pet.visible = false;
+      if (this.blob) this.blob.visible = false;
+      var U = this.pet.userData || {}, sc = U.scale || 1;
+      var eyeY = Math.max(0.38, ((U.upperBase || 0.45) + (U.headBase || 0.25)) * sc + (this.pet.position.y || 0));
+      var yaw = (this.pet.rotation.y || 0) + (this.fpYaw || 0), pit = this.fpPitch || 0;
+      var dirX = Math.sin(yaw) * Math.cos(pit), dirY = Math.sin(pit), dirZ = Math.cos(yaw) * Math.cos(pit);
+      P = new T.Vector3(this.pet.position.x + Math.sin(yaw) * 0.14 * sc, eyeY, this.pet.position.z + Math.cos(yaw) * 0.14 * sc);
+      Lk = new T.Vector3(P.x + dirX * 4, P.y + dirY * 4, P.z + dirZ * 4);
+      var a1 = 1 - Math.exp(-dt * 14);
+      this.camP.lerp(P, a1); this.camL.lerp(Lk, a1);
+      this.cam.position.copy(this.camP); this.cam.lookAt(this.camL);
+      return;
+    }
+    if (this.pet) this.pet.visible = true;
+    var G = this.camGoal;
     if (G) {
       P = G.p; Lk = G.l;
       if (G.nails && this.pet) { var pw = new T.Vector3(); this.pet.userData.claws[1][1].getWorldPosition(pw); Lk = pw; }
@@ -3227,8 +4160,8 @@
     }, 250);
   }
 
-  root.Pet3D = { mount: mount, autoMood: autoMood, loadThree: loadThree, PARAMS: PARAMS, _setThree: function (m) { T = m; },
-    _i: function () { return { T: T, container: container, buildPet: buildPet, toon: toon, mesh: mesh, sph: sph, snackMesh: snackMesh, heartGeo: heartGeo, feedProp: feedProp }; } };
+  root.Pet3D = { mount: mount, autoMood: autoMood, loadThree: loadThree, PARAMS: PARAMS, createWildBirds: createWildBirds, _setThree: function (m) { T = m; },
+    _i: function () { return { T: T, container: container, buildPet: buildPet, toon: toon, mesh: mesh, sph: sph, snackMesh: snackMesh, heartGeo: heartGeo, feedProp: feedProp, createWildBirds: createWildBirds }; } };
   if (typeof document !== 'undefined') {
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
   }

@@ -1009,7 +1009,7 @@
       look.setPointerCapture(e.pointerId);
       if (Object.keys(pts).length >= 2) { var z = host.zoomVal(); if (z) pinch = { d: pd(), z: z }; drag = null; return; }
       var v = host.view();
-      drag = { id: e.pointerId, x: e.clientX, y: e.clientY, o: v.o, lo: v.lo, hi: v.hi, yaw: v.o.yaw, pitch: v.o.pitch, t: Date.now(), moved: 0, go: false };
+      drag = { id: e.pointerId, x: e.clientX, y: e.clientY, o: v.o, lo: v.lo, hi: v.hi, yaw: v.o.yaw, pitch: v.o.pitch, fpPitch: host.fpPitch || 0, t: Date.now(), moved: 0, go: false };
     });
     look.addEventListener('pointermove', function (e) {
       if (pts[e.pointerId]) { pts[e.pointerId].x = e.clientX; pts[e.pointerId].y = e.clientY; }
@@ -1019,8 +1019,13 @@
       var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
       drag.moved = Math.max(drag.moved, Math.abs(dx), Math.abs(dy));
       if (!drag.go) { if (drag.moved <= 6) return; drag.go = true; host.onOrbit(); }
-      drag.o.yaw = drag.yaw - dx * 0.008;
-      drag.o.pitch = SH.clamp(drag.pitch + dy * 0.004, drag.lo, drag.hi);
+      if (host.firstPerson && host.mode !== 'tank') {
+        drag.o.yaw = drag.yaw + dx * 0.006;
+        host.fpPitch = SH.clamp(drag.fpPitch + dy * 0.0045, -0.85, 0.85);
+      } else {
+        drag.o.yaw = drag.yaw - dx * 0.008;
+        drag.o.pitch = SH.clamp(drag.pitch + dy * 0.004, drag.lo, drag.hi);
+      }
     });
     function lu(e) {
       delete pts[e.pointerId];
@@ -1072,6 +1077,7 @@
     this.petId = petId; this.visit = visitInfo || null; this.visitPets = [];
     this.hostChar = null; this.hostWaveT = 0; this.meWaveT = 0;
     this.pets = []; this.keys = {}; this.jx = 0; this.jy = 0; this.yaw = 0; this.pitch = 0.7; this.camDist = 5.2; this.tt = 0; this.state = 'load';
+    this.firstPerson = false; this.fpPitch = 0;
     this.mode = 'free'; this.dim = 1; this.sess = null; this.want = ''; this.statusKey = '';
     this.feed = null; this.fx = null; this.dOpen = false; this.dTab = this.visit ? 'visit' : 'feed';
     this.tk = null; this.near = null; this.isNearDesk = false; this.isNearBed = false; this.isNearWin = false; this.isNearSwitch = false;
@@ -1130,7 +1136,12 @@
     el.appendChild(this.ld); this.el = el; document.body.appendChild(el);
     this.blockUi();
     this.prevOverflow = document.body.style.overflow; document.body.style.overflow = 'hidden';
-    this.kd = function (e) { if (self.quizActive || self.minimized || (e.target && e.target.tagName === 'INPUT')) return; self.keys[e.key.toLowerCase()] = true; };
+    this.kd = function (e) {
+      if (self.quizActive || self.minimized || (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA'))) return;
+      var k = e.key ? e.key.toLowerCase() : '';
+      self.keys[k] = true;
+      if (k === 'v' && self.state === 'play' && !e.ctrlKey && !e.metaKey && !e.altKey) self.toggleFirstPerson();
+    };
     this.ku = function (e) { self.keys[e.key.toLowerCase()] = false; };
     this.onBlur = function () { self.keys = {}; };
     window.addEventListener('keydown', this.kd); window.addEventListener('keyup', this.ku); window.addEventListener('blur', this.onBlur);
@@ -1275,6 +1286,10 @@
     zbar.appendChild(SH.mkBtn('－', 'width:38px;height:38px;padding:0;border-radius:12px;background:rgba(30,26,22,.58);font-size:18px;box-shadow:none', function () { var z = self.zoomVal(); if (z) self.zoomTo(z * 1.18); }));
     this.zoomBar = zbar;
     this.el.appendChild(zbar);
+    this.camModeBtn = SH.mkBtn('第一人稱', 'position:absolute;right:12px;top:calc(max(10px,env(safe-area-inset-top)) + 68px);z-index:3;padding:8px 12px;font-size:13px;border-radius:12px;background:rgba(30,26,22,.58);box-shadow:none;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)', function () { self.toggleFirstPerson(); });
+    this.camModeBtn.title = '切換第一人稱 / 第三人稱視角 (V)';
+    if (this.camModeBtn.setAttribute) { this.camModeBtn.setAttribute('data-cam-mode-btn', '1'); this.camModeBtn.setAttribute('data-cam-mode', '3p'); }
+    this.el.appendChild(this.camModeBtn);
     this.buildDrawer();
     this.applyVis(); this.updCoins();
   };
@@ -2910,22 +2925,66 @@
     }
 
     var focus = r.position, dist = this.camDist, ph = this.pitch, fh = 1.0, yw = this.yaw, tkv = this.mode === 'tank' ? this.tk : null;
-    if (tkv) {
-      var gl = tkv.goal, kg = Math.min(1, dt * 6);
-      if (gl) { tkv.yaw += SH.angDiff(gl.yaw, tkv.yaw) * kg; tkv.pitch += (gl.pitch - tkv.pitch) * kg; tkv.dist += (gl.dist - tkv.dist) * kg; }
-      focus = { x: tkv.t.x, z: tkv.t.z }; fh = tkv.t.cy; yw = tkv.yaw; ph = tkv.pitch; dist = tkv.dist * (this.cam.aspect < 1 ? 1.3 : 1);
+    if (this.firstPerson && !tkv) {
+      r.visible = false;
+      var eyeY = this.mode === 'sleep' ? 1.02 : (this.mode === 'study' || this.mode === 'phone' ? 1.32 : 1.56);
+      var fpA = 1 - Math.exp(-dt * 16);
+      this.camPos.x += (r.position.x - this.camPos.x) * fpA;
+      this.camPos.y += (eyeY - this.camPos.y) * fpA;
+      this.camPos.z += (r.position.z - this.camPos.z) * fpA;
+      var ldx = -Math.sin(this.yaw) * Math.cos(this.fpPitch);
+      var ldy = Math.sin(this.fpPitch);
+      var ldz = -Math.cos(this.yaw) * Math.cos(this.fpPitch);
+      this.lookAt.set(this.camPos.x + ldx * 5, this.camPos.y + ldy * 5, this.camPos.z + ldz * 5);
+      this.updateWallCutaway();
+      this.cam.position.copy(this.camPos); this.cam.lookAt(this.lookAt);
+    } else {
+      r.visible = true;
+      if (tkv) {
+        var gl = tkv.goal, kg = Math.min(1, dt * 6);
+        if (gl) { tkv.yaw += SH.angDiff(gl.yaw, tkv.yaw) * kg; tkv.pitch += (gl.pitch - tkv.pitch) * kg; tkv.dist += (gl.dist - tkv.dist) * kg; }
+        focus = { x: tkv.t.x, z: tkv.t.z }; fh = tkv.t.cy; yw = tkv.yaw; ph = tkv.pitch; dist = tkv.dist * (this.cam.aspect < 1 ? 1.3 : 1);
+      }
+      var cx = focus.x + Math.sin(yw) * Math.cos(ph) * dist, cz = focus.z + Math.cos(yw) * Math.cos(ph) * dist, cy = fh + Math.sin(ph) * dist;
+      var a = 1 - Math.exp(-dt * 5);
+      this.camPos.x += (cx - this.camPos.x) * a; this.camPos.y += (cy - this.camPos.y) * a; this.camPos.z += (cz - this.camPos.z) * a;
+      this.lookAt.x += (focus.x - this.lookAt.x) * a; this.lookAt.y += (fh - this.lookAt.y) * a; this.lookAt.z += (focus.z - this.lookAt.z) * a;
+      this.updateWallCutaway();
+      this.cam.position.copy(this.camPos); this.cam.lookAt(this.lookAt);
     }
-    var cx = focus.x + Math.sin(yw) * Math.cos(ph) * dist, cz = focus.z + Math.cos(yw) * Math.cos(ph) * dist, cy = fh + Math.sin(ph) * dist;
-    var a = 1 - Math.exp(-dt * 5);
-    this.camPos.x += (cx - this.camPos.x) * a; this.camPos.y += (cy - this.camPos.y) * a; this.camPos.z += (cz - this.camPos.z) * a;
-    this.lookAt.x += (focus.x - this.lookAt.x) * a; this.lookAt.y += (fh - this.lookAt.y) * a; this.lookAt.z += (focus.z - this.lookAt.z) * a;
-    this.updateWallCutaway();
-    this.cam.position.copy(this.camPos); this.cam.lookAt(this.lookAt);
     if (this.hint && this.tt > 7) { this.hint.remove(); this.hint = null; }
+  };
+  Room.prototype.setFirstPerson = function (on) {
+    this.firstPerson = !!on;
+    if (this.firstPerson && this.me && this.me.root) {
+      if (this.mode === 'tank') this.exitTank();
+      this.yaw = this.me.root.rotation.y + Math.PI;
+      this.fpPitch = 0;
+    }
+    if (this.me && this.me.root) this.me.root.visible = !this.firstPerson;
+    if (this.camModeBtn) {
+      this.camModeBtn.textContent = this.firstPerson ? '第三人稱' : '第一人稱';
+      this.camModeBtn.style.background = this.firstPerson ? 'rgba(232,131,58,.9)' : 'rgba(30,26,22,.58)';
+      if (this.camModeBtn.setAttribute) this.camModeBtn.setAttribute('data-cam-mode', this.firstPerson ? '1p' : '3p');
+    }
+    this.updateWallCutaway();
+    return this.firstPerson;
+  };
+  Room.prototype.toggleFirstPerson = function () {
+    var next = this.setFirstPerson(!this.firstPerson);
+    this.toast(next ? '已切換為第一人稱視角' : '已切換為第三人稱視角');
+    return next;
   };
   Room.prototype.updateWallCutaway = function () {
     var w = this.world && this.world.walls;
     if (!w || !this.camPos) return;
+    if (this.firstPerson && this.mode !== 'tank') {
+      if (w.front) w.front.visible = true;
+      if (w.back) w.back.visible = true;
+      if (w.left) w.left.visible = true;
+      if (w.right) w.right.visible = true;
+      return;
+    }
     var p = this.camPos, m = 0.72;
     if (w.front) w.front.visible = p.z < HD - m;
     if (w.back) w.back.visible = p.z > -HD + m;

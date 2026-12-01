@@ -181,6 +181,7 @@
     { id: 'tielw', name: '玄鳳鸚鵡・白', sp: 'bird', tier: 'easy' },
     { id: 'tiely', name: '玄鳳鸚鵡・黃', sp: 'bird', tier: 'easy' },
     { id: 'slider', name: '巴西龜', sp: 'turtle', tier: 'mid' },
+    { id: 'stripedTurtle', name: '斑龜', sp: 'turtle', tier: 'mid' },
     { id: 'hedgehog', name: '刺蝟', sp: 'hedgehog', tier: 'easy' },
     { id: 'ferret', name: '貂（雪貂）', sp: 'ferret', tier: 'easy' },
     { id: 'guineaPig', name: '天竺鼠', sp: 'rodent', tier: 'easy' },
