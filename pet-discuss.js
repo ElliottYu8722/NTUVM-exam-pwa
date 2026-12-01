@@ -696,6 +696,7 @@
     this.studyT0 = 0; this.studyPaid = 0;
     this.players = {}; this.me = null;
     this.membersModal = null;
+    this.chatModal = null; this.chatMessages = []; this.chatUnread = 0; this.chatUnsub = null; this._chatCleanup = null;
     var o = me();
     this.voice = new GroupVoice(this.room.id, o ? o.friendCode : '', this.syncCallUi.bind(this));
   }
@@ -757,9 +758,10 @@
     this.resize();
     this.onResize = function () { self.resize(); }; window.addEventListener('resize', this.onResize);
 
-    // 訂閱房間狀態（成員、座位、永久/密碼更新、踢人、刪房）
+    // 訂閱房間狀態（成員、座位、永久/密碼更新、踢人、刪房）與群組訊息
     this.syncMembers(activeMembers(this.room, Date.now()));
     this.subscribeRoom();
+    this.subscribeChat();
     this.pushMember(true);
     this.hb = setInterval(function () { self.pushMember(true); }, 15000);
 
@@ -849,12 +851,15 @@
     function jup(e) { if (e.pointerId !== pid) return; on = false; self.jx = 0; self.jy = 0; thumb.style.left = '34px'; thumb.style.top = '34px'; }
     zone.addEventListener('pointerup', jup); zone.addEventListener('pointercancel', jup);
 
-    // 右下互動按鈕（讀書、群組通話、靜音）
+    // 右下互動按鈕（群組訊息、群組通話、靜音、讀書）
     var side = el('div', 'position:absolute;right:14px;bottom:calc(28px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:9px;align-items:flex-end;z-index:3');
     this.muteBtn = this.mkBtn('靜音', 'background:#607d8b;min-width:104px;display:none', function () { self.toggleMute(); });
+    this.chatBtn = this.mkBtn('群組訊息', 'background:#2b8cc4;min-width:104px', function () { self.openChatModal(); });
+    if (this.chatBtn.setAttribute) this.chatBtn.setAttribute('data-discuss-chat-btn', '1');
     this.callBtn = this.mkBtn('群組通話', 'background:#8d6bd1;min-width:104px', function () { self.toggleCall(); });
     this.studyBtn = this.mkBtn('讀書', 'background:#3f8f63;min-width:104px', function () { self.toggleStudy(); });
     side.appendChild(this.muteBtn);
+    side.appendChild(this.chatBtn);
     side.appendChild(this.callBtn);
     side.appendChild(this.studyBtn);
     wrap.appendChild(side);
@@ -1058,6 +1063,181 @@
     if (this.room.password) tags.push('🔒');
     if (callCount > 0) tags.push('🎙️' + callCount);
     this.subEl.textContent = tags.join('・');
+  };
+
+  /* ---------- 討論室群組訊息（Firestore 即時同步＋本機降級＋未讀提示） ---------- */
+  DiscussRoom.prototype.chatStorageKey = function () {
+    return 'vetpet_discuss_msgs_' + (this.room ? this.room.id : '');
+  };
+  DiscussRoom.prototype.loadLocalChat = function () {
+    try {
+      var arr = JSON.parse(localStorage.getItem(this.chatStorageKey()) || '[]');
+      return Array.isArray(arr) ? arr.slice(-100) : [];
+    } catch (e) { return []; }
+  };
+  DiscussRoom.prototype.saveLocalChat = function (arr) {
+    try { localStorage.setItem(this.chatStorageKey(), JSON.stringify((arr || []).slice(-100))); } catch (e) {}
+  };
+  DiscussRoom.prototype.updateChatBadge = function () {
+    if (!this.chatBtn) return;
+    this.chatBtn.textContent = this.chatUnread > 0 ? ('群組訊息 (' + this.chatUnread + ')') : '群組訊息';
+    this.chatBtn.style.background = this.chatUnread > 0 ? '#e85d3a' : '#2b8cc4';
+  };
+  DiscussRoom.prototype.subscribeChat = function () {
+    var self = this, d = db(), o = me();
+    this.chatMessages = this.loadLocalChat();
+    this._chatLastSeenTs = this.chatMessages.length ? (this.chatMessages[this.chatMessages.length - 1].ts || 0) : Date.now();
+    if (!d) return;
+    try {
+      this.chatUnsub = d.collection(COL).doc(this.room.id).collection('messages').onSnapshot(function (qs) {
+        if (self.state === 'closed') return;
+        var arr = [];
+        qs.forEach(function (doc) {
+          var m = doc.data();
+          if (m && m.text) arr.push({ id: doc.id, from: m.from || '', name: clean(m.name, 16) || '同學', text: clean(m.text, 240), ts: Number(m.ts) || 0 });
+        });
+        arr.sort(function (a, b) { return a.ts - b.ts; });
+        arr = arr.slice(-100);
+        if (!self.chatModal) {
+          var newCount = 0;
+          for (var i = 0; i < arr.length; i++) {
+            if (arr[i].ts > (self._chatLastSeenTs || 0) && (!o || arr[i].from !== o.friendCode)) newCount++;
+          }
+          if (newCount > 0) {
+            self.chatUnread += newCount;
+            self._chatLastSeenTs = arr[arr.length - 1].ts;
+            self.updateChatBadge();
+          }
+        } else if (arr.length) {
+          self._chatLastSeenTs = arr[arr.length - 1].ts;
+        }
+        self.chatMessages = arr;
+        self.saveLocalChat(arr);
+        if (self.chatModal) self.renderChatBody();
+      }, function () {});
+    } catch (e) {}
+  };
+  DiscussRoom.prototype.sendChatMessage = function (text) {
+    var o = me();
+    text = clean(text, 240);
+    if (!o || !text) return Promise.resolve({ ok: false });
+    var msg = { id: 'm_' + Date.now() + '_' + rid(4), from: o.friendCode, name: o.name || '同學', text: text, ts: Date.now() };
+    this.chatMessages.push(msg);
+    if (this.chatMessages.length > 100) this.chatMessages = this.chatMessages.slice(-100);
+    this._chatLastSeenTs = msg.ts;
+    this.saveLocalChat(this.chatMessages);
+    if (this.chatModal) this.renderChatBody();
+    var d = db();
+    if (!d) return Promise.resolve({ ok: true, msg: msg });
+    return d.collection(COL).doc(this.room.id).collection('messages').add({
+      from: msg.from, name: msg.name, text: msg.text, ts: msg.ts
+    }).then(function () {
+      return { ok: true, msg: msg };
+    }, function () {
+      return { ok: true, msg: msg };
+    });
+  };
+  DiscussRoom.prototype.closeChatModal = function () {
+    if (this._chatCleanup) { try { this._chatCleanup(); } catch (e) {} this._chatCleanup = null; }
+    if (this.chatModal) { this.chatModal.remove(); this.chatModal = null; }
+  };
+  DiscussRoom.prototype.renderChatBody = function () {
+    var ms = this._chatListEl, o = me();
+    if (!ms) return;
+    ms.innerHTML = '';
+    if (!this.chatMessages.length) {
+      ms.appendChild(el('div', 'margin:auto;color:#8a7f72;font-size:14px;text-align:center', '還沒有群組訊息，和大家打聲招呼吧！'));
+      return;
+    }
+    this.chatMessages.forEach(function (m) {
+      var mine = !!(o && m.from === o.friendCode);
+      var row = el('div', 'display:flex;flex-direction:column;align-items:' + (mine ? 'flex-end' : 'flex-start') + ';gap:2px');
+      var dt = new Date(m.ts || Date.now());
+      var hm = String(dt.getHours()).padStart(2, '0') + ':' + String(dt.getMinutes()).padStart(2, '0');
+      row.appendChild(el('div', 'font-size:11px;color:#847b70;padding:0 4px', (mine ? '你' : m.name) + ' ' + hm));
+      var bub = el('div', 'max-width:82%;padding:8px 12px;border-radius:16px;font-size:14px;line-height:1.45;word-break:break-word;white-space:pre-wrap;' + (mine ? 'background:#2b8cc4;color:#fff;border-bottom-right-radius:4px' : 'background:#fff;color:#24292f;border:1px solid #e6dfd4;border-bottom-left-radius:4px'), m.text);
+      if (bub.setAttribute) bub.setAttribute('data-chat-msg', m.text);
+      row.appendChild(bub);
+      ms.appendChild(row);
+    });
+    ms.scrollTop = ms.scrollHeight;
+  };
+  DiscussRoom.prototype.openChatModal = function () {
+    var self = this;
+    this.closeChatModal();
+    this.chatUnread = 0;
+    if (this.chatMessages.length) this._chatLastSeenTs = this.chatMessages[this.chatMessages.length - 1].ts;
+    this.updateChatBadge();
+
+    var mk = el('div', 'position:fixed;top:0;left:0;width:100%;height:100%;z-index:10022;background:rgba(16,18,24,.52);display:flex;align-items:flex-end;justify-content:center;overflow:hidden;overscroll-behavior:none;font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC",sans-serif');
+    mk.id = 'petDiscussChatModal';
+    ['pointerdown', 'wheel'].forEach(function (evName) { mk.addEventListener(evName, function (e) { e.stopPropagation(); }); });
+    ['keydown', 'keyup', 'keypress'].forEach(function (evName) { mk.addEventListener(evName, function (e) { e.stopPropagation(); }); });
+    mk.addEventListener('click', function (e) { if (e.target === mk) self.closeChatModal(); });
+
+    var box = el('div', 'background:#fbf8f3;color:#24292f;width:min(460px,100%);height:min(520px,86%);max-height:100%;border-radius:20px 20px 0 0;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 -10px 40px rgba(0,0,0,.32)');
+    var hd = el('div', 'flex:none;display:flex;align-items:center;gap:8px;padding:12px 14px;background:#fff;border-bottom:1px solid #ece4d8');
+    hd.appendChild(el('b', 'flex:1;min-width:0;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap', '群組訊息・' + this.room.name));
+    var x = el('button', 'border:0;background:#f1ebe3;color:#2b2620;border-radius:10px;padding:6px 10px;font-size:14px;font-weight:700;cursor:pointer', '關閉');
+    x.onclick = function () { self.closeChatModal(); };
+    hd.appendChild(x);
+
+    var ms = el('div', 'flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:12px;display:flex;flex-direction:column;gap:8px');
+    if (ms.setAttribute) ms.setAttribute('data-discuss-chat-list', '1');
+    this._chatListEl = ms;
+
+    var qk = el('div', 'flex:none;display:flex;gap:6px;padding:6px 12px;background:#fff;overflow-x:auto');
+    ['嗨大家！', '開始專注讀書', '這題怎麼看？', '休息一下嗎？', '加油！'].forEach(function (q) {
+      var qb = el('button', 'flex:none;border:1px solid #e2d9cb;background:#fff;border-radius:999px;padding:5px 10px;font-size:12px;color:#2b2620;cursor:pointer;font-family:inherit', q);
+      qb.onclick = function () { self.sendChatMessage(q); };
+      qk.appendChild(qb);
+    });
+
+    var ft = el('div', 'flex:none;display:flex;gap:8px;padding:10px 12px;padding-bottom:max(12px,calc(env(safe-area-inset-bottom) + 6px));background:#fff;border-top:1px solid #ece4d8');
+    var inp = el('input', 'flex:1;min-width:0;font-size:15px;padding:9px 14px;border:1px solid #e2d9cb;border-radius:999px;outline:none;background:#fbf8f3;color:#2b2620');
+    inp.type = 'text'; inp.maxLength = 240; inp.placeholder = '輸入群組訊息…';
+    if (inp.setAttribute) { inp.setAttribute('enterkeyhint', 'send'); inp.setAttribute('data-discuss-chat-input', '1'); }
+    var sb = el('button', 'flex:none;border:0;border-radius:999px;padding:0 16px;font-size:14px;font-weight:700;background:#2b8cc4;color:#fff;cursor:pointer;font-family:inherit', '送出');
+    if (sb.setAttribute) sb.setAttribute('data-discuss-chat-send', '1');
+    sb.addEventListener('mousedown', function (e) { e.preventDefault(); });
+    function doSend() {
+      var v = inp.value;
+      inp.value = '';
+      self.sendChatMessage(v);
+    }
+    sb.onclick = doSend;
+    inp.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); doSend(); } });
+    ft.appendChild(inp); ft.appendChild(sb);
+
+    box.appendChild(hd); box.appendChild(ms); box.appendChild(qk); box.appendChild(ft);
+    mk.appendChild(box);
+    this.chatModal = mk;
+    this.renderChatBody();
+    this.el.appendChild(mk);
+
+    function syncVV() {
+      if (!self.chatModal) return;
+      var vv = root.visualViewport;
+      if (vv && vv.height) {
+        self.chatModal.style.top = (vv.offsetTop || 0) + 'px';
+        self.chatModal.style.left = (vv.offsetLeft || 0) + 'px';
+        self.chatModal.style.width = vv.width + 'px';
+        self.chatModal.style.height = vv.height + 'px';
+      }
+      ms.scrollTop = ms.scrollHeight;
+    }
+    syncVV();
+    if (root.visualViewport && root.visualViewport.addEventListener) {
+      root.visualViewport.addEventListener('resize', syncVV);
+      root.visualViewport.addEventListener('scroll', syncVV);
+    }
+    this._chatCleanup = function () {
+      if (root.visualViewport && root.visualViewport.removeEventListener) {
+        root.visualViewport.removeEventListener('resize', syncVV);
+        root.visualViewport.removeEventListener('scroll', syncVV);
+      }
+    };
+    return mk;
   };
 
   /* ---------- 成員列表與房主管理彈窗（踢人、永久、密碼、刪除） ---------- */
@@ -1311,11 +1491,13 @@
     if (this.state === 'closed') return;
     this.saveStudy();
     this.closeMembersModal();
+    this.closeChatModal();
     this.voice.leave();
     this.state = 'closed';
     if (this.raf) cancelAnimationFrame(this.raf);
     if (this.hb) clearInterval(this.hb);
     if (this.roomUnsub) { try { this.roomUnsub(); } catch (e) {} this.roomUnsub = null; }
+    if (this.chatUnsub) { try { this.chatUnsub(); } catch (e) {} this.chatUnsub = null; }
     // 從房間成員移除自己
     var o = me();
     if (o && this.room && this.room.members && this.room.members[o.friendCode]) {

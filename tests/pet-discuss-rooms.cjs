@@ -232,6 +232,20 @@ function makeNode3D(kind, geo, mat) {
   assert.strictEqual(dr.voice.muted, true, 'Mute button must mute mic');
   await dr.toggleCall();
   assert.strictEqual(dr.voice.active, false, 'Second call click must hang up');
+
+  // 4b. Test 群組訊息 (Group Chat) button, sending, rendering & persistence
+  assert(dr.chatBtn && dr.chatBtn.textContent === '群組訊息', 'DiscussRoom must have 群組訊息 button');
+  const cm = dr.openChatModal();
+  assert(cm && cm.id === 'petDiscussChatModal', 'Clicking 群組訊息 must open group chat modal');
+  const cInp = findAll(cm, (n) => n.getAttribute && n.getAttribute('data-discuss-chat-input'))[0];
+  const cSend = findAll(cm, (n) => n.getAttribute && n.getAttribute('data-discuss-chat-send'))[0];
+  cInp.value = '大家今天要唸哪一科？';
+  cSend.onclick();
+  await new Promise((r) => setImmediate(r));
+  const sentBub = findAll(cm, (n) => n.getAttribute && n.getAttribute('data-chat-msg') === '大家今天要唸哪一科？');
+  assert.strictEqual(sentBub.length, 1, 'Sent group chat message must appear in modal');
+  assert.strictEqual(dr.chatMessages.length, 1);
+  dr.closeChatModal();
   dr.close();
 
   // 5. Verify password enforcement, host-only permanent toggle, host-only delete & host-only kick!
