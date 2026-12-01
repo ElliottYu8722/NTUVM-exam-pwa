@@ -578,7 +578,7 @@
     });
     body.appendChild(seg);
     var grid = h('div', { class: 'breeds', style: 'margin-top:12px' });
-    var exSub = { hedgehog: '刺蝟', ferret: '貂', rodent: '鼠類', gecko: '守宮', frog: '角蛙', fish: '魚' };
+    var exSub = { hedgehog: '刺蝟', ferret: '貂', rodent: '鼠類', iguana: '鬣蜥', gecko: '守宮', frog: '角蛙', fish: '魚' };
     C.BREEDS.filter(function (b) { return (C.adoptGroupOf ? C.adoptGroupOf(b) : b.sp) === adoptSp; }).forEach(function (b) {
       var sub = b.sp === 'dog' ? ({ hard: '大型犬', mid: '中型犬', easy: '小型犬' })[b.tier] || '' : (b.sp === 'bird' ? ({ hard: '大型鳥', mid: '中型鳥', easy: '小型鳥' })[b.tier] || '' : (exSub[b.sp] || ''));
       var nmTxt = b.name.indexOf('（') > 0 ? b.name.replace(/（/, '\n（') : b.name;

@@ -130,6 +130,7 @@
     fancyRat: { sp: 'rodent', kind: 'rat', s: 0.56, col: '#3a3840', col2: '#f7f5f0', col3: '#4d4a54', skin: '#efb4b8' },
     leo: { sp: 'gecko', s: 0.58, col: '#f2c54a', col2: '#fbe9b0', col3: '#3a2a22', skin: '#f2c54a' },
     leoBW: { sp: 'gecko', s: 0.58, col: '#f2f3f6', col2: '#ffffff', col3: '#1e2026', skin: '#eceef2' },
+    iguana: { sp: 'iguana', s: 0.72, col: '#4ca946', col2: '#b6e292', col3: '#265c2b', col4: '#72cf5d', skin: '#3b8d39' },
     horned: { sp: 'frog', s: 0.62, col: '#8cc04a', col2: '#f3ecd2', col3: '#4f7a2c', col4: '#a5532e', skin: '#8cc04a' },
     tai: { sp: 'fish', s: 0.6, col: '#ef8a86', col2: '#fbe3da', col3: '#5ab4ec', fin: '#f4a6a0' }
   };
@@ -591,6 +592,104 @@
     g.scale.setScalar(pr.s); U.scale = pr.s; g.userData = U;
     return g;
   }
+  function buildIguana(p, pr) {
+    var bc = p.bcs || 5, bw = 0.72 + 0.055 * bc;
+    var tw = 0.21 * bw, th = 0.16 * (0.86 + 0.03 * bc), tl = 0.48, leg = 0.19, hr = 0.18;
+    var g = new T.Group();
+    var U = { pr: pr, th: th, tl: tl, tw: tw, leg: leg, hr: hr, legs: [], ears: [], brows: [], cheeks: [], eyes: [], reptile: true, iguana: true };
+    var upper = new T.Group(); upper.position.y = leg * 0.76 + th * 0.68; g.add(upper); U.upper = upper; U.upperBase = upper.position.y;
+
+    // 翠綠厚實身軀＋淺嫩綠腹部＋深綠體側斑紋
+    var torso = mesh(sph(1), pr.col, 0, 0, 0, tw, th, tl, 0.04); upper.add(torso); U.torso = torso;
+    upper.add(mesh(sph(1), pr.col2, 0, -th * 0.34, tl * 0.02, tw * 0.90, th * 0.68, tl * 0.92));
+    [-0.36, 0.02, 0.38].forEach(function (zf) {
+      [-1, 1].forEach(function (sd) {
+        var stripe = mesh(sph(1), pr.col3, sd * tw * 0.86, th * 0.14, zf * tl, tw * 0.18, th * 0.52, tl * 0.08);
+        stripe.rotation.z = sd * 0.18;
+        upper.add(stripe);
+      });
+    });
+
+    // 標誌性背脊棘刺冠（從頸背一路延伸至尾根）
+    for (var si = 0; si < 8; si++) {
+      var u = si / 7;
+      var spZ = tl * (0.76 - u * 1.56);
+      var spH = 0.075 + 0.048 * Math.sin(u * Math.PI * 0.85 + 0.2);
+      var spR = 0.026 * (1 - u * 0.22);
+      var spY = th * (0.92 - Math.abs(u - 0.35) * 0.28) + spH * 0.42;
+      var spine = mesh(new T.ConeGeometry(spR, spH, 5), pr.col4, 0, spY, spZ, 0.65, 1, 1.15, 0.04);
+      spine.rotation.x = -0.32 - u * 0.16;
+      spine.userData = { part: 'iguana_crest' };
+      upper.add(spine);
+    }
+
+    // 強壯外張爬蟲四肢＋長爪四趾
+    [[-1, 1], [1, 1], [-1, -1], [1, -1]].forEach(function (lp) {
+      var pv = limb(g, U, pr, lp[0] * tw * 0.96, leg * 0.94, lp[1] * tl * 0.56, leg, 0.040, pr.skin, lp[1] > 0, [-0.95, -0.32, 0.32, 0.95]);
+      pv.children[0].rotation.z = -lp[0] * 0.42;
+      pv.children[0].position.x = lp[0] * leg * 0.18;
+    });
+
+    // 昂揚頸部、方潤蜥蜴頭、標誌性喉垂 (dewlap) 與頰下大型圓鱗 (subtympanic scale)
+    var head = new T.Group(); head.position.set(0, th * 0.52, tl * 0.96); upper.add(head); U.head = head; U.headBase = head.position.y;
+    var neck = mesh(new T.CapsuleGeometry(hr * 0.52, hr * 0.72, 4, 10), pr.col, 0, -hr * 0.28, -hr * 0.62, 1, 1, 1, 0.04);
+    neck.rotation.x = Math.PI / 2 - 0.45; head.add(neck);
+    head.add(mesh(sph(hr), pr.col, 0, 0, 0, 0.96, 0.76, 1.24, 0.045));
+    // 略微收窄的吻部與鼻孔
+    head.add(mesh(sph(hr * 0.62), pr.col, 0, -hr * 0.06, hr * 0.76, 0.96, 0.78, 0.95, 0.04));
+    [-1, 1].forEach(function (sd) {
+      head.add(mesh(sph(hr * 0.06), pr.col3, sd * hr * 0.26, hr * 0.04, hr * 1.24));
+    });
+    // 頸部小棘刺
+    for (var ni = 0; ni < 3; ni++) {
+      var nsp = mesh(new T.ConeGeometry(hr * 0.11, hr * (0.34 - ni * 0.04), 5), pr.col4, 0, hr * (0.76 - ni * 0.06), -hr * (0.28 + ni * 0.30), 0.65, 1, 1.1);
+      nsp.rotation.x = -0.38;
+      nsp.userData = { part: 'iguana_crest' };
+      head.add(nsp);
+    }
+    // 喉垂（Dewlap）：下巴至喉部垂掛的肉垂＋下緣小鋸齒
+    var dewlap = mesh(sph(hr * 0.72), pr.col2, 0, -hr * 0.86, hr * 0.02, 0.24, 0.95, 0.86, 0.04);
+    dewlap.userData = { part: 'iguana_dewlap' };
+    head.add(dewlap);
+    var dewEdge = mesh(sph(hr * 0.58), pr.col, 0, -hr * 0.72, hr * 0.06, 0.30, 0.78, 0.76);
+    dewEdge.userData = { part: 'iguana_dewlap' };
+    head.add(dewEdge);
+    for (var di = 0; di < 4; di++) {
+      var dsp = mesh(new T.ConeGeometry(hr * 0.07, hr * 0.18, 4), pr.col4, 0, -hr * (1.36 - Math.abs(di - 1.5) * 0.12), hr * (0.38 - di * 0.26));
+      dsp.rotation.x = Math.PI + 0.22;
+      dsp.userData = { part: 'iguana_dewlap' };
+      head.add(dsp);
+    }
+    // 頰下大圓鱗（Subtympanic scale）：綠鬣蜥最具辨識度的左右大圓鱗片
+    [-1, 1].forEach(function (sd) {
+      var ring = mesh(new T.CylinderGeometry(hr * 0.29, hr * 0.29, hr * 0.06, 14), pr.col3, sd * hr * 0.88, -hr * 0.26, -hr * 0.22);
+      ring.rotation.z = Math.PI / 2;
+      ring.userData = { part: 'iguana_subtympanic' };
+      head.add(ring);
+      var disc = mesh(new T.CylinderGeometry(hr * 0.23, hr * 0.23, hr * 0.075, 14), pr.col2, sd * hr * 0.90, -hr * 0.26, -hr * 0.22);
+      disc.rotation.z = Math.PI / 2;
+      disc.userData = { part: 'iguana_subtympanic' };
+      head.add(disc);
+    });
+
+    var jaw = mesh(sph(hr * 0.30), '#e58894', 0, -hr * 0.28, hr * 0.82, 1.25, 0.01, 0.72); head.add(jaw); U.jaw = jaw; U.jawR = hr * 0.30;
+    faceKit(head, U, hr, [hr * 0.64, hr * 0.26, hr * 0.42], hr * 0.21, '#1c1812', null, '#e9c64b');
+
+    // 修長帶深綠環紋的鞭狀鬣蜥長尾
+    var tail = new T.Group(); tail.position.set(0, -th * 0.04, -tl * 0.94); tail.rotation.order = 'YXZ'; upper.add(tail); U.tail = tail;
+    for (var ti = 0; ti < 5; ti++) {
+      var tr = tw * (0.48 - ti * 0.072);
+      var segLen = 0.16 + ti * 0.015;
+      var tcol = ti % 2 === 1 ? pr.col3 : pr.col;
+      var seg = mesh(new T.CapsuleGeometry(Math.max(0.022, tr), segLen, 5, 10), tcol, 0, -ti * 0.012, -0.09 - ti * 0.17, 1, 1, 1, 0.04);
+      seg.rotation.x = Math.PI / 2 + 0.04;
+      seg.userData = { part: 'iguana_tail' };
+      tail.add(seg);
+    }
+    tail.rotation.x = -0.06; U.tailBase = tail.rotation.x;
+    g.scale.setScalar(pr.s); U.scale = pr.s; g.userData = U;
+    return g;
+  }
   var SP_OUTFIT = {
     dog:      { hat: 0.8,  hs: 1,    cy: -0.5,  cz: -0.22, sx: 0.93, sy: 0.93, rx: 1.15, by: -0.9,  bz: 0.28, wingY: 0.92, wingZ: 0.05, wingS: 1.0,  eyeY: 0.12, eyeZ: 0.96, eyeW: 0.95, chestY: -0.82, chestZ: 0.36 },
     cat:      { hat: 0.8,  hs: 1,    cy: -0.5,  cz: -0.22, sx: 0.93, sy: 0.93, rx: 1.15, by: -0.9,  bz: 0.28, wingY: 0.92, wingZ: 0.05, wingS: 1.0,  eyeY: 0.12, eyeZ: 0.96, eyeW: 0.95, chestY: -0.82, chestZ: 0.36 },
@@ -600,6 +699,7 @@
     ferret:   { hat: 0.72, hs: 0.88, cy: -0.42, cz: -0.35, sx: 0.88, sy: 0.82, rx: 0.85, by: -0.82, bz: -0.12, wingY: 1.02, wingZ: 0.02,  wingS: 0.92, eyeY: 0.16, eyeZ: 0.98, eyeW: 0.96, chestY: -0.76, chestZ: 0.10 },
     rodent:   { hat: 0.72, hs: 0.88, cy: -0.2,  cz: -0.58, sx: 0.9,  sy: 0.78, rx: 0.3,  by: -0.78, bz: -0.35, wingY: 1.05, wingZ: -0.04, wingS: 0.9,  eyeY: 0.18, eyeZ: 0.96, eyeW: 0.98, chestY: -0.70, chestZ: -0.20 },
     gecko:    { hat: 0.42, hs: 0.85, cy: -0.05, cz: -0.8,  sx: 0.8,  sy: 0.5,  rx: 0,    by: -0.56, bz: -0.8, wingY: 0.95, wingZ: 0.0,  wingS: 0.85, eyeY: 0.26, eyeZ: 0.95, eyeW: 1.05, chestY: -0.52, chestZ: -0.6 },
+    iguana:   { hat: 0.56, hs: 0.88, cy: -0.25, cz: -0.58, sx: 0.84, sy: 0.68, rx: 0.45, by: -0.68, bz: -0.45, wingY: 1.05, wingZ: -0.02, wingS: 0.90, eyeY: 0.24, eyeZ: 0.96, eyeW: 1.02, chestY: -0.64, chestZ: -0.35 },
     frog:     { hat: 0.42, hs: 0.75, cy: -0.05, cz: -0.7,  sx: 0.85, sy: 0.46, rx: 0,    by: -0.52, bz: -0.7, wingY: 0.92, wingZ: -0.15, wingS: 0.9,  eyeY: 0.52, eyeZ: 0.68, eyeW: 0.95, chestY: -0.45, chestZ: -0.52 },
     fish:     { hat: 0.88, hs: 0.8,  cy: 0,     cz: -0.65, sx: 0.6,  sy: 0.85, rx: 0,    by: -0.88, bz: -0.65, wingY: 0.82, wingZ: -0.05, wingS: 0.75, eyeY: 0.24, eyeZ: 0.86, eyeW: 0.95, chestY: -0.82, chestZ: -0.48 }
   };
@@ -1879,6 +1979,7 @@
       ferret: { hat: 0.72, hs: 0.88, cy: -0.42, cz: -0.35, sx: 0.88, sy: 0.82, rx: 0.85, by: -0.82, bz: -0.12 },
       rodent: { hat: 0.72, hs: 0.88, cy: -0.2, cz: -0.58, sx: 0.9, sy: 0.78, rx: 0.3, by: -0.78, bz: -0.35 },
       gecko: { hat: 0.42, hs: 0.85, cy: -0.05, cz: -0.8, sx: 0.8, sy: 0.5, rx: 0 },
+      iguana: { hat: 0.56, hs: 0.88, cy: -0.25, cz: -0.58, sx: 0.84, sy: 0.68, rx: 0.45, by: -0.68, bz: -0.45 },
       frog: { hat: 0.42, hs: 0.75, cy: -0.05, cz: -0.7, sx: 0.85, sy: 0.46, rx: 0 },
       fish: { hat: 0.88, hs: 0.8, cy: 0, cz: -0.65, sx: 0.6, sy: 0.85, rx: 0 }
     };
@@ -1935,7 +2036,7 @@
   }
   function buildPet(p, ageF) {
     var pr = PARAMS[p.breedId] || PARAMS.mixdog, eg0;
-    var EXB = { bird: buildBird, turtle: buildTurtle, gecko: buildGecko, frog: buildFrog, fish: buildFish, hedgehog: buildHedgehog, ferret: buildFerret, rodent: buildRodent };
+    var EXB = { bird: buildBird, turtle: buildTurtle, gecko: buildGecko, iguana: buildIguana, frog: buildFrog, fish: buildFish, hedgehog: buildHedgehog, ferret: buildFerret, rodent: buildRodent };
     if (EXB[pr.sp]) {
       eg0 = EXB[pr.sp](p, pr);
       var eWear = p.wear && p.items && p.items.clothes && p.items.clothes[p.wear] ? p.wear : '';
@@ -2588,7 +2689,7 @@
     R.bowl.visible = R.water.visible = sp === 'dog' || sp === 'cat';
     R.cageS.visible = sp === 'bird' && !it.stroller; R.cageL.visible = sp === 'bird' && !!it.stroller;
     R.perch.visible = sp === 'bird' && !!it.harness;
-    var lizard = sp === 'gecko' || sp === 'frog' || sp === 'hedgehog' || sp === 'ferret' || sp === 'rodent';
+    var lizard = sp === 'gecko' || sp === 'iguana' || sp === 'frog' || sp === 'hedgehog' || sp === 'ferret' || sp === 'rodent';
     R.tub.visible = sp === 'turtle'; R.box.visible = lizard && !it.stroller; R.terra.visible = lizard && !!it.stroller;
     R.uvb.visible = !!it.uvb && (sp === 'turtle' || sp === 'gecko');
     if (R.stroller) R.stroller.visible = !!p._previewStroller && (sp === 'dog' || sp === 'cat');

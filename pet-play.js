@@ -8,7 +8,7 @@
     { id: 'park', name: '公園', desc: '大型公園、噴水池、寵物敏捷場、咖啡涼亭、遊樂區與花圃' }
   ];
   var WALK = 2.4, RUN = 6.2, MAPR = 96, LIMIT = 91.5;
-  var SPF = { dog: 1, cat: 1, bird: 0.7, turtle: 0.45, gecko: 0.8, frog: 0.6, hedgehog: 0.65, ferret: 0.85, rodent: 0.65 };
+  var SPF = { dog: 1, cat: 1, bird: 0.7, turtle: 0.45, gecko: 0.8, iguana: 0.78, frog: 0.6, hedgehog: 0.65, ferret: 0.85, rodent: 0.65 };
 
   function rng(seed) {
     var a = seed >>> 0;
