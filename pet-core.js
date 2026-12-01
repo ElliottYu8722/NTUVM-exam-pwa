@@ -24,7 +24,8 @@
     gecko: [{ id: 'mealworm', name: '麵包蟲' }, { id: 'dubia', name: '杜比亞蟑螂' }, { id: 'superworm', name: '大麥蟲' }, { id: 'silkworm', name: '蠶寶寶' }],
     fish: [{ id: 'bloodworm', name: '紅蟲' }, { id: 'brine', name: '豐年蝦' }, { id: 'krill', name: '磷蝦乾' }, { id: 'algae', name: '藻片' }],
     frog: [{ id: 'waxworm', name: '蠟蟲' }, { id: 'mealworm', name: '麵包蟲' }, { id: 'superworm', name: '大麥蟲' }, { id: 'bsfl', name: '黑水虻幼蟲' }],
-    hedgehog: [{ id: 'mealworm', name: '麵包蟲' }, { id: 'fruit', name: '蘋果丁' }, { id: 'waxworm', name: '蠟蟲' }, { id: 'dubia', name: '杜比亞蟑螂' }]
+    hedgehog: [{ id: 'mealworm', name: '麵包蟲' }, { id: 'fruit', name: '蘋果丁' }, { id: 'waxworm', name: '蠟蟲' }, { id: 'dubia', name: '杜比亞蟑螂' }],
+    rodent: [{ id: 'sunseed', name: '葵花籽' }, { id: 'timothy', name: '提摩西草' }, { id: 'carrot', name: '胡蘿蔔丁' }, { id: 'fruit', name: '蘋果丁' }]
   };
   var FOOD = {
     dog: { meal: '狗飼料', canned: '高級罐頭' },
@@ -34,7 +35,8 @@
     gecko: { meal: '蟋蟀（灑鈣粉）', canned: '蜂蠟蟲大餐' },
     fish: { meal: '魚飼料片', canned: '冷凍鮮蝦' },
     frog: { meal: '蟋蟀（灑鈣粉）', canned: '大隻蚯蚓' },
-    hedgehog: { meal: '刺蝟專用飼料', canned: '蟲蟲果丁大餐' }
+    hedgehog: { meal: '刺蝟專用飼料', canned: '蟲蟲果丁大餐' },
+    rodent: { meal: '鼠鼠專用飼料', canned: '新鮮蔬果穀物盤' }
   };
   var GEAR = {
     dog: { base: { name: '初級項圈', desc: '一開始就有，可以直接出門散步' },
@@ -57,15 +59,18 @@
       stroller: { name: '濕土生態缸', price: 30, ride: true, model: 'terra', desc: '鋪了濕潤土壤和躲避屋的生態缸，也能帶出門' } },
     hedgehog: { base: { name: '小外出箱', ride: true, model: 'box', desc: '一開始就有，可以裝著出門' },
       harness: null,
-      stroller: { name: '豪華刺蝟跑輪箱', price: 30, ride: true, model: 'terra', desc: '寬敞舒適的小窩推車，也能帶出門' } }
+      stroller: { name: '豪華刺蝟跑輪箱', price: 30, ride: true, model: 'terra', desc: '寬敞舒適的小窩推車，也能帶出門' } },
+    rodent: { base: { name: '小外出箱', ride: true, model: 'box', desc: '一開始就有，可以裝著出門' },
+      harness: null,
+      stroller: { name: '豪華鼠鼠跑輪箱', price: 30, ride: true, model: 'terra', desc: '有跑輪和木屑窩的小生態箱，也能帶出門' } }
   };
   GEAR.cat = GEAR.dog;
   var GO = {
-    dog: ['下推車', '上推車'], cat: ['下推車', '上推車'], bird: ['出籠子', '回籠子'], turtle: ['下推車', '回推車'], gecko: ['出箱子', '回箱子'], frog: ['出箱子', '回箱子'], hedgehog: ['出箱子', '回箱子'], fish: null
+    dog: ['下推車', '上推車'], cat: ['下推車', '上推車'], bird: ['出籠子', '回籠子'], turtle: ['下推車', '回推車'], gecko: ['出箱子', '回箱子'], frog: ['出箱子', '回箱子'], hedgehog: ['出箱子', '回箱子'], rodent: ['出箱子', '回箱子'], fish: null
   };
   var TRICK_SP = { shake: ['dog', 'cat', 'bird'], down: ['dog', 'cat'], spin: ['dog', 'cat', 'bird'], grin: ['dog', 'cat'], nails: ['dog', 'cat', 'bird'] };
   var TOYS = {
-    toy: { name: '藏食玩具', price: 15, sp: ['dog', 'cat', 'bird', 'hedgehog'], desc: '把飼料藏在裡面，每天玩一次開心 +' + 8 },
+    toy: { name: '藏食玩具', price: 15, sp: ['dog', 'cat', 'bird', 'hedgehog', 'rodent'], desc: '把飼料藏在裡面，每天玩一次開心 +' + 8 },
     scratcher: { name: '貓抓板', price: 15, sp: ['cat'], desc: '每天抓一次開心 +' + 5 },
     bubble: { name: '打氣石', price: 15, sp: ['fish'], desc: '每天開一次，看泡泡開心 +' + 5 },
     uvb: { name: 'UVB 曬背燈', price: 15, sp: ['turtle', 'gecko'], desc: '每天曬一次開心 +' + 5 + '，爬蟲類需要 UVB 幫助鈣質代謝' }
@@ -108,7 +113,8 @@
     sailor: { name: '學生水手服套裝（水手領＋蝴蝶結＋水手帽）', price: 35, bonus: 4, allSp: true },
     rocker: { name: 'Rocker 搖滾套裝（皮衣＋墨鏡＋鉚釘＋電吉他）', price: 45, bonus: 4, allSp: true },
     vet: { name: '小小獸醫白袍套裝（醫師袍＋聽診器）', price: 40, bonus: 4, allSp: true },
-    wizard: { name: '星空魔法師套裝（巫師帽＋星月披風）', price: 50, bonus: 5, allSp: true }
+    wizard: { name: '星空魔法師套裝（巫師帽＋星月披風）', price: 50, bonus: 5, allSp: true },
+    varsity: { name: 'VM 連帽棒球外套（奶油藍配色）', price: 45, bonus: 4, allSp: true }
   };
   var BREEDS = [
     { id: 'akita', name: '大秋田', sp: 'dog', tier: 'hard' },
@@ -159,15 +165,20 @@
     { id: 'tiely', name: '玄鳳鸚鵡・黃', sp: 'bird', tier: 'easy' },
     { id: 'slider', name: '巴西龜', sp: 'turtle', tier: 'mid' },
     { id: 'hedgehog', name: '刺蝟', sp: 'hedgehog', tier: 'easy' },
+    { id: 'guineaPig', name: '天竺鼠', sp: 'rodent', tier: 'easy' },
+    { id: 'mapleHamster', name: '楓葉鼠', sp: 'rodent', tier: 'easy' },
+    { id: 'hamsterYellow', name: '小倉鼠（黃色）', sp: 'rodent', tier: 'easy' },
+    { id: 'hamsterGray', name: '小倉鼠（灰色）', sp: 'rodent', tier: 'easy' },
+    { id: 'fancyRat', name: '花枝鼠', sp: 'rodent', tier: 'easy' },
     { id: 'leo', name: '守宮（豹紋守宮）', sp: 'gecko', tier: 'easy' },
     { id: 'leoBW', name: '守宮（黑白色）', sp: 'gecko', tier: 'easy' },
     { id: 'horned', name: '角蛙', sp: 'frog', tier: 'mid' },
     { id: 'tai', name: '鯛魚', sp: 'fish', tier: 'easy' }
   ];
-  var EXOTIC_SP = ['hedgehog', 'frog', 'gecko', 'fish'];
+  var EXOTIC_SP = ['hedgehog', 'rodent', 'frog', 'gecko', 'fish'];
   var SPECIES = [['dog', '狗'], ['cat', '貓'], ['bird', '鳥'], ['turtle', '烏龜'], ['exotic', '特寵']];
   function adoptGroupOf(b) { var sp = typeof b === 'string' ? b : (b && b.sp); return EXOTIC_SP.indexOf(sp) >= 0 ? 'exotic' : sp; }
-  var FEED_STYLE = { dog: 'bowl', cat: 'bowl', bird: 'dish', turtle: 'float', gecko: 'tongs', frog: 'tongs', hedgehog: 'dish', fish: 'flake' };
+  var FEED_STYLE = { dog: 'bowl', cat: 'bowl', bird: 'dish', turtle: 'float', gecko: 'tongs', frog: 'tongs', hedgehog: 'dish', rodent: 'dish', fish: 'flake' };
 
   function breed(id) { for (var i = 0; i < BREEDS.length; i++) if (BREEDS[i].id === id) return BREEDS[i]; return null; }
   function spOf(p) { var b = breed(p && p.breedId); return b ? b.sp : 'dog'; }

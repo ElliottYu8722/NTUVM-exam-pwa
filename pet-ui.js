@@ -551,7 +551,7 @@
     });
     body.appendChild(seg);
     var grid = h('div', { class: 'breeds', style: 'margin-top:12px' });
-    var exSub = { hedgehog: '刺蝟', gecko: '守宮', frog: '角蛙', fish: '魚' };
+    var exSub = { hedgehog: '刺蝟', rodent: '鼠類', gecko: '守宮', frog: '角蛙', fish: '魚' };
     C.BREEDS.filter(function (b) { return (C.adoptGroupOf ? C.adoptGroupOf(b) : b.sp) === adoptSp; }).forEach(function (b) {
       var sub = b.sp === 'dog' ? ({ hard: '大型犬', mid: '中型犬', easy: '小型犬' })[b.tier] || '' : (b.sp === 'bird' ? ({ hard: '大型鳥', mid: '中型鳥', easy: '小型鳥' })[b.tier] || '' : (exSub[b.sp] || ''));
       var nmTxt = b.name.indexOf('（') > 0 ? b.name.replace(/（/, '\n（') : b.name;
@@ -676,7 +676,7 @@
     }
 
     addAccordion('clothes', '衣服', function (cl) {
-      var icons = { normal: '衣', trend: '潮', gold: '金', xmas: '聖', butterfly: '蝶', angel: '翼', sales: '衫', sailor: '水', rocker: '搖', vet: '醫', wizard: '魔' };
+      var icons = { normal: '衣', trend: '潮', gold: '金', xmas: '聖', butterfly: '蝶', angel: '翼', sales: '衫', sailor: '水', rocker: '搖', vet: '醫', wizard: '魔', varsity: '棒' };
       var icStyles = {
         gold: 'background:#fff3c4;color:#a87b00',
         xmas: 'background:#fde4e4;color:#c0392b',
@@ -686,7 +686,8 @@
         sailor: 'background:#e3ecfa;color:#1e3a6e',
         rocker: 'background:#ece6f5;color:#2b1f3a',
         vet: 'background:#e0f5f2;color:#1f7a6e',
-        wizard: 'background:#ede4fb;color:#5a2d91'
+        wizard: 'background:#ede4fb;color:#5a2d91',
+        varsity: 'background:#f7eed8;color:#2456a8'
       };
       Object.keys(C.CLOTHES).forEach(function (k) {
         var c = C.CLOTHES[k], on = p.wear === k, owned = p.items.clothes[k];

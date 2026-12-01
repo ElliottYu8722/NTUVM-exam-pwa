@@ -120,6 +120,11 @@
     tiely: B({ s: 0.52, col: '#f6eab0', col2: '#fbf2c8', col3: '#efdf98', hc: '#f9e66a', ck: '#f08a3a', crest: '#f6e06a', crestN: 3, bk: '#e8d8c8', tc: '#efdf98', tail: 1.0, eye: '#5a1f2a' }),
     slider: { sp: 'turtle', s: 0.62, col: '#5f8a3a', col2: '#e3d27a', col3: '#3f5f2a', skin: '#6f9a4a', ear: '#d9332b' },
     hedgehog: { sp: 'hedgehog', s: 0.58, col: '#7a5c47', col2: '#f4e6d2', col3: '#4a3527', col4: '#dfd0ba', skin: '#ebd6be' },
+    guineaPig: { sp: 'rodent', kind: 'guinea', s: 0.60, col: '#d97c3a', col2: '#fff8ee', col3: '#5b3a24', skin: '#f0b6be' },
+    mapleHamster: { sp: 'rodent', kind: 'hamster', s: 0.50, col: '#b86d3b', col2: '#f8ead6', col3: '#5c3318', skin: '#f2b0bc' },
+    hamsterYellow: { sp: 'rodent', kind: 'hamster', s: 0.50, col: '#f0be5e', col2: '#fff5dc', col3: '#c98c2b', skin: '#f5b6c2' },
+    hamsterGray: { sp: 'rodent', kind: 'hamster', s: 0.50, col: '#9ea6b2', col2: '#f5f7fa', col3: '#555c68', skin: '#f2b5c0' },
+    fancyRat: { sp: 'rodent', kind: 'rat', s: 0.56, col: '#3a3840', col2: '#f7f5f0', col3: '#4d4a54', skin: '#efb4b8' },
     leo: { sp: 'gecko', s: 0.58, col: '#f2c54a', col2: '#fbe9b0', col3: '#3a2a22', skin: '#f2c54a' },
     leoBW: { sp: 'gecko', s: 0.58, col: '#f2f3f6', col2: '#ffffff', col3: '#1e2026', skin: '#eceef2' },
     horned: { sp: 'frog', s: 0.62, col: '#8cc04a', col2: '#f3ecd2', col3: '#4f7a2c', col4: '#a5532e', skin: '#8cc04a' },
@@ -401,12 +406,124 @@
     g.scale.setScalar(pr.s); U.scale = pr.s; g.userData = U;
     return g;
   }
+  function buildRodent(p, pr) {
+    var kind = pr.kind || 'hamster', bc = p.bcs || 5, bw = 0.78 + 0.045 * bc;
+    var isGuinea = kind === 'guinea', isRat = kind === 'rat';
+    var tw = (isGuinea ? 0.35 : isRat ? 0.27 : 0.33) * bw;
+    var th = (isGuinea ? 0.27 : isRat ? 0.22 : 0.26) * (0.88 + 0.028 * bc);
+    var tl = isGuinea ? 0.48 : isRat ? 0.45 : 0.36;
+    var leg = isRat ? 0.12 : 0.10;
+    var hr = isGuinea ? 0.24 : isRat ? 0.20 : 0.22;
+    var g = new T.Group();
+    var U = { pr: pr, th: th, tl: tl, tw: tw, leg: leg, hr: hr, legs: [], ears: [], brows: [], cheeks: [], eyes: [], rodent: true, rodentKind: kind };
+    var upper = new T.Group(); upper.position.y = leg * 0.7 + th * 0.88; g.add(upper); U.upper = upper; U.upperBase = upper.position.y;
+
+    // Body: cream belly + species-specific coat markings
+    var baseBodyCol = isGuinea ? pr.col2 : (isRat ? pr.col2 : pr.col);
+    var torso = mesh(sph(1), baseBodyCol, 0, -th * 0.04, 0, tw, th * 0.96, tl, 0.04); upper.add(torso); U.torso = torso;
+    if (isGuinea) {
+      // Tri-color guinea pig patches (warm ginger saddle + dark chocolate rump patch)
+      upper.add(mesh(sph(1), pr.col, tw * 0.22, th * 0.18, tl * 0.12, tw * 0.88, th * 0.82, tl * 0.56, 0.04));
+      upper.add(mesh(sph(1), pr.col3, -tw * 0.24, th * 0.12, -tl * 0.38, tw * 0.78, th * 0.76, tl * 0.52, 0.04));
+    } else if (isRat) {
+      // Hooded fancy rat dark shoulder/back saddle patch
+      upper.add(mesh(sph(1), pr.col, 0, th * 0.18, tl * 0.44, tw * 0.96, th * 0.84, tl * 0.46, 0.04));
+      upper.add(mesh(sph(1), pr.col, 0, th * 0.44, -tl * 0.05, tw * 0.42, th * 0.56, tl * 0.62, 0.04));
+    } else {
+      // Hamster cream belly + iconic dorsal stripe
+      upper.add(mesh(sph(1), pr.col2, 0, -th * 0.26, tl * 0.04, tw * 0.88, th * 0.72, tl * 0.86, 0.04));
+      if (pr.col3) upper.add(mesh(sph(1), pr.col3, 0, th * 0.86, -tl * 0.04, tw * 0.18, th * 0.14, tl * 0.76, 0.03));
+    }
+
+    // Short cute paws
+    var pawCol = pr.skin || '#f2b5c0';
+    [[-1, 1], [1, 1], [-1, -1], [1, -1]].forEach(function (lp) {
+      limb(g, U, pr, lp[0] * tw * 0.56, leg + 0.03, lp[1] * tl * 0.48, leg + 0.02, 0.042, pawCol, lp[1] > 0, [-0.5, 0, 0.5]);
+    });
+
+    // Head, snout, ears, cheeks & whiskers
+    var head = new T.Group(); head.position.set(0, isRat ? th * 0.04 : th * 0.02, tl * (isGuinea ? 0.78 : isRat ? 0.86 : 0.76));
+    upper.add(head); U.head = head; U.headBase = head.position.y;
+    var headCol = isRat ? pr.col : pr.col;
+    head.add(mesh(sph(hr), headCol, 0, 0, 0, isGuinea ? 1.02 : isRat ? 0.92 : 1.04, isGuinea ? 0.92 : 0.9, isRat ? 1.12 : 0.96, 0.045));
+
+    if (isGuinea) {
+      // White blaze down forehead + plump lower snout
+      head.add(mesh(sph(hr * 0.48), pr.col2, 0, -hr * 0.04, hr * 0.72, 0.72, 0.96, 0.62, 0.04));
+      head.add(mesh(sph(hr * 0.46), pr.col2, 0, -hr * 0.22, hr * 0.78, 1.12, 0.76, 0.72, 0.04));
+      head.add(mesh(sph(hr * 0.14), pawCol, 0, -hr * 0.16, hr * 1.14, 1.15, 0.85, 0.75));
+      // Soft folded petal ears
+      [-1, 1].forEach(function (sd) {
+        var er = mesh(sph(hr * 0.34), pr.col3, sd * hr * 0.92, hr * 0.34, -hr * 0.08, 0.32, 0.88, 0.95, 0.05);
+        er.rotation.z = sd * 0.58; er.rotation.y = sd * 0.25;
+        er.add(mesh(sph(hr * 0.22), pawCol, 0, -hr * 0.02, hr * 0.05, 0.36, 0.72, 0.6));
+        head.add(er); U.ears.push(er);
+      });
+    } else if (isRat) {
+      // Pointed cute rat muzzle + pink nose + large rounded pink ears
+      var snout = mesh(new T.ConeGeometry(hr * 0.44, hr * 1.05, 12), pr.col, 0, -hr * 0.12, hr * 0.95, 1, 0.82, 1, 0.045);
+      snout.rotation.x = Math.PI / 2; head.add(snout);
+      head.add(mesh(sph(hr * 0.14), pawCol, 0, -hr * 0.12, hr * 1.46, 1.1, 0.92, 0.9));
+      [-1, 1].forEach(function (sd) {
+        var er = mesh(sph(hr * 0.44), pawCol, sd * hr * 0.76, hr * 0.64, -hr * 0.18, 0.28, 1.0, 0.96, 0.04);
+        er.rotation.z = -sd * 0.38; er.rotation.y = sd * 0.35;
+        er.add(mesh(sph(hr * 0.3), '#f6cbd4', 0, 0, hr * 0.04, 0.35, 0.8, 0.7));
+        head.add(er); U.ears.push(er);
+      });
+    } else {
+      // Hamster puffy cheek pouches, cute nose & perky small round ears
+      [-1, 1].forEach(function (sd) {
+        head.add(mesh(sph(hr * 0.42), pr.col2, sd * hr * 0.52, -hr * 0.22, hr * 0.56, 1.05, 0.86, 0.86, 0.045));
+      });
+      head.add(mesh(sph(hr * 0.28), pr.col2, 0, -hr * 0.18, hr * 0.82, 1.08, 0.82, 0.74, 0.04));
+      head.add(mesh(sph(hr * 0.12), pawCol, 0, -hr * 0.1, hr * 1.04, 1.15, 0.85, 0.8));
+      [-1, 1].forEach(function (sd) {
+        var er = mesh(sph(hr * 0.26), pr.col, sd * hr * 0.74, hr * 0.7, -hr * 0.1, 0.36, 0.96, 0.92, 0.05);
+        er.rotation.z = -sd * 0.32;
+        er.add(mesh(sph(hr * 0.17), pawCol, 0, 0, hr * 0.05, 0.42, 0.75, 0.5));
+        head.add(er); U.ears.push(er);
+      });
+    }
+    // Delicate whiskers
+    [-1, 1].forEach(function (sd) {
+      [-0.14, 0.08].forEach(function (wy) {
+        var wh = mesh(new T.CylinderGeometry(0.004, 0.003, hr * 0.7, 5), '#ffffff', sd * hr * 0.58, -hr * 0.18 + wy * hr, hr * (isRat ? 1.1 : 0.85));
+        wh.rotation.z = Math.PI / 2 + sd * (wy * 1.4); wh.rotation.y = -sd * 0.22;
+        head.add(wh);
+      });
+    });
+
+    var jaw = mesh(sph(hr * 0.16), '#a84a5a', 0, -hr * 0.32, hr * 0.78, 1, 0.01, 0.7); head.add(jaw); U.jaw = jaw; U.jawR = hr * 0.16;
+    faceKit(head, U, hr, [hr * 0.52, hr * 0.18, hr * 0.68], hr * 0.16, '#141010', '#ff8aa8', '#fffaf2');
+
+    // Tail: long sleek pink rat tail vs tiny hamster puff vs guinea pig stub
+    var tail = new T.Group(); tail.position.set(0, -th * 0.18, -tl * 0.94); tail.rotation.order = 'YXZ'; upper.add(tail); U.tail = tail;
+    if (isRat) {
+      for (var ti = 0; ti < 5; ti++) {
+        var r0 = 0.036 * (1 - ti * 0.14), r1 = 0.036 * (1 - (ti + 1) * 0.14);
+        var seg = mesh(new T.CylinderGeometry(r1, r0, 0.12, 8), pawCol, 0, ti * 0.012 - 0.02, -0.06 - ti * 0.11);
+        seg.rotation.x = Math.PI / 2 - 0.12 + ti * 0.05;
+        tail.add(seg);
+      }
+      tail.rotation.x = 0.08;
+    } else if (isGuinea) {
+      tail.add(mesh(sph(0.032), pr.col3, 0, 0, 0, 1, 0.9, 0.8));
+      tail.rotation.x = -1.2;
+    } else {
+      tail.add(mesh(sph(0.052), pr.col2, 0, 0.03, -0.02, 1, 1.05, 1.05, 0.05));
+      tail.rotation.x = -1.1;
+    }
+    U.tailBase = tail.rotation.x;
+    g.scale.setScalar(pr.s); U.scale = pr.s; g.userData = U;
+    return g;
+  }
   var SP_OUTFIT = {
     dog:      { hat: 0.8,  hs: 1,    cy: -0.5,  cz: -0.22, sx: 0.93, sy: 0.93, rx: 1.15, by: -0.9,  bz: 0.28, wingY: 0.92, wingZ: 0.05, wingS: 1.0,  eyeY: 0.12, eyeZ: 0.96, eyeW: 0.95, chestY: -0.82, chestZ: 0.36 },
     cat:      { hat: 0.8,  hs: 1,    cy: -0.5,  cz: -0.22, sx: 0.93, sy: 0.93, rx: 1.15, by: -0.9,  bz: 0.28, wingY: 0.92, wingZ: 0.05, wingS: 1.0,  eyeY: 0.12, eyeZ: 0.96, eyeW: 0.95, chestY: -0.82, chestZ: 0.36 },
     bird:     { hat: 0.82, hs: 0.9,  cy: -0.55, cz: -0.12, sx: 0.85, sy: 0.85, rx: 1.15, by: -0.9,  bz: 0.28, wingY: 0.45, wingZ: -0.55, wingS: 0.85, eyeY: 0.15, eyeZ: 0.92, eyeW: 1.05, chestY: -0.8,  chestZ: 0.35 },
     turtle:   { hat: 0.62, hs: 0.9,  cy: -0.2,  cz: -0.8,  sx: 0.7,  sy: 0.62, rx: 0,    by: -0.82, bz: -0.8, wingY: 1.35, wingZ: -0.05, wingS: 0.95, eyeY: 0.28, eyeZ: 1.05, eyeW: 0.95, chestY: -0.78, chestZ: -0.65 },
     hedgehog: { hat: 0.68, hs: 0.85, cy: -0.15, cz: -0.62, sx: 0.88, sy: 0.75, rx: 0.2,  by: -0.78, bz: -0.42, wingY: 1.12, wingZ: -0.08, wingS: 0.9,  eyeY: 0.18, eyeZ: 0.96, eyeW: 0.98, chestY: -0.68, chestZ: -0.25 },
+    rodent:   { hat: 0.72, hs: 0.88, cy: -0.2,  cz: -0.58, sx: 0.9,  sy: 0.78, rx: 0.3,  by: -0.78, bz: -0.35, wingY: 1.05, wingZ: -0.04, wingS: 0.9,  eyeY: 0.18, eyeZ: 0.96, eyeW: 0.98, chestY: -0.70, chestZ: -0.20 },
     gecko:    { hat: 0.42, hs: 0.85, cy: -0.05, cz: -0.8,  sx: 0.8,  sy: 0.5,  rx: 0,    by: -0.56, bz: -0.8, wingY: 0.95, wingZ: 0.0,  wingS: 0.85, eyeY: 0.26, eyeZ: 0.95, eyeW: 1.05, chestY: -0.52, chestZ: -0.6 },
     frog:     { hat: 0.42, hs: 0.75, cy: -0.05, cz: -0.7,  sx: 0.85, sy: 0.46, rx: 0,    by: -0.52, bz: -0.7, wingY: 0.92, wingZ: -0.15, wingS: 0.9,  eyeY: 0.52, eyeZ: 0.68, eyeW: 0.95, chestY: -0.45, chestZ: -0.52 },
     fish:     { hat: 0.88, hs: 0.8,  cy: 0,     cz: -0.65, sx: 0.6,  sy: 0.85, rx: 0,    by: -0.88, bz: -0.65, wingY: 0.82, wingZ: -0.05, wingS: 0.75, eyeY: 0.24, eyeZ: 0.86, eyeW: 0.95, chestY: -0.82, chestZ: -0.48 }
@@ -827,6 +944,133 @@
     addSparkles(U, 12, [0xc77dff, 0xffd740, 0x72efdd, 0xffffff], 1.42);
     U.outfitTag = 'wizard';
   }
+  var vmBadgeTex = null;
+  function makeVmTex() {
+    if (vmBadgeTex) return vmBadgeTex;
+    if (!T || !T.CanvasTexture || typeof document === 'undefined' || !document.createElement) return null;
+    var c = document.createElement('canvas');
+    if (!c || typeof c.getContext !== 'function') return null;
+    c.width = 256; c.height = 192;
+    var ctx = c.getContext('2d');
+    if (!ctx) return null;
+    // Cream varsity patch with royal-blue double border and bold "VM" lettering
+    ctx.fillStyle = '#f8f0dc';
+    ctx.fillRect(0, 0, 256, 192);
+    ctx.strokeStyle = '#2456a8';
+    ctx.lineWidth = 14;
+    if (ctx.strokeRect) ctx.strokeRect(10, 10, 236, 172);
+    ctx.strokeStyle = '#d9b56a';
+    ctx.lineWidth = 4;
+    if (ctx.strokeRect) ctx.strokeRect(22, 22, 212, 148);
+    ctx.font = '900 112px Georgia,"Times New Roman",serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    if (ctx.strokeText) {
+      ctx.strokeStyle = '#15366e';
+      ctx.lineWidth = 10;
+      ctx.strokeText('VM', 128, 102);
+    }
+    ctx.fillStyle = '#2456a8';
+    if (ctx.fillText) ctx.fillText('VM', 128, 102);
+    var tex = new T.CanvasTexture(c);
+    if (T.SRGBColorSpace) tex.colorSpace = T.SRGBColorSpace;
+    tex.needsUpdate = true;
+    vmBadgeTex = tex;
+    return tex;
+  }
+  function varsityGear(U, sp) {
+    var hr = U.hr, head = U.head, k = SP_OUTFIT[sp] || SP_OUTFIT.dog, hs = k.hs, mam = sp === 'dog' || sp === 'cat';
+    var cream = toon('#f7eed8', { side: T.DoubleSide });
+    var blue = toon('#2456a8', { side: T.DoubleSide });
+    var navy = toon('#193d7a', { side: T.DoubleSide });
+    // Cream varsity jacket body + varsity blue ribbed collar/hem trim & stripe accents
+    addBodyWrap(U, sp, cream, mam ? 0.1 : 0.14, mam ? 0.54 : 0.36, 1.055);
+    addBodyWrap(U, sp, blue, mam ? 0.36 : 0.32, mam ? 0.08 : 0.075, 1.068);
+    addBodyWrap(U, sp, blue, mam ? -0.16 : -0.04, mam ? 0.08 : 0.075, 1.068);
+    addBodyWrap(U, sp, cream, mam ? 0.36 : 0.32, mam ? 0.025 : 0.025, 1.074);
+    addBodyWrap(U, sp, cream, mam ? -0.16 : -0.04, mam ? 0.025 : 0.025, 1.074);
+
+    // Varsity blue raglan sleeve/shoulder panels on both flanks
+    if (U.upper) {
+      [-1, 1].forEach(function (sd) {
+        var sl = mesh(sph(1), blue, sd * U.tw * (mam ? 0.94 : 0.92), -U.th * 0.05, U.tl * (mam ? 0.2 : 0.15), U.tw * 0.22, U.th * 0.62, U.tl * (mam ? 0.36 : 0.28), 0.03);
+        U.upper.add(sl);
+      });
+    }
+
+    // "VM" varsity badges (back patch + side badges)
+    var vmTex = makeVmTex();
+    var badgeMat = vmTex
+      ? new T.MeshBasicMaterial({ map: vmTex, side: T.DoubleSide })
+      : toon('#2456a8', { side: T.DoubleSide });
+    var badges = [];
+    if (U.upper) {
+      var bW = Math.max(0.14, Math.min(U.tw, U.tl) * (mam ? 0.95 : 0.78));
+      var bH = bW * 0.75;
+      var backBadge = new T.Mesh(new T.PlaneGeometry(bW, bH), badgeMat);
+      backBadge.position.set(0, U.th * (sp === 'turtle' ? 1.24 : sp === 'hedgehog' ? 1.12 : 1.08), U.tl * (mam ? 0.06 : 0.02));
+      backBadge.rotation.x = -Math.PI / 2;
+      backBadge.userData = { text: 'VM' };
+      U.upper.add(backBadge); badges.push(backBadge);
+      [-1, 1].forEach(function (sd) {
+        var sW = bW * 0.66, sH = sW * 0.75;
+        var sb = new T.Mesh(new T.PlaneGeometry(sW, sH), badgeMat);
+        sb.position.set(sd * U.tw * 1.09, U.th * (sp === 'turtle' ? 0.45 : 0.04), U.tl * (mam ? 0.08 : 0.06));
+        sb.rotation.y = sd * Math.PI / 2;
+        sb.userData = { text: 'VM' };
+        U.upper.add(sb); badges.push(sb);
+      });
+    }
+
+    // Continuous varsity blue neck cowl connecting jacket body smoothly to the hood
+    var cowl = new T.Group();
+    cowl.position.set(0, k.cy * hr, k.cz * hr);
+    cowl.rotation.x = k.rx;
+    cowl.add(mesh(new T.TorusGeometry(1, 0.19, 10, 28), blue, 0, 0, 0, k.sx * hr * 1.04, k.sy * hr * 1.04, Math.min(k.sx, k.sy) * hr * 0.92));
+    cowl.add(mesh(new T.TorusGeometry(1, 0.085, 8, 28), cream, 0, 0, hr * 0.06, k.sx * hr * 1.09, k.sy * hr * 1.09, Math.min(k.sx, k.sy) * hr * 0.6));
+    head.add(cowl);
+
+    // Connected hoodie covering top, back & sides of head (leaving face/eyes clearly visible!)
+    var hood = new T.Group();
+    hood.position.set(0, hr * (sp === 'gecko' || sp === 'frog' ? 0.16 : 0.06), -hr * 0.06);
+    var hoodR = hr * (sp === 'frog' ? 1.1 : 1.18) * Math.max(0.86, hs);
+    // Outer varsity blue hood shell (covers crown, back, and sides; open at the front face)
+    var outerShell = new T.Mesh(new T.SphereGeometry(hoodR, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.68), blue);
+    outerShell.rotation.x = -1.05;
+    outerShell.scale.set(1.04, 1.02, 1.08);
+    hood.add(outerShell);
+    // Warm cream inner lining peeking along front edge
+    var innerShell = new T.Mesh(new T.SphereGeometry(hoodR * 0.955, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.66), cream);
+    innerShell.rotation.x = -1.05;
+    innerShell.scale.set(1.03, 1.01, 1.06);
+    hood.add(innerShell);
+    // Cream folded front rim framing the face opening
+    var faceRim = mesh(new T.TorusGeometry(hoodR * 0.88, hr * 0.095, 8, 24), cream, 0, hr * 0.08, hr * 0.44, 1.0, 0.92, 0.72);
+    faceRim.rotation.x = 0.24;
+    hood.add(faceRim);
+    // Back hood fabric drape bridging smoothly down toward jacket collar
+    var drape = mesh(new T.CylinderGeometry(hoodR * 0.72, hoodR * 0.94, hr * 0.72, 16, 1, true, Math.PI * 0.25, Math.PI * 1.5), blue, 0, -hr * 0.34, -hr * 0.26);
+    drape.rotation.x = 0.38;
+    hood.add(drape);
+    // Subtle navy varsity center seam stripe along top of hood
+    var seam = mesh(new T.TorusGeometry(hoodR * 1.01, hr * 0.032, 6, 18, Math.PI * 0.9), navy, 0, 0, 0);
+    seam.rotation.y = Math.PI / 2; seam.rotation.z = 0.35;
+    hood.add(seam);
+    head.add(hood);
+
+    // Dangling cream hoodie drawstrings with varsity blue aglet tips at chest
+    var dy = k.rx ? k.chestY * hr : (k.cy - k.sy) * hr - hr * 0.02;
+    var dz = k.rx ? k.chestZ * hr : k.cz * hr + hr * 0.08;
+    [-1, 1].forEach(function (sd) {
+      var st = mesh(new T.CylinderGeometry(hr * 0.026, hr * 0.024, hr * 0.34, 8), cream, sd * hr * 0.14, dy - hr * 0.14, dz);
+      st.rotation.z = sd * 0.12; head.add(st);
+      head.add(mesh(sph(hr * 0.042), blue, sd * hr * 0.16, dy - hr * 0.32, dz));
+    });
+
+    U.outfitTag = 'varsity';
+    U.varsityHood = hood;
+    U.varsityBadges = badges;
+  }
   function applyOutfit(U, sp, wear) {
     if (!wear) return;
     var mam = sp === 'dog' || sp === 'cat';
@@ -849,6 +1093,8 @@
       vetGear(U, sp);
     } else if (wear === 'wizard') {
       wizardGear(U, sp);
+    } else if (wear === 'varsity') {
+      varsityGear(U, sp);
     } else if (mam && (wear === 'normal' || wear === 'trend')) {
       var cols = { normal: '#4aa3df', trend: '#ff6fae' };
       addBodyWrap(U, sp, toon(cols[wear], { side: T.DoubleSide }), 0.1, 0.5, 1.05);
@@ -877,6 +1123,7 @@
       bird: { hat: 0.82, hs: 0.9, cy: -0.55, cz: -0.12, sx: 0.85, sy: 0.85, rx: 1.15, by: -0.9, bz: 0.28 },
       turtle: { hat: 0.62, hs: 0.9, cy: -0.2, cz: -0.8, sx: 0.7, sy: 0.62, rx: 0 },
       hedgehog: { hat: 0.68, hs: 0.85, cy: -0.15, cz: -0.62, sx: 0.88, sy: 0.75, rx: 0.2, by: -0.78, bz: -0.42 },
+      rodent: { hat: 0.72, hs: 0.88, cy: -0.2, cz: -0.58, sx: 0.9, sy: 0.78, rx: 0.3, by: -0.78, bz: -0.35 },
       gecko: { hat: 0.42, hs: 0.85, cy: -0.05, cz: -0.8, sx: 0.8, sy: 0.5, rx: 0 },
       frog: { hat: 0.42, hs: 0.75, cy: -0.05, cz: -0.7, sx: 0.85, sy: 0.46, rx: 0 },
       fish: { hat: 0.88, hs: 0.8, cy: 0, cz: -0.65, sx: 0.6, sy: 0.85, rx: 0 }
@@ -934,7 +1181,7 @@
   }
   function buildPet(p, ageF) {
     var pr = PARAMS[p.breedId] || PARAMS.mixdog, eg0;
-    var EXB = { bird: buildBird, turtle: buildTurtle, gecko: buildGecko, frog: buildFrog, fish: buildFish, hedgehog: buildHedgehog };
+    var EXB = { bird: buildBird, turtle: buildTurtle, gecko: buildGecko, frog: buildFrog, fish: buildFish, hedgehog: buildHedgehog, rodent: buildRodent };
     if (EXB[pr.sp]) {
       eg0 = EXB[pr.sp](p, pr);
       var eWear = p.wear && p.items && p.items.clothes && p.items.clothes[p.wear] ? p.wear : '';
@@ -1533,7 +1780,7 @@
     R.bowl.visible = R.water.visible = sp === 'dog' || sp === 'cat';
     R.cageS.visible = sp === 'bird' && !it.stroller; R.cageL.visible = sp === 'bird' && !!it.stroller;
     R.perch.visible = sp === 'bird' && !!it.harness;
-    var lizard = sp === 'gecko' || sp === 'frog' || sp === 'hedgehog';
+    var lizard = sp === 'gecko' || sp === 'frog' || sp === 'hedgehog' || sp === 'rodent';
     R.tub.visible = sp === 'turtle'; R.box.visible = lizard && !it.stroller; R.terra.visible = lizard && !!it.stroller;
     R.uvb.visible = !!it.uvb && (sp === 'turtle' || sp === 'gecko');
     if (R.stroller) R.stroller.visible = !!p._previewStroller && (sp === 'dog' || sp === 'cat');
