@@ -121,8 +121,11 @@
     if (!room) return true;
     if (room.permanent) return false;
     now = now || Date.now();
-    if (activeMembers(room, now).length > 0) return false;
-    return (now - (room.updatedTs || room.createdTs || 0)) > TEMP_ROOM_TTL;
+    var mems = activeMembers(room, now);
+    var hostActive = mems.some(function (m) { return m.code === room.hostCode; });
+    if (hostActive) return false;
+    // 剛建立尚未進入前保留 20 秒緩衝，之後若房主不在線即視為已關閉
+    return (now - (room.createdTs || 0)) > 20000;
   }
   function isHost(room, code) {
     var c = code != null ? code : (me() ? me().friendCode : '');
@@ -824,7 +827,14 @@
     this.kd = function (e) { if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return; self.keys[e.key.toLowerCase()] = true; };
     this.ku = function (e) { self.keys[e.key.toLowerCase()] = false; };
     this.onBlur = function () { self.keys = {}; };
-    window.addEventListener('keydown', this.kd); window.addEventListener('keyup', this.ku); window.addEventListener('blur', this.onBlur);
+    this.onUnload = function () {
+      if (self.room && !self.room.permanent && self.isHost()) {
+        removeLocalRoom(self.room.id);
+        var d0 = db();
+        if (d0) { try { d0.collection(COL).doc(self.room.id).delete().catch(function () {}); } catch (e) {} }
+      }
+    };
+    window.addEventListener('keydown', this.kd); window.addEventListener('keyup', this.ku); window.addEventListener('blur', this.onBlur); window.addEventListener('beforeunload', this.onUnload);
     root.Pet3D.loadThree().then(function () {
       I = root.Pet3D._i(); T = I.T; AV = root.PetAvatar;
       SH = (root.PetLobby && root.PetLobby.shared) || { clamp: clamp, angDiff: angDiff, petPose: function () {} };
@@ -1706,13 +1716,18 @@
     if (this.hb) clearInterval(this.hb);
     if (this.roomUnsub) { try { this.roomUnsub(); } catch (e) {} this.roomUnsub = null; }
     if (this.chatUnsub) { try { this.chatUnsub(); } catch (e) {} this.chatUnsub = null; }
-    // 從房間成員移除自己
-    var o = me();
-    if (o && this.room && this.room.members && this.room.members[o.friendCode]) {
+    // 若未勾選永久存在且為房主離開，直接刪除討論室，不再顯示於大廳
+    var o = me(), d = db();
+    if (this.room && !this.room.permanent && this.isHost()) {
+      removeLocalRoom(this.room.id);
+      try { localStorage.removeItem(this.chatStorageKey()); } catch (e) {}
+      if (d) {
+        d.collection(COL).doc(this.room.id).delete().catch(function () {});
+      }
+    } else if (o && this.room && this.room.members && this.room.members[o.friendCode]) {
       delete this.room.members[o.friendCode];
       this.room.updatedTs = Date.now();
       upsertLocalRoom(this.room);
-      var d = db();
       if (d) {
         var delVal = fieldDelete();
         if (delVal) {
@@ -1727,6 +1742,7 @@
     window.removeEventListener('keydown', this.kd);
     window.removeEventListener('keyup', this.ku);
     window.removeEventListener('blur', this.onBlur);
+    if (this.onUnload) window.removeEventListener('beforeunload', this.onUnload);
     if (this.onResize) window.removeEventListener('resize', this.onResize);
     if (this.ren) { this.ren.dispose(); if (this.ren.forceContextLoss) this.ren.forceContextLoss(); }
     if (this.el) this.el.remove();

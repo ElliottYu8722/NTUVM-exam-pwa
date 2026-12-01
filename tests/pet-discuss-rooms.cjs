@@ -321,17 +321,24 @@ function makeNode3D(kind, geo, mat) {
   assert.strictEqual(afterDel, null, 'Deleted room must no longer exist');
 
   // 6. Verify Lobby pauses when entering DiscussRoom from Lobby and resumes on close
+  // Also verify: when host leaves a NON-permanent room, it is deleted & removed from lobby list; permanent room stays!
   win.PetLobby.start(['dog1']);
   await new Promise((r) => setImmediate(r));
   await new Promise((r) => setImmediate(r));
   const lob2 = win.PetLobby.current();
-  const rLob = await D.createRoom({ name: '大廳切換測試', seatCount: 5 });
+  const rLob = await D.createRoom({ name: '臨時討論室', seatCount: 5, permanent: false });
   await D.enterRoom(rLob.room.id, '', { fromLobby: true });
   await new Promise((r) => setImmediate(r));
   await new Promise((r) => setImmediate(r));
   assert.strictEqual(lob2.paused, true, 'Lobby must pause while user is inside 3D DiscussRoom');
   D.current().close();
   assert.strictEqual(lob2.paused, false, 'Lobby must resume when leaving 3D DiscussRoom');
+  assert.strictEqual(await D.fetchRoom(rLob.room.id), null, 'Non-permanent room MUST be deleted when host leaves');
+  let listedAfterLeave = [];
+  const uCheck = D.listRooms((arr) => { listedAfterLeave = arr; });
+  uCheck();
+  assert(!listedAfterLeave.some((r) => r.id === rLob.room.id), 'Deleted temporary room must NOT appear in 總圖討論室大廳 list');
+  assert(listedAfterLeave.some((r) => r.id === r7.room.id), 'Permanent room must STILL appear after host leaves');
   lob2.close();
 
   // 7. Verify Firestore FieldValue.delete() actually deletes kicked member & permission-denied UI delete refreshes immediately
