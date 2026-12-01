@@ -1020,8 +1020,8 @@
       drag.moved = Math.max(drag.moved, Math.abs(dx), Math.abs(dy));
       if (!drag.go) { if (drag.moved <= 6) return; drag.go = true; host.onOrbit(); }
       if (host.firstPerson && host.mode !== 'tank') {
-        drag.o.yaw = drag.yaw + dx * 0.006;
-        host.fpPitch = SH.clamp(drag.fpPitch + dy * 0.0045, -0.85, 0.85);
+        drag.o.yaw = drag.yaw - dx * 0.006;
+        host.fpPitch = SH.clamp(drag.fpPitch - dy * 0.0045, -0.85, 0.85);
       } else {
         drag.o.yaw = drag.yaw - dx * 0.008;
         drag.o.pitch = SH.clamp(drag.pitch + dy * 0.004, drag.lo, drag.hi);

@@ -801,8 +801,8 @@
       if (pinch) { var d = pd(); if (d > 10) self.setZoom(pinch.z * pinch.d / d); return; }
       if (!drag || e.pointerId !== drag.id) return;
       if (self.firstPerson) {
-        self.yaw = drag.yaw + (e.clientX - drag.x) * 0.006;
-        self.fpPitch = clamp(drag.fpPitch + (e.clientY - drag.y) * 0.0045, -0.85, 0.85);
+        self.yaw = drag.yaw - (e.clientX - drag.x) * 0.006;
+        self.fpPitch = clamp(drag.fpPitch - (e.clientY - drag.y) * 0.0045, -0.85, 0.85);
       } else {
         self.yaw = drag.yaw - (e.clientX - drag.x) * 0.008; self.pitch = clamp(drag.pitch + (e.clientY - drag.y) * 0.004, 0.2, 1.0);
       }

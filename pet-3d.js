@@ -3505,7 +3505,7 @@
       if (sdrag.dragging) {
         if (self.firstPerson) {
           self.fpYaw = sdrag.fpYaw - dx * 0.007;
-          self.fpPitch = clamp(sdrag.fpPitch + dy * 0.0045, -0.75, 0.75);
+          self.fpPitch = clamp(sdrag.fpPitch - dy * 0.0045, -0.75, 0.75);
         } else {
           if (!self.busy()) self.camGoal = null;
           var w = Math.max(200, self.el.clientWidth || 320);
