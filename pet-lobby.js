@@ -3,6 +3,13 @@
   'use strict';
   var T = null, I = null, AV = null;
   var WALK = 2.6, RUN = 5.4, NEAR = 3.2, BX = 33, BZ = 40;
+  var BIRDS_HIDE_KEY = 'ntuvm_hide_npc_birds';
+  function getSavedBirdsHidden() {
+    try { return !!(root.localStorage && root.localStorage.getItem(BIRDS_HIDE_KEY) === '1'); } catch (_) { return false; }
+  }
+  function saveBirdsHidden(hidden) {
+    try { if (root.localStorage) root.localStorage.setItem(BIRDS_HIDE_KEY, hidden ? '1' : '0'); } catch (_) {}
+  }
 
   function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
   function rng(seed) { var a = seed >>> 0; return function () { a = (a + 0x6D2B79F5) | 0; var t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -203,9 +210,13 @@
       for (var j = 0; j < 3; j++) cg.add(M(new T.SphereGeometry(3 + r() * 2, 10, 8), new T.MeshBasicMaterial({ color: 0xffffff, fog: false }), j * 3.2, r(), 0, 1.2, 0.7, 0.9));
       g.add(cg); clouds.push(cg);
     }
+    var hasBirdNpcs = !!(birdSys && birdSys.birds && birdSys.birds.length);
     return {
       group: g, obs: obs, boxes: boxes, tables: tables, benches: benches, discussDoors: discussDoors,
-      birds: birdSys ? birdSys.birds : [], dustPatches: birdSys ? birdSys.dustPatches : [],
+      birdSys: birdSys, birds: birdSys ? birdSys.birds : [], dustPatches: birdSys ? birdSys.dustPatches : [],
+      hasBirdNpcs: hasBirdNpcs,
+      setBirdsVisible: function (v) { return birdSys && birdSys.setVisible ? birdSys.setVisible(v) : !!v; },
+      isBirdsVisible: function () { return birdSys && birdSys.isVisible ? birdSys.isVisible() : true; },
       update: function (t, dt) {
         clouds.forEach(function (c) { c.position.x += dt * 0.8; if (c.position.x > 80) c.position.x = -80; });
         bell.rotation.z = Math.sin(t * 0.8) * 0.04;
@@ -245,7 +256,7 @@
     this.petId = this.petIds[0] || '';
     this.keys = {}; this.jx = 0; this.jy = 0; this.yaw = 0; this.pitch = 0.42; this.zoomScale = 1; this.tt = 0;
     this.players = {}; this.state = 'load'; this.act = 'idle'; this.seat = null; this.sitMode = null; this.restT0 = 0;
-    this.firstPerson = false; this.fpPitch = 0;
+    this.firstPerson = false; this.fpPitch = 0; this.birdsHidden = false;
     this.waveT = 0; this.feedT = 0; this.feedTarget = null; this.studySec = 0;
   }
   Lobby.prototype.setZoom = function (z) { this.zoomScale = clamp(z, 0.45, 2.0); };
@@ -503,10 +514,20 @@
     zbar.appendChild(mkBtn('＋', 'width:38px;height:38px;padding:0;border-radius:12px;background:rgba(30,26,22,.58);font-size:18px;box-shadow:none', function () { self.setZoom(self.zoomScale * 0.85); }));
     zbar.appendChild(mkBtn('－', 'width:38px;height:38px;padding:0;border-radius:12px;background:rgba(30,26,22,.58);font-size:18px;box-shadow:none', function () { self.setZoom(self.zoomScale * 1.18); }));
     el.appendChild(zbar);
-    this.camModeBtn = mkBtn('第一人稱', 'position:absolute;right:12px;top:calc(max(10px,env(safe-area-inset-top)) + 68px);z-index:3;padding:8px 12px;font-size:13px;border-radius:12px;background:rgba(30,26,22,.58);box-shadow:none;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)', function () { self.toggleFirstPerson(); });
+    var trBar = document.createElement('div');
+    trBar.style.cssText = 'position:absolute;right:12px;top:calc(max(10px,env(safe-area-inset-top)) + 68px);z-index:3;display:flex;gap:6px;align-items:center';
+    if (this.world && this.world.hasBirdNpcs) {
+      this.birdToggleBtn = mkBtn('隱藏鳥類', 'padding:8px 12px;font-size:13px;border-radius:12px;background:rgba(30,26,22,.58);box-shadow:none;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);white-space:nowrap', function () { self.toggleBirdsHidden(); });
+      this.birdToggleBtn.title = '隱藏或顯示場景中的鳥類 NPC';
+      if (this.birdToggleBtn.setAttribute) { this.birdToggleBtn.setAttribute('data-bird-toggle-btn', '1'); this.birdToggleBtn.setAttribute('data-birds-hidden', '0'); }
+      trBar.appendChild(this.birdToggleBtn);
+    }
+    this.camModeBtn = mkBtn('第一人稱', 'padding:8px 12px;font-size:13px;border-radius:12px;background:rgba(30,26,22,.58);box-shadow:none;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);white-space:nowrap', function () { self.toggleFirstPerson(); });
     this.camModeBtn.title = '切換第一人稱 / 第三人稱視角 (V)';
     if (this.camModeBtn.setAttribute) { this.camModeBtn.setAttribute('data-cam-mode-btn', '1'); this.camModeBtn.setAttribute('data-cam-mode', '3p'); }
-    el.appendChild(this.camModeBtn);
+    trBar.appendChild(this.camModeBtn);
+    el.appendChild(trBar);
+    if (this.world && this.world.hasBirdNpcs) this.setBirdsHidden(getSavedBirdsHidden());
 
     var zone = document.createElement('div'); zone.style.cssText = 'position:absolute;left:0;bottom:0;width:48%;height:48%;touch-action:none;z-index:2';
     var base = document.createElement('div'); base.style.cssText = 'position:absolute;left:24px;bottom:calc(30px + env(safe-area-inset-bottom));width:132px;height:132px;border-radius:50%;background:rgba(255,255,255,.2);border:2px solid rgba(255,255,255,.55)';
@@ -657,6 +678,22 @@
   Lobby.prototype.toggleFirstPerson = function () {
     var next = this.setFirstPerson(!this.firstPerson);
     this.toast(next ? '已切換為第一人稱視角' : '已切換為第三人稱視角');
+    return next;
+  };
+  Lobby.prototype.setBirdsHidden = function (hide) {
+    this.birdsHidden = !!hide;
+    if (this.world && this.world.setBirdsVisible) this.world.setBirdsVisible(!this.birdsHidden);
+    saveBirdsHidden(this.birdsHidden);
+    if (this.birdToggleBtn) {
+      this.birdToggleBtn.textContent = this.birdsHidden ? '顯示鳥類' : '隱藏鳥類';
+      this.birdToggleBtn.style.background = this.birdsHidden ? 'rgba(78,154,120,.9)' : 'rgba(30,26,22,.58)';
+      if (this.birdToggleBtn.setAttribute) this.birdToggleBtn.setAttribute('data-birds-hidden', this.birdsHidden ? '1' : '0');
+    }
+    return this.birdsHidden;
+  };
+  Lobby.prototype.toggleBirdsHidden = function () {
+    var next = this.setBirdsHidden(!this.birdsHidden);
+    this.toast(next ? '已隱藏場景中的鳥類' : '已顯示場景中的鳥類');
     return next;
   };
   Lobby.prototype.enterExamMode = function () {

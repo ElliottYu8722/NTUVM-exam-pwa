@@ -9,6 +9,13 @@
   ];
   var WALK = 2.4, RUN = 6.2, MAPR = 96, LIMIT = 91.5;
   var SPF = { dog: 1, cat: 1, bird: 0.7, turtle: 0.45, gecko: 0.8, iguana: 0.78, frog: 0.6, hedgehog: 0.65, ferret: 0.85, rodent: 0.65 };
+  var BIRDS_HIDE_KEY = 'ntuvm_hide_npc_birds';
+  function getSavedBirdsHidden() {
+    try { return !!(root.localStorage && root.localStorage.getItem(BIRDS_HIDE_KEY) === '1'); } catch (_) { return false; }
+  }
+  function saveBirdsHidden(hidden) {
+    try { if (root.localStorage) root.localStorage.setItem(BIRDS_HIDE_KEY, hidden ? '1' : '0'); } catch (_) {}
+  }
 
   function rng(seed) {
     var a = seed >>> 0;
@@ -43,7 +50,8 @@
 
   function buildScene(id) {
     var r = rng(id === 'grass' ? 11 : id === 'forest' ? 22 : 33);
-    var g = new T.Group(), obs = [], upd = [], landmarks = [], benches = [];
+    var g = new T.Group(), obs = [], upd = [], landmarks = [], benches = [], allDucks = [];
+    var ducksGroup = new T.Group(); g.add(ducksGroup);
     var cfg = {
       grass: { sky: '#a5defa', ground: '#8fd36b', fog: [68, 185], tufts: 3200, greens: ['#7bc65a', '#8fd36b', '#6fb850', '#9ddc78'] },
       forest: { sky: '#bfe0c9', ground: '#5f9c4f', fog: [26, 98], tufts: 1800, greens: ['#4f8a45', '#5f9c4f', '#3f7a3c', '#6aa858'] },
@@ -166,10 +174,13 @@
           dk.add(I.mesh(new T.SphereGeometry(0.24, 10, 8), dc, 0, 0.15, 0, 1.15, 0.8, 1.35));
           dk.add(I.mesh(new T.SphereGeometry(0.16, 10, 8), dc, 0, 0.36, 0.18));
           dk.add(I.mesh(new T.ConeGeometry(0.06, 0.16, 6), '#f39c12', 0, 0.34, 0.35).rotateX(Math.PI / 2));
-          g.add(dk);
-          ducks.push({ g: dk, r: rad * (0.35 + (di % 3) * 0.15), sp: 0.25 + di * 0.08, ph: di * 2.1 });
+          ducksGroup.add(dk);
+          var duckEntry = { g: dk, r: rad * (0.35 + (di % 3) * 0.15), sp: 0.25 + di * 0.08, ph: di * 2.1 };
+          ducks.push(duckEntry);
+          allDucks.push(duckEntry);
         }
         upd.push(function (t) {
+          if (!ducksGroup.visible) return;
           ducks.forEach(function (d) {
             var a = t * d.sp + d.ph;
             d.g.position.set(px + Math.cos(a) * d.r, 0.03 + Math.sin(t * 3 + d.ph) * 0.025, pz + Math.sin(a) * d.r);
@@ -598,9 +609,21 @@
       });
     }
     var bs = g._birdSys || null;
+    var hasBirdNpcs = !!((bs && bs.birds && bs.birds.length) || allDucks.length);
+    var birdsVisible = true;
+    function setBirdsVisible(v) {
+      birdsVisible = !!v;
+      if (bs && bs.setVisible) bs.setVisible(birdsVisible);
+      ducksGroup.visible = birdsVisible;
+      for (var di2 = 0; di2 < allDucks.length; di2++) allDucks[di2].g.visible = birdsVisible;
+      return birdsVisible;
+    }
     return {
       id: id, group: g, obstacles: obs, landmarks: landmarks, benches: benches,
-      birds: bs ? bs.birds : [], dustPatches: bs ? bs.dustPatches : [],
+      birdSys: bs, birds: bs ? bs.birds : [], ducks: allDucks, ducksGroup: ducksGroup,
+      dustPatches: bs ? bs.dustPatches : [],
+      hasBirdNpcs: hasBirdNpcs, setBirdsVisible: setBirdsVisible,
+      isBirdsVisible: function () { return birdsVisible; },
       ground: cfg.ground, update: function (t, dt) { for (var k = 0; k < upd.length; k++) upd[k](t, dt); }, sky: cfg.sky, fog: cfg.fog
     };
   }
@@ -634,6 +657,7 @@
     this.petId = petId; this.opts = opts || {}; this.yaw = 0; this.pitch = 0.5; this.zoomScale = 1; this.sec = 0; this.state = 'menu'; this.keys = {}; this.jx = 0; this.jy = 0;
     this.ps = { t: 0, phase: 0, leg: [0, 0, 0, 0], lean: 0, blink: 3 }; this.tt = 0; this.sceneId = null;
     this.seatedBench = null; this.restSec = 0; this.firstPerson = false; this.fpPitch = 0;
+    this.birdsHidden = false;
   }
   Game.prototype.setZoom = function (z) { this.zoomScale = clamp(z, 0.45, 1.8); };
   Game.prototype.petData = function () { return root.PetCore.findPet(root.PetUI.state(), this.petId); };
@@ -754,18 +778,27 @@
     var eb = btn('結束', 'rgba(255,255,255,.18)', function () { self.endEarly(); }); eb.style.margin = '0'; eb.style.padding = '8px 14px'; top.appendChild(eb);
     el.appendChild(top);
     var trBar = document.createElement('div');
-    trBar.style.cssText = 'position:absolute;right:10px;top:calc(max(10px,env(safe-area-inset-top)) + 64px);display:flex;gap:6px;align-items:center';
+    trBar.style.cssText = 'position:absolute;right:10px;top:calc(max(10px,env(safe-area-inset-top)) + 64px);display:flex;gap:6px;align-items:center;z-index:2';
+    if (this.world && this.world.hasBirdNpcs) {
+      var hbb = btn('隱藏鳥類', 'rgba(30,26,22,.58)', function () { self.toggleBirdsHidden(); });
+      hbb.title = '隱藏或顯示場景中的鳥類 NPC';
+      hbb.style.cssText += ';margin:0;padding:8px 12px;font-size:14px;white-space:nowrap;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)';
+      if (hbb.setAttribute) { hbb.setAttribute('data-bird-toggle-btn', '1'); hbb.setAttribute('data-birds-hidden', '0'); }
+      hbb.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+      trBar.appendChild(hbb); this.birdToggleBtn = hbb;
+    }
     var cb = btn('第一人稱', 'rgba(30,26,22,.58)', function () { self.toggleFirstPerson(); });
     cb.title = '切換第一人稱 / 第三人稱視角 (V)';
-    cb.style.cssText += ';margin:0;padding:8px 12px;font-size:14px;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)';
+    cb.style.cssText += ';margin:0;padding:8px 12px;font-size:14px;white-space:nowrap;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)';
     if (cb.setAttribute) { cb.setAttribute('data-cam-mode-btn', '1'); cb.setAttribute('data-cam-mode', '3p'); }
     cb.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
     trBar.appendChild(cb); this.camModeBtn = cb;
     var mb = btn('地圖', 'rgba(30,26,22,.55)', function () { self.mapToggle(); });
-    mb.style.cssText += ';margin:0;padding:8px 14px;font-size:14px;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)';
+    mb.style.cssText += ';margin:0;padding:8px 14px;font-size:14px;white-space:nowrap;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)';
     mb.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
     trBar.appendChild(mb); this.mapBtn = mb;
     el.appendChild(trBar);
+    if (this.world && this.world.hasBirdNpcs) this.setBirdsHidden(getSavedBirdsHidden());
     var mp = document.createElement('div'); mp.style.cssText = 'position:absolute;right:10px;top:calc(max(10px,env(safe-area-inset-top)) + 108px);width:min(46vw,220px);aspect-ratio:1;border-radius:50%;overflow:hidden;background:rgba(30,26,22,.55);border:2px solid rgba(255,255,255,.7);box-shadow:0 6px 18px rgba(0,0,0,.25);display:none;pointer-events:none';
     var mc = document.createElement('canvas'); mc.width = 440; mc.height = 440; mc.style.cssText = 'display:block;width:100%;height:100%'; mp.appendChild(mc);
     el.appendChild(mp); this.mapEl = mp; this.mapCv = mc;
@@ -967,6 +1000,22 @@
   Game.prototype.toggleFirstPerson = function () {
     var next = this.setFirstPerson(!this.firstPerson);
     if (root.PetUI && root.PetUI.toast) root.PetUI.toast(next ? '已切換為第一人稱視角' : '已切換為第三人稱視角');
+    return next;
+  };
+  Game.prototype.setBirdsHidden = function (hide) {
+    this.birdsHidden = !!hide;
+    if (this.world && this.world.setBirdsVisible) this.world.setBirdsVisible(!this.birdsHidden);
+    saveBirdsHidden(this.birdsHidden);
+    if (this.birdToggleBtn) {
+      this.birdToggleBtn.textContent = this.birdsHidden ? '顯示鳥類' : '隱藏鳥類';
+      this.birdToggleBtn.style.background = this.birdsHidden ? 'rgba(78,154,120,.9)' : 'rgba(30,26,22,.58)';
+      if (this.birdToggleBtn.setAttribute) this.birdToggleBtn.setAttribute('data-birds-hidden', this.birdsHidden ? '1' : '0');
+    }
+    return this.birdsHidden;
+  };
+  Game.prototype.toggleBirdsHidden = function () {
+    var next = this.setBirdsHidden(!this.birdsHidden);
+    if (root.PetUI && root.PetUI.toast) root.PetUI.toast(next ? '已隱藏場景中的鳥類' : '已顯示場景中的鳥類');
     return next;
   };
   Game.prototype.frame = function (ts) {

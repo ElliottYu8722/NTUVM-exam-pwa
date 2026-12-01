@@ -2956,7 +2956,10 @@
     opts = opts || {};
     var r = wbRng(opts.seed || 7331);
     var group = new T.Group();
+    var birdsGroup = new T.Group();
+    group.add(birdsGroup);
     var birds = [];
+    var visible = true;
     var avoid = opts.avoid || [];
     var boxes = opts.boxes || [];
     var area = opts.area || { shape: 'circle', radius: 42 };
@@ -3047,7 +3050,7 @@
         var meshG = buildWildBirdMesh(sp, i);
         meshG.position.set(pos.x, 0, pos.z);
         meshG.rotation.y = r() * Math.PI * 2;
-        group.add(meshG);
+        birdsGroup.add(meshG);
 
         // 地瓜專屬地板蚯蚓道具
         var groundWorm = null;
@@ -3056,7 +3059,7 @@
           groundWorm.add(mesh(new T.CylinderGeometry(0.015, 0.015, 0.09, 6), '#e87d8b', 0, 0.04, 0).rotateZ(0.28));
           groundWorm.add(mesh(new T.CylinderGeometry(0.013, 0.012, 0.08, 6), '#f29aa6', 0.025, 0.09, 0.01).rotateZ(-0.35));
           groundWorm.visible = false;
-          group.add(groundWorm);
+          birdsGroup.add(groundWorm);
         }
 
         var b = {
@@ -3398,7 +3401,28 @@
       }
     }
 
+    function setVisible(v) {
+      var next = !!v;
+      visible = next;
+      birdsGroup.visible = next;
+      for (var i = 0; i < birds.length; i++) {
+        var b = birds[i];
+        b.group.visible = next;
+        if (b.groundWorm) {
+          if (!next) {
+            b._wormWasVis = !!b.groundWorm.visible;
+            b.groundWorm.visible = false;
+          } else if (b._wormWasVis) {
+            b.groundWorm.visible = true;
+            b._wormWasVis = false;
+          }
+        }
+      }
+      return visible;
+    }
+
     function update(t, dt) {
+      if (!visible) return;
       dt = Math.min(0.1, dt || 0.016);
       for (var i = 0; i < birds.length; i++) {
         var b = birds[i], g = b.group, sp = b.species;
@@ -3455,7 +3479,15 @@
       }
     }
 
-    return { group: group, birds: birds, dustPatches: dustPatches, update: update };
+    return {
+      group: group,
+      birdsGroup: birdsGroup,
+      birds: birds,
+      dustPatches: dustPatches,
+      update: update,
+      setVisible: setVisible,
+      isVisible: function () { return visible; }
+    };
   }
 
   var MOOD_KEYS = EK;

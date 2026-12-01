@@ -288,7 +288,53 @@ function makeCtx() {
   ctx.dispatchKey('v');
   assert.strictEqual(game.firstPerson, false, 'V key should toggle back to 3P in Park');
   assert.strictEqual(game.owner.visible, true, 'Owner mesh should be visible again in 3P');
+
+  // Hide / Show bird NPCs button right beside 1P/3P button in Park
+  assert(game.birdToggleBtn && game.birdToggleBtn.getAttribute('data-bird-toggle-btn') === '1', 'Park must have hide-birds toggle button');
+  assert.strictEqual(game.birdToggleBtn.parentNode, game.camModeBtn.parentNode, 'Park hide-birds button must sit next to 1P/3P button in the same bar');
+  assert.strictEqual(game.birdToggleBtn.textContent, '隱藏鳥類');
+  assert.strictEqual(game.birdsHidden, false);
+  assert.strictEqual(game.world.birdSys.birdsGroup.visible, true);
+  assert(game.world.ducks.length >= 5, 'Park should also track pond ducks as bird NPCs');
+  assert(game.world.ducks.every((d) => d.g.visible), 'Park pond ducks should start visible');
+  const birdPosBeforeHide = pBirds[0].group.position.clone();
+  game.birdToggleBtn.click();
+  assert.strictEqual(game.birdsHidden, true);
+  assert.strictEqual(game.birdToggleBtn.textContent, '顯示鳥類');
+  assert.strictEqual(game.birdToggleBtn.getAttribute('data-birds-hidden'), '1');
+  assert.strictEqual(game.world.birdSys.birdsGroup.visible, false, 'Park wild birds group should hide');
+  assert(pBirds.every((b) => b.group.visible === false), 'Every wild bird in Park should be hidden');
+  assert(pBirds.every((b) => !b.groundWorm || b.groundWorm.visible === false), 'Heron worms should also hide when birds are hidden');
+  assert.strictEqual(game.world.ducksGroup.visible, false, 'Park ducks group should hide');
+  assert(game.world.ducks.every((d) => d.g.visible === false), 'Every pond duck in Park should hide');
+  game.step(0.1);
+  assert.strictEqual(pBirds[0].group.position.x, birdPosBeforeHide.x, 'Hidden wild birds should pause updates');
+  assert.strictEqual(pBirds[0].group.position.z, birdPosBeforeHide.z, 'Hidden wild birds should pause updates');
+  // Keep hidden in localStorage to verify persistence into Grass, Forest & Lobby!
   game.close(false);
+
+  // Grass & Forest scenes also have duck bird NPCs -> button next to 1P/3P & inherits hidden preference
+  for (const mapId of ['grass', 'forest']) {
+    const gMap = new ctx.PetPlay._Game(pet.id, { sp: 'dog' });
+    gMap.ui();
+    gMap.begin(mapId);
+    await new Promise((r) => setImmediate(r));
+    await new Promise((r) => setImmediate(r));
+    assert(gMap.world.hasBirdNpcs && gMap.world.ducks.length >= 2, `${mapId} should have duck bird NPCs`);
+    assert(gMap.birdToggleBtn && gMap.birdToggleBtn.parentNode === gMap.camModeBtn.parentNode, `${mapId} must place hide-birds button next to 1P/3P button`);
+    assert.strictEqual(gMap.birdsHidden, true, `${mapId} should inherit saved hidden-birds preference`);
+    assert.strictEqual(gMap.birdToggleBtn.textContent, '顯示鳥類');
+    assert.strictEqual(gMap.world.ducksGroup.visible, false);
+    gMap.birdToggleBtn.click();
+    assert.strictEqual(gMap.birdsHidden, false);
+    assert.strictEqual(gMap.birdToggleBtn.textContent, '隱藏鳥類');
+    assert.strictEqual(gMap.world.ducksGroup.visible, true);
+    assert(gMap.world.ducks.every((d) => d.g.visible === true));
+    // Hide again before entering Lobby to test cross-scene persistence to Lobby
+    gMap.birdToggleBtn.click();
+    assert.strictEqual(gMap.birdsHidden, true);
+    gMap.close(false);
+  }
 
   /* =====================================================================
    * 2. LOBBY: Wild Bird NPCs + Sit-Rest (not just study!) + 1P/3P POV
@@ -342,6 +388,25 @@ function makeCtx() {
   lob.camModeBtn.click();
   assert.strictEqual(lob.firstPerson, false);
   assert.strictEqual(lob.me.root.visible, true);
+
+  // Lobby hide/show bird NPCs button right beside 1P/3P button (inherited hidden=true from Park/Play)
+  assert(lob.birdToggleBtn && lob.birdToggleBtn.getAttribute('data-bird-toggle-btn') === '1', 'Lobby must have hide-birds toggle button');
+  assert.strictEqual(lob.birdToggleBtn.parentNode, lob.camModeBtn.parentNode, 'Lobby hide-birds button must sit next to 1P/3P button in the same bar');
+  assert.strictEqual(lob.birdsHidden, true, 'Lobby should inherit saved hidden-birds preference');
+  assert.strictEqual(lob.birdToggleBtn.textContent, '顯示鳥類');
+  assert.strictEqual(lob.world.birdSys.birdsGroup.visible, false);
+  assert(lob.world.birds.every((b) => b.group.visible === false), 'All Lobby birds should start hidden when preference is saved');
+  lob.birdToggleBtn.click();
+  assert.strictEqual(lob.birdsHidden, false);
+  assert.strictEqual(lob.birdToggleBtn.textContent, '隱藏鳥類');
+  assert.strictEqual(lob.world.birdSys.birdsGroup.visible, true);
+  assert(lob.world.birds.every((b) => b.group.visible === true), 'Clicking 顯示鳥類 should restore all Lobby birds');
+  lob.birdToggleBtn.click();
+  assert.strictEqual(lob.birdsHidden, true);
+  assert.strictEqual(lob.birdToggleBtn.textContent, '顯示鳥類');
+  assert.strictEqual(lob.world.birdSys.birdsGroup.visible, false);
+  lob.birdToggleBtn.click();
+  assert.strictEqual(lob.birdsHidden, false);
   lob.close(true);
 
   /* =====================================================================
@@ -352,6 +417,7 @@ function makeCtx() {
   stage.setPet(pet);
   stage.setActive(true);
   assert(stage.camModeBtn && stage.camModeBtn.getAttribute('data-cam-mode-btn') === '1', 'Pet3D Stage must have 1P/3P button');
+  assert.strictEqual(stage.birdToggleBtn, undefined, 'Stage has no bird NPCs so must not show hide-birds button');
   assert.strictEqual(stage.firstPerson, false);
   stage.camModeBtn.click();
   assert.strictEqual(stage.firstPerson, true);
@@ -370,6 +436,7 @@ function makeCtx() {
   await new Promise((r) => setImmediate(r));
   const room = ctx.PetRoom.current();
   assert(room && room.camModeBtn && room.camModeBtn.getAttribute('data-cam-mode-btn') === '1', 'Room must have 1P/3P button');
+  assert.strictEqual(room.birdToggleBtn, undefined, 'Room has no bird NPCs so must not show hide-birds button');
   room.camModeBtn.click();
   assert.strictEqual(room.firstPerson, true);
   assert.strictEqual(room.me.root.visible, false, 'Room avatar should hide in 1P');
@@ -391,6 +458,7 @@ function makeCtx() {
   await new Promise((r) => setImmediate(r));
   const disc = ctx.PetDiscuss.current();
   assert(disc && disc.camModeBtn && disc.camModeBtn.getAttribute('data-cam-mode-btn') === '1', 'DiscussRoom must have 1P/3P button');
+  assert.strictEqual(disc.birdToggleBtn, undefined, 'DiscussRoom has no bird NPCs so must not show hide-birds button');
   disc.camModeBtn.click();
   assert.strictEqual(disc.firstPerson, true);
   assert.strictEqual(disc.me.root.visible, false, 'DiscussRoom avatar should hide in 1P');
