@@ -1167,11 +1167,13 @@
     C.tick(S, now()); ST.save(S);
     panel.style.display = 'flex'; document.body.style.overflow = 'hidden';
     render();
+    if (studyActive) updateStudyBar();
   }
   function close() {
     if (!panel) return;
     panel.style.display = 'none'; document.body.style.overflow = '';
     emit('petui:render', { tab: null, petId: null, slot: null });
+    if (studyActive) updateStudyBar();
   }
 
   function onCorrect(qid, quiet, sid) {
@@ -1188,6 +1190,93 @@
   }
   function skip(hours) { timeOffset += hours * 3600000; commit(); return '已快轉 ' + hours + ' 小時（重新整理後還原）'; }
 
+  /* 讀書模式 ↔ 歷屆考題 / 我的寵物 背景持續計時浮動列 */
+  var studyActive = null, studyBar = null, studyTimerEl = null, studyPetBtn = null, studySceneBtn = null, studyIv = 0;
+  function fmtStudyTime(s) {
+    s = Math.max(0, Math.floor(s || 0));
+    var h0 = Math.floor(s / 3600), m0 = Math.floor((s % 3600) / 60), x0 = s % 60;
+    function p(n) { return (n < 10 ? '0' : '') + n; }
+    return (h0 ? h0 + ':' : '') + p(m0) + ':' + p(x0);
+  }
+  function updateStudyBar() {
+    if (!studyActive || !studyBar) return;
+    if (typeof studyActive.onTick === 'function') {
+      try { studyActive.onTick(); } catch (e) {}
+    }
+    var sec = typeof studyActive.getSec === 'function' ? studyActive.getSec() : 0;
+    var paused = typeof studyActive.isPaused === 'function' ? !!studyActive.isPaused() : false;
+    if (studyTimerEl) studyTimerEl.textContent = '📖 讀書中 ' + fmtStudyTime(sec) + (paused ? '（暫停）' : '');
+    if (studyPetBtn) studyPetBtn.textContent = isOpen() ? '歷屆考題' : '回到我的動物';
+  }
+  function clearStudyBridge() {
+    if (studyIv) { clearInterval(studyIv); studyIv = 0; }
+    if (studyBar) { studyBar.remove(); studyBar = null; }
+    studyTimerEl = null; studyPetBtn = null; studySceneBtn = null;
+    studyActive = null;
+  }
+  function enterStudyExam(session) {
+    if (!session) return null;
+    clearStudyBridge();
+    studyActive = session;
+    closeEntry();
+    close();
+    document.body.style.overflow = '';
+    var bar = h('div', {
+      id: 'petStudyFloatBar',
+      'data-study-float-bar': '1',
+      style: 'position:fixed;left:50%;bottom:calc(12px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:100040;display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:center;max-width:calc(100vw - 16px);padding:8px 10px;border-radius:18px;background:rgba(24,38,32,.94);color:#fff;box-shadow:0 10px 30px rgba(0,0,0,.38);border:1px solid rgba(255,255,255,.16);font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC",sans-serif'
+    });
+    var tm = h('span', {
+      'data-study-timer': '1',
+      style: 'font-size:13px;font-weight:800;padding:0 4px;font-variant-numeric:tabular-nums;white-space:nowrap',
+      text: '📖 讀書中 00:00'
+    });
+    var btnCss = 'border:0;border-radius:999px;padding:6px 11px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;white-space:nowrap;';
+    var scBtn = h('button', {
+      'data-study-return-scene': '1',
+      style: btnCss + 'background:#3f8f63;color:#fff',
+      text: '回到' + (session.label || '房間'),
+      onclick: function () {
+        var s0 = studyActive;
+        clearStudyBridge();
+        if (s0 && typeof s0.onReturnScene === 'function') s0.onReturnScene();
+      }
+    });
+    var petBtn = h('button', {
+      'data-study-return-pet': '1',
+      style: btnCss + 'background:#e8833a;color:#fff',
+      text: '回到我的動物',
+      onclick: function () {
+        if (isOpen()) {
+          close();
+          document.body.style.overflow = '';
+        } else {
+          open();
+        }
+        updateStudyBar();
+      }
+    });
+    var endBtn = h('button', {
+      'data-study-end': '1',
+      style: btnCss + 'background:rgba(255,255,255,.16);color:#fff',
+      text: '結束',
+      onclick: function () {
+        var s0 = studyActive;
+        clearStudyBridge();
+        if (s0 && typeof s0.onEnd === 'function') s0.onEnd();
+      }
+    });
+    bar.appendChild(tm);
+    bar.appendChild(scBtn);
+    bar.appendChild(petBtn);
+    bar.appendChild(endBtn);
+    document.body.appendChild(bar);
+    studyBar = bar; studyTimerEl = tm; studySceneBtn = scBtn; studyPetBtn = petBtn;
+    updateStudyBar();
+    studyIv = setInterval(updateStudyBar, 1000);
+    return bar;
+  }
+
   function init() {
     S = C.migrate(ST.load() || C.newState());
     css(); build(); C.tick(S, now()); ST.save(S);
@@ -1195,6 +1284,13 @@
     if (root.__openPetOnReady) { root.__openPetOnReady = false; open(); }
   }
   root.AppEntry = { open: openEntry, close: closeEntry, isOpen: isEntryOpen, choose: chooseEntry };
+  root.PetStudyBridge = {
+    enterExam: enterStudyExam,
+    clear: clearStudyBridge,
+    refresh: updateStudyBar,
+    active: function () { return studyActive; },
+    bar: function () { return studyBar; }
+  };
   root.PetUI = {
     init: init, open: open, close: close, onCorrect: onCorrect, goQuiz: goQuiz, skip: skip, toast: toast,
     state: function () { return S; }, current: curPet, isOpen: isOpen, refresh: commit, save: function () { ST.save(S); },

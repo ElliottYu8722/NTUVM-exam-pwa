@@ -1152,12 +1152,15 @@
     this.chatBtn = this.mkBtn('群組訊息', 'background:#2b8cc4;min-width:104px', function () { self.openChatModal(); });
     if (this.chatBtn.setAttribute) this.chatBtn.setAttribute('data-discuss-chat-btn', '1');
     this.callBtn = this.mkBtn('群組通話', 'background:#8d6bd1;min-width:104px', function () { self.toggleCall(); });
+    this.examBtn = this.mkBtn('歷屆考題', 'background:#2b7cd3;min-width:104px;display:none', function () { self.enterExamMode(); });
+    if (this.examBtn.setAttribute) this.examBtn.setAttribute('data-study-exam-btn', '1');
     this.studyBtn = this.mkBtn('讀書', 'background:#3f8f63;min-width:104px', function () { self.toggleStudy(); });
     side.appendChild(this.screenBtn);
     side.appendChild(this.camBtn);
     side.appendChild(this.muteBtn);
     side.appendChild(this.chatBtn);
     side.appendChild(this.callBtn);
+    side.appendChild(this.examBtn);
     side.appendChild(this.studyBtn);
     wrap.appendChild(side);
   };
@@ -1192,7 +1195,69 @@
     this.seatIdx = ch.index;
     this.auto = { x: ch.x, z: ch.z, ry: ch.ry, ch: ch };
     if (this.studyBtn) this.studyBtn.textContent = '起來';
+    if (this.examBtn) this.examBtn.style.display = '';
     this.pushMember(true);
+  };
+  DiscussRoom.prototype.tickStudyCoins = function () {
+    if (!this.sitting || !this.studyT0) return 0;
+    var sec = Math.floor((Date.now() - this.studyT0) / 1000);
+    var paidNow = Math.floor(sec / 600);
+    if (paidNow > this.studyPaid) {
+      var add = (paidNow - this.studyPaid) * STUDY_COINS;
+      this.studyPaid = paidNow;
+      var st = S();
+      if (st) { st.coins += add; if (root.PetStore && root.PetStore.save) root.PetStore.save(st); }
+      toast('討論室讀書滿 ' + (paidNow * 10) + ' 分鐘，+' + add + ' 金幣');
+    }
+    return sec;
+  };
+  DiscussRoom.prototype.enterExamMode = function () {
+    if (this.seatIdx < 0 || this.state === 'closed') { toast('請先按下讀書模式'); return false; }
+    if (!this.sitting) {
+      if (this.auto && this.me && this.me.root) {
+        this.me.root.position.set(this.auto.x, 0, this.auto.z);
+        this.me.root.rotation.y = this.auto.ry;
+      }
+      this.sitting = true;
+      this.studyT0 = Date.now();
+      this.studyPaid = 0;
+      this.pushMember(true);
+    }
+    var self = this;
+    this.minimized = true;
+    this.keys = {}; this.jx = 0; this.jy = 0;
+    if (this.raf) { cancelAnimationFrame(this.raf); this.raf = 0; }
+    if (this.el) this.el.style.display = 'none';
+    document.body.style.overflow = '';
+    if (root.PetStudyBridge && root.PetStudyBridge.enterExam) {
+      root.PetStudyBridge.enterExam({
+        source: 'discuss',
+        label: '討論室',
+        getSec: function () { return self.sitting && self.studyT0 ? Math.max(0, (Date.now() - self.studyT0) / 1000) : 0; },
+        isPaused: function () { return false; },
+        onTick: function () { self.tickStudyCoins(); },
+        onReturnScene: function () { self.resumeFromExam(); },
+        onEnd: function () { self.standUp(); self.close(true); }
+      });
+    }
+    toast('已進入歷屆考題，討論室讀書計時持續計算中 📖');
+    return true;
+  };
+  DiscussRoom.prototype.resumeFromExam = function () {
+    if (!this.minimized || this.state === 'closed') return false;
+    this.minimized = false;
+    if (root.PetStudyBridge && root.PetStudyBridge.active && root.PetStudyBridge.active() && root.PetStudyBridge.active().source === 'discuss') {
+      root.PetStudyBridge.clear();
+    }
+    if (root.PetUI && root.PetUI.close) root.PetUI.close();
+    document.body.style.overflow = 'hidden';
+    if (this.el) this.el.style.display = '';
+    this.tickStudyCoins();
+    if (this.state === 'play' && !this.raf && this.onFrame) {
+      this.last = 0;
+      this.raf = requestAnimationFrame(this.onFrame);
+    }
+    return true;
   };
   DiscussRoom.prototype.saveStudy = function () {
     if (!this.sitting || !this.studyT0) return 0;
@@ -1210,6 +1275,7 @@
     var ch = this.auto && this.auto.ch;
     this.seatIdx = -1; this.auto = null; this.sitting = false;
     if (this.studyBtn) this.studyBtn.textContent = '讀書';
+    if (this.examBtn) this.examBtn.style.display = 'none';
     if (this.statusEl) this.statusEl.style.display = 'none';
     if (ch && this.me) {
       this.me.root.position.x = ch.x - Math.sin(ch.ry) * 0.75;
@@ -1792,7 +1858,7 @@
     p.z = clamp(p.z, -HD + rad + 0.15, HD - rad - 0.15);
   };
   DiscussRoom.prototype.frame = function (ts) {
-    if (this.state !== 'play') return;
+    if (this.state !== 'play' || this.minimized) return;
     var dt = this.last ? Math.min(0.1, (ts - this.last) / 1000) : 0.016; this.last = ts;
     this.step(dt);
     this.ren.render(this.scene, this.cam);
@@ -1908,8 +1974,12 @@
 
     if (this.moving) this.pushMember(false);
   };
-  DiscussRoom.prototype.close = function () {
+  DiscussRoom.prototype.close = function (silent) {
     if (this.state === 'closed') return;
+    if (this.minimized && root.PetStudyBridge && root.PetStudyBridge.active && root.PetStudyBridge.active() && root.PetStudyBridge.active().source === 'discuss') {
+      root.PetStudyBridge.clear();
+    }
+    this.minimized = false;
     this.saveStudy();
     this.closeMembersModal();
     this.closeChatModal();
@@ -1952,10 +2022,10 @@
     if (this.el) this.el.remove();
     document.body.style.overflow = this.prevOverflow || '';
     currentRoom = null;
-    if (this.returnToLobby && root.PetLobby && root.PetLobby.current) {
+    if (!silent && this.returnToLobby && root.PetLobby && root.PetLobby.current) {
       var lob = root.PetLobby.current();
       if (lob && lob.setPaused) lob.setPaused(false);
-    } else if (!this.returnToLobby && root.PetUI && root.PetUI.open) {
+    } else if (!silent && !this.returnToLobby && root.PetUI && root.PetUI.open) {
       root.PetUI.open();
     }
   };

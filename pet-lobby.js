@@ -445,9 +445,11 @@
     this.discussBtn = mkBtn('討論室', 'background:#4a7c8c;min-width:96px', function () { self.openDiscussMenu(); });
     if (this.discussBtn.setAttribute) this.discussBtn.setAttribute('data-lobby-discuss', '1');
     this.statsBtn = mkBtn('讀書分析', 'background:#2e7d5b;min-width:96px', function () { self.openStudyStats(); });
+    this.examBtn = mkBtn('歷屆考題', 'background:#2b7cd3;min-width:96px;display:none', function () { self.enterExamMode(); });
+    if (this.examBtn.setAttribute) this.examBtn.setAttribute('data-study-exam-btn', '1');
     this.studyBtn = mkBtn('讀書', 'background:#3f8f63;min-width:96px', function () { self.toggleStudy(); });
     this.feedBtn = mkBtn('餵寵物', 'background:#e8833a;min-width:96px', function () { self.feedMenu(); });
-    side.appendChild(this.discussBtn); side.appendChild(this.statsBtn); side.appendChild(this.feedBtn); side.appendChild(this.studyBtn); el.appendChild(side);
+    side.appendChild(this.discussBtn); side.appendChild(this.statsBtn); side.appendChild(this.examBtn); side.appendChild(this.feedBtn); side.appendChild(this.studyBtn); el.appendChild(side);
 
     // 走到總圖附近顯示多組總圖討論室入口按鈕，點任何一顆皆開啟總圖討論室大廳選單
     this.libDiscussBar = document.createElement('div');
@@ -495,7 +497,52 @@
     var b = this.nearestSeat();
     if (!b) { this.toast('走到木桌旁邊再按讀書'); return; }
     this.seat = b; this.auto = { x: b.s.x, z: b.s.z, ry: b.s.ry }; this.studyBtn.textContent = '起來';
+    if (this.examBtn) this.examBtn.style.display = '';
     this.sendPresence(true);
+  };
+  Lobby.prototype.enterExamMode = function () {
+    if (!this.seat || this.state === 'closed') { this.toast('請先按下讀書模式'); return false; }
+    if (!this.sitting) {
+      if (this.auto && this.me && this.me.root) {
+        this.me.root.position.set(this.auto.x, 0, this.auto.z);
+        this.me.root.rotation.y = this.auto.ry;
+      }
+      this.auto = null;
+      this.sitting = true;
+      this.studyT0 = Date.now();
+      this.sendPresence(true);
+    }
+    var self = this;
+    this.minimized = true;
+    this.setPaused(true);
+    if (this.el) this.el.style.display = 'none';
+    document.body.style.overflow = '';
+    if (root.PetStudyBridge && root.PetStudyBridge.enterExam) {
+      root.PetStudyBridge.enterExam({
+        source: 'lobby',
+        label: '大廳',
+        getSec: function () { return self.liveStudySec(); },
+        isPaused: function () { return false; },
+        onTick: function () {},
+        onReturnScene: function () { self.resumeFromExam(); },
+        onEnd: function () { self.standUp(); self.close(true); }
+      });
+    }
+    this.toast('已進入歷屆考題，大廳讀書計時持續計算中 📖');
+    return true;
+  };
+  Lobby.prototype.resumeFromExam = function () {
+    if (!this.minimized || this.state === 'closed') return false;
+    this.minimized = false;
+    if (root.PetStudyBridge && root.PetStudyBridge.active && root.PetStudyBridge.active() && root.PetStudyBridge.active().source === 'lobby') {
+      root.PetStudyBridge.clear();
+    }
+    if (root.PetUI && root.PetUI.close) root.PetUI.close();
+    document.body.style.overflow = 'hidden';
+    if (this.el) this.el.style.display = '';
+    this.setPaused(false);
+    this.updCoins();
+    return true;
   };
   Lobby.prototype.liveStudySec = function () {
     return this.sitting && this.studyT0 ? Math.max(0, (Date.now() - this.studyT0) / 1000) : 0;
@@ -524,6 +571,7 @@
   Lobby.prototype.standUp = function () {
     var sec = this.saveLobbyStudy();
     var s = this.seat && this.seat.s; this.seat = null; this.auto = null; this.sitting = false; this.studyBtn.textContent = '讀書';
+    if (this.examBtn) this.examBtn.style.display = 'none';
     this.studyEl.style.display = 'none';
     if (s) { this.me.root.position.x += Math.sin(s.ry) * -0.9; this.me.root.position.z += Math.cos(s.ry) * -0.9; }
     if (sec >= 1) this.toast('本次大廳讀書 ' + fmtDur(sec));
@@ -849,8 +897,12 @@
     if (this.moving && root.PetSocial) this.sendPresence(false);
     if (this.hint && this.tt > 7) { this.hint.remove(); this.hint = null; }
   };
-  Lobby.prototype.close = function () {
+  Lobby.prototype.close = function (silent) {
     if (this.state === 'closed') return;
+    if (this.minimized && root.PetStudyBridge && root.PetStudyBridge.active && root.PetStudyBridge.active() && root.PetStudyBridge.active().source === 'lobby') {
+      root.PetStudyBridge.clear();
+    }
+    this.minimized = false;
     this.saveLobbyStudy();
     if (this.statsModal) { this.statsModal.remove(); this.statsModal = null; }
     this.state = 'closed';
@@ -863,12 +915,15 @@
     if (this.onResize) window.removeEventListener('resize', this.onResize);
     if (this.ren) { this.ren.dispose(); if (this.ren.forceContextLoss) this.ren.forceContextLoss(); }
     this.el.remove(); document.body.style.overflow = this.prevOverflow || ''; current = null;
-    if (root.PetUI && root.PetUI.open) root.PetUI.open();
+    if (!silent && root.PetUI && root.PetUI.open) root.PetUI.open();
   };
 
   var current = null;
   function start(petIds) {
-    if (current) return;
+    if (current) {
+      if (current.minimized) current.resumeFromExam();
+      return;
+    }
     if (root.PetUI && root.PetUI.close) root.PetUI.close();
     current = new Lobby(petIds); current.open(petIds);
   }

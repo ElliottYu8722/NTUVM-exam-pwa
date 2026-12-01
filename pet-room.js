@@ -1016,7 +1016,7 @@
     el.appendChild(this.ld); this.el = el; document.body.appendChild(el);
     this.blockUi();
     this.prevOverflow = document.body.style.overflow; document.body.style.overflow = 'hidden';
-    this.kd = function (e) { if (self.quizActive || (e.target && e.target.tagName === 'INPUT')) return; self.keys[e.key.toLowerCase()] = true; };
+    this.kd = function (e) { if (self.quizActive || self.minimized || (e.target && e.target.tagName === 'INPUT')) return; self.keys[e.key.toLowerCase()] = true; };
     this.ku = function (e) { self.keys[e.key.toLowerCase()] = false; };
     this.onBlur = function () { self.keys = {}; };
     window.addEventListener('keydown', this.kd); window.addEventListener('keyup', this.ku); window.addEventListener('blur', this.onBlur);
@@ -1134,6 +1134,8 @@
     this.pauseBtn = SH.mkBtn('暫停', 'background:#d9822b;min-width:96px', function () { self.togglePause(); });
     this.notesBtn = SH.mkBtn('便利貼', 'background:#d49b24;min-width:96px', function () { self.openNotesModal(); });
     this.statsBtn = SH.mkBtn('讀書分析', 'background:#2e7d5b;min-width:96px', function () { self.openStudyStats(); });
+    this.examBtn = SH.mkBtn('歷屆考題', 'background:#2b7cd3;min-width:96px', function () { self.enterExamMode(); });
+    if (this.examBtn.setAttribute) this.examBtn.setAttribute('data-study-exam-btn', '1');
     this.endBtn = SH.mkBtn('結束', 'background:#c0392b;min-width:96px', function () { self.endSession(); });
     this.greetBtn = SH.mkBtn('打招呼', 'background:#f07aa0;min-width:96px', function () { self.greetHost(); });
     this.chatBtn = SH.mkBtn('聊天', 'background:#4aa3df;min-width:96px', function () { if (root.PetSocial && root.PetSocial.openChat && self.visit) root.PetSocial.openChat(self.visit.code, self.visit.name); });
@@ -1141,7 +1143,7 @@
     this.winBtn = SH.mkBtn('開窗', 'background:#2d9cdb;min-width:96px', function () { self.toggleWindow(); });
     this.lightBtn = SH.mkBtn('電燈', 'background:#e5a93c;min-width:96px', function () { self.openLightModal(); });
     this.backBtn = SH.mkBtn('返回', 'background:#6b6258;min-width:96px', function () { self.exitTank(); });
-    [this.tankBtn, this.winBtn, this.lightBtn, this.backBtn, this.greetBtn, this.chatBtn, this.notesBtn, this.statsBtn, this.sleepBtn, this.studyBtn, this.phoneBtn, this.pauseBtn, this.endBtn].forEach(function (b) { self.side.appendChild(b); });
+    [this.tankBtn, this.winBtn, this.lightBtn, this.backBtn, this.greetBtn, this.chatBtn, this.notesBtn, this.statsBtn, this.sleepBtn, this.studyBtn, this.phoneBtn, this.examBtn, this.pauseBtn, this.endBtn].forEach(function (b) { self.side.appendChild(b); });
     this.el.appendChild(this.side);
     this.viewBar = div('position:absolute;left:50%;transform:translateX(-50%);top:calc(max(10px,env(safe-area-inset-top)) + 108px);display:none;gap:6px;z-index:3;white-space:nowrap');
     this.viewBtns = {};
@@ -1554,6 +1556,7 @@
     if (tk) { this.viewBar.style.display = 'flex'; this.nextBtn.style.display = this.world.tanks.length > 1 ? '' : 'none'; }
     for (var vk in this.viewBtns) this.viewBtns[vk].style.background = tk && this.tk && this.tk.view === vk ? '#2e8bb0' : 'rgba(30,26,22,.6)';
     this.pauseBtn.style.display = this.endBtn.style.display = (!v && desk) ? '' : 'none';
+    if (this.examBtn) this.examBtn.style.display = (!v && ((desk && k === 'study') || (m === 'toDesk' && k === 'study'))) ? '' : 'none';
     this.pauseBtn.textContent = this.sess && !this.sess.run ? '繼續' : '暫停';
     this.studyBtn.style.outline = (desk || m === 'toDesk') && k === 'study' ? '3px solid #fff' : 'none';
     this.phoneBtn.style.outline = (desk || m === 'toDesk') && k === 'phone' ? '3px solid #fff' : 'none';
@@ -2355,8 +2358,65 @@
     for (i = 0; i < b.length; i++) pushOut(p, rad, b[i]);
     p.x = SH.clamp(p.x, -HW + 0.4, HW - 0.4); p.z = SH.clamp(p.z, -HD + 0.4, HD - 0.4);
   };
+  Room.prototype.enterExamMode = function () {
+    if (this.visit || this.state === 'closed') return false;
+    if (this.mode === 'toDesk' && this.want === 'study' && !this.sess) {
+      var seat = this.world && this.world.desk && this.world.desk.seat;
+      if (seat && this.me && this.me.root) {
+        this.me.root.position.set(seat.x, 0, seat.z);
+        this.me.root.rotation.y = seat.ry;
+      }
+      this.sess = { kind: 'study', sec: { study: 0, phone: 0 }, paid: 0, run: true, last: Date.now() };
+      this.mode = 'desk';
+    }
+    if (!this.sess || this.sess.kind !== 'study') {
+      this.toast('請先按下讀書模式');
+      return false;
+    }
+    var self = this;
+    this.tick();
+    this.minimized = true;
+    this.keys = {}; this.jx = 0; this.jy = 0;
+    this.toggleDrawer(false);
+    if (this.raf) { cancelAnimationFrame(this.raf); this.raf = 0; }
+    if (this.el) this.el.style.display = 'none';
+    this.unblockUi();
+    document.body.style.overflow = '';
+    if (root.PetStudyBridge && root.PetStudyBridge.enterExam) {
+      root.PetStudyBridge.enterExam({
+        source: 'room',
+        label: '房間',
+        getSec: function () { return self.sess ? (self.sess.sec.study || 0) : 0; },
+        isPaused: function () { return !!(self.sess && !self.sess.run); },
+        onTick: function () { self.tick(); },
+        onReturnScene: function () { self.resumeFromExam(); },
+        onEnd: function () { self.endSession(); self.close(true); }
+      });
+    }
+    this.toast('已進入歷屆考題，讀書計時持續計算中 📖');
+    return true;
+  };
+  Room.prototype.resumeFromExam = function () {
+    if (!this.minimized || this.state === 'closed') return false;
+    this.minimized = false;
+    if (root.PetStudyBridge && root.PetStudyBridge.active && root.PetStudyBridge.active() && root.PetStudyBridge.active().source === 'room') {
+      root.PetStudyBridge.clear();
+    }
+    if (root.PetUI && root.PetUI.close) root.PetUI.close();
+    this.blockUi();
+    document.body.style.overflow = 'hidden';
+    if (this.el) this.el.style.display = '';
+    this.tick();
+    this.updCoins();
+    this.syncBtns();
+    if (this.state === 'play' && !this.raf && this.onFrame) {
+      this.last = 0;
+      this.raf = requestAnimationFrame(this.onFrame);
+    }
+    return true;
+  };
   Room.prototype.frame = function (ts) {
-    if (this.state !== 'play') return;
+    if (this.state !== 'play' || this.minimized) return;
     var dt = this.last ? Math.min(0.1, (ts - this.last) / 1000) : 0.016; this.last = ts;
     this.step(dt); this.ren.render(this.scene, this.cam); this.raf = requestAnimationFrame(this.onFrame);
   };
@@ -2624,6 +2684,10 @@
   };
   Room.prototype.close = function (silent) {
     if (this.state === 'closed') return;
+    if (this.minimized && root.PetStudyBridge && root.PetStudyBridge.active && root.PetStudyBridge.active() && root.PetStudyBridge.active().source === 'room') {
+      root.PetStudyBridge.clear();
+    }
+    this.minimized = false;
     this.closePhotoModal();
     this.closeNotesModal();
     this.closeLightModal();
@@ -2642,7 +2706,10 @@
 
   var current = null;
   function start(petId) {
-    if (current) return;
+    if (current) {
+      if (current.minimized) current.resumeFromExam();
+      return;
+    }
     SH = root.PetLobby && root.PetLobby.shared;
     if (!SH) { if (root.PetUI) root.PetUI.toast('房間需要先更新 pet-lobby.js（shared 匯出）'); return; }
     if (root.PetUI) root.PetUI.close();
