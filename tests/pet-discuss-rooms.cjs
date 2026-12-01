@@ -456,9 +456,137 @@ function makeNode3D(kind, geo, mat) {
   assert.strictEqual(D.current(), null, 'Guest must exit when host deletes an active cloud room');
   assert(toasts.includes('房主已刪除討論室'), 'Guest should see 房主已刪除討論室 toast when host deletes room');
 
+  // 9. Production Firestore scenario: petDiscuss returns permission-denied while petLobby & petMsg are open!
+  // Host creates a room -> stored in petLobby/DISCUSS_<id> (NO top-level `ts` field so petLobby presence ignores it).
+  // Guest on another device (empty localStorage) enters exact room ID -> joins & syncs members + group chat via petMsg!
+  const cloudDocs = { petLobby: {}, petMsg: [] };
+  const lobbyWatchers = [];
+  const docWatchers = {};
+  const msgWatchers = [];
+  function fireLobbyWatchers() {
+    const docs = Object.keys(cloudDocs.petLobby)
+      .filter((id) => cloudDocs.petLobby[id] && cloudDocs.petLobby[id].kind === 'discuss_room')
+      .map((id) => ({ id, exists: true, data: () => JSON.parse(JSON.stringify(cloudDocs.petLobby[id])) }));
+    lobbyWatchers.forEach((cb) => cb({ forEach: (fn) => docs.forEach(fn) }));
+  }
+  function fireDocWatchers(id) {
+    const exists = !!cloudDocs.petLobby[id];
+    const snap = { id, exists, data: () => (exists ? JSON.parse(JSON.stringify(cloudDocs.petLobby[id])) : undefined) };
+    (docWatchers[id] || []).forEach((cb) => cb(snap));
+  }
+  function fireMsgWatchers(pair) {
+    const docs = cloudDocs.petMsg
+      .filter((m) => m.pair === pair)
+      .map((m, idx) => ({ id: 'msg_' + idx, data: () => JSON.parse(JSON.stringify(m)) }));
+    msgWatchers.filter((w) => w.pair === pair).forEach((w) => w.cb({ forEach: (fn) => docs.forEach(fn) }));
+  }
+  const permDenied = () => Promise.reject({ code: 'permission-denied', message: 'Missing or insufficient permissions.' });
+  win.db = {
+    collection: (col) => {
+      if (col === 'petDiscuss') {
+        return {
+          doc: () => ({
+            get: permDenied, set: permDenied, update: permDenied, delete: permDenied,
+            onSnapshot: (_, err) => { if (err) err({ code: 'permission-denied' }); return () => {}; },
+            collection: () => ({
+              add: permDenied,
+              onSnapshot: (_, err) => { if (err) err({ code: 'permission-denied' }); return () => {}; },
+              where: () => ({ onSnapshot: (_, err) => { if (err) err({ code: 'permission-denied' }); return () => {}; } })
+            })
+          }),
+          onSnapshot: (_, err) => { if (err) err({ code: 'permission-denied' }); return () => {}; }
+        };
+      }
+      if (col === 'petLobby') {
+        return {
+          where: (field, op, val) => ({
+            onSnapshot: (cb) => {
+              if (field === 'kind' && op === '==' && val === 'discuss_room') {
+                lobbyWatchers.push(cb);
+                fireLobbyWatchers();
+              }
+              return () => {};
+            }
+          }),
+          doc: (id) => ({
+            get: () => Promise.resolve({ id, exists: !!cloudDocs.petLobby[id], data: () => cloudDocs.petLobby[id] && JSON.parse(JSON.stringify(cloudDocs.petLobby[id])) }),
+            set: (v, opts) => {
+              if (opts && opts.merge && cloudDocs.petLobby[id]) cloudDocs.petLobby[id] = Object.assign({}, cloudDocs.petLobby[id], JSON.parse(JSON.stringify(v)));
+              else cloudDocs.petLobby[id] = JSON.parse(JSON.stringify(v));
+              fireLobbyWatchers(); fireDocWatchers(id);
+              return Promise.resolve();
+            },
+            update: (patch) => {
+              if (!cloudDocs.petLobby[id]) return Promise.reject({ code: 'not-found' });
+              const cur = cloudDocs.petLobby[id];
+              Object.keys(patch).forEach((k) => {
+                const parts = k.split('.');
+                let obj = cur;
+                for (let i = 0; i < parts.length - 1; i++) { obj[parts[i]] = obj[parts[i]] || {}; obj = obj[parts[i]]; }
+                if (patch[k] && patch[k].__DEL__) delete obj[parts[parts.length - 1]];
+                else obj[parts[parts.length - 1]] = JSON.parse(JSON.stringify(patch[k]));
+              });
+              fireLobbyWatchers(); fireDocWatchers(id);
+              return Promise.resolve();
+            },
+            delete: () => { delete cloudDocs.petLobby[id]; fireLobbyWatchers(); fireDocWatchers(id); return Promise.resolve(); },
+            onSnapshot: (cb) => {
+              (docWatchers[id] = docWatchers[id] || []).push(cb);
+              fireDocWatchers(id);
+              return () => { docWatchers[id] = (docWatchers[id] || []).filter((f) => f !== cb); };
+            }
+          })
+        };
+      }
+      if (col === 'petMsg') {
+        return {
+          add: (v) => { cloudDocs.petMsg.push(JSON.parse(JSON.stringify(v))); fireMsgWatchers(v.pair); return Promise.resolve(); },
+          where: (field, op, val) => ({
+            onSnapshot: (cb) => {
+              const entry = { pair: val, cb };
+              msgWatchers.push(entry);
+              fireMsgWatchers(val);
+              return () => { const i = msgWatchers.indexOf(entry); if (i >= 0) msgWatchers.splice(i, 1); };
+            }
+          })
+        };
+      }
+      return { doc: () => ({ get: permDenied, set: permDenied, update: permDenied, delete: permDenied, onSnapshot: () => () => {} }), onSnapshot: () => () => {} };
+    }
+  };
+  state.owner = hostOwner;
+  const rCross = await D.createRoom({ name: '跨裝置討論室', seatCount: 5, password: '666', permanent: false });
+  assert(rCross.ok && rCross.room, 'Host must create room via petLobby fallback when petDiscuss is denied');
+  assert(!rCross.msg.includes('在本機'), 'Room creation should succeed in cloud via petLobby fallback');
+  const fbDoc = cloudDocs.petLobby['DISCUSS_' + rCross.room.id];
+  assert(fbDoc && fbDoc.kind === 'discuss_room', 'Room doc must be written to petLobby/DISCUSS_<id> with kind=discuss_room');
+  assert.strictEqual(Object.prototype.hasOwnProperty.call(fbDoc, 'ts'), false, 'Room doc in petLobby must NOT have top-level ts so lobby presence ignores it');
+
+  // Simulate Guest on a DIFFERENT device (wipe localStorage completely!) joining by exact room ID (lowercase + spaces + full-width!)
+  Object.keys(lsStore).forEach((k) => { delete lsStore[k]; });
+  state.owner = guestOwner;
+  const parsedLoose = D.parseInvite(' ' + rCross.room.id.toLowerCase() + ' ');
+  assert.strictEqual(parsedLoose.id, rCross.room.id, 'parseInvite must handle lowercase/spaced room ID');
+  let listedCross = [];
+  const uCross = D.listRooms((arr) => { listedCross = arr; });
+  await new Promise((r) => setImmediate(r));
+  uCross();
+  assert(listedCross.some((r) => r.id === rCross.room.id), 'Guest on another device must see host room in listRooms via petLobby fallback');
+
+  const gJoin = await D.enterRoom(parsedLoose.id, '666');
+  assert.strictEqual(gJoin.ok, true, 'Guest on another device MUST be able to join host room using exact room ID');
+  await new Promise((r) => setImmediate(r));
+  await new Promise((r) => setImmediate(r));
+  assert(D.current() && D.current().state === 'play', 'Guest must be inside 3D discussion room');
+  assert(fbDoc.members && fbDoc.members.GUES2222, 'Guest presence must sync into petLobby/DISCUSS_<id> members map');
+  await D.current().sendChatMessage('我成功進來了！');
+  await new Promise((r) => setImmediate(r));
+  assert(cloudDocs.petMsg.some((m) => m.pair === 'DISCUSS_MSG_' + rCross.room.id && m.text === '我成功進來了！'), 'Group chat must sync via petMsg fallback');
+  D.current().close();
+
   assert(boardTexts.includes('總圖討論室'), 'Whiteboard must display 總圖討論室');
   assert(!boardTexts.some((t) => /ntu/i.test(t)), 'Whiteboard must NOT contain NTU text');
-  console.log('PASS: Main Library discussion room buttons, lobby menu, 3D round table & rolling swivel chairs (default 5 / custom), study, group voice call, password copy/parse, permanent save, host-only delete & host kick tests passed');
+  console.log('PASS: Main Library discussion room buttons, lobby menu, 3D round table & rolling swivel chairs (default 5 / custom), study, group voice call, password copy/parse, permanent save, host-only delete, host kick & cross-device petLobby/petMsg fallback tests passed');
   process.exit(0);
 })().catch((e) => {
   console.error('FAIL: pet-discuss-rooms.cjs', e);

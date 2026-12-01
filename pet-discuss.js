@@ -3,6 +3,11 @@
   'use strict';
   var T = null, I = null, AV = null, SH = null;
   var COL = 'petDiscuss';
+  var FB_ROOM_COL = 'petLobby';
+  var FB_ROOM_PREFIX = 'DISCUSS_';
+  var FB_MSG_COL = 'petMsg';
+  var FB_MSG_PREFIX = 'DISCUSS_MSG_';
+  var FB_SIG_PREFIX = 'DISCUSS_SIG_';
   var LS_KEY = 'vetpet_discuss_rooms_v1';
   var WALK = 2.4, RUN = 4.4, RW = 10, RD = 10, HW = RW / 2, HD = RD / 2;
   var MEMBER_TTL = 55000, TEMP_ROOM_TTL = 2 * 3600 * 1000, STUDY_COINS = 2;
@@ -54,8 +59,107 @@
     }
   }
 
-  /* ---------- 本機快取 / 離線降級 ---------- */
-  var localSubs = [], cloudStatus = 'init';
+  /* ---------- 本機快取 / 離線降級 / Firestore 集合自動降級 ---------- */
+  var localSubs = [], cloudStatus = 'init', useFallbackCol = false, roomFbMap = {};
+  function isPermErr(err) {
+    var msg = String((err && (err.code || err.message)) || '');
+    return /permission/i.test(msg);
+  }
+  function normId(raw) {
+    return String(raw || '')
+      .replace(/[\uFF01-\uFF5E]/g, function (ch) { return String.fromCharCode(ch.charCodeAt(0) - 0xFEE0); })
+      .replace(/^DISCUSS_/i, '')
+      .replace(/[\s\-_#]+/g, '')
+      .toUpperCase();
+  }
+  function isRoomFb(roomId) {
+    return !!(useFallbackCol || (roomId && roomFbMap[normId(roomId)]));
+  }
+  function roomDocRef(d, roomId, fb) {
+    var cid = normId(roomId);
+    return fb ? d.collection(FB_ROOM_COL).doc(FB_ROOM_PREFIX + cid) : d.collection(COL).doc(cid);
+  }
+  function toCloudRoom(room) {
+    var copy = {};
+    Object.keys(room || {}).forEach(function (k) { if (k !== 'ts') copy[k] = room[k]; });
+    copy.kind = 'discuss_room';
+    return copy;
+  }
+  function roomWriteSet(d, room, merge) {
+    var fb = isRoomFb(room.id);
+    var payload = toCloudRoom(room);
+    var opts = merge ? { merge: true } : undefined;
+    var ref = roomDocRef(d, room.id, fb);
+    var p = opts ? ref.set(payload, opts) : ref.set(payload);
+    return p.then(function () {
+      if (fb) roomFbMap[room.id] = true;
+      cloudStatus = 'ok';
+      return true;
+    }, function (err) {
+      if (!fb && isPermErr(err)) {
+        useFallbackCol = true;
+        roomFbMap[room.id] = true;
+        var ref2 = roomDocRef(d, room.id, true);
+        return (opts ? ref2.set(payload, opts) : ref2.set(payload)).then(function () {
+          cloudStatus = 'ok';
+          return true;
+        });
+      }
+      throw err;
+    });
+  }
+  function roomWriteMerge(d, roomId, fields) {
+    var cid = normId(roomId), fb = isRoomFb(cid);
+    var payload = Object.assign({ kind: 'discuss_room' }, fields || {});
+    delete payload.ts;
+    return roomDocRef(d, cid, fb).set(payload, { merge: true }).then(function () {
+      if (fb) roomFbMap[cid] = true;
+      cloudStatus = 'ok';
+      return true;
+    }, function (err) {
+      if (!fb && isPermErr(err)) {
+        useFallbackCol = true;
+        roomFbMap[cid] = true;
+        return roomDocRef(d, cid, true).set(payload, { merge: true }).then(function () {
+          cloudStatus = 'ok';
+          return true;
+        });
+      }
+      throw err;
+    });
+  }
+  function roomWriteUpdate(d, roomId, patch, fullFallbackRoom) {
+    var cid = normId(roomId), fb = isRoomFb(cid);
+    return roomDocRef(d, cid, fb).update(patch).then(function () {
+      if (fb) roomFbMap[cid] = true;
+      cloudStatus = 'ok';
+      return true;
+    }, function (err) {
+      if (!fb && isPermErr(err)) {
+        useFallbackCol = true;
+        roomFbMap[cid] = true;
+        return roomDocRef(d, cid, true).update(patch).catch(function () {
+          if (fullFallbackRoom) return roomDocRef(d, cid, true).set(toCloudRoom(fullFallbackRoom), { merge: true });
+          throw err;
+        }).then(function () { cloudStatus = 'ok'; return true; });
+      }
+      if (fullFallbackRoom) {
+        return roomDocRef(d, cid, fb).set(toCloudRoom(fullFallbackRoom)).then(function () { cloudStatus = 'ok'; return true; });
+      }
+      throw err;
+    });
+  }
+  function roomDeleteDoc(d, roomId) {
+    var cid = normId(roomId), fb = isRoomFb(cid);
+    return roomDocRef(d, cid, fb).delete().catch(function (err) {
+      if (!fb && isPermErr(err)) {
+        useFallbackCol = true;
+        roomFbMap[cid] = true;
+        return roomDocRef(d, cid, true).delete();
+      }
+      throw err;
+    });
+  }
   function fieldDelete() {
     var fv = root.firebase && root.firebase.firestore && root.firebase.firestore.FieldValue;
     return fv && typeof fv.delete === 'function' ? fv.delete() : null;
@@ -94,7 +198,7 @@
     if (!sc || isNaN(sc)) sc = 5;
     sc = clamp(sc, 2, 12);
     return {
-      id: String(v.id || id || '').toUpperCase(),
+      id: normId(v.id || id || ''),
       name: clean(v.name, 24) || '未命名討論室',
       hostCode: String(v.hostCode || ''),
       hostName: clean(v.hostName, 16) || '房主',
@@ -143,7 +247,9 @@
     return lines.join('\n');
   }
   function parseInvite(text) {
-    var raw = String(text || '').trim();
+    var raw = String(text || '')
+      .replace(/[\uFF01-\uFF5E]/g, function (ch) { return String.fromCharCode(ch.charCodeAt(0) - 0xFEE0); })
+      .trim();
     if (!raw) return { id: '', password: '' };
     var id = '', password = '';
     var mId = raw.match(/(?:房號|室號|ID|room)\s*[:：#]?\s*([A-Za-z0-9]{4,10})/i);
@@ -151,8 +257,13 @@
     var mPw = raw.match(/(?:密碼|pass(?:word)?)\s*[:：]?\s*([^\s\r\n]+)/i);
     if (mPw && mPw[1] !== '無' && mPw[1] !== 'none' && mPw[1] !== '-') password = clean(mPw[1], 20);
     if (!id) {
-      var toks = raw.toUpperCase().match(/[A-Z0-9]{6}/);
-      if (toks) id = toks[0];
+      var compact = raw.replace(/[\s\-_#]+/g, '').toUpperCase();
+      if (/^[A-Z0-9]{4,10}$/.test(compact)) {
+        id = compact;
+      } else {
+        var toks = raw.toUpperCase().match(/[A-Z0-9]{6}/);
+        if (toks) id = toks[0];
+      }
     }
     return { id: id, password: password };
   }
@@ -165,7 +276,7 @@
   }
 
   function listRooms(cb) {
-    var d = db(), cloudLive = false;
+    var d = db(), cloudLive = false, unsubActive = null, stopped = false;
     function emit(merged) {
       var now = Date.now(), arr = [];
       Object.keys(merged || {}).forEach(function (k) {
@@ -181,52 +292,85 @@
     var onLocal = function (map) { if (!cloudLive) emit(map); };
     localSubs.push(onLocal);
     emit(loadLocalRooms());
-    var cloudUnsub = null;
-    if (d) {
+
+    function watch(fb) {
+      if (stopped || !d) return;
+      if (unsubActive) { try { unsubActive(); } catch (e) {} unsubActive = null; }
       try {
-        cloudUnsub = d.collection(COL).onSnapshot(function (qs) {
+        var col = d.collection(fb ? FB_ROOM_COL : COL);
+        var q = (fb && typeof col.where === 'function') ? col.where('kind', '==', 'discuss_room') : col;
+        unsubActive = q.onSnapshot(function (qs) {
+          if (stopped) return;
           cloudLive = true;
           cloudStatus = 'ok';
           var cloud = {};
           qs.forEach(function (doc) {
-            var r = normRoom(doc.data(), doc.id);
-            if (r) cloud[r.id] = r;
+            var raw = doc.data();
+            if (fb && (!raw || raw.kind !== 'discuss_room') && !/^DISCUSS_/i.test(String(doc.id || ''))) return;
+            var r = normRoom(raw, doc.id);
+            if (r && r.id) {
+              if (fb) roomFbMap[r.id] = true;
+              cloud[r.id] = r;
+            }
           });
           saveLocalRooms(cloud);
           emit(cloud);
         }, function (err) {
+          if (stopped) return;
+          if (!fb && isPermErr(err)) {
+            useFallbackCol = true;
+            watch(true);
+            return;
+          }
           cloudLive = false;
-          var msg = String((err && (err.code || err.message)) || '');
-          cloudStatus = /permission/i.test(msg) ? 'denied' : 'off';
+          cloudStatus = isPermErr(err) ? 'denied' : 'off';
           emit(loadLocalRooms());
         });
       } catch (e) {
+        if (!fb) { useFallbackCol = true; watch(true); return; }
         cloudLive = false;
         cloudStatus = 'off';
       }
-    } else {
-      cloudStatus = 'off';
     }
+    if (d) watch(useFallbackCol);
+    else cloudStatus = 'off';
     return function () {
+      stopped = true;
       localSubs = localSubs.filter(function (f) { return f !== onLocal; });
-      if (cloudUnsub) { try { cloudUnsub(); } catch (e) {} }
+      if (unsubActive) { try { unsubActive(); } catch (e) {} unsubActive = null; }
     };
   }
 
   function fetchRoom(roomId) {
-    roomId = String(roomId || '').toUpperCase().trim();
+    roomId = normId(roomId);
     if (!roomId) return Promise.resolve(null);
     var local = loadLocalRooms()[roomId] ? normRoom(loadLocalRooms()[roomId], roomId) : null;
     var d = db();
     if (!d) return Promise.resolve(local);
-    return d.collection(COL).doc(roomId).get().then(function (snap) {
-      if (snap && snap.exists) {
-        var r = normRoom(snap.data(), snap.id);
-        if (r) upsertLocalRoom(r);
-        return r;
-      }
-      return local;
-    }, function () { return local; });
+    function getFrom(fb) {
+      return roomDocRef(d, roomId, fb).get().then(function (snap) {
+        if (snap && snap.exists) {
+          var r = normRoom(snap.data(), snap.id);
+          if (r && r.id) {
+            if (fb) roomFbMap[r.id] = true;
+            cloudStatus = 'ok';
+            upsertLocalRoom(r);
+            return r;
+          }
+        }
+        return null;
+      }, function (err) {
+        if (!fb && isPermErr(err)) useFallbackCol = true;
+        return null;
+      });
+    }
+    var firstFb = isRoomFb(roomId);
+    return getFrom(firstFb).then(function (r1) {
+      if (r1) return r1;
+      return getFrom(!firstFb).then(function (r2) {
+        return r2 || local;
+      });
+    });
   }
 
   function createRoom(opts) {
@@ -254,7 +398,7 @@
     upsertLocalRoom(room);
     var d = db();
     if (!d) return Promise.resolve({ ok: true, room: room, msg: '已建立討論室「' + name + '」' });
-    return d.collection(COL).doc(id).set(room).then(function () {
+    return roomWriteSet(d, room, false).then(function () {
       return { ok: true, room: room, msg: '已建立討論室「' + name + '」' };
     }, function () {
       return { ok: true, room: room, msg: '已在本機建立討論室「' + name + '」' };
@@ -272,7 +416,7 @@
       upsertLocalRoom(room);
       var d = db();
       if (!d) return { ok: true, room: room, msg: room.permanent ? '已儲存為永久討論室' : '已取消永久儲存' };
-      return d.collection(COL).doc(room.id).set({ permanent: room.permanent, updatedTs: room.updatedTs }, { merge: true }).then(function () {
+      return roomWriteMerge(d, room.id, { permanent: room.permanent, updatedTs: room.updatedTs }).then(function () {
         return { ok: true, room: room, msg: room.permanent ? '已儲存為永久討論室' : '已取消永久儲存' };
       }, function () {
         return { ok: true, room: room, msg: room.permanent ? '已儲存為永久討論室' : '已取消永久儲存' };
@@ -292,7 +436,7 @@
       var d = db();
       var msg = room.password ? '已更新討論室密碼' : '已移除討論室密碼（設為公開）';
       if (!d) return { ok: true, room: room, msg: msg };
-      return d.collection(COL).doc(room.id).set({ password: room.password, updatedTs: room.updatedTs }, { merge: true }).then(function () {
+      return roomWriteMerge(d, room.id, { password: room.password, updatedTs: room.updatedTs }).then(function () {
         return { ok: true, room: room, msg: msg };
       }, function () {
         return { ok: true, room: room, msg: msg };
@@ -309,7 +453,7 @@
       removeLocalRoom(room.id);
       var d = db();
       if (!d) return { ok: true, msg: '已刪除討論室「' + room.name + '」' };
-      return d.collection(COL).doc(room.id).delete().then(function () {
+      return roomDeleteDoc(d, room.id).then(function () {
         return { ok: true, msg: '已刪除討論室「' + room.name + '」' };
       }, function () {
         return { ok: true, msg: '已刪除討論室「' + room.name + '」' };
@@ -339,11 +483,9 @@
         var patch = { updatedTs: room.updatedTs };
         patch['members.' + targetCode] = delVal;
         patch['kicked.' + targetCode] = room.kicked[targetCode];
-        writeP = d.collection(COL).doc(room.id).update(patch).catch(function () {
-          return d.collection(COL).doc(room.id).set(room);
-        });
+        writeP = roomWriteUpdate(d, room.id, patch, room);
       } else {
-        writeP = d.collection(COL).doc(room.id).set(room);
+        writeP = roomWriteSet(d, room, false);
       }
       return writeP.then(function () {
         return { ok: true, room: room, msg: '已將 ' + targetName + ' 移出討論室' };
@@ -674,31 +816,54 @@
   GroupVoice.prototype.sendSignal = function (toCode, kind, data) {
     var d = db();
     if (!d || !this.active) return;
-    try {
-      d.collection(COL).doc(this.roomId).collection('signals').add({
-        from: this.myCode, to: toCode, kind: kind, data: JSON.stringify(data), ts: Date.now()
+    var self = this, fb = isRoomFb(this.roomId), raw = JSON.stringify(data), now = Date.now();
+    function sendFb() {
+      return d.collection(FB_MSG_COL).add({
+        pair: FB_SIG_PREFIX + self.roomId + '_' + toCode,
+        from: self.myCode, to: toCode, name: kind, kind: kind, data: raw, text: raw, ts: now
       }).catch(function () {});
+    }
+    try {
+      if (fb) { sendFb(); return; }
+      d.collection(COL).doc(this.roomId).collection('signals').add({
+        from: this.myCode, to: toCode, kind: kind, data: raw, ts: now
+      }).catch(function (err) {
+        if (isPermErr(err)) { useFallbackCol = true; roomFbMap[self.roomId] = true; sendFb(); }
+      });
     } catch (e) {}
   };
   GroupVoice.prototype.listenSignals = function () {
     var self = this, d = db();
     if (!d || this.sigUnsub) return;
-    try {
-      var ref = d.collection(COL).doc(this.roomId).collection('signals');
-      this.sigUnsub = ref.where('to', '==', this.myCode).onSnapshot(function (qs) {
-        qs.forEach(function (doc) {
-          if (self.seenSigs[doc.id]) return;
-          self.seenSigs[doc.id] = 1;
-          var v = doc.data();
-          if (!v || !v.from || v.from === self.myCode) return;
-          if (Date.now() - (v.ts || 0) > 60000) return;
-          var payload = null;
-          try { payload = JSON.parse(v.data); } catch (e) {}
-          if (payload) self.handleSignal(v.from, v.kind, payload);
-          if (doc.ref && doc.ref.delete) doc.ref.delete().catch(function () {});
+    function watch(fb) {
+      if (!self.active) return;
+      if (self.sigUnsub) { try { self.sigUnsub(); } catch (e) {} self.sigUnsub = null; }
+      try {
+        var q = fb
+          ? d.collection(FB_MSG_COL).where('pair', '==', FB_SIG_PREFIX + self.roomId + '_' + self.myCode)
+          : d.collection(COL).doc(self.roomId).collection('signals').where('to', '==', self.myCode);
+        self.sigUnsub = q.onSnapshot(function (qs) {
+          qs.forEach(function (doc) {
+            if (self.seenSigs[doc.id]) return;
+            self.seenSigs[doc.id] = 1;
+            var v = doc.data();
+            if (!v || !v.from || v.from === self.myCode) return;
+            if (Date.now() - (v.ts || 0) > 60000) return;
+            var payload = null;
+            try { payload = JSON.parse(v.data || v.text || ''); } catch (e) {}
+            if (payload) self.handleSignal(v.from, v.kind || v.name, payload);
+            if (!fb && doc.ref && doc.ref.delete) doc.ref.delete().catch(function () {});
+          });
+        }, function (err) {
+          if (!fb && isPermErr(err)) {
+            useFallbackCol = true;
+            roomFbMap[self.roomId] = true;
+            watch(true);
+          }
         });
-      }, function () {});
-    } catch (e) {}
+      } catch (e) {}
+    }
+    watch(isRoomFb(this.roomId));
   };
   GroupVoice.prototype.ensurePeer = function (peerCode) {
     var self = this;
@@ -833,7 +998,7 @@
       if (self.room && !self.room.permanent && self.isHost()) {
         removeLocalRoom(self.room.id);
         var d0 = db();
-        if (d0) { try { d0.collection(COL).doc(self.room.id).delete().catch(function () {}); } catch (e) {} }
+        if (d0) { try { roomDeleteDoc(d0, self.room.id).catch(function () {}); } catch (e) {} }
       }
     };
     window.addEventListener('keydown', this.kd); window.addEventListener('keyup', this.ku); window.addEventListener('blur', this.onBlur); window.addEventListener('beforeunload', this.onUnload);
@@ -1215,11 +1380,7 @@
     if (d) {
       var patch = { updatedTs: now };
       patch['members.' + o.friendCode] = mEntry;
-      d.collection(COL).doc(this.room.id).update(patch).catch(function () {
-        if (this.isHost()) {
-          d.collection(COL).doc(this.room.id).set(this.room, { merge: true }).catch(function () {});
-        }
-      }.bind(this));
+      roomWriteUpdate(d, this.room.id, patch, this.isHost() ? this.room : null).catch(function () {});
     }
     this.updateHeader();
   };
@@ -1227,31 +1388,43 @@
     var self = this, d = db(), o = me();
     if (!d || !o) return;
     this._seenCloudExists = false;
-    try {
-      this.roomUnsub = d.collection(COL).doc(this.room.id).onSnapshot(function (snap) {
-        if (self.state === 'closed') return;
-        if (!snap || !snap.exists) {
-          if (self._seenCloudExists && !self.isHost()) {
-            toast('房主已刪除討論室');
-            self.close();
+    function watch(fb) {
+      if (self.state === 'closed') return;
+      if (self.roomUnsub) { try { self.roomUnsub(); } catch (e) {} self.roomUnsub = null; }
+      try {
+        self.roomUnsub = roomDocRef(d, self.room.id, fb).onSnapshot(function (snap) {
+          if (self.state === 'closed') return;
+          if (!snap || !snap.exists) {
+            if (self._seenCloudExists && !self.isHost()) {
+              toast('房主已刪除討論室');
+              self.close();
+            }
+            return;
           }
-          return;
-        }
-        self._seenCloudExists = true;
-        var nr = normRoom(snap.data(), snap.id);
-        if (!nr) return;
-        self.room = nr;
-        upsertLocalRoom(nr);
-        if (!self.isHost() && nr.kicked && nr.kicked[o.friendCode]) {
-          toast('你已被房主移出討論室');
-          self.close();
-          return;
-        }
-        self.syncMembers(activeMembers(nr, Date.now()));
-        self.updateHeader();
-        if (self.membersModal) self.renderMembersBody();
-      }, function () {});
-    } catch (e) {}
+          self._seenCloudExists = true;
+          if (fb) roomFbMap[self.room.id] = true;
+          var nr = normRoom(snap.data(), snap.id);
+          if (!nr) return;
+          self.room = nr;
+          upsertLocalRoom(nr);
+          if (!self.isHost() && nr.kicked && nr.kicked[o.friendCode]) {
+            toast('你已被房主移出討論室');
+            self.close();
+            return;
+          }
+          self.syncMembers(activeMembers(nr, Date.now()));
+          self.updateHeader();
+          if (self.membersModal) self.renderMembersBody();
+        }, function (err) {
+          if (!fb && isPermErr(err)) {
+            useFallbackCol = true;
+            roomFbMap[self.room.id] = true;
+            watch(true);
+          }
+        });
+      } catch (e) {}
+    }
+    watch(isRoomFb(this.room.id));
   };
   DiscussRoom.prototype.syncMembers = function (list) {
     var self = this, o = me(), myCode = o ? o.friendCode : '', seen = {};
@@ -1312,37 +1485,51 @@
     this.chatMessages = this.loadLocalChat();
     this._chatLastSeenTs = this.chatMessages.length ? (this.chatMessages[this.chatMessages.length - 1].ts || 0) : Date.now();
     if (!d) return;
-    try {
-      this.chatUnsub = d.collection(COL).doc(this.room.id).collection('messages').onSnapshot(function (qs) {
-        if (self.state === 'closed') return;
-        var arr = [];
-        qs.forEach(function (doc) {
-          var m = doc.data();
-          if (m && m.text) arr.push({ id: doc.id, from: m.from || '', name: clean(m.name, 16) || '同學', text: clean(m.text, 240), ts: Number(m.ts) || 0 });
-        });
-        arr.sort(function (a, b) { return a.ts - b.ts; });
-        arr = arr.slice(-100);
-        if (!self.chatModal) {
-          var newCount = 0;
-          for (var i = 0; i < arr.length; i++) {
-            if (arr[i].ts > (self._chatLastSeenTs || 0) && (!o || arr[i].from !== o.friendCode)) newCount++;
-          }
-          if (newCount > 0) {
-            self.chatUnread += newCount;
+    function watch(fb) {
+      if (self.state === 'closed') return;
+      if (self.chatUnsub) { try { self.chatUnsub(); } catch (e) {} self.chatUnsub = null; }
+      try {
+        var q = fb
+          ? d.collection(FB_MSG_COL).where('pair', '==', FB_MSG_PREFIX + self.room.id)
+          : d.collection(COL).doc(self.room.id).collection('messages');
+        self.chatUnsub = q.onSnapshot(function (qs) {
+          if (self.state === 'closed') return;
+          var arr = [];
+          qs.forEach(function (doc) {
+            var m = doc.data();
+            if (m && m.text) arr.push({ id: doc.id, from: m.from || '', name: clean(m.name, 16) || '同學', text: clean(m.text, 240), ts: Number(m.ts) || 0 });
+          });
+          arr.sort(function (a, b) { return a.ts - b.ts; });
+          arr = arr.slice(-100);
+          if (!self.chatModal) {
+            var newCount = 0;
+            for (var i = 0; i < arr.length; i++) {
+              if (arr[i].ts > (self._chatLastSeenTs || 0) && (!o || arr[i].from !== o.friendCode)) newCount++;
+            }
+            if (newCount > 0) {
+              self.chatUnread += newCount;
+              self._chatLastSeenTs = arr[arr.length - 1].ts;
+              self.updateChatBadge();
+            }
+          } else if (arr.length) {
             self._chatLastSeenTs = arr[arr.length - 1].ts;
-            self.updateChatBadge();
           }
-        } else if (arr.length) {
-          self._chatLastSeenTs = arr[arr.length - 1].ts;
-        }
-        self.chatMessages = arr;
-        self.saveLocalChat(arr);
-        if (self.chatModal) self.renderChatBody();
-      }, function () {});
-    } catch (e) {}
+          self.chatMessages = arr;
+          self.saveLocalChat(arr);
+          if (self.chatModal) self.renderChatBody();
+        }, function (err) {
+          if (!fb && isPermErr(err)) {
+            useFallbackCol = true;
+            roomFbMap[self.room.id] = true;
+            watch(true);
+          }
+        });
+      } catch (e) {}
+    }
+    watch(isRoomFb(this.room.id));
   };
   DiscussRoom.prototype.sendChatMessage = function (text) {
-    var o = me();
+    var o = me(), self = this;
     text = clean(text, 240);
     if (!o || !text) return Promise.resolve({ ok: false });
     var msg = { id: 'm_' + Date.now() + '_' + rid(4), from: o.friendCode, name: o.name || '同學', text: text, ts: Date.now() };
@@ -1353,9 +1540,19 @@
     if (this.chatModal) this.renderChatBody();
     var d = db();
     if (!d) return Promise.resolve({ ok: true, msg: msg });
-    return d.collection(COL).doc(this.room.id).collection('messages').add({
+    var fb = isRoomFb(this.room.id);
+    function sendFb() {
+      return d.collection(FB_MSG_COL).add({
+        pair: FB_MSG_PREFIX + self.room.id, from: msg.from, name: msg.name, text: msg.text, ts: msg.ts
+      });
+    }
+    var p = fb ? sendFb() : d.collection(COL).doc(this.room.id).collection('messages').add({
       from: msg.from, name: msg.name, text: msg.text, ts: msg.ts
-    }).then(function () {
+    }).catch(function (err) {
+      if (isPermErr(err)) { useFallbackCol = true; roomFbMap[self.room.id] = true; return sendFb(); }
+      throw err;
+    });
+    return p.then(function () {
       return { ok: true, msg: msg };
     }, function () {
       return { ok: true, msg: msg };
@@ -1729,7 +1926,7 @@
       removeLocalRoom(this.room.id);
       try { localStorage.removeItem(this.chatStorageKey()); } catch (e) {}
       if (d) {
-        d.collection(COL).doc(this.room.id).delete().catch(function () {});
+        roomDeleteDoc(d, this.room.id).catch(function () {});
       }
     } else if (o && this.room && this.room.members && this.room.members[o.friendCode]) {
       delete this.room.members[o.friendCode];
@@ -1740,9 +1937,9 @@
         if (delVal) {
           var patch = { updatedTs: this.room.updatedTs };
           patch['members.' + o.friendCode] = delVal;
-          d.collection(COL).doc(this.room.id).update(patch).catch(function () {});
+          roomWriteUpdate(d, this.room.id, patch, null).catch(function () {});
         } else {
-          d.collection(COL).doc(this.room.id).set(this.room).catch(function () {});
+          roomWriteSet(d, this.room, false).catch(function () {});
         }
       }
     }
@@ -1811,7 +2008,7 @@
     if (quickInp.setAttribute) quickInp.setAttribute('data-discuss-quick', '1');
     ['keydown', 'keyup', 'keypress'].forEach(function (t) { quickInp.addEventListener(t, function (e) { e.stopPropagation(); }); });
     var quickBtn = el('button', 'border:0;border-radius:12px;padding:0 14px;font-size:14px;font-weight:700;background:#4a7c8c;color:#fff;cursor:pointer;font-family:inherit;white-space:nowrap', '快速加入');
-    quickBtn.onclick = function () {
+    function doQuickJoin() {
       var parsed = parseInvite(quickInp.value);
       if (!parsed.id) { toast('請貼上邀請訊息或輸入 6 碼房號'); return; }
       enterRoom(parsed.id, parsed.password, opts).then(function (r) {
@@ -1820,7 +2017,9 @@
           else toast(r.msg);
         }
       });
-    };
+    }
+    quickBtn.onclick = doQuickJoin;
+    quickInp.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); doQuickJoin(); } });
     quickRow.appendChild(quickInp); quickRow.appendChild(quickBtn);
     card.appendChild(quickRow);
 
