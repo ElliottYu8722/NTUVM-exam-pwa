@@ -55,7 +55,7 @@
   }
   var NOTE_COLS = ['#fff2a6', '#ffd6e0', '#d4ecff', '#d4f5dd'];
   var DECOR_KEY = 'vetpet_room_decor';
-  var DEFAULT_DECOR = { quiltColor: '#7da7d9', wallColor: '#f6e7cf', rugColor: '#eab5a8', plantCount: 1 };
+  var DEFAULT_DECOR = { quiltColor: '#7da7d9', wallColor: '#f6e7cf', rugColor: '#eab5a8', plantCount: 1, xmasTree: false };
   var QUILT_COLS = [
     ['#7da7d9', '天藍'], ['#f2a7b8', '櫻粉'], ['#88b896', '鼠尾草'], ['#f3e1b8', '奶油'],
     ['#b59ce0', '薰衣草'], ['#d97a5a', '暖磚紅'], ['#5b6778', '深灰藍'], ['#f2c76e', '向日葵']
@@ -74,7 +74,8 @@
       quiltColor: (v && typeof v.quiltColor === 'string') ? v.quiltColor : DEFAULT_DECOR.quiltColor,
       wallColor: (v && typeof v.wallColor === 'string') ? v.wallColor : DEFAULT_DECOR.wallColor,
       rugColor: (v && typeof v.rugColor === 'string') ? v.rugColor : DEFAULT_DECOR.rugColor,
-      plantCount: (v && typeof v.plantCount === 'number') ? Math.max(0, Math.min(MAX_PLANTS, Math.round(v.plantCount))) : DEFAULT_DECOR.plantCount
+      plantCount: (v && typeof v.plantCount === 'number') ? Math.max(0, Math.min(MAX_PLANTS, Math.round(v.plantCount))) : DEFAULT_DECOR.plantCount,
+      xmasTree: !!(v && v.xmasTree)
     };
   }
   function loadRoomDecor(state) {
@@ -624,6 +625,83 @@
       return pl;
     });
 
+    // 聖誕樹飾品（預設隱藏，可於「編輯」主動新增／移除，帶閃爍彩燈、金星與樹下禮物盒）
+    var xmasTree = new T.Group();
+    xmasTree.position.set(-3.85, 0, -0.35);
+    xmasTree.visible = false;
+    // 紅金絨布樹裙與木頭底座、樹幹
+    xmasTree.add(M(new T.CylinderGeometry(0.68, 0.72, 0.03, 24), '#b8252d', 0, 0.016, 0));
+    xmasTree.add(M(new T.CylinderGeometry(0.60, 0.62, 0.034, 24), '#e3b84c', 0, 0.017, 0));
+    xmasTree.add(M(new T.CylinderGeometry(0.56, 0.58, 0.036, 24), '#c92e36', 0, 0.018, 0));
+    xmasTree.add(M(new T.CylinderGeometry(0.24, 0.28, 0.14, 14), '#6b4226', 0, 0.08, 0));
+    xmasTree.add(M(new T.CylinderGeometry(0.11, 0.14, 0.48, 12), '#7a4b2a', 0, 0.32, 0));
+    // 四層常青松樹葉冠
+    var coneGeo = function (r, h) {
+      return T.ConeGeometry ? new T.ConeGeometry(r, h, 16) : new T.CylinderGeometry(0.04, r, h, 16);
+    };
+    var xmasTiers = [
+      { y: 0.84, r: 0.74, h: 0.78, col: '#1f6b3a' },
+      { y: 1.32, r: 0.60, h: 0.68, col: '#257a43' },
+      { y: 1.74, r: 0.45, h: 0.58, col: '#2c8c4e' },
+      { y: 2.10, r: 0.30, h: 0.48, col: '#349e58' }
+    ];
+    xmasTiers.forEach(function (tr) {
+      xmasTree.add(M(coneGeo(tr.r, tr.h), tr.col, 0, tr.y, 0));
+    });
+    // 彩色裝飾球與閃爍燈泡
+    var ornCols = ['#e63946', '#ffd166', '#4cc9f0', '#ff7597', '#f1faee'];
+    var bulbCols = [0xffe066, 0xff595e, 0x4cc9f0, 0x8ac926, 0xff924c];
+    var xmasBulbs = [];
+    xmasTiers.forEach(function (tr, ti) {
+      var count = 7 - ti;
+      for (var oi = 0; oi < count; oi++) {
+        var ang = (oi / count) * Math.PI * 2 + ti * 0.55;
+        var rad = tr.r * 0.82;
+        var by = tr.y - tr.h * 0.28 + (oi % 2) * 0.12;
+        xmasTree.add(M(new T.SphereGeometry(0.056, 10, 8), ornCols[(oi + ti) % ornCols.length], Math.cos(ang) * rad, by, Math.sin(ang) * rad));
+        var bAng = ang + Math.PI / count;
+        var bRad = tr.r * 0.70;
+        var bCol = bulbCols[(oi + ti * 2) % bulbCols.length];
+        var bMat = new T.MeshBasicMaterial({ color: bCol });
+        var bulb = new T.Mesh(new T.SphereGeometry(0.036, 8, 6), bMat);
+        bulb.position.set(Math.cos(bAng) * bRad, by + 0.08, Math.sin(bAng) * bRad);
+        xmasTree.add(bulb);
+        xmasBulbs.push({ mesh: bulb, mat: bMat, baseColor: bCol, phase: ti * 1.4 + oi * 0.9 });
+      }
+    });
+    // 樹頂發光金星
+    var xmasStar = new T.Group();
+    xmasStar.position.set(0, 2.42, 0);
+    var starMat = new T.MeshBasicMaterial({ color: 0xffe45e });
+    var s1 = new T.Mesh(B(0.20, 0.20, 0.06), starMat);
+    s1.rotation.z = Math.PI / 4;
+    var s2 = new T.Mesh(B(0.20, 0.20, 0.06), starMat);
+    xmasStar.add(s1); xmasStar.add(s2);
+    xmasTree.add(xmasStar);
+    // 樹下三個聖誕禮物盒（紅配金、綠配紅、藍配白）
+    var gifts = [
+      { x: -0.36, z: 0.34, w: 0.28, h: 0.22, d: 0.26, col: '#d93848', rib: '#ffd166', ry: 0.25 },
+      { x: 0.34, z: 0.30, w: 0.24, h: 0.26, d: 0.24, col: '#2d8a56', rib: '#e63946', ry: -0.32 },
+      { x: 0.04, z: 0.44, w: 0.22, h: 0.16, d: 0.20, col: '#4a8fe7', rib: '#ffffff', ry: 0.12 }
+    ];
+    gifts.forEach(function (gf) {
+      var gg = new T.Group(); gg.position.set(gf.x, gf.h / 2 + 0.03, gf.z); gg.rotation.y = gf.ry;
+      gg.add(M(B(gf.w, gf.h, gf.d), gf.col, 0, 0, 0, 1, 1, 1, 0.04));
+      gg.add(M(B(gf.w + 0.015, gf.h + 0.012, 0.045), gf.rib, 0, 0, 0));
+      gg.add(M(B(0.045, gf.h + 0.012, gf.d + 0.015), gf.rib, 0, 0, 0));
+      xmasTree.add(gg);
+    });
+    var xmasLight = T.PointLight ? new T.PointLight(0xffd27a, 0, 5.5) : null;
+    if (xmasLight) { xmasLight.position.set(0, 1.55, 0.35); xmasTree.add(xmasLight); }
+    xmasTree.userData = {
+      type: 'xmas_tree',
+      bulbs: xmasBulbs,
+      star: xmasStar,
+      light: xmasLight,
+      box: { x0: -4.45, x1: -3.25, z0: -0.95, z1: 0.25 }
+    };
+    g.add(xmasTree);
+
     var chair = new T.Group(); chair.position.set(3.4, 0, -2.8); g.add(chair);
     chair.add(M(B(0.6, 0.08, 0.6), '#e8833a', 0, 0.46, 0, 1, 1, 1, 0.04));
     chair.add(M(B(0.6, 0.65, 0.08), '#e8833a', 0, 0.82, 0.3, 1, 1, 1, 0.04));
@@ -901,8 +979,8 @@
     return {
       group: g, walls: walls, boxes: boxes, tanks: tanks, petBeds: petBeds, quiltCover: quiltCover, win: win, frame: frame, lamp: lamp, stickyBoard: stickyBoard,
       laptop: laptop, wardrobe: wardrobe, petShelf: petShelf, ac: ac, airPurifier: airPurifier, door: door, lightSwitch: lightSwitch,
-      leftSpeaker: leftSpeaker, rightSpeaker: rightSpeaker, speakers: speakers, partyRig: partyRig,
-      decorRefs: { wallMain: wallMain, wallSide: wallSide, rugMesh: rugMesh, quiltMeshes: quiltMeshes, plants: plants },
+      leftSpeaker: leftSpeaker, rightSpeaker: rightSpeaker, speakers: speakers, partyRig: partyRig, xmasTree: xmasTree,
+      decorRefs: { wallMain: wallMain, wallSide: wallSide, rugMesh: rugMesh, quiltMeshes: quiltMeshes, plants: plants, xmasTree: xmasTree },
       bed: { side: { x: -2.45, z: -2.4 }, lie: { x: -4.8, y: 0.71, z: -2.78 }, pet: { x: -3.95, y: 0.73, z: -2.2 }, edge: { x: -2.45, z: -2.2 } },
       desk: { seat: { x: 3.4, z: -2.8, ry: Math.PI }, out: { x: 3.4, z: -1.7 }, pet: { x: 2.3, z: -2.5 } }
     };
@@ -1869,6 +1947,13 @@
       var cnt = Math.max(0, Math.min(refs.plants.length, Math.round(D.plantCount)));
       for (var i = 0; i < refs.plants.length; i++) refs.plants[i].visible = i < cnt;
     }
+    if (refs.xmasTree) {
+      var showTree = !!D.xmasTree;
+      refs.xmasTree.visible = showTree;
+      if (refs.xmasTree.userData && refs.xmasTree.userData.light) {
+        refs.xmasTree.userData.light.intensity = showTree ? 0.75 : 0;
+      }
+    }
   };
   Room.prototype.setRoomDecor = function (patch) {
     var S = this.S && this.S();
@@ -1878,6 +1963,7 @@
       if (typeof patch.wallColor === 'string') this.decor.wallColor = patch.wallColor;
       if (typeof patch.rugColor === 'string') this.decor.rugColor = patch.rugColor;
       if (typeof patch.plantCount === 'number') this.decor.plantCount = Math.max(0, Math.min(MAX_PLANTS, Math.round(patch.plantCount)));
+      if (typeof patch.xmasTree === 'boolean') this.decor.xmasTree = patch.xmasTree;
     }
     if (!this.visit) {
       saveRoomDecor(this.decor);
@@ -1972,6 +2058,23 @@
     pCtrl.appendChild(pMinus); pCtrl.appendChild(pCount); pCtrl.appendChild(pPlus);
     pSec.appendChild(pCtrl); card.appendChild(pSec);
 
+    // 聖誕樹飾品主動新增／移除
+    var xSec = div('display:flex;align-items:center;justify-content:space-between;background:#fbf7f1;padding:10px 12px;border-radius:12px;gap:10px');
+    var xInfo = div('display:flex;flex-direction:column;gap:2px');
+    xInfo.appendChild(div('font-size:14px;font-weight:700', '🎄 聖誕樹飾品'));
+    var xSub = div('font-size:12px;color:#7a6f62', '');
+    xInfo.appendChild(xSub);
+    var xBtn = document.createElement('button');
+    if (xBtn.setAttribute) xBtn.setAttribute('data-edit-xmas-tree', '1');
+    xBtn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      var nextOn = !(self.decor && self.decor.xmasTree);
+      self.setRoomDecor({ xmasTree: nextOn });
+      syncSwatches();
+      self.toast(nextOn ? '已在房間新增聖誕樹 🎄' : '已移除房間聖誕樹');
+    });
+    xSec.appendChild(xInfo); xSec.appendChild(xBtn); card.appendChild(xSec);
+
     function syncSwatches() {
       var cur = self.decor || DEFAULT_DECOR;
       swatchSets.forEach(function (s) {
@@ -1983,6 +2086,10 @@
       pCount.textContent = cur.plantCount + ' 盆';
       pMinus.style.opacity = cur.plantCount <= 0 ? '0.4' : '1';
       pPlus.style.opacity = cur.plantCount >= MAX_PLANTS ? '0.4' : '1';
+      var hasTree = !!cur.xmasTree;
+      xSub.textContent = hasTree ? '已擺放在房間內（彩燈閃爍中）' : '點右側按鈕把聖誕樹放進房間';
+      xBtn.textContent = hasTree ? '移除聖誕樹' : '＋ 新增聖誕樹';
+      xBtn.style.cssText = 'border:0;border-radius:10px;padding:8px 12px;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap;font-family:inherit;background:' + (hasTree ? '#fbe4e3;color:#c0392b' : '#257a43;color:#fff');
     }
     syncSwatches();
 
@@ -2365,6 +2472,12 @@
       this.toast(this.speakerMode === 'party' ? '大喇叭：派對模式 🎶' : (this.speakerMode === 'off' ? '大喇叭：待機模式' : '大喇叭：立體聲開啟 🔊'));
       return;
     }
+    if (this.world.xmasTree && this.world.xmasTree.visible && rc.intersectObject(this.world.xmasTree, true).length) {
+      var xp = this.world.xmasTree.position;
+      this.spawnHearts(xp.x, 1.85, xp.z);
+      this.toast('聖誕快樂！🎄 閃亮亮的聖誕樹！');
+      return;
+    }
     if (this.mode !== 'free') return;
     if (this.visit) {
       for (var pi = 0; pi < this.pets.length; pi++) {
@@ -2460,6 +2573,9 @@
   Room.prototype.collide = function (p, rad) {
     var b = this.world.boxes, i;
     for (i = 0; i < b.length; i++) pushOut(p, rad, b[i]);
+    if (this.world.xmasTree && this.world.xmasTree.visible && this.world.xmasTree.userData && this.world.xmasTree.userData.box) {
+      pushOut(p, rad, this.world.xmasTree.userData.box);
+    }
     p.x = SH.clamp(p.x, -HW + 0.4, HW - 0.4); p.z = SH.clamp(p.z, -HD + 0.4, HD - 0.4);
   };
   Room.prototype.enterExamMode = function () {
@@ -2612,6 +2728,18 @@
         this.hostBubT -= dt;
         if (this.hostBubT <= 0 && this.hostBub) { this.hostChar.root.remove(this.hostBub); this.hostBub = null; }
       }
+    }
+    if (this.world.xmasTree && this.world.xmasTree.visible && this.world.xmasTree.userData) {
+      var xu = this.world.xmasTree.userData;
+      if (xu.star) xu.star.rotation.y = this.tt * 1.1;
+      if (xu.bulbs) {
+        for (var xbi = 0; xbi < xu.bulbs.length; xbi++) {
+          var xb = xu.bulbs[xbi];
+          var tw = 0.65 + 0.45 * Math.sin(this.tt * 3.8 + xb.phase);
+          if (xb.mesh && xb.mesh.scale) xb.mesh.scale.setScalar(0.85 + 0.30 * tw);
+        }
+      }
+      if (xu.light) xu.light.intensity = 0.62 + 0.22 * Math.sin(this.tt * 2.4);
     }
 
     var sleeping = this.mode === 'sleep', deskRest = this.mode === 'desk' ? { t: desk.pet, f: desk.seat } : null;

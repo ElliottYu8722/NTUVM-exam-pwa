@@ -211,12 +211,30 @@ async function testRoomDecorSync() {
   devA.win.PetRoom.start('p1');
   await flush();
   const roomA = devA.win.PetRoom.current();
+  assert(roomA.world.xmasTree, 'Room world must build 3D xmasTree group');
+  assert.strictEqual(roomA.world.xmasTree.visible, false, 'Christmas tree must be hidden by default until user adds it');
+  // Test clicking ＋ 新增聖誕樹 in Room Editor modal
+  roomA.openRoomEditor();
+  const xmasBtn = findAll(roomA.editModal, (n) => n.getAttribute && n.getAttribute('data-edit-xmas-tree') === '1')[0];
+  assert(xmasBtn && xmasBtn.textContent.includes('新增聖誕樹'), 'Room Editor must offer ＋ 新增聖誕樹 button');
+  xmasBtn.click();
+  assert.strictEqual(roomA.decor.xmasTree, true, 'Clicking 新增聖誕樹 must enable decor.xmasTree');
+  assert.strictEqual(roomA.world.xmasTree.visible, true, '3D Christmas tree must become visible immediately');
+  assert(xmasBtn.textContent.includes('移除聖誕樹'), 'Button must switch to 移除聖誕樹 after adding');
+  assert(roomA.world.xmasTree.userData.bulbs.length >= 16 && roomA.world.xmasTree.userData.star, 'Christmas tree must have twinkling bulbs and golden star');
+  // Dynamic collision only active when tree is visible
+  const probe = makeVec(-3.85, 0, -0.35);
+  roomA.collide(probe, 0.35);
+  assert(Math.hypot(probe.x - (-3.85), probe.z - (-0.35)) > 0.2, 'Visible Christmas tree must push avatar out of trunk collision box');
+  roomA.closeRoomEditor();
+
   roomA.setRoomDecor({ wallColor: '#dceee3', quiltColor: '#b59ce0', rugColor: '#9fc4a8', plantCount: 5 });
   roomA.setRoomLight({ on: true, brightness: 1.25, warmth: 0.7 });
   roomA.addDeskNote('記得複習藥理學', '#ffd6e0');
 
   assert.strictEqual(devA.state.roomDecor.wallColor, '#dceee3', 'setRoomDecor must mirror into state.roomDecor');
   assert.strictEqual(devA.state.roomDecor.plantCount, 5);
+  assert.strictEqual(devA.state.roomDecor.xmasTree, true);
   assert.strictEqual(devA.state.roomLight.warmth, 0.7);
   assert.strictEqual(devA.state.deskNotes.length, 1);
 
@@ -225,16 +243,17 @@ async function testRoomDecorSync() {
   const savedDoc = cloud.petSave['ABCD1234EFGH'];
   assert(savedDoc && savedDoc.payload, 'Single petSave doc must be written');
   const parsedPayload = JSON.parse(savedDoc.payload);
-  assert.deepStrictEqual(parsedPayload.roomDecor, { quiltColor: '#b59ce0', wallColor: '#dceee3', rugColor: '#9fc4a8', plantCount: 5 });
+  assert.deepStrictEqual(parsedPayload.roomDecor, { quiltColor: '#b59ce0', wallColor: '#dceee3', rugColor: '#9fc4a8', plantCount: 5, xmasTree: true });
   assert.deepStrictEqual(parsedPayload.roomLight, { on: true, brightness: 1.25, warmth: 0.7 });
   const decorBytes = JSON.stringify(parsedPayload.roomDecor).length + JSON.stringify(parsedPayload.roomLight).length;
-  assert(decorBytes < 180, 'Synced room decor + light payload overhead must remain tiny (<180 bytes), got ' + decorBytes);
+  assert(decorBytes < 200, 'Synced room decor + light payload overhead must remain tiny (<200 bytes), got ' + decorBytes);
 
-  // Device B links with empty localStorage -> opens room -> sees exact synced decor & light!
+  // Device B links with empty localStorage -> opens room -> sees exact synced decor, light & Christmas tree!
   const devB = makeDevice('dev_B', { v: 1, coins: 0, owner: null, pets: [], friends: [] });
   const lkRes = await devB.win.PetSync.link('ABCD-1234-EFGH');
   assert.strictEqual(lkRes.ok, true, 'Device B link must succeed');
   assert.strictEqual(JSON.parse(devB.ls.getItem('vetpet_room_decor')).wallColor, '#dceee3', 'applyCloud must mirror roomDecor into localStorage');
+  assert.strictEqual(JSON.parse(devB.ls.getItem('vetpet_room_decor')).xmasTree, true, 'applyCloud must mirror xmasTree into localStorage');
   devB.win.PetRoom.start('p1');
   await flush();
   const roomB = devB.win.PetRoom.current();
@@ -242,11 +261,13 @@ async function testRoomDecorSync() {
   assert.strictEqual(roomB.decor.quiltColor, '#b59ce0', 'Device B room must render synced quiltColor');
   assert.strictEqual(roomB.decor.rugColor, '#9fc4a8', 'Device B room must render synced rugColor');
   assert.strictEqual(roomB.decor.plantCount, 5, 'Device B room must render synced plantCount');
+  assert.strictEqual(roomB.decor.xmasTree, true, 'Device B room must render synced Christmas tree');
+  assert.strictEqual(roomB.world.xmasTree.visible, true, 'Device B 3D Christmas tree must be visible');
   assert.strictEqual(roomB.world.decorRefs.plants.filter((p) => p.visible).length, 5, 'Device B 3D plants must match synced count');
   assert.strictEqual(roomB.roomLight.warmth, 0.7, 'Device B room must render synced roomLight');
 
   // Device A edits decor AGAIN while Device B's room is ALREADY OPEN -> Device B checks sync -> updates LIVE!
-  roomA.setRoomDecor({ wallColor: '#f7e2dc', plantCount: 3 });
+  roomA.setRoomDecor({ wallColor: '#f7e2dc', plantCount: 3, xmasTree: true });
   await new Promise((r) => setTimeout(r, 10));
   await devA.win.PetSync.check();
   await devB.win.PetSync.check();
@@ -254,17 +275,19 @@ async function testRoomDecorSync() {
   assert.strictEqual(roomB.decor.plantCount, 3, 'Already-open Room on Device B must live-refresh plantCount after sync');
   assert.strictEqual(roomB.world.decorRefs.plants.filter((p) => p.visible).length, 3);
 
-  // Publish profile & visit friend room -> visitor sees host's custom room decor AND can wave Hi or Bye!
+  // Publish profile & visit friend room -> visitor sees host's custom room decor + Christmas tree AND can wave Hi or Bye!
   await devA.win.PetSocial.publish();
   const fr = await devB.win.PetSocial.fetchFriendRoom('AAAA1111', '小明');
   assert.strictEqual(fr.ok, true);
   assert.strictEqual(fr.room.roomDecor.wallColor, '#f7e2dc', 'Friend room info must include compact roomDecor');
+  assert.strictEqual(fr.room.roomDecor.xmasTree, true, 'Friend room info must include xmasTree');
   roomB.close();
   devB.win.PetRoom.visit(fr.room);
   await flush();
   const visitRoom = devB.win.PetRoom.current();
   assert.strictEqual(visitRoom.decor.wallColor, '#f7e2dc', 'Visiting friend room must apply host custom wallColor');
   assert.strictEqual(visitRoom.decor.plantCount, 3, 'Visiting friend room must apply host custom plantCount');
+  assert.strictEqual(visitRoom.world.xmasTree.visible, true, 'Visiting friend room must display host Christmas tree');
   assert(visitRoom.byeBtn && visitRoom.byeBtn.textContent === '說掰掰', 'Visit room HUD must have 說掰掰 button');
   devB.toasts.length = 0;
   visitRoom.byeBtn.click();

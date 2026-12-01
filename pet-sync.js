@@ -27,6 +27,7 @@
     if (typeof v.wallColor === 'string') out.wallColor = v.wallColor.slice(0, 16);
     if (typeof v.rugColor === 'string') out.rugColor = v.rugColor.slice(0, 16);
     if (typeof v.plantCount === 'number') out.plantCount = Math.max(0, Math.min(8, Math.round(v.plantCount)));
+    if (typeof v.xmasTree === 'boolean') out.xmasTree = v.xmasTree;
     return Object.keys(out).length ? out : null;
   }
   function compactLight(v) {
