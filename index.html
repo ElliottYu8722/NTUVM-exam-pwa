@@ -778,10 +778,120 @@
       background:transparent;color:var(--muted);cursor:pointer;font-size:16px;line-height:1}
     .left .group-item-del:hover{border-color:#ef4444;color:#ef4444}
     #pets-launch-group .btn{width:100%;padding:9px 12px;font-size:14px;border-radius:12px}
+    /* App 啟動入口畫面 */
+    #appEntryOverlay{
+      position:fixed;inset:0;z-index:100050;
+      display:flex;align-items:center;justify-content:center;
+      padding:24px 18px;
+      padding-top:max(24px,env(safe-area-inset-top));
+      padding-bottom:max(24px,env(safe-area-inset-bottom));
+      background:
+        radial-gradient(circle at 20% 15%, rgba(232,131,58,.24) 0%, transparent 52%),
+        radial-gradient(circle at 82% 85%, rgba(96,165,250,.24) 0%, transparent 55%),
+        linear-gradient(160deg, #0b1120 0%, #131b2e 55%, #0a0f1d 100%);
+      color:#f8fafc;
+      overflow-y:auto;
+      -webkit-overflow-scrolling:touch;
+    }
+    #appEntryOverlay.hidden{display:none !important}
+    .app-entry-wrap{
+      width:min(560px,100%);
+      display:flex;flex-direction:column;align-items:center;gap:20px;
+      text-align:center;
+    }
+    .app-entry-brand{display:flex;flex-direction:column;align-items:center;gap:8px}
+    .app-entry-logo{
+      width:68px;height:68px;border-radius:20px;object-fit:cover;
+      box-shadow:0 10px 30px rgba(0,0,0,.45);
+      border:2px solid rgba(255,255,255,.18);
+    }
+    .app-entry-title{margin:0;font-size:26px;font-weight:800;letter-spacing:.04em}
+    .app-entry-sub{margin:0;font-size:14px;color:#cbd5e1;line-height:1.5}
+    .app-entry-grid{
+      width:100%;
+      display:grid;grid-template-columns:1fr 1fr;gap:14px;
+    }
+    @media (max-width:520px){
+      .app-entry-grid{grid-template-columns:1fr}
+    }
+    .app-entry-card{
+      border:1px solid rgba(255,255,255,.14);
+      border-radius:22px;
+      padding:22px 18px;
+      background:rgba(255,255,255,.07);
+      backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+      color:#f8fafc;
+      text-align:left;
+      display:flex;flex-direction:column;gap:10px;
+      cursor:pointer;
+      transition:transform .12s ease,border-color .15s ease,background .15s ease;
+      font-family:inherit;
+    }
+    .app-entry-card:hover{transform:translateY(-2px);background:rgba(255,255,255,.12)}
+    .app-entry-card:active{transform:scale(.98)}
+    .app-entry-card.pet{border-color:rgba(246,166,90,.48);background:linear-gradient(160deg,rgba(232,131,58,.28),rgba(232,131,58,.08))}
+    .app-entry-card.exam{border-color:rgba(96,165,250,.48);background:linear-gradient(160deg,rgba(59,130,246,.28),rgba(59,130,246,.08))}
+    .app-entry-icon{
+      width:48px;height:48px;border-radius:15px;
+      display:flex;align-items:center;justify-content:center;
+      color:#fff;
+    }
+    .app-entry-card.pet .app-entry-icon{background:linear-gradient(135deg,#f6a65a,#e8833a)}
+    .app-entry-card.exam .app-entry-icon{background:linear-gradient(135deg,#60a5fa,#2563eb)}
+    .app-entry-card b{font-size:20px;font-weight:800;display:block}
+    .app-entry-card span{font-size:13px;color:#dbe4f0;line-height:1.5;display:block}
   </style>
   <script type="module" src="https://unpkg.com/@google/model-viewer/dist/model-viewer.min.js"></script>
 </head>
 <body class="">
+  <!-- 程式啟動入口：選擇我的寵物或歷屆考題 -->
+  <div id="appEntryOverlay" role="dialog" aria-modal="true" aria-label="程式入口">
+    <div class="app-entry-wrap">
+      <div class="app-entry-brand">
+        <img class="app-entry-logo" src="./icons/golden-192.png" alt="獸醫師國考">
+        <h1 class="app-entry-title">獸醫師國考</h1>
+        <p class="app-entry-sub">請選擇今天要進入的功能</p>
+      </div>
+      <div class="app-entry-grid">
+        <button id="entryBtnPet" type="button" class="app-entry-card pet" data-entry-choice="pet">
+          <div class="app-entry-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor"><path d="M8.5 11a2 2 0 1 0 0-4 2 2 0 0 0 0 4zm7 0a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM5 15a2 2 0 1 0 0-4 2 2 0 0 0 0 4zm14 0a2 2 0 1 0 0-4 2 2 0 0 0 0 4zm-7-1c-2.6 0-5 2.4-5 4.3 0 1.2 1 1.7 2.2 1.7 1.1 0 1.8-.5 2.8-.5s1.7.5 2.8.5c1.2 0 2.2-.5 2.2-1.7 0-1.9-2.4-4.3-5-4.3z"/></svg>
+          </div>
+          <b>我的寵物</b>
+          <span>照顧寵物、3D 房間讀書、椰林大廳與總圖討論室</span>
+        </button>
+        <button id="entryBtnExam" type="button" class="app-entry-card exam" data-entry-choice="exam">
+          <div class="app-entry-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor"><path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v18H6.5A2.5 2.5 0 0 0 4 22.5v-18zM6.5 4A.5.5 0 0 0 6 4.5v13.62c.16-.08.33-.12.5-.12H18V4H6.5zM8 7h8v2H8V7zm0 4h8v2H8v-2z"/></svg>
+          </div>
+          <b>歷屆考題</b>
+          <span>100–114 年獸醫師國考題庫、測驗模式、詳解與筆記</span>
+        </button>
+      </div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      var ov = document.getElementById('appEntryOverlay');
+      function hide() { if (ov) ov.classList.add('hidden'); }
+      var bp = document.getElementById('entryBtnPet');
+      var be = document.getElementById('entryBtnExam');
+      if (be) {
+        be.__petBound = true;
+        be.addEventListener('click', function () {
+          if (window.AppEntry && window.AppEntry.choose) window.AppEntry.choose('exam');
+          else hide();
+        });
+      }
+      if (bp) {
+        bp.__petBound = true;
+        bp.addEventListener('click', function () {
+          if (window.AppEntry && window.AppEntry.choose) window.AppEntry.choose('pet');
+          else { hide(); window.__openPetOnReady = true; }
+        });
+      }
+    })();
+  </script>
   <div class="app" id="app">
     <!-- 左：工具列 -->
     <aside class="left panel">
@@ -864,6 +974,7 @@
       <div class="mobile-toggle-bar">
         <button id="btnOpenLeft" class="mobile-toggle-btn">工具</button>
         <button id="btnOpenRight" class="mobile-toggle-btn">題號</button>
+        <button id="btnQuickPet" class="mobile-toggle-btn" style="margin-left:auto;background:#e8833a;color:#fff;border-color:#e8833a;font-weight:700">我的寵物</button>
       </div>
       <div class="topbar">
         <span class="badge">科目：<span id="bSubj">獸醫病理學</span></span>

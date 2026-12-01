@@ -1117,8 +1117,52 @@
     var prevPet = (tab === 'shop' && curPet()) ? previewPetObj(curPet()) : null;
     emit('petui:render', { tab: tab, petId: selId, slot: slot || null, preview: prevPet });
   }
+  function getEntryEl() { return document.getElementById('appEntryOverlay'); }
+  function isEntryOpen() {
+    var ov = getEntryEl();
+    return !!(ov && !ov.classList.contains('hidden') && ov.style.display !== 'none');
+  }
+  function closeEntry() {
+    var ov = getEntryEl();
+    if (ov) { ov.classList.add('hidden'); ov.style.display = 'none'; }
+  }
+  function openEntry() {
+    var ov = getEntryEl();
+    if (!ov) return false;
+    close();
+    ov.classList.remove('hidden');
+    ov.style.display = 'flex';
+    return true;
+  }
+  function chooseEntry(which) {
+    closeEntry();
+    if (which === 'pet') {
+      if (panel) open();
+      else root.__openPetOnReady = true;
+      return 'pet';
+    }
+    return 'exam';
+  }
+  function bindQuickPet() {
+    var q = document.getElementById('btnQuickPet');
+    if (q && !q.__petBound) {
+      q.__petBound = true;
+      q.addEventListener('click', function (e) { e.preventDefault(); open(); });
+    }
+    var bp = document.getElementById('entryBtnPet');
+    if (bp && !bp.__petBound) {
+      bp.__petBound = true;
+      bp.addEventListener('click', function () { chooseEntry('pet'); });
+    }
+    var be = document.getElementById('entryBtnExam');
+    if (be && !be.__petBound) {
+      be.__petBound = true;
+      be.addEventListener('click', function () { chooseEntry('exam'); });
+    }
+  }
   function open() {
     if (!panel) return;
+    closeEntry();
     lobbySec = '';
     C.tick(S, now()); ST.save(S);
     panel.style.display = 'flex'; document.body.style.overflow = 'hidden';
@@ -1147,8 +1191,10 @@
   function init() {
     S = C.migrate(ST.load() || C.newState());
     css(); build(); C.tick(S, now()); ST.save(S);
-    placeEntry(); ST.requestPersist();
+    placeEntry(); bindQuickPet(); ST.requestPersist();
+    if (root.__openPetOnReady) { root.__openPetOnReady = false; open(); }
   }
+  root.AppEntry = { open: openEntry, close: closeEntry, isOpen: isEntryOpen, choose: chooseEntry };
   root.PetUI = {
     init: init, open: open, close: close, onCorrect: onCorrect, goQuiz: goQuiz, skip: skip, toast: toast,
     state: function () { return S; }, current: curPet, isOpen: isOpen, refresh: commit, save: function () { ST.save(S); },
