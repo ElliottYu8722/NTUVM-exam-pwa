@@ -152,7 +152,7 @@
       '#petPanel .lvl .n small{font-size:10px;font-weight:500;opacity:.7;margin-bottom:2px}',
       '#petPanel .code{font-family:ui-monospace,Menlo,monospace;font-size:16px;letter-spacing:1px;background:#f6f1ea;border-radius:10px;padding:8px 10px;flex:1}',
       '#petPanel .warn{background:#fff6e8;border:1px solid #f6dcb0;color:#8a5a10;border-radius:12px;padding:10px 12px;font-size:13px;margin-top:10px}',
-      '#petToast{position:fixed;left:50%;bottom:calc(100px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(10px);background:rgba(43,38,32,.94);color:#fff;padding:10px 18px;border-radius:999px;z-index:10050;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;max-width:88vw;text-align:center;font-family:-apple-system,"PingFang TC","Noto Sans TC",sans-serif}',
+      '#petToast{position:fixed;left:50%;bottom:calc(100px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(10px);background:rgba(43,38,32,.94);color:#fff;padding:10px 18px;border-radius:999px;z-index:100250;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;max-width:88vw;text-align:center;font-family:-apple-system,"PingFang TC","Noto Sans TC",sans-serif}',
       '#petToast.on{opacity:1;transform:translateX(-50%) translateY(0)}',
       '#petModal{position:fixed;inset:0;z-index:10020;background:rgba(20,16,12,.5);display:flex;align-items:center;justify-content:center;padding:20px;font-family:-apple-system,"PingFang TC","Noto Sans TC",sans-serif}',
       '#petModal .m{background:#fff;color:#2b2620;border-radius:18px;padding:20px;width:min(360px,100%);box-shadow:0 20px 50px rgba(0,0,0,.3)}',
@@ -336,25 +336,52 @@
   }
   function isOpen() { return panel && panel.style.display === 'flex'; }
 
-  var backAfterQuiz = false, quizWatch = 0;
-  var QUIZ_IDS = ['random-quiz-prep-mask', 'random-quiz-cross-mask', 'random-quiz-loading-mask', 'random-quiz-mask'];
+  var backAfterQuiz = false, quizWatch = 0, quizFromRoom = false, quizOnClose = null;
+  var QUIZ_IDS = ['random-quiz-prep-mask', 'random-quiz-cross-mask', 'random-quiz-loading-mask', 'random-quiz-mask', 'random-quiz-records-mask'];
   function quizOpen() { for (var i = 0; i < QUIZ_IDS.length; i++) if (document.getElementById(QUIZ_IDS[i])) return true; return false; }
-  function goQuiz() {
-    close();
+  function goQuiz(opts) {
+    var fromRoom = !!(opts && typeof opts === 'object' && opts.fromRoom);
+    var onClose = (opts && typeof opts === 'object' && typeof opts.onClose === 'function') ? opts.onClose : null;
+    if (!fromRoom) close();
+    var direct = typeof root.openRandomQuizPrepOverlay === 'function' ? root.openRandomQuizPrepOverlay : null;
     var b = document.getElementById('btnRandomQuiz');
-    if (!b) { toast('請點選左側的「隨機測驗」'); return; }
-    backAfterQuiz = true; b.click();
-    var t0 = Date.now(), seen = false;
+    if (!direct && !b) {
+      toast('請點選左側的「隨機測驗」');
+      if (onClose) try { onClose(); } catch (e) {}
+      return false;
+    }
+    quizFromRoom = fromRoom;
+    quizOnClose = onClose;
+    backAfterQuiz = !fromRoom;
+    if (direct) direct();
+    else b.click();
+    var t0 = Date.now(), seen = quizOpen();
     clearInterval(quizWatch);
     quizWatch = setInterval(function () {
       if (quizOpen()) { seen = true; return; }
       if (!seen && Date.now() - t0 < 4000) return;
       clearInterval(quizWatch);
-      if (backAfterQuiz) { backAfterQuiz = false; open(); }
+      var cb = quizOnClose;
+      var wasRoom = quizFromRoom;
+      quizOnClose = null;
+      quizFromRoom = false;
+      if (cb) { try { cb(); } catch (e) {} }
+      if (!wasRoom && backAfterQuiz) { backAfterQuiz = false; open(); }
+      else backAfterQuiz = false;
     }, 350);
+    return true;
   }
   document.addEventListener('click', function (e) {
-    if (e.target && e.target.closest && e.target.closest('#rq-main-review')) backAfterQuiz = false;
+    if (e.target && e.target.closest && e.target.closest('#rq-main-review')) {
+      backAfterQuiz = false;
+      if (quizFromRoom && root.PetRoom && root.PetRoom.current) {
+        var rm = root.PetRoom.current();
+        if (rm) {
+          if (typeof rm.enterExamMode === 'function' && rm.mode === 'desk' && rm.sess && rm.sess.kind === 'study') rm.enterExamMode();
+          else if (typeof rm.close === 'function') rm.close(true);
+        }
+      }
+    }
   }, true);
 
   function placeEntry() {
@@ -1106,7 +1133,13 @@
   function onCorrect(qid, quiet, sid) {
     if (!S) return 0;
     var n = C.awardQuiz(S, String(qid), now(), sid);
-    if (n) { ST.save(S); if (!quiet) toast('+1 金幣'); }
+    if (n) {
+      ST.save(S);
+      if (!quiet) toast('+1 金幣');
+      emit('petui:coins', { coins: S.coins, delta: n });
+      if (root.PetRoom && root.PetRoom.current && root.PetRoom.current() && root.PetRoom.current().updCoins) root.PetRoom.current().updCoins();
+      if (root.PetLobby && root.PetLobby.current && root.PetLobby.current() && root.PetLobby.current().updCoins) root.PetLobby.current().updCoins();
+    }
     return n;
   }
   function skip(hours) { timeOffset += hours * 3600000; commit(); return '已快轉 ' + hours + ' 小時（重新整理後還原）'; }

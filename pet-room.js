@@ -1016,7 +1016,7 @@
     el.appendChild(this.ld); this.el = el; document.body.appendChild(el);
     this.blockUi();
     this.prevOverflow = document.body.style.overflow; document.body.style.overflow = 'hidden';
-    this.kd = function (e) { if (e.target && e.target.tagName === 'INPUT') return; self.keys[e.key.toLowerCase()] = true; };
+    this.kd = function (e) { if (self.quizActive || (e.target && e.target.tagName === 'INPUT')) return; self.keys[e.key.toLowerCase()] = true; };
     this.ku = function (e) { self.keys[e.key.toLowerCase()] = false; };
     this.onBlur = function () { self.keys = {}; };
     window.addEventListener('keydown', this.kd); window.addEventListener('keyup', this.ku); window.addEventListener('blur', this.onBlur);
@@ -1104,7 +1104,18 @@
     var top = div('position:absolute;left:10px;right:10px;top:max(10px,env(safe-area-inset-top));padding:8px 8px 8px 14px;display:flex;align-items:center;gap:10px;background:rgba(30,26,22,.55);border-radius:18px;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);z-index:3');
     this.titleEl = div('flex:1;min-width:0;font-weight:800;font-size:16px', this.visit ? (this.visit.name || '朋友') + ' 的房間（拜訪中）' : '我的房間');
     top.appendChild(this.titleEl);
-    this.coinEl = div('font-weight:700;font-size:14px;background:rgba(255,255,255,.16);padding:6px 10px;border-radius:999px' + (this.visit ? ';display:none' : '')); top.appendChild(this.coinEl);
+    this.coinEl = div('font-weight:700;font-size:14px;background:rgba(255,255,255,.16);padding:6px 10px;border-radius:999px' + (this.visit ? ';display:none' : ';cursor:pointer'));
+    if (!this.visit) {
+      this.coinEl.title = '點此答題賺金幣';
+      this.coinEl.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+      this.coinEl.addEventListener('click', function (e) { e.stopPropagation(); self.earnCoins(); });
+    }
+    top.appendChild(this.coinEl);
+    if (!this.visit) {
+      this.earnBtn = SH.mkBtn('賺金幣', 'background:#e8833a;padding:8px 11px;font-size:13px;box-shadow:none', function () { self.earnCoins(); });
+      if (this.earnBtn.setAttribute) this.earnBtn.setAttribute('data-room-earn', '1');
+      top.appendChild(this.earnBtn);
+    }
     this.partyBtn = SH.mkBtn('Party', 'background:linear-gradient(135deg,#ff2a85,#8d6bd1,#00b8ff);padding:8px 12px;box-shadow:none', function () { self.togglePartyMode(); });
     if (this.partyBtn.setAttribute) this.partyBtn.setAttribute('data-room-party', '1');
     top.appendChild(this.partyBtn);
@@ -1149,6 +1160,29 @@
     this.applyVis(); this.updCoins();
   };
   Room.prototype.updCoins = function () { if (this.coinEl && !this.visit) this.coinEl.textContent = this.S().coins + ' 金幣'; };
+  Room.prototype.earnCoins = function () {
+    if (this.visit) return false;
+    var self = this;
+    this.keys = {};
+    this.jx = 0; this.jy = 0;
+    this.toggleDrawer(false);
+    if (root.PetUI && typeof root.PetUI.goQuiz === 'function') {
+      this.quizActive = true;
+      return root.PetUI.goQuiz({
+        fromRoom: true,
+        onClose: function () {
+          self.quizActive = false;
+          self.updCoins();
+        }
+      });
+    }
+    var direct = typeof root.openRandomQuizPrepOverlay === 'function' ? root.openRandomQuizPrepOverlay : null;
+    if (direct) { direct(); return true; }
+    var b = document.getElementById && document.getElementById('btnRandomQuiz');
+    if (b && b.click) { b.click(); return true; }
+    this.toast('請點選「隨機測驗」來賺金幣');
+    return false;
+  };
 
   /* ---------- 右側抽屜：餵食／玩具／技能 ---------- */
   Room.prototype.buildDrawer = function () {

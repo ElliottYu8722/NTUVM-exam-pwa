@@ -5653,6 +5653,7 @@ function openRandomQuizPrepOverlay() {
     if (e.target === mask) mask.remove();
   });
 }
+window.openRandomQuizPrepOverlay = openRandomQuizPrepOverlay;
 
 
 // 初始化隨機測驗紀錄
