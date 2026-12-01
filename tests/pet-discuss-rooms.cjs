@@ -1,0 +1,283 @@
+'use strict';
+
+const assert = require('assert');
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+
+function makeClassList() {
+  const set = new Set();
+  return { add: (c) => set.add(c), remove: (c) => set.delete(c), contains: (c) => set.has(c) };
+}
+function makeEl(tag) {
+  let _text = '';
+  const el = {
+    tagName: tag.toUpperCase(), id: '', value: '', checked: false, style: { cssText: '' }, children: [], attrs: {}, listeners: {}, parentNode: null, classList: makeClassList(),
+    get textContent() { return this.children.length ? _text + this.children.map((c) => c.textContent || '').join('') : _text; },
+    set textContent(v) { _text = v == null ? '' : String(v); this.children.length = 0; },
+    get innerHTML() { return this.textContent; },
+    set innerHTML(v) { _text = v == null ? '' : String(v); this.children.length = 0; },
+    get firstChild() { return this.children[0] || null; },
+    appendChild(c) { if (c) { c.parentNode = this; this.children.push(c); } return c; },
+    removeChild(c) { const i = this.children.indexOf(c); if (i >= 0) { this.children.splice(i, 1); c.parentNode = null; } return c; },
+    remove() { if (this.parentNode) this.parentNode.removeChild(this); },
+    contains(t) { return t === this || this.children.some((c) => typeof c.contains === 'function' && c.contains(t)); },
+    setAttribute(k, v) { this.attrs[k] = String(v); },
+    getAttribute(k) { return Object.prototype.hasOwnProperty.call(this.attrs, k) ? this.attrs[k] : null; },
+    addEventListener(type, fn) { (this.listeners[type] = this.listeners[type] || []).push(fn); },
+    removeEventListener() {}, setPointerCapture() {}, select() {},
+    getBoundingClientRect() { return { left: 0, top: 0, width: 132, height: 132 }; }
+  };
+  return el;
+}
+function findAll(root, pred, out = []) {
+  if (!root) return out;
+  if (pred(root)) out.push(root);
+  (root.children || []).forEach((c) => findAll(c, pred, out));
+  return out;
+}
+function makeVec(x, y, z) {
+  return {
+    x: x || 0, y: y || 0, z: z || 0,
+    set(nx, ny, nz) { this.x = nx; this.y = ny; this.z = nz; return this; },
+    setScalar(s) { this.x = s; this.y = s; this.z = s; return this; },
+    copy(v) { this.x = v.x; this.y = v.y; this.z = v.z; return this; },
+    clone() { return makeVec(this.x, this.y, this.z); }
+  };
+}
+function makeNode3D(kind, geo, mat) {
+  return {
+    kind, geo, geometry: geo, mat, visible: true, children: [],
+    position: makeVec(0, 0, 0),
+    rotation: Object.assign(makeVec(0, 0, 0), { order: 'XYZ' }),
+    scale: makeVec(1, 1, 1),
+    quaternion: { copy() {} },
+    material: mat || { opacity: 1 },
+    userData: {},
+    parent: null,
+    add(c) { c.parent = this; this.children.push(c); return c; },
+    remove(c) { const i = this.children.indexOf(c); if (i >= 0) { this.children.splice(i, 1); c.parent = null; } },
+    rotateX() { return this; }, rotateY() { return this; }, rotateZ() { return this; },
+    translateX() { return this; }, translateY() { return this; }, translateZ() { return this; },
+    lookAt() {},
+    getWorldPosition(v) { return v.copy(this.position); }
+  };
+}
+
+(async function run() {
+  const lsStore = {};
+  const localStorage = {
+    getItem: (k) => (Object.prototype.hasOwnProperty.call(lsStore, k) ? lsStore[k] : null),
+    setItem: (k, v) => { lsStore[k] = String(v); },
+    removeItem: (k) => { delete lsStore[k]; }
+  };
+  let copiedText = '';
+  const navigator = {
+    clipboard: { writeText: (t) => { copiedText = t; return Promise.resolve(); } },
+    mediaDevices: {
+      getUserMedia: () => Promise.resolve({
+        tracks: [{ enabled: true, stopped: false, stop() { this.stopped = true; } }],
+        getTracks() { return this.tracks; },
+        getAudioTracks() { return this.tracks; }
+      })
+    }
+  };
+
+  class Group { constructor() { return makeNode3D('Group'); } }
+  class Scene { constructor() { return makeNode3D('Scene'); } }
+  class Mesh { constructor(g, m) { return makeNode3D('Mesh', g, m); } }
+  class InstancedMesh { constructor(g, m, n) { const o = makeNode3D('InstancedMesh', g, m); o.count = n; o.instanceMatrix = { needsUpdate: false }; o.setMatrixAt = () => {}; o.setColorAt = () => {}; return o; } }
+  class Object3D { constructor() { const o = makeNode3D('Object3D'); o.updateMatrix = () => {}; o.matrix = {}; return o; } }
+  class Vector2 { constructor(x, y) { this.x = x || 0; this.y = y || 0; } set(x, y) { this.x = x; this.y = y; } }
+  class Vector3 { constructor(x, y, z) { return makeVec(x, y, z); } }
+  class Color { constructor(c) { this.c = c; } set(v) { this.c = v; } }
+  class Fog { constructor() {} }
+  class CanvasTexture { constructor(c) { this.image = c; this.needsUpdate = false; } }
+  class PerspectiveCamera { constructor() { this.position = makeVec(0, 0, 0); } updateProjectionMatrix() {} lookAt() {} }
+  class WebGLRenderer { constructor() { this.domElement = makeEl('canvas'); } setPixelRatio() {} setSize() {} render() {} dispose() {} forceContextLoss() {} }
+  class HemisphereLight { constructor(a, b, i) { return Object.assign(makeNode3D('Light'), { color: new Color(a), intensity: i }); } }
+  class DirectionalLight { constructor(a, i) { return Object.assign(makeNode3D('Light'), { color: new Color(a), intensity: i }); } }
+  class Raycaster { constructor() { this.ray = { distanceToPoint: () => 999 }; } setFromCamera() {} intersectObject() { return []; } }
+  const Geo = (type) => function (...args) { return { type, args, rotateX() { return this; }, rotateY() { return this; }, rotateZ() { return this; }, translate() { return this; }, scale() { return this; } }; };
+  const Mat = function (o) { return Object.assign({}, o || {}); };
+  const T = {
+    Group, Scene, Mesh, InstancedMesh, Object3D, Vector2, Vector3, Color, Fog, CanvasTexture,
+    PerspectiveCamera, WebGLRenderer, HemisphereLight, DirectionalLight, Raycaster,
+    BoxGeometry: Geo('Box'), PlaneGeometry: Geo('Plane'), CircleGeometry: Geo('Circle'),
+    CylinderGeometry: Geo('Cylinder'), SphereGeometry: Geo('Sphere'), ConeGeometry: Geo('Cone'),
+    TorusGeometry: Geo('Torus'),
+    MeshBasicMaterial: Mat, MeshToonMaterial: Mat, DoubleSide: 2, SRGBColorSpace: 'srgb'
+  };
+
+  const document = {
+    head: makeEl('head'), body: makeEl('body'),
+    createElement: (tag) => {
+      const el = makeEl(tag);
+      if (tag === 'canvas') {
+        el.getContext = () => ({
+          fillStyle: '', strokeStyle: '', lineWidth: 1, font: '', textAlign: '', textBaseline: '',
+          fillRect() {}, strokeRect() {}, fillText() {}
+        });
+      }
+      return el;
+    },
+    createTextNode: (t) => ({ nodeType: 3, textContent: String(t), children: [] })
+  };
+
+  const toasts = [];
+  const hostOwner = { name: '房主小明', friendCode: 'HOST1111', look: { g: 'm' } };
+  const guestOwner = { name: '同學阿花', friendCode: 'GUES2222', look: { g: 'f' } };
+  const state = {
+    coins: 100,
+    owner: hostOwner,
+    pets: [{ id: 'dog1', breedId: 'shiba', sp: 'dog', name: '柴柴', bcs: 5, muscle: 0, wear: '' }],
+    studyLog: []
+  };
+
+  const win = {
+    innerWidth: 1024, innerHeight: 768, devicePixelRatio: 1, document, localStorage, navigator,
+    PetCore: {
+      CLOTHES: {},
+      spOf: (p) => p.sp || 'dog',
+      findPet: (S, id) => S.pets.find((p) => p.id === id) || null,
+      recordStudy: (S, sec, src) => { S.studyLog.push({ sec, src }); }
+    },
+    PetUI: { state: () => state, toast: (m) => toasts.push(m), open() {}, close() {} },
+    PetStore: { save() {} },
+    PetAvatar: { build: () => makeNode3D('Avatar'), newAnim: () => ({ t: 0 }), animate() {}, label: () => makeNode3D('Label') },
+    Pet3D: {
+      loadThree: () => Promise.resolve(),
+      stage: () => ({ setActive() {} }),
+      _i: () => ({
+        T,
+        toon: (c, o) => Object.assign({ color: c }, o || {}),
+        mesh: (g, m, x, y, z) => { const n = makeNode3D('Mesh', g, m); n.position.set(x || 0, y || 0, z || 0); return n; },
+        buildPet: () => Object.assign(makeNode3D('Pet'), { userData: { scale: 1, tl: 0.5, hr: 0.25, upperBase: 0.5, headBase: 0.3, leg: 0.3, head: makeNode3D('Head'), upper: makeNode3D('Upper'), jaw: makeNode3D('Jaw'), legs: [makeNode3D('L'), makeNode3D('L'), makeNode3D('L'), makeNode3D('L')] } })
+      })
+    },
+    PetPlay: { _animatePet() {} },
+    addEventListener() {}, removeEventListener() {},
+    requestAnimationFrame: () => 1, cancelAnimationFrame() {},
+    setInterval: () => 1, clearInterval() {}
+  };
+  win.window = win; win.globalThis = win;
+  const ctx = Object.assign(win, { document, localStorage, navigator, console, Math, Date, Object, Array, String, Number, Boolean, Promise, setTimeout, clearTimeout, setInterval: () => 1, clearInterval() {} });
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', 'pet-lobby.js'), 'utf8'), ctx);
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', 'pet-discuss.js'), 'utf8'), ctx);
+
+  // 1. Verify Main Library (總圖) in Lobby has multiple discussion room signs & proximity buttons
+  win.PetLobby.start(['dog1']);
+  await new Promise((r) => setImmediate(r));
+  await new Promise((r) => setImmediate(r));
+  const lob = win.PetLobby.current();
+  assert(lob.world.discussDoors && lob.world.discussDoors.length === 4, '總圖 must have 4 3D discussion room signs');
+  assert(lob.discussBtn, 'Lobby HUD must have 討論室 button');
+  assert(lob.libDiscussBar, 'Lobby must have 總圖 proximity discussion room button bar');
+  const libBtns = findAll(lob.libDiscussBar, (n) => n.getAttribute && n.getAttribute('data-lib-discuss-btn'));
+  assert.strictEqual(libBtns.length, 4, '總圖 proximity bar must show 4 discussion room buttons');
+
+  // Walk near 總圖書館 (z = -24) -> proximity bar becomes visible!
+  lob.me.root.position.set(0, 0, -24);
+  lob.step(0.016);
+  assert.strictEqual(lob.libDiscussBar.style.display, 'flex', 'Walking near 總圖 must reveal discussion room buttons');
+
+  // Open 總圖討論室大廳 menu
+  const menu = lob.openDiscussMenu();
+  assert(menu && menu.id === 'petDiscussMenu', 'Clicking 討論室 must open 總圖討論室大廳 menu');
+  lob.close();
+
+  // 2. Create discussion room with default 5 rolling swivel chairs, password & permanent toggle
+  const D = win.PetDiscuss;
+  const rDef = await D.createRoom({ name: '獸醫解剖討論室', password: 'vet88', permanent: false });
+  assert(rDef.ok && rDef.room, 'Host should create room');
+  assert.strictEqual(rDef.room.seatCount, 5, 'Default seat count must be 5');
+  assert.strictEqual(rDef.room.password, 'vet88');
+  assert.strictEqual(rDef.room.permanent, false);
+  assert.strictEqual(rDef.room.hostCode, 'HOST1111');
+
+  // One-click copy invite & parse back room ID + password
+  const cp = D.copyInvite(rDef.room);
+  assert(cp.ok && copiedText.includes(rDef.room.id) && copiedText.includes('vet88'), 'One-click copy must copy room ID & password');
+  const parsed = D.parseInvite(copiedText);
+  assert.strictEqual(parsed.id, rDef.room.id);
+  assert.strictEqual(parsed.password, 'vet88');
+
+  // 3. Create custom 7-seat permanent room & enter 3D meeting room
+  const r7 = await D.createRoom({ name: '病理讀書會', seatCount: 7, permanent: true });
+  assert(r7.ok && r7.room.seatCount === 7 && r7.room.permanent === true);
+
+  const ent = await D.enterRoom(r7.room.id, '');
+  assert(ent.ok, 'Host should enter 3D discussion room');
+  await new Promise((r) => setImmediate(r));
+  await new Promise((r) => setImmediate(r));
+  const dr = D.current();
+  assert(dr && dr.world, '3D DiscussRoom must be active');
+  assert.strictEqual(dr.world.table.userData.type, 'round_table', 'Meeting room must have a round table');
+  assert.strictEqual(dr.world.chairs.length, 7, 'Meeting room must build custom 7 chairs');
+  dr.world.chairs.forEach((ch) => {
+    assert.strictEqual(ch.group.userData.hasWheels, true, 'Every chair must be a rolling swivel chair');
+    assert.strictEqual(ch.group.userData.wheelCount, 5, 'Each swivel chair must have 5 rolling wheels');
+  });
+
+  // 4. Test Study button (walks to & sits in swivel chair) and Group Voice Call (join + mute + leave)
+  dr.toggleStudy();
+  assert(dr.seatIdx >= 0, 'Clicking 讀書 should reserve an open swivel chair');
+  for (let i = 0; i < 40; i++) dr.step(0.1);
+  assert.strictEqual(dr.sitting, true, 'Avatar should walk to & sit at round table to study');
+
+  const callOn = await dr.toggleCall();
+  assert(callOn.ok && dr.voice.active === true, 'Group voice call must activate');
+  dr.toggleMute();
+  assert.strictEqual(dr.voice.muted, true, 'Mute button must mute mic');
+  await dr.toggleCall();
+  assert.strictEqual(dr.voice.active, false, 'Second call click must hang up');
+  dr.close();
+
+  // 5. Verify password enforcement, host-only permanent toggle, host-only delete & host-only kick!
+  // Switch to guest user
+  state.owner = guestOwner;
+  const badPw = await D.enterRoom(rDef.room.id, 'wrong');
+  assert.strictEqual(badPw.ok, false, 'Wrong password must be rejected for guest');
+  assert.strictEqual(badPw.needPassword, true);
+
+  const goodPw = await D.enterRoom(rDef.room.id, 'vet88');
+  assert.strictEqual(goodPw.ok, true, 'Correct password must let guest enter');
+  await new Promise((r) => setImmediate(r));
+  await new Promise((r) => setImmediate(r));
+  assert.strictEqual(D.current().world.chairs.length, 5, 'Default room must render 5 rolling swivel chairs');
+
+  // Guest CANNOT delete, CANNOT set permanent, CANNOT kick host!
+  const guestDel = await D.deleteRoom(rDef.room.id);
+  assert.strictEqual(guestDel.ok, false, 'Non-host must NOT be able to delete room');
+  const guestPerm = await D.setPermanent(rDef.room.id, true);
+  assert.strictEqual(guestPerm.ok, false, 'Non-host must NOT be able to save room as permanent');
+  const guestKick = await D.kickMember(rDef.room.id, 'HOST1111');
+  assert.strictEqual(guestKick.ok, false, 'Non-host must NOT be able to kick members');
+  D.current().close();
+
+  // Switch back to Host: Host CAN save permanent, CAN kick guest, CAN delete room!
+  state.owner = hostOwner;
+  const hostPerm = await D.setPermanent(rDef.room.id, true);
+  assert(hostPerm.ok && hostPerm.room.permanent === true, 'Host must be able to save room as permanent');
+
+  const hostKick = await D.kickMember(rDef.room.id, 'GUES2222');
+  assert(hostKick.ok, 'Host must be able to kick guest');
+
+  // Kicked guest cannot re-enter!
+  state.owner = guestOwner;
+  const reJoin = await D.enterRoom(rDef.room.id, 'vet88');
+  assert.strictEqual(reJoin.ok, false, 'Kicked guest must be blocked from re-entering');
+
+  // Host deletes room
+  state.owner = hostOwner;
+  const hostDel = await D.deleteRoom(rDef.room.id);
+  assert(hostDel.ok, 'Host creator must be able to delete room');
+  const afterDel = await D.fetchRoom(rDef.room.id);
+  assert.strictEqual(afterDel, null, 'Deleted room must no longer exist');
+
+  console.log('PASS: Main Library discussion room buttons, lobby menu, 3D round table & rolling swivel chairs (default 5 / custom), study, group voice call, password copy/parse, permanent save, host-only delete & host kick tests passed');
+  process.exit(0);
+})().catch((e) => {
+  console.error('FAIL: pet-discuss-rooms.cjs', e);
+  process.exit(1);
+});

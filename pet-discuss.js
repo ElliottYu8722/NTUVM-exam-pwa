@@ -1,0 +1,1513 @@
+/* pet-discuss.js  總圖討論室大廳、3D 小會議室（圓桌＋輪子滑椅）、讀書、群組通話、密碼邀請、永久儲存與房主管理 */
+(function (root) {
+  'use strict';
+  var T = null, I = null, AV = null, SH = null;
+  var COL = 'petDiscuss';
+  var LS_KEY = 'vetpet_discuss_rooms_v1';
+  var WALK = 2.4, RUN = 4.4, RW = 10, RD = 10, HW = RW / 2, HD = RD / 2;
+  var MEMBER_TTL = 55000, TEMP_ROOM_TTL = 2 * 3600 * 1000, STUDY_COINS = 2;
+  var ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  var ICE_CFG = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }] };
+
+  function db() { return root.db && typeof root.db.collection === 'function' ? root.db : null; }
+  function S() { return root.PetUI && root.PetUI.state ? root.PetUI.state() : null; }
+  function me() { var s = S(); return s && s.owner ? s.owner : null; }
+  function toast(t) { if (root.PetUI && root.PetUI.toast) root.PetUI.toast(t); }
+  function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+  function angDiff(a, b) { var d = a - b; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; return d; }
+  function clean(t, n) { return String(t || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, n || 24); }
+  function rid(len) {
+    var out = '', i;
+    for (i = 0; i < len; i++) out += ALPHA.charAt(Math.floor(Math.random() * ALPHA.length));
+    return out;
+  }
+  function el(tag, css, text) {
+    var e = document.createElement(tag);
+    if (css) e.style.cssText = css;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+  function fmtTimer(s) {
+    s = Math.max(0, Math.floor(s || 0));
+    var h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60;
+    function p(n) { return (n < 10 ? '0' : '') + n; }
+    return (h ? h + ':' : '') + p(m) + ':' + p(x);
+  }
+  function copyText(text) {
+    try {
+      if (navigator && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        navigator.clipboard.writeText(text).catch(function () {});
+        return true;
+      }
+    } catch (e) {}
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.cssText = 'position:fixed;opacity:0;pointer-events:none';
+      document.body.appendChild(ta);
+      if (ta.select) ta.select();
+      var ok = document.execCommand ? document.execCommand('copy') : false;
+      ta.remove();
+      return !!ok;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  /* ---------- 本機快取 / 離線降級 ---------- */
+  function loadLocalRooms() {
+    try {
+      var raw = JSON.parse(localStorage.getItem(LS_KEY) || '{}');
+      return raw && typeof raw === 'object' ? raw : {};
+    } catch (e) { return {}; }
+  }
+  function saveLocalRooms(map) {
+    try { localStorage.setItem(LS_KEY, JSON.stringify(map || {})); } catch (e) {}
+  }
+  function upsertLocalRoom(rm) {
+    if (!rm || !rm.id) return;
+    var map = loadLocalRooms();
+    map[rm.id] = rm;
+    saveLocalRooms(map);
+  }
+  function removeLocalRoom(id) {
+    var map = loadLocalRooms();
+    if (map[id]) { delete map[id]; saveLocalRooms(map); }
+  }
+
+  /* ---------- 討論室資料正規化與操作 ---------- */
+  function normRoom(v, id) {
+    if (!v) return null;
+    var sc = parseInt(v.seatCount, 10);
+    if (!sc || isNaN(sc)) sc = 5;
+    sc = clamp(sc, 2, 12);
+    return {
+      id: String(v.id || id || '').toUpperCase(),
+      name: clean(v.name, 24) || '未命名討論室',
+      hostCode: String(v.hostCode || ''),
+      hostName: clean(v.hostName, 16) || '房主',
+      seatCount: sc,
+      password: clean(v.password || '', 20),
+      permanent: !!v.permanent,
+      createdTs: Number(v.createdTs) || Date.now(),
+      updatedTs: Number(v.updatedTs) || Number(v.createdTs) || Date.now(),
+      members: v.members && typeof v.members === 'object' ? v.members : {},
+      kicked: v.kicked && typeof v.kicked === 'object' ? v.kicked : {}
+    };
+  }
+  function activeMembers(room, now) {
+    now = now || Date.now();
+    var m = (room && room.members) || {}, out = [];
+    Object.keys(m).forEach(function (k) {
+      var v = m[k];
+      if (!v) return;
+      if (now - (v.ts || 0) < MEMBER_TTL) out.push(v);
+    });
+    return out;
+  }
+  function isRoomExpired(room, now) {
+    if (!room) return true;
+    if (room.permanent) return false;
+    now = now || Date.now();
+    if (activeMembers(room, now).length > 0) return false;
+    return (now - (room.updatedTs || room.createdTs || 0)) > TEMP_ROOM_TTL;
+  }
+  function isHost(room, code) {
+    var c = code != null ? code : (me() ? me().friendCode : '');
+    return !!(room && c && room.hostCode === c);
+  }
+
+  function formatInvite(room) {
+    if (!room) return '';
+    var lines = [
+      '【總圖討論室】' + room.name,
+      '房號：' + room.id,
+      '密碼：' + (room.password ? room.password : '無'),
+      '貼到總圖討論室大廳即可一鍵加入！'
+    ];
+    return lines.join('\n');
+  }
+  function parseInvite(text) {
+    var raw = String(text || '').trim();
+    if (!raw) return { id: '', password: '' };
+    var id = '', password = '';
+    var mId = raw.match(/(?:房號|室號|ID|room)\s*[:：#]?\s*([A-Za-z0-9]{4,10})/i);
+    if (mId) id = mId[1].toUpperCase();
+    var mPw = raw.match(/(?:密碼|pass(?:word)?)\s*[:：]?\s*([^\s\r\n]+)/i);
+    if (mPw && mPw[1] !== '無' && mPw[1] !== 'none' && mPw[1] !== '-') password = clean(mPw[1], 20);
+    if (!id) {
+      var toks = raw.toUpperCase().match(/[A-Z0-9]{6}/);
+      if (toks) id = toks[0];
+    }
+    return { id: id, password: password };
+  }
+  function copyInvite(room) {
+    var txt = formatInvite(room);
+    if (!txt) return { ok: false, text: '' };
+    copyText(txt);
+    toast('已一鍵複製討論室房號' + (room.password ? '與密碼' : '') + '，可直接貼給好友！');
+    return { ok: true, text: txt };
+  }
+
+  function listRooms(cb) {
+    var d = db();
+    var local = loadLocalRooms();
+    function emit(merged) {
+      var now = Date.now(), arr = [];
+      Object.keys(merged).forEach(function (k) {
+        var r = normRoom(merged[k], k);
+        if (r && !isRoomExpired(r, now)) arr.push(r);
+      });
+      arr.sort(function (a, b) {
+        if (a.permanent !== b.permanent) return a.permanent ? -1 : 1;
+        return (b.updatedTs || 0) - (a.updatedTs || 0);
+      });
+      cb(arr);
+    }
+    emit(local);
+    if (!d) return function () {};
+    try {
+      var unsub = d.collection(COL).onSnapshot(function (qs) {
+        var cloud = Object.assign({}, loadLocalRooms());
+        var cloudIds = {};
+        qs.forEach(function (doc) {
+          var r = normRoom(doc.data(), doc.id);
+          if (r) { cloud[r.id] = r; cloudIds[r.id] = 1; }
+        });
+        saveLocalRooms(cloud);
+        emit(cloud);
+      }, function () {
+        emit(loadLocalRooms());
+      });
+      return function () { try { unsub(); } catch (e) {} };
+    } catch (e) {
+      return function () {};
+    }
+  }
+
+  function fetchRoom(roomId) {
+    roomId = String(roomId || '').toUpperCase().trim();
+    if (!roomId) return Promise.resolve(null);
+    var local = loadLocalRooms()[roomId] ? normRoom(loadLocalRooms()[roomId], roomId) : null;
+    var d = db();
+    if (!d) return Promise.resolve(local);
+    return d.collection(COL).doc(roomId).get().then(function (snap) {
+      if (snap && snap.exists) {
+        var r = normRoom(snap.data(), snap.id);
+        if (r) upsertLocalRoom(r);
+        return r;
+      }
+      return local;
+    }, function () { return local; });
+  }
+
+  function createRoom(opts) {
+    var o = me();
+    if (!o) return Promise.resolve({ ok: false, msg: '請先建立飼主資料' });
+    opts = opts || {};
+    var name = clean(opts.name, 24);
+    if (!name) return Promise.resolve({ ok: false, msg: '請輸入討論室名稱' });
+    var seatCount = parseInt(opts.seatCount, 10);
+    if (!seatCount || isNaN(seatCount)) seatCount = 5;
+    seatCount = clamp(seatCount, 2, 12);
+    var password = clean(opts.password || '', 20);
+    var permanent = !!opts.permanent;
+    var now = Date.now();
+    var id = rid(6);
+    var room = normRoom({
+      id: id, name: name,
+      hostCode: o.friendCode, hostName: o.name || '房主',
+      seatCount: seatCount, password: password, permanent: permanent,
+      createdTs: now, updatedTs: now,
+      members: {}, kicked: {}
+    }, id);
+    upsertLocalRoom(room);
+    var d = db();
+    if (!d) return Promise.resolve({ ok: true, room: room, msg: '已建立討論室「' + name + '」' });
+    return d.collection(COL).doc(id).set(room).then(function () {
+      return { ok: true, room: room, msg: '已建立討論室「' + name + '」' };
+    }, function () {
+      return { ok: true, room: room, msg: '已在本機建立討論室「' + name + '」' };
+    });
+  }
+
+  function setPermanent(roomId, on) {
+    var o = me();
+    if (!o) return Promise.resolve({ ok: false, msg: '請先建立飼主資料' });
+    return fetchRoom(roomId).then(function (room) {
+      if (!room) return { ok: false, msg: '找不到討論室' };
+      if (!isHost(room, o.friendCode)) return { ok: false, msg: '只有創房的人可以設定永久討論室' };
+      room.permanent = !!on;
+      room.updatedTs = Date.now();
+      upsertLocalRoom(room);
+      var d = db();
+      if (!d) return { ok: true, room: room, msg: room.permanent ? '已儲存為永久討論室' : '已取消永久儲存' };
+      return d.collection(COL).doc(room.id).set({ permanent: room.permanent, updatedTs: room.updatedTs }, { merge: true }).then(function () {
+        return { ok: true, room: room, msg: room.permanent ? '已儲存為永久討論室' : '已取消永久儲存' };
+      }, function () {
+        return { ok: true, room: room, msg: room.permanent ? '已儲存為永久討論室' : '已取消永久儲存' };
+      });
+    });
+  }
+
+  function setPassword(roomId, pw) {
+    var o = me();
+    if (!o) return Promise.resolve({ ok: false, msg: '請先建立飼主資料' });
+    return fetchRoom(roomId).then(function (room) {
+      if (!room) return { ok: false, msg: '找不到討論室' };
+      if (!isHost(room, o.friendCode)) return { ok: false, msg: '只有創房的人可以修改密碼' };
+      room.password = clean(pw || '', 20);
+      room.updatedTs = Date.now();
+      upsertLocalRoom(room);
+      var d = db();
+      var msg = room.password ? '已更新討論室密碼' : '已移除討論室密碼（設為公開）';
+      if (!d) return { ok: true, room: room, msg: msg };
+      return d.collection(COL).doc(room.id).set({ password: room.password, updatedTs: room.updatedTs }, { merge: true }).then(function () {
+        return { ok: true, room: room, msg: msg };
+      }, function () {
+        return { ok: true, room: room, msg: msg };
+      });
+    });
+  }
+
+  function deleteRoom(roomId) {
+    var o = me();
+    if (!o) return Promise.resolve({ ok: false, msg: '請先建立飼主資料' });
+    return fetchRoom(roomId).then(function (room) {
+      if (!room) return { ok: false, msg: '找不到討論室' };
+      if (!isHost(room, o.friendCode)) return { ok: false, msg: '只有創房的人可以刪除討論室' };
+      removeLocalRoom(room.id);
+      var d = db();
+      if (!d) return { ok: true, msg: '已刪除討論室「' + room.name + '」' };
+      return d.collection(COL).doc(room.id).delete().then(function () {
+        return { ok: true, msg: '已刪除討論室「' + room.name + '」' };
+      }, function () {
+        return { ok: true, msg: '已刪除討論室「' + room.name + '」' };
+      });
+    });
+  }
+
+  function kickMember(roomId, targetCode) {
+    var o = me();
+    if (!o) return Promise.resolve({ ok: false, msg: '請先建立飼主資料' });
+    if (!targetCode) return Promise.resolve({ ok: false, msg: '找不到要踢出的成員' });
+    if (targetCode === o.friendCode) return Promise.resolve({ ok: false, msg: '不能踢出自己' });
+    return fetchRoom(roomId).then(function (room) {
+      if (!room) return { ok: false, msg: '找不到討論室' };
+      if (!isHost(room, o.friendCode)) return { ok: false, msg: '只有房主可以踢人' };
+      var targetName = (room.members && room.members[targetCode] && room.members[targetCode].name) || targetCode;
+      room.kicked = room.kicked || {};
+      room.kicked[targetCode] = Date.now();
+      if (room.members && room.members[targetCode]) delete room.members[targetCode];
+      room.updatedTs = Date.now();
+      upsertLocalRoom(room);
+      var d = db();
+      if (!d) return { ok: true, room: room, msg: '已將 ' + targetName + ' 移出討論室' };
+      return d.collection(COL).doc(room.id).set({ members: room.members, kicked: room.kicked, updatedTs: room.updatedTs }, { merge: true }).then(function () {
+        return { ok: true, room: room, msg: '已將 ' + targetName + ' 移出討論室' };
+      }, function () {
+        return { ok: true, room: room, msg: '已將 ' + targetName + ' 移出討論室' };
+      });
+    });
+  }
+
+  function canJoinRoom(room, passwordInput) {
+    var o = me();
+    if (!o) return { ok: false, msg: '請先建立飼主資料' };
+    if (!room) return { ok: false, msg: '找不到這個討論室' };
+    var host = isHost(room, o.friendCode);
+    if (!host && room.kicked && room.kicked[o.friendCode]) {
+      return { ok: false, msg: '你已被房主移出此討論室，無法重新加入' };
+    }
+    if (!host && room.password && String(passwordInput || '').trim() !== String(room.password)) {
+      return { ok: false, needPassword: true, msg: passwordInput ? '密碼錯誤，請再試一次' : '此討論室需要密碼' };
+    }
+    var mems = activeMembers(room, Date.now());
+    var already = mems.some(function (m) { return m.code === o.friendCode; });
+    if (!already && !host && mems.length >= room.seatCount) {
+      return { ok: false, msg: '討論室座位已滿（' + mems.length + '/' + room.seatCount + '）' };
+    }
+    return { ok: true };
+  }
+
+  /* ---------- 3D 小會議室幾何建置（圓桌＋自訂數量輪子滑椅） ---------- */
+  function makeBoardTex(title, code) {
+    if (!T || !T.CanvasTexture || typeof document === 'undefined' || !document.createElement) return null;
+    var c = document.createElement('canvas');
+    if (!c || typeof c.getContext !== 'function') return null;
+    c.width = 512; c.height = 220;
+    var ctx = c.getContext('2d');
+    if (!ctx) return null;
+    ctx.fillStyle = '#f9fbf8';
+    ctx.fillRect(0, 0, 512, 220);
+    ctx.strokeStyle = '#cfd8dc';
+    ctx.lineWidth = 10;
+    if (ctx.strokeRect) ctx.strokeRect(5, 5, 502, 210);
+    ctx.fillStyle = '#2d5a42';
+    ctx.font = '700 22px -apple-system,"PingFang TC",sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    if (ctx.fillText) {
+      ctx.fillText('NTU 總圖討論室', 256, 48);
+      ctx.fillStyle = '#1f2933';
+      ctx.font = '800 36px -apple-system,"PingFang TC",sans-serif';
+      ctx.fillText(String(title || '討論室').slice(0, 14), 256, 114);
+      ctx.fillStyle = '#607d8b';
+      ctx.font = '600 20px ui-monospace,Menlo,monospace';
+      ctx.fillText('房號：' + (code || ''), 256, 172);
+    }
+    var tex = new T.CanvasTexture(c);
+    if (T.SRGBColorSpace) tex.colorSpace = T.SRGBColorSpace;
+    tex.needsUpdate = true;
+    return tex;
+  }
+
+  function buildMeetingRoom(seatCount, roomName, roomCode) {
+    seatCount = clamp(parseInt(seatCount, 10) || 5, 2, 12);
+    var g = new T.Group(), obs = [], boxes = [], chairs = [], M = I.mesh, toon = I.toon;
+    function B(w, h, d) { return new T.BoxGeometry(w, h, d); }
+
+    // 地板與四面牆（總圖明亮現代玻璃討論室風格）
+    var floor = new T.Mesh(new T.PlaneGeometry(RW, RD), toon('#d8bc94'));
+    floor.rotation.x = -Math.PI / 2; g.add(floor);
+    var rug = M(new T.CylinderGeometry(Math.min(4.2, 2.2 + seatCount * 0.16), Math.min(4.2, 2.2 + seatCount * 0.16), 0.02, 36), toon('#dfe7e2'), 0, 0.012, 0);
+    g.add(rug);
+
+    function wall(w, x, z, ry, col) {
+      var m = new T.Mesh(new T.PlaneGeometry(w, 3.6), toon(col));
+      m.position.set(x, 1.8, z); m.rotation.y = ry; g.add(m); return m;
+    }
+    wall(RW, 0, -HD, 0, '#f4efe6');
+    wall(RW, 0, HD, Math.PI, '#f2ece2');
+    wall(RD, -HW, 0, Math.PI / 2, '#eee7db');
+    wall(RD, HW, 0, -Math.PI / 2, '#eee7db');
+    // 天花板與嵌燈
+    var ceil = new T.Mesh(new T.PlaneGeometry(RW, RD), toon('#faf8f4'));
+    ceil.rotation.x = Math.PI / 2; ceil.position.y = 3.6; g.add(ceil);
+    [[-2.2, -2.2], [2.2, -2.2], [-2.2, 2.2], [2.2, 2.2], [0, 0]].forEach(function (lp) {
+      g.add(M(B(1.1, 0.04, 0.55), new T.MeshBasicMaterial({ color: 0xfffdf2 }), lp[0], 3.57, lp[1]));
+    });
+
+    // 後牆大型白板（顯示討論室名稱與房號）
+    var wb = new T.Group(); wb.position.set(0, 1.85, -HD + 0.06); g.add(wb);
+    wb.add(M(B(3.2, 1.44, 0.06), '#8b6848', 0, 0, 0, 1, 1, 1, 0.03));
+    var wbTex = makeBoardTex(roomName, roomCode);
+    var wbMat = new T.MeshBasicMaterial(wbTex ? { map: wbTex, color: 0xffffff } : { color: 0xf9fbf8 });
+    var wbFace = new T.Mesh(new T.PlaneGeometry(3.0, 1.28), wbMat);
+    wbFace.position.set(0, 0, 0.036); wb.add(wbFace);
+    // 白板筆槽與白板筆
+    wb.add(M(B(2.4, 0.05, 0.10), '#cfd6df', 0, -0.74, 0.06));
+    wb.add(M(new T.CylinderGeometry(0.014, 0.014, 0.14, 8), '#e03131', -0.4, -0.70, 0.07).rotateZ(Math.PI / 2));
+    wb.add(M(new T.CylinderGeometry(0.014, 0.014, 0.14, 8), '#1971c2', -0.15, -0.70, 0.07).rotateZ(Math.PI / 2));
+
+    // 左牆總圖玻璃隔間窗與窗外書架意象
+    var glFrame = new T.Group(); glFrame.position.set(-HW + 0.06, 1.75, 0); glFrame.rotation.y = Math.PI / 2; g.add(glFrame);
+    glFrame.add(M(B(5.6, 2.1, 0.06), '#6b5340', 0, 0, -0.02));
+    var glMat = new T.MeshBasicMaterial({ color: 0xdff2fa, transparent: true, opacity: 0.48, side: T.DoubleSide });
+    var glPane = new T.Mesh(new T.PlaneGeometry(5.3, 1.86), glMat);
+    glPane.position.set(0, 0, 0.03); glFrame.add(glPane);
+    [-1.7, 0, 1.7].forEach(function (mx) { glFrame.add(M(B(0.07, 1.9, 0.07), '#6b5340', mx, 0, 0.02)); });
+
+    // 右牆總圖書櫃與角落植栽
+    var bcase = new T.Group(); bcase.position.set(HW - 0.28, 0, -2.8); bcase.rotation.y = -Math.PI / 2; g.add(bcase);
+    bcase.add(M(B(1.8, 2.1, 0.42), '#9c6a3e', 0, 1.05, 0, 1, 1, 1, 0.03));
+    [0.4, 0.95, 1.5].forEach(function (sy, idx) {
+      bcase.add(M(B(1.66, 0.05, 0.36), '#b8824c', 0, sy, 0.02));
+      ['#d9534f', '#3498db', '#f0ad4e', '#5cb85c', '#8d6bd1', '#e8833a'].forEach(function (bc, bi) {
+        bcase.add(M(B(0.16, 0.32 + (bi % 3) * 0.04, 0.24), bc, -0.62 + bi * 0.24 + (idx % 2) * 0.03, sy + 0.18, 0.04));
+      });
+    });
+    boxes.push({ x0: HW - 0.6, x1: HW + 1, z0: -3.8, z1: -1.8 });
+
+    var plant = new T.Group(); plant.position.set(-HW + 0.68, 0, -HD + 0.68); g.add(plant);
+    plant.add(M(new T.CylinderGeometry(0.28, 0.22, 0.44, 14), '#dfd5c6', 0, 0.22, 0, 1, 1, 1, 0.04));
+    plant.add(M(new T.CylinderGeometry(0.05, 0.06, 0.72, 8), '#7a5230', 0, 0.72, 0));
+    [[0, 1.18, 0, 0.32, '#3f9a50'], [0.18, 0.96, 0.1, 0.23, '#52b562'], [-0.18, 0.92, -0.08, 0.25, '#46a556']].forEach(function (q) {
+      plant.add(M(new T.SphereGeometry(q[3], 10, 8), q[4], q[0], q[1], q[2]));
+    });
+    obs.push({ x: -HW + 0.68, z: -HD + 0.68, r: 0.45 });
+
+    // 正門（前牆）
+    var door = new T.Group(); door.position.set(0, 0, HD - 0.04); door.rotation.y = Math.PI; g.add(door);
+    door.add(M(B(1.5, 2.42, 0.09), '#7a5436', 0, 1.21, 0, 1, 1, 1, 0.03));
+    door.add(M(B(1.32, 2.3, 0.06), '#c89b6e', 0, 1.16, 0.03));
+    door.add(M(B(0.76, 1.05, 0.07), new T.MeshBasicMaterial({ color: 0xdff2fa, transparent: true, opacity: 0.55 }), 0, 1.56, 0.04));
+
+    // 中央圓桌（半徑隨座位數自動調整）
+    var tableR = clamp(0.88 + seatCount * 0.13, 1.25, 2.35);
+    var table = new T.Group(); table.position.set(0, 0, 0); g.add(table);
+    table.add(M(new T.CylinderGeometry(tableR, tableR, 0.09, 36), '#b8834e', 0, 0.76, 0, 1, 1, 1, 0.03));
+    table.add(M(new T.CylinderGeometry(tableR * 0.96, tableR * 0.96, 0.04, 32), '#8d5e32', 0, 0.70, 0));
+    table.add(M(new T.CylinderGeometry(0.14, 0.18, 0.68, 16), '#343a44', 0, 0.36, 0));
+    table.add(M(new T.CylinderGeometry(tableR * 0.42, tableR * 0.46, 0.05, 24), '#282d36', 0, 0.03, 0));
+    // 圓桌中央電源盒與小盆栽
+    table.add(M(new T.CylinderGeometry(0.22, 0.24, 0.03, 18), '#3d4552', 0, 0.82, 0));
+    table.add(M(new T.CylinderGeometry(0.08, 0.06, 0.12, 12), '#e8ddd0', 0, 0.89, 0));
+    table.add(M(new T.SphereGeometry(0.10, 10, 8), '#4caf50', 0, 0.99, 0));
+    table.userData = { type: 'round_table', radius: tableR };
+    obs.push({ x: 0, z: 0, r: tableR + 0.12, table: true });
+
+    // 自訂數量的輪子滑椅（預設 5 張，環繞圓桌均勻排列）
+    function makeSwivelChair(idx) {
+      var ang = idx * Math.PI * 2 / seatCount;
+      var dist = tableR + 0.62;
+      var cx = Math.sin(ang) * dist;
+      var cz = Math.cos(ang) * dist;
+      var ry = Math.atan2(-cx, -cz); // 面朝圓桌中央
+      var ch = new T.Group();
+      ch.position.set(cx, 0, cz);
+      ch.rotation.y = ry;
+
+      // 五爪滑輪底座 + 5 顆輪子
+      var wheels = [];
+      for (var wi = 0; wi < 5; wi++) {
+        var wa = wi * Math.PI * 2 / 5;
+        var leg = M(B(0.042, 0.032, 0.28), '#3b424d', Math.sin(wa) * 0.14, 0.075, Math.cos(wa) * 0.14);
+        leg.rotation.y = wa;
+        ch.add(leg);
+        var wh = M(new T.CylinderGeometry(0.034, 0.034, 0.032, 10), '#1b1f26', Math.sin(wa) * 0.26, 0.034, Math.cos(wa) * 0.26);
+        wh.rotation.z = Math.PI / 2;
+        ch.add(wh);
+        wheels.push(wh);
+      }
+      // 氣壓升降桿
+      ch.add(M(new T.CylinderGeometry(0.032, 0.038, 0.36, 12), '#525b68', 0, 0.25, 0));
+      // 坐墊
+      ch.add(M(B(0.50, 0.08, 0.48), '#3d6e82', 0, 0.45, 0, 1, 1, 1, 0.04));
+      // 靠背（在 -z 後側，面朝 +z 圓桌）
+      ch.add(M(B(0.07, 0.42, 0.05), '#323842', 0, 0.66, -0.25));
+      ch.add(M(B(0.46, 0.46, 0.07), '#3d6e82', 0, 0.82, -0.23, 1, 1, 1, 0.04));
+      // 左右扶手
+      [-1, 1].forEach(function (sd) {
+        ch.add(M(B(0.04, 0.20, 0.04), '#323842', sd * 0.25, 0.56, -0.02));
+        ch.add(M(B(0.06, 0.04, 0.32), '#2b303a', sd * 0.25, 0.66, -0.01));
+      });
+      ch.userData = { type: 'swivel_chair', index: idx, hasWheels: true, wheelCount: wheels.length };
+      g.add(ch);
+      return {
+        index: idx, group: ch, wheels: wheels,
+        x: cx, z: cz, ry: ry,
+        petX: Math.sin(ang) * (dist + 0.92),
+        petZ: Math.cos(ang) * (dist + 0.92)
+      };
+    }
+    for (var ci = 0; ci < seatCount; ci++) chairs.push(makeSwivelChair(ci));
+
+    return { group: g, obs: obs, boxes: boxes, table: table, chairs: chairs, whiteboard: wb, seatCount: seatCount };
+  }
+
+  /* ---------- WebRTC 群組語音通話管理 ---------- */
+  function GroupVoice(roomId, myCode, onUpdate) {
+    this.roomId = roomId;
+    this.myCode = myCode;
+    this.onUpdate = onUpdate || function () {};
+    this.active = false;
+    this.muted = false;
+    this.localStream = null;
+    this.peers = {};
+    this.audios = {};
+    this.sigUnsub = null;
+    this.seenSigs = {};
+  }
+  GroupVoice.prototype.join = function () {
+    var self = this;
+    if (this.active) return Promise.resolve({ ok: true, msg: '已在通話中' });
+    this.active = true;
+    this.muted = false;
+    var md = typeof navigator !== 'undefined' && navigator.mediaDevices && typeof navigator.mediaDevices.getUserMedia === 'function';
+    var p = md
+      ? navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }).then(function (st) {
+          self.localStream = st;
+          return { ok: true, hasMic: true };
+        }, function () {
+          return { ok: true, hasMic: false };
+        })
+      : Promise.resolve({ ok: true, hasMic: false });
+    return p.then(function (res) {
+      if (!self.active) return { ok: false, msg: '已取消' };
+      self.listenSignals();
+      self.onUpdate();
+      return { ok: true, hasMic: res.hasMic, msg: res.hasMic ? '已加入群組語音通話 🎙️' : '已加入通話（無麥克風，僅收聽模式）' };
+    });
+  };
+  GroupVoice.prototype.toggleMute = function () {
+    if (!this.active) return false;
+    this.muted = !this.muted;
+    if (this.localStream && this.localStream.getAudioTracks) {
+      this.localStream.getAudioTracks().forEach(function (tr) { tr.enabled = !this.muted; }, this);
+    }
+    this.onUpdate();
+    return this.muted;
+  };
+  GroupVoice.prototype.sendSignal = function (toCode, kind, data) {
+    var d = db();
+    if (!d || !this.active) return;
+    try {
+      d.collection(COL).doc(this.roomId).collection('signals').add({
+        from: this.myCode, to: toCode, kind: kind, data: JSON.stringify(data), ts: Date.now()
+      }).catch(function () {});
+    } catch (e) {}
+  };
+  GroupVoice.prototype.listenSignals = function () {
+    var self = this, d = db();
+    if (!d || this.sigUnsub) return;
+    try {
+      var ref = d.collection(COL).doc(this.roomId).collection('signals');
+      this.sigUnsub = ref.where('to', '==', this.myCode).onSnapshot(function (qs) {
+        qs.forEach(function (doc) {
+          if (self.seenSigs[doc.id]) return;
+          self.seenSigs[doc.id] = 1;
+          var v = doc.data();
+          if (!v || !v.from || v.from === self.myCode) return;
+          if (Date.now() - (v.ts || 0) > 60000) return;
+          var payload = null;
+          try { payload = JSON.parse(v.data); } catch (e) {}
+          if (payload) self.handleSignal(v.from, v.kind, payload);
+          if (doc.ref && doc.ref.delete) doc.ref.delete().catch(function () {});
+        });
+      }, function () {});
+    } catch (e) {}
+  };
+  GroupVoice.prototype.ensurePeer = function (peerCode) {
+    var self = this;
+    if (this.peers[peerCode]) return this.peers[peerCode];
+    if (typeof RTCPeerConnection !== 'function') return null;
+    var pc = new RTCPeerConnection(ICE_CFG);
+    this.peers[peerCode] = pc;
+    if (this.localStream && pc.addTrack) {
+      this.localStream.getTracks().forEach(function (tr) { pc.addTrack(tr, self.localStream); });
+    }
+    pc.onicecandidate = function (ev) {
+      if (ev && ev.candidate) self.sendSignal(peerCode, 'ice', ev.candidate);
+    };
+    pc.ontrack = function (ev) {
+      var stream = ev && ev.streams && ev.streams[0];
+      if (!stream || typeof document === 'undefined') return;
+      var au = self.audios[peerCode];
+      if (!au) {
+        au = document.createElement('audio');
+        au.autoplay = true;
+        au.setAttribute('playsinline', '');
+        au.style.display = 'none';
+        document.body.appendChild(au);
+        self.audios[peerCode] = au;
+      }
+      au.srcObject = stream;
+      if (au.play) au.play().catch(function () {});
+    };
+    return pc;
+  };
+  GroupVoice.prototype.syncPeers = function (callMemberCodes) {
+    var self = this;
+    if (!this.active) return;
+    var keep = {};
+    (callMemberCodes || []).forEach(function (code) {
+      if (!code || code === self.myCode) return;
+      keep[code] = 1;
+      if (!self.peers[code] && self.myCode < code) {
+        var pc = self.ensurePeer(code);
+        if (pc && pc.createOffer) {
+          pc.createOffer().then(function (off) {
+            return pc.setLocalDescription(off).then(function () { self.sendSignal(code, 'offer', off); });
+          }).catch(function () {});
+        }
+      }
+    });
+    Object.keys(this.peers).forEach(function (code) {
+      if (!keep[code]) self.dropPeer(code);
+    });
+  };
+  GroupVoice.prototype.handleSignal = function (fromCode, kind, data) {
+    var self = this, pc = this.ensurePeer(fromCode);
+    if (!pc) return;
+    if (kind === 'offer') {
+      pc.setRemoteDescription(data).then(function () { return pc.createAnswer(); }).then(function (ans) {
+        return pc.setLocalDescription(ans).then(function () { self.sendSignal(fromCode, 'answer', ans); });
+      }).catch(function () {});
+    } else if (kind === 'answer') {
+      pc.setRemoteDescription(data).catch(function () {});
+    } else if (kind === 'ice') {
+      pc.addIceCandidate(data).catch(function () {});
+    }
+  };
+  GroupVoice.prototype.dropPeer = function (code) {
+    if (this.peers[code]) { try { this.peers[code].close(); } catch (e) {} delete this.peers[code]; }
+    if (this.audios[code]) { try { this.audios[code].remove(); } catch (e) {} delete this.audios[code]; }
+  };
+  GroupVoice.prototype.leave = function () {
+    this.active = false;
+    this.muted = false;
+    if (this.sigUnsub) { try { this.sigUnsub(); } catch (e) {} this.sigUnsub = null; }
+    Object.keys(this.peers).forEach(function (c) { this.dropPeer(c); }, this);
+    if (this.localStream && this.localStream.getTracks) {
+      this.localStream.getTracks().forEach(function (tr) { try { tr.stop(); } catch (e) {} });
+    }
+    this.localStream = null;
+    this.onUpdate();
+  };
+
+  /* ---------- 3D 討論小會議室控制器 ---------- */
+  var currentRoom = null;
+  var menuEl = null, menuUnsub = null;
+
+  function DiscussRoom(room, opts) {
+    this.room = normRoom(room, room && room.id);
+    this.returnToLobby = !!(opts && opts.fromLobby);
+    this.keys = {}; this.jx = 0; this.jy = 0; this.yaw = 0; this.pitch = 0.62; this.camDist = 5.4;
+    this.tt = 0; this.state = 'load'; this.last = 0;
+    this.seatIdx = -1; this.auto = null; this.sitting = false;
+    this.studyT0 = 0; this.studyPaid = 0;
+    this.players = {}; this.me = null;
+    this.membersModal = null;
+    var o = me();
+    this.voice = new GroupVoice(this.room.id, o ? o.friendCode : '', this.syncCallUi.bind(this));
+  }
+  DiscussRoom.prototype.isHost = function () { return isHost(this.room); };
+  DiscussRoom.prototype.open = function () {
+    var self = this;
+    var wrap = el('div', 'position:fixed;inset:0;z-index:10012;background:#e8dfd2;color:#fff;font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC",sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;overflow:hidden');
+    wrap.id = 'petDiscussRoot';
+    var ld = el('div', 'position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#3d352d;font-size:16px;font-weight:700;background:#f4efe6', '走進討論室「' + this.room.name + '」…');
+    wrap.appendChild(ld); this.ld = ld; this.el = wrap;
+    document.body.appendChild(wrap);
+    this.prevOverflow = document.body.style.overflow; document.body.style.overflow = 'hidden';
+    this.kd = function (e) { if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return; self.keys[e.key.toLowerCase()] = true; };
+    this.ku = function (e) { self.keys[e.key.toLowerCase()] = false; };
+    this.onBlur = function () { self.keys = {}; };
+    window.addEventListener('keydown', this.kd); window.addEventListener('keyup', this.ku); window.addEventListener('blur', this.onBlur);
+    root.Pet3D.loadThree().then(function () {
+      I = root.Pet3D._i(); T = I.T; AV = root.PetAvatar;
+      SH = (root.PetLobby && root.PetLobby.shared) || { clamp: clamp, angDiff: angDiff, petPose: function () {} };
+      self.build();
+    }, function () {
+      ld.textContent = '3D 載入失敗，請連線後再試';
+      setTimeout(function () { self.close(); }, 1500);
+    });
+  };
+  DiscussRoom.prototype.build = function () {
+    var self = this, s = S(), o = me();
+    if (!o) { this.close(); return; }
+    var st = root.Pet3D.stage && root.Pet3D.stage(); if (st) st.setActive(false);
+    this.ld.remove();
+    this.ren = new T.WebGLRenderer({ antialias: true });
+    this.ren.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    this.ren.domElement.style.cssText = 'position:absolute;inset:0;display:block;width:100%;height:100%';
+    this.el.appendChild(this.ren.domElement);
+
+    this.scene = new T.Scene(); this.scene.background = new T.Color('#efe7dc');
+    this.cam = new T.PerspectiveCamera(52, 1.6, 0.1, 80);
+    this.scene.add(new T.HemisphereLight(0xffffff, 0xd8c8b0, 1.2));
+    var dl = new T.DirectionalLight(0xffffff, 1.25); dl.position.set(3, 8, 5); this.scene.add(dl);
+
+    this.world = buildMeetingRoom(this.room.seatCount, this.room.name, this.room.id);
+    this.scene.add(this.world.group);
+
+    var landPets = (s && s.pets || []).filter(function (p) { return root.PetCore && root.PetCore.spOf(p) !== 'fish'; }).slice(0, 2);
+    this.me = this.makeAvatar(o.name, o.look, landPets, true);
+    this.me.root.position.set(0, 0, HD - 1.2);
+    this.me.root.rotation.y = Math.PI;
+    this.me.pets.forEach(function (mp, i) {
+      mp.pet.position.set((i === 0 ? -0.9 : 0.9), 0, HD - 0.9);
+    });
+
+    this.camPos = new T.Vector3(0, 4.4, HD + 3.2);
+    this.lookAt = new T.Vector3(0, 1.0, 0);
+    this.hud();
+    this.resize();
+    this.onResize = function () { self.resize(); }; window.addEventListener('resize', this.onResize);
+
+    // 訂閱房間狀態（成員、座位、永久/密碼更新、踢人、刪房）
+    this.subscribeRoom();
+    this.pushMember(true);
+    this.hb = setInterval(function () { self.pushMember(true); }, 15000);
+
+    this.state = 'play'; this.last = 0;
+    this.onFrame = function (ts) { self.frame(ts); };
+    this.raf = requestAnimationFrame(this.onFrame);
+  };
+  DiscussRoom.prototype.makeAvatar = function (name, look, petList, mine) {
+    var c = { root: AV.build(look), A: AV.newAnim(), lookSig: JSON.stringify(look || {}), pets: [] };
+    this.scene.add(c.root);
+    c.label = AV.label(name || '同學', { bg: mine ? 'rgba(232,131,58,.92)' : 'rgba(42,60,72,.84)' });
+    c.label.position.y = 1.95; c.root.add(c.label);
+    var sh = new T.Mesh(new T.CircleGeometry(0.4, 18), new T.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.2 }));
+    sh.rotation.x = -Math.PI / 2; sh.position.y = 0.03; c.root.add(sh);
+    var self = this;
+    (petList || []).slice(0, 2).forEach(function (info, idx) {
+      if (!info) return;
+      var allCl = {};
+      if (root.PetCore && root.PetCore.CLOTHES) Object.keys(root.PetCore.CLOTHES).forEach(function (ck) { allCl[ck] = true; });
+      if (info.wear) allCl[info.wear] = true;
+      var fake = info.items ? info : { breedId: info.breedId, bcs: info.bcs || 5, muscle: info.muscle || 0, wear: info.wear || '', items: { clothes: allCl }, equip: {} };
+      var g = I.buildPet(fake, 0.85), U = g.userData || {}, sc = U.scale || 1;
+      g.position.set(c.root.position.x + (idx === 0 ? -0.8 : 0.8), 0, c.root.position.z + 0.5);
+      self.scene.add(g);
+      c.pets.push({ pet: g, ps: { t: 0, phase: 0, leg: [0, 0, 0, 0], lean: 0, blink: 3 + idx } });
+    });
+    return c;
+  };
+  DiscussRoom.prototype.mkBtn = function (txt, css, fn) {
+    var b = el('button', 'border:0;border-radius:14px;font-size:14px;font-weight:700;color:#fff;cursor:pointer;font-family:inherit;padding:10px 14px;box-shadow:0 4px 12px rgba(0,0,0,.22);' + (css || ''), txt);
+    b.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+    b.addEventListener('click', function (e) { e.stopPropagation(); fn(e); });
+    return b;
+  };
+  DiscussRoom.prototype.hud = function () {
+    var self = this, wrap = this.el;
+    var top = el('div', 'position:absolute;left:10px;right:10px;top:max(10px,env(safe-area-inset-top));padding:8px 10px 8px 14px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:rgba(28,32,38,.72);border-radius:18px;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);z-index:3');
+    var titleBox = el('div', 'flex:1;min-width:120px');
+    this.titleEl = el('div', 'font-weight:800;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis', this.room.name);
+    this.subEl = el('div', 'font-size:12px;opacity:.85', '房號 ' + this.room.id + '・1/' + this.room.seatCount + ' 席');
+    titleBox.appendChild(this.titleEl); titleBox.appendChild(this.subEl);
+    top.appendChild(titleBox);
+
+    this.copyBtn = this.mkBtn('複製邀請', 'background:#4a7c8c;padding:7px 11px;font-size:13px;box-shadow:none', function () { copyInvite(self.room); });
+    this.membersBtn = this.mkBtn('成員', 'background:#5c6bc0;padding:7px 11px;font-size:13px;box-shadow:none', function () { self.openMembersModal(); });
+    this.leaveBtn = this.mkBtn('離開', 'background:rgba(255,255,255,.2);padding:7px 12px;font-size:13px;box-shadow:none', function () { self.close(); });
+    top.appendChild(this.copyBtn);
+    top.appendChild(this.membersBtn);
+    top.appendChild(this.leaveBtn);
+    wrap.appendChild(top);
+
+    this.statusEl = el('div', 'position:absolute;left:50%;transform:translateX(-50%);top:calc(max(10px,env(safe-area-inset-top)) + 68px);font-size:14px;font-weight:700;background:rgba(63,143,99,.9);padding:7px 15px;border-radius:999px;pointer-events:none;display:none;z-index:3;font-variant-numeric:tabular-nums');
+    wrap.appendChild(this.statusEl);
+
+    // 視角拖曳層
+    var look = el('div', 'position:absolute;inset:0;z-index:1;touch-action:none');
+    wrap.appendChild(look);
+    var drag = null;
+    look.addEventListener('pointerdown', function (e) {
+      drag = { id: e.pointerId, x: e.clientX, y: e.clientY, yaw: self.yaw, pitch: self.pitch };
+      if (look.setPointerCapture) try { look.setPointerCapture(e.pointerId); } catch (er) {}
+    });
+    look.addEventListener('pointermove', function (e) {
+      if (!drag || e.pointerId !== drag.id) return;
+      self.yaw = drag.yaw - (e.clientX - drag.x) * 0.008;
+      self.pitch = clamp(drag.pitch + (e.clientY - drag.y) * 0.005, 0.2, 1.15);
+    });
+    function up(e) { if (drag && e.pointerId === drag.id) drag = null; }
+    look.addEventListener('pointerup', up); look.addEventListener('pointercancel', up);
+    look.addEventListener('wheel', function (e) { self.camDist = clamp(self.camDist * (e.deltaY > 0 ? 1.08 : 0.93), 2.5, 9.5); e.preventDefault(); }, { passive: false });
+
+    // 左下虛擬搖桿
+    var zone = el('div', 'position:absolute;left:0;bottom:0;width:44%;height:44%;touch-action:none;z-index:2');
+    var base = el('div', 'position:absolute;left:22px;bottom:calc(28px + env(safe-area-inset-bottom));width:124px;height:124px;border-radius:50%;background:rgba(255,255,255,.22);border:2px solid rgba(255,255,255,.55)');
+    var thumb = el('div', 'position:absolute;left:34px;top:34px;width:54px;height:54px;border-radius:50%;background:rgba(255,255,255,.82)');
+    base.appendChild(thumb); zone.appendChild(base); wrap.appendChild(zone);
+    var on = false, pid = null;
+    function mv(e) {
+      var rc = base.getBoundingClientRect(), cx = rc.left + rc.width / 2, cy = rc.top + rc.height / 2;
+      var dx = e.clientX - cx, dy = e.clientY - cy, d = Math.sqrt(dx * dx + dy * dy), mx = 60, k = d > mx ? mx / d : 1;
+      dx *= k; dy *= k;
+      thumb.style.left = (34 + dx) + 'px'; thumb.style.top = (34 + dy) + 'px';
+      self.jx = dx / mx; self.jy = dy / mx;
+    }
+    zone.addEventListener('pointerdown', function (e) { on = true; pid = e.pointerId; if (zone.setPointerCapture) try { zone.setPointerCapture(pid); } catch (er) {} mv(e); e.preventDefault(); e.stopPropagation(); });
+    zone.addEventListener('pointermove', function (e) { if (on && e.pointerId === pid) mv(e); });
+    function jup(e) { if (e.pointerId !== pid) return; on = false; self.jx = 0; self.jy = 0; thumb.style.left = '34px'; thumb.style.top = '34px'; }
+    zone.addEventListener('pointerup', jup); zone.addEventListener('pointercancel', jup);
+
+    // 右下互動按鈕（讀書、群組通話、靜音）
+    var side = el('div', 'position:absolute;right:14px;bottom:calc(28px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:9px;align-items:flex-end;z-index:3');
+    this.muteBtn = this.mkBtn('靜音', 'background:#607d8b;min-width:104px;display:none', function () { self.toggleMute(); });
+    this.callBtn = this.mkBtn('群組通話', 'background:#8d6bd1;min-width:104px', function () { self.toggleCall(); });
+    this.studyBtn = this.mkBtn('讀書', 'background:#3f8f63;min-width:104px', function () { self.toggleStudy(); });
+    side.appendChild(this.muteBtn);
+    side.appendChild(this.callBtn);
+    side.appendChild(this.studyBtn);
+    wrap.appendChild(side);
+  };
+  DiscussRoom.prototype.resize = function () {
+    if (!this.ren) return;
+    var w = window.innerWidth, h = window.innerHeight;
+    this.ren.setSize(w, h, false);
+    this.cam.aspect = w / h;
+    this.cam.fov = w / h < 1 ? 64 : 52;
+    this.cam.updateProjectionMatrix();
+  };
+
+  /* ---------- 讀書座位邏輯 ---------- */
+  DiscussRoom.prototype.findOpenChair = function () {
+    var taken = {};
+    Object.keys(this.players).forEach(function (k) {
+      var sIdx = this.players[k].data && this.players[k].data.seatIdx;
+      if (typeof sIdx === 'number' && sIdx >= 0) taken[sIdx] = 1;
+    }, this);
+    var p = this.me.root.position, best = null, bd = 1e9;
+    this.world.chairs.forEach(function (ch) {
+      if (taken[ch.index]) return;
+      var dx = ch.x - p.x, dz = ch.z - p.z, d = dx * dx + dz * dz;
+      if (d < bd) { bd = d; best = ch; }
+    });
+    return best;
+  };
+  DiscussRoom.prototype.toggleStudy = function () {
+    if (this.seatIdx >= 0) { this.standUp(); return; }
+    var ch = this.findOpenChair();
+    if (!ch) { toast('圓桌目前沒有空位了'); return; }
+    this.seatIdx = ch.index;
+    this.auto = { x: ch.x, z: ch.z, ry: ch.ry, ch: ch };
+    if (this.studyBtn) this.studyBtn.textContent = '起來';
+    this.pushMember(true);
+  };
+  DiscussRoom.prototype.saveStudy = function () {
+    if (!this.sitting || !this.studyT0) return 0;
+    var sec = Math.floor((Date.now() - this.studyT0) / 1000);
+    this.studyT0 = 0;
+    this.studyPaid = 0;
+    if (sec >= 1 && root.PetCore && root.PetCore.recordStudy) {
+      root.PetCore.recordStudy(S(), sec, 'discuss', Date.now());
+      if (root.PetStore && root.PetStore.save) root.PetStore.save(S());
+    }
+    return sec;
+  };
+  DiscussRoom.prototype.standUp = function () {
+    var sec = this.saveStudy();
+    var ch = this.auto && this.auto.ch;
+    this.seatIdx = -1; this.auto = null; this.sitting = false;
+    if (this.studyBtn) this.studyBtn.textContent = '讀書';
+    if (this.statusEl) this.statusEl.style.display = 'none';
+    if (ch && this.me) {
+      this.me.root.position.x = ch.x - Math.sin(ch.ry) * 0.75;
+      this.me.root.position.z = ch.z - Math.cos(ch.ry) * 0.75;
+    }
+    if (sec >= 1) toast('本次討論室讀書 ' + fmtTimer(sec));
+    this.pushMember(true);
+  };
+
+  /* ---------- 群組通話 UI 與控制 ---------- */
+  DiscussRoom.prototype.toggleCall = function () {
+    var self = this;
+    if (this.voice.active) {
+      this.voice.leave();
+      toast('已離開群組通話');
+      this.pushMember(true);
+      return Promise.resolve({ ok: true, active: false });
+    }
+    return this.voice.join().then(function (r) {
+      toast(r.msg);
+      self.pushMember(true);
+      self.syncVoicePeers();
+      return { ok: r.ok, active: self.voice.active };
+    });
+  };
+  DiscussRoom.prototype.toggleMute = function () {
+    if (!this.voice.active) return;
+    var m = this.voice.toggleMute();
+    toast(m ? '已靜音 🔇' : '已取消靜音 🎙️');
+    this.pushMember(true);
+  };
+  DiscussRoom.prototype.syncCallUi = function () {
+    if (this.callBtn) {
+      this.callBtn.textContent = this.voice.active ? '掛斷通話' : '群組通話';
+      this.callBtn.style.background = this.voice.active ? '#d63946' : '#8d6bd1';
+    }
+    if (this.muteBtn) {
+      this.muteBtn.style.display = this.voice.active ? '' : 'none';
+      this.muteBtn.textContent = this.voice.muted ? '取消靜音' : '靜音';
+      this.muteBtn.style.background = this.voice.muted ? '#d9822b' : '#607d8b';
+    }
+  };
+  DiscussRoom.prototype.syncVoicePeers = function () {
+    if (!this.voice.active) return;
+    var codes = [];
+    Object.keys(this.players).forEach(function (k) {
+      if (this.players[k].data && this.players[k].data.micOn) codes.push(k);
+    }, this);
+    this.voice.syncPeers(codes);
+  };
+
+  /* ---------- 討論室 Firestore 同步（成員、踢人、刪房） ---------- */
+  DiscussRoom.prototype.pushMember = function (force) {
+    var o = me();
+    if (!o || !this.me || this.state === 'closed') return;
+    var now = Date.now();
+    if (!force && this._lastPush && now - this._lastPush < 1100) return;
+    this._lastPush = now;
+    var r = this.me.root;
+    var pets = (S() && S().pets || []).filter(function (p) { return root.PetCore && root.PetCore.spOf(p) !== 'fish'; }).slice(0, 2);
+    var sum = root.PetSocial && root.PetSocial.petSummary ? pets.map(root.PetSocial.petSummary) : [];
+    var mEntry = {
+      code: o.friendCode,
+      name: o.name || '同學',
+      look: o.look || null,
+      pets: sum,
+      x: Math.round(r.position.x * 100) / 100,
+      z: Math.round(r.position.z * 100) / 100,
+      ry: Math.round(r.rotation.y * 100) / 100,
+      seatIdx: this.seatIdx,
+      act: this.sitting ? 'study' : (this.moving ? 'walk' : 'idle'),
+      micOn: !!this.voice.active,
+      muted: !!this.voice.muted,
+      ts: now
+    };
+    this.room.members = this.room.members || {};
+    this.room.members[o.friendCode] = mEntry;
+    this.room.updatedTs = now;
+    upsertLocalRoom(this.room);
+    var d = db();
+    if (d) {
+      var patch = { updatedTs: now };
+      patch['members.' + o.friendCode] = mEntry;
+      d.collection(COL).doc(this.room.id).update(patch).catch(function () {
+        var m2 = {}; m2[o.friendCode] = mEntry;
+        d.collection(COL).doc(this.room.id).set({ members: m2, updatedTs: now }, { merge: true }).catch(function () {});
+      }.bind(this));
+    }
+    this.updateHeader();
+  };
+  DiscussRoom.prototype.subscribeRoom = function () {
+    var self = this, d = db(), o = me();
+    if (!d || !o) return;
+    try {
+      this.roomUnsub = d.collection(COL).doc(this.room.id).onSnapshot(function (snap) {
+        if (self.state === 'closed') return;
+        if (!snap || !snap.exists) {
+          toast('房主已刪除討論室');
+          self.close();
+          return;
+        }
+        var nr = normRoom(snap.data(), snap.id);
+        if (!nr) return;
+        self.room = nr;
+        upsertLocalRoom(nr);
+        if (!self.isHost() && nr.kicked && nr.kicked[o.friendCode]) {
+          toast('你已被房主移出討論室');
+          self.close();
+          return;
+        }
+        self.syncMembers(activeMembers(nr, Date.now()));
+        self.updateHeader();
+        if (self.membersModal) self.renderMembersBody();
+      }, function () {});
+    } catch (e) {}
+  };
+  DiscussRoom.prototype.syncMembers = function (list) {
+    var self = this, o = me(), myCode = o ? o.friendCode : '', seen = {};
+    (list || []).forEach(function (v) {
+      if (!v || !v.code || v.code === myCode) return;
+      seen[v.code] = 1;
+      var pl = self.players[v.code];
+      if (!pl) {
+        var av = self.makeAvatar(v.name, v.look, v.pets || [], false);
+        av.root.position.set(v.x || 0, 0, v.z || 2);
+        av.root.rotation.y = v.ry || 0;
+        pl = self.players[v.code] = { code: v.code, name: v.name, c: av, data: v };
+      } else {
+        pl.data = v;
+        pl.name = v.name;
+      }
+    });
+    Object.keys(this.players).forEach(function (k) {
+      if (seen[k]) return;
+      var pl = self.players[k];
+      self.scene.remove(pl.c.root);
+      (pl.c.pets || []).forEach(function (mp) { self.scene.remove(mp.pet); });
+      delete self.players[k];
+    });
+    this.syncVoicePeers();
+  };
+  DiscussRoom.prototype.updateHeader = function () {
+    if (!this.subEl) return;
+    var count = Object.keys(this.players).length + 1;
+    var callCount = (this.voice.active ? 1 : 0) + Object.keys(this.players).filter(function (k) { return this.players[k].data && this.players[k].data.micOn; }, this).length;
+    var tags = ['房號 ' + this.room.id, count + '/' + this.room.seatCount + ' 席'];
+    if (this.room.permanent) tags.push('永久');
+    if (this.room.password) tags.push('🔒');
+    if (callCount > 0) tags.push('🎙️' + callCount);
+    this.subEl.textContent = tags.join('・');
+  };
+
+  /* ---------- 成員列表與房主管理彈窗（踢人、永久、密碼、刪除） ---------- */
+  DiscussRoom.prototype.closeMembersModal = function () {
+    if (this.membersModal) { this.membersModal.remove(); this.membersModal = null; }
+  };
+  DiscussRoom.prototype.openMembersModal = function () {
+    var self = this;
+    this.closeMembersModal();
+    var mk = el('div', 'position:fixed;inset:0;z-index:10022;background:rgba(16,18,24,.56);display:flex;align-items:center;justify-content:center;padding:16px;font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC",sans-serif');
+    mk.id = 'petDiscussMembersModal';
+    mk.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+    mk.addEventListener('click', function (e) { if (e.target === mk) self.closeMembersModal(); });
+    var card = el('div', 'background:#fff;color:#24292f;border-radius:20px;padding:18px;width:min(400px,100%);max-height:86dvh;overflow:auto;box-shadow:0 20px 50px rgba(0,0,0,.35);display:flex;flex-direction:column;gap:12px');
+    var hd = el('div', 'display:flex;align-items:center;justify-content:space-between');
+    hd.appendChild(el('b', 'font-size:17px', '討論室成員與設定'));
+    var x = el('button', 'border:0;background:#f1ebe3;color:#2b2620;border-radius:10px;padding:6px 10px;font-weight:700;cursor:pointer', '✕');
+    x.onclick = function () { self.closeMembersModal(); };
+    hd.appendChild(x);
+    card.appendChild(hd);
+    var body = el('div', 'display:flex;flex-direction:column;gap:10px');
+    card.appendChild(body);
+    mk.appendChild(card);
+    this.membersModal = mk;
+    this._membersBody = body;
+    this.renderMembersBody();
+    this.el.appendChild(mk);
+    return mk;
+  };
+  DiscussRoom.prototype.renderMembersBody = function () {
+    var self = this, body = this._membersBody, o = me();
+    if (!body || !o) return;
+    body.innerHTML = '';
+    var host = this.isHost();
+    var all = [{ code: o.friendCode, name: o.name || '我', seatIdx: this.seatIdx, act: this.sitting ? 'study' : 'idle', micOn: this.voice.active, muted: this.voice.muted, isMe: true }];
+    Object.keys(this.players).forEach(function (k) {
+      var d = self.players[k].data || {};
+      all.push({ code: k, name: d.name || k, seatIdx: d.seatIdx, act: d.act, micOn: !!d.micOn, muted: !!d.muted, isMe: false });
+    });
+
+    body.appendChild(el('div', 'font-size:13px;font-weight:700;color:#607080', '目前成員（' + all.length + ' / ' + this.room.seatCount + '）'));
+    all.forEach(function (m) {
+      var row = el('div', 'display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:12px;background:#f7f4ef;border:1px solid #ece4d8');
+      var tags = [];
+      if (m.code === self.room.hostCode) tags.push('房主');
+      if (m.isMe) tags.push('你');
+      if (m.act === 'study') tags.push('讀書中');
+      if (m.micOn) tags.push(m.muted ? '🔇 靜音' : '🎙️ 通話中');
+      var tx = el('div', 'flex:1;min-width:0');
+      tx.appendChild(el('div', 'font-size:14px;font-weight:700', m.name));
+      tx.appendChild(el('div', 'font-size:12px;color:#746b60', tags.join('・') || '討論室中'));
+      row.appendChild(tx);
+      if (host && !m.isMe) {
+        var kb = el('button', 'border:0;border-radius:10px;padding:6px 10px;font-size:12px;font-weight:700;background:#fde4e4;color:#c0392b;cursor:pointer;font-family:inherit', '踢出');
+        if (kb.setAttribute) kb.setAttribute('data-kick-code', m.code);
+        kb.onclick = function () {
+          kickMember(self.room.id, m.code).then(function (r) {
+            toast(r.msg);
+            if (r.ok) {
+              if (r.room) self.room = r.room;
+              self.syncMembers(activeMembers(self.room, Date.now()));
+              self.renderMembersBody();
+            }
+          });
+        };
+        row.appendChild(kb);
+      }
+      body.appendChild(row);
+    });
+
+    // 邀請一鍵複製
+    var cpBtn = el('button', 'border:0;border-radius:12px;padding:10px;font-size:14px;font-weight:700;background:#4a7c8c;color:#fff;cursor:pointer;font-family:inherit', '一鍵複製房號與密碼');
+    cpBtn.onclick = function () { copyInvite(self.room); };
+    body.appendChild(cpBtn);
+
+    // 房主專屬管理區（永久儲存、密碼設定、刪除討論室）
+    if (host) {
+      body.appendChild(el('div', 'height:1px;background:#ece4d8;margin:2px 0'));
+      body.appendChild(el('div', 'font-size:13px;font-weight:700;color:#607080', '房主管理'));
+
+      var permBtn = el('button', 'border:0;border-radius:12px;padding:10px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;background:' + (this.room.permanent ? '#2e7d5b;color:#fff' : '#e8f5ee;color:#226b46'), this.room.permanent ? '★ 已儲存為永久討論室（點此取消）' : '☆ 儲存為永久討論室');
+      if (permBtn.setAttribute) permBtn.setAttribute('data-toggle-permanent', '1');
+      permBtn.onclick = function () {
+        setPermanent(self.room.id, !self.room.permanent).then(function (r) {
+          toast(r.msg);
+          if (r.ok && r.room) { self.room = r.room; self.updateHeader(); self.renderMembersBody(); }
+        });
+      };
+      body.appendChild(permBtn);
+
+      var pwRow = el('div', 'display:flex;gap:6px');
+      var pwInp = el('input', 'flex:1;min-width:0;font-size:14px;padding:9px 10px;border:1px solid #d9d0c3;border-radius:10px;background:#fbf9f6;color:#2b2620');
+      pwInp.type = 'text'; pwInp.value = this.room.password || ''; pwInp.placeholder = '設定密碼（留空為公開）';
+      ['keydown', 'keyup', 'keypress'].forEach(function (t) { pwInp.addEventListener(t, function (e) { e.stopPropagation(); }); });
+      var pwSave = el('button', 'border:0;border-radius:10px;padding:9px 12px;font-size:13px;font-weight:700;background:#e8833a;color:#fff;cursor:pointer;font-family:inherit', '更新密碼');
+      pwSave.onclick = function () {
+        setPassword(self.room.id, pwInp.value).then(function (r) {
+          toast(r.msg);
+          if (r.ok && r.room) { self.room = r.room; self.updateHeader(); }
+        });
+      };
+      pwRow.appendChild(pwInp); pwRow.appendChild(pwSave);
+      body.appendChild(pwRow);
+
+      var delBtn = el('button', 'border:0;border-radius:12px;padding:10px;font-size:14px;font-weight:700;background:#d63946;color:#fff;cursor:pointer;font-family:inherit', '刪除討論室（僅房主）');
+      if (delBtn.setAttribute) delBtn.setAttribute('data-delete-room', '1');
+      delBtn.onclick = function () {
+        deleteRoom(self.room.id).then(function (r) {
+          toast(r.msg);
+          if (r.ok) self.close();
+        });
+      };
+      body.appendChild(delBtn);
+    }
+  };
+
+  /* ---------- 碰撞與逐幀更新 ---------- */
+  DiscussRoom.prototype.collide = function (p, rad, skipTable) {
+    var obs = this.world.obs, i;
+    for (i = 0; i < obs.length; i++) {
+      if (skipTable && obs[i].table) continue;
+      var dx = p.x - obs[i].x, dz = p.z - obs[i].z, d = Math.sqrt(dx * dx + dz * dz), mr = obs[i].r + rad;
+      if (d < mr && d > 1e-4) { p.x = obs[i].x + dx / d * mr; p.z = obs[i].z + dz / d * mr; }
+    }
+    this.world.boxes.forEach(function (b) {
+      if (p.x > b.x0 - rad && p.x < b.x1 + rad && p.z > b.z0 - rad && p.z < b.z1 + rad) {
+        if (b.x0 > 0) p.x = b.x0 - rad; else p.x = b.x1 + rad;
+      }
+    });
+    p.x = clamp(p.x, -HW + rad + 0.15, HW - rad - 0.15);
+    p.z = clamp(p.z, -HD + rad + 0.15, HD - rad - 0.15);
+  };
+  DiscussRoom.prototype.frame = function (ts) {
+    if (this.state !== 'play') return;
+    var dt = this.last ? Math.min(0.1, (ts - this.last) / 1000) : 0.016; this.last = ts;
+    this.step(dt);
+    this.ren.render(this.scene, this.cam);
+    this.raf = requestAnimationFrame(this.onFrame);
+  };
+  DiscussRoom.prototype.step = function (dt) {
+    this.tt += dt;
+    var k = this.keys, jx = this.jx, jy = this.jy, r = this.me.root, act = 'idle', self = this;
+    var kx = (k.arrowright || k.d ? 1 : 0) - (k.arrowleft || k.a ? 1 : 0), kz = (k.arrowdown || k.s ? 1 : 0) - (k.arrowup || k.w ? 1 : 0);
+    if (k.q) this.yaw += dt * 1.8; if (k.e) this.yaw -= dt * 1.8;
+    if (kx || kz) { var kl = Math.sqrt(kx * kx + kz * kz); jx = kx / kl * (k.shift ? 1 : 0.65); jy = kz / kl * (k.shift ? 1 : 0.65); }
+    var mag = Math.min(1, Math.sqrt(jx * jx + jy * jy));
+    if (mag > 0.15 && this.seatIdx >= 0) this.standUp();
+    this.moving = false;
+    if (this.auto) {
+      var ax = this.auto.x - r.position.x, az = this.auto.z - r.position.z, ad = Math.sqrt(ax * ax + az * az);
+      if (ad > 0.08) {
+        var sp0 = Math.min(WALK * 1.2, ad * 4);
+        r.position.x += ax / ad * sp0 * dt; r.position.z += az / ad * sp0 * dt;
+        r.rotation.y += angDiff(Math.atan2(ax, az), r.rotation.y) * Math.min(1, dt * 10);
+        act = 'walk'; this.moving = true;
+      } else {
+        r.position.x = this.auto.x; r.position.z = this.auto.z;
+        r.rotation.y += angDiff(this.auto.ry, r.rotation.y) * Math.min(1, dt * 8);
+        if (!this.sitting) { this.sitting = true; this.studyT0 = Date.now(); this.studyPaid = 0; this.pushMember(true); toast('在討論室坐下開始讀書 📖'); }
+        act = 'study';
+      }
+    } else if (mag > 0.1) {
+      act = mag > 0.75 ? 'run' : 'walk';
+      var sp = act === 'run' ? RUN : WALK * (0.55 + mag * 0.55);
+      var cs = Math.cos(this.yaw), sn = Math.sin(this.yaw), nx = (jx * cs + jy * sn) / mag, nz = (-jx * sn + jy * cs) / mag;
+      r.position.x += nx * sp * dt; r.position.z += nz * sp * dt;
+      r.rotation.y += angDiff(Math.atan2(nx, nz), r.rotation.y) * Math.min(1, dt * 10);
+      this.moving = true;
+    }
+    if (!this.auto) this.collide(r.position, 0.35, false);
+    AV.animate(r, this.me.A, dt, act);
+
+    if (this.sitting && this.studyT0) {
+      var sec = Math.floor((Date.now() - this.studyT0) / 1000);
+      var paidNow = Math.floor(sec / 600);
+      if (paidNow > this.studyPaid) {
+        var add = (paidNow - this.studyPaid) * STUDY_COINS;
+        this.studyPaid = paidNow;
+        var st = S();
+        if (st) { st.coins += add; if (root.PetStore && root.PetStore.save) root.PetStore.save(st); }
+        toast('討論室讀書滿 ' + (paidNow * 10) + ' 分鐘，+' + add + ' 金幣');
+      }
+      if (this.statusEl) {
+        this.statusEl.style.display = 'block';
+        this.statusEl.textContent = '讀書中 ' + fmtTimer(sec) + (this.voice.active ? '・🎙️通話中' : '');
+      }
+    }
+
+    // 自己寵物跟隨或趴在椅子旁
+    var ch = this.auto && this.auto.ch;
+    (this.me.pets || []).forEach(function (mp, pi) {
+      var pet = mp.pet;
+      var tx = (self.sitting && ch) ? ch.petX + (pi ? 0.55 : -0.2) : r.position.x + Math.sin(r.rotation.y + 2.4 + pi * 0.8) * 1.1;
+      var tz = (self.sitting && ch) ? ch.petZ + (pi ? 0.45 : 0) : r.position.z + Math.cos(r.rotation.y + 2.4 + pi * 0.8) * 1.1;
+      var dx = tx - pet.position.x, dz = tz - pet.position.z, dd = Math.sqrt(dx * dx + dz * dz), pa = 'idle';
+      if (dd > 0.25) {
+        pa = dd > 2.5 ? 'run' : 'walk';
+        pet.position.x += dx / dd * Math.min(dd * 2.2, WALK) * dt;
+        pet.position.z += dz / dd * Math.min(dd * 2.2, WALK) * dt;
+        pet.rotation.y += angDiff(Math.atan2(dx, dz), pet.rotation.y) * Math.min(1, dt * 8);
+      }
+      self.collide(pet.position, 0.35, self.sitting);
+      if (SH && SH.petPose) SH.petPose(pet, mp.ps, dt, pa, self.sitting && dd <= 0.25);
+    });
+
+    // 遠端成員平滑移動與動畫
+    Object.keys(this.players).forEach(function (code) {
+      var pl = self.players[code], v = pl.data || {}, c = pl.c, rp = c.root.position;
+      var rch = (typeof v.seatIdx === 'number' && v.seatIdx >= 0) ? self.world.chairs[v.seatIdx] : null;
+      var tx = rch ? rch.x : (v.x || 0), tz = rch ? rch.z : (v.z || 2);
+      var ex = tx - rp.x, ez = tz - rp.z, ed = Math.sqrt(ex * ex + ez * ez);
+      var ract = v.act === 'study' ? 'study' : 'idle';
+      if (ed > 0.08) {
+        rp.x += ex / ed * Math.min(ed * 3, RUN) * dt; rp.z += ez / ed * Math.min(ed * 3, RUN) * dt;
+        if (ract !== 'study') ract = 'walk';
+      }
+      c.root.rotation.y += angDiff(rch ? rch.ry : (v.ry || 0), c.root.rotation.y) * Math.min(1, dt * 8);
+      AV.animate(c.root, c.A, dt, ract);
+      (c.pets || []).forEach(function (rmp, ri) {
+        var px = rch ? rch.petX + ri * 0.5 : rp.x + 0.8 + ri * 0.5;
+        var pz = rch ? rch.petZ : rp.z + 0.7;
+        rmp.pet.position.x += (px - rmp.pet.position.x) * Math.min(1, dt * 4);
+        rmp.pet.position.z += (pz - rmp.pet.position.z) * Math.min(1, dt * 4);
+        if (SH && SH.petPose) SH.petPose(rmp.pet, rmp.ps, dt, 'idle', !!rch);
+      });
+    });
+
+    // 相機跟隨
+    var focus = this.sitting ? { x: 0, z: 0 } : r.position;
+    var dist = this.sitting ? Math.max(4.6, this.camDist) : this.camDist;
+    var cx = focus.x + Math.sin(this.yaw) * Math.cos(this.pitch) * dist;
+    var cz = focus.z + Math.cos(this.yaw) * Math.cos(this.pitch) * dist;
+    var cy = 1.05 + Math.sin(this.pitch) * dist;
+    var a = 1 - Math.exp(-dt * 5);
+    this.camPos.x += (cx - this.camPos.x) * a; this.camPos.y += (cy - this.camPos.y) * a; this.camPos.z += (cz - this.camPos.z) * a;
+    this.lookAt.x += (focus.x - this.lookAt.x) * a; this.lookAt.y += (1.0 - this.lookAt.y) * a; this.lookAt.z += (focus.z - this.lookAt.z) * a;
+    this.cam.position.copy(this.camPos);
+    this.cam.lookAt(this.lookAt);
+
+    if (this.moving) this.pushMember(false);
+  };
+  DiscussRoom.prototype.close = function () {
+    if (this.state === 'closed') return;
+    this.saveStudy();
+    this.closeMembersModal();
+    this.voice.leave();
+    this.state = 'closed';
+    if (this.raf) cancelAnimationFrame(this.raf);
+    if (this.hb) clearInterval(this.hb);
+    if (this.roomUnsub) { try { this.roomUnsub(); } catch (e) {} this.roomUnsub = null; }
+    // 從房間成員移除自己
+    var o = me();
+    if (o && this.room && this.room.members && this.room.members[o.friendCode]) {
+      delete this.room.members[o.friendCode];
+      upsertLocalRoom(this.room);
+      var d = db();
+      if (d) {
+        d.collection(COL).doc(this.room.id).set({ members: this.room.members, updatedTs: Date.now() }, { merge: true }).catch(function () {});
+      }
+    }
+    window.removeEventListener('keydown', this.kd);
+    window.removeEventListener('keyup', this.ku);
+    window.removeEventListener('blur', this.onBlur);
+    if (this.onResize) window.removeEventListener('resize', this.onResize);
+    if (this.ren) { this.ren.dispose(); if (this.ren.forceContextLoss) this.ren.forceContextLoss(); }
+    if (this.el) this.el.remove();
+    document.body.style.overflow = this.prevOverflow || '';
+    currentRoom = null;
+    if (!this.returnToLobby && root.PetUI && root.PetUI.open) root.PetUI.open();
+  };
+
+  /* ---------- 總圖討論室大廳選單 UI ---------- */
+  function closeMenu() {
+    if (menuUnsub) { try { menuUnsub(); } catch (e) {} menuUnsub = null; }
+    if (menuEl) { menuEl.remove(); menuEl = null; }
+  }
+  function enterRoom(roomId, passwordInput, opts) {
+    return fetchRoom(roomId).then(function (room) {
+      var chk = canJoinRoom(room, passwordInput);
+      if (!chk.ok) return chk;
+      closeMenu();
+      if (currentRoom) currentRoom.close();
+      if (!(opts && opts.fromLobby) && root.PetUI && root.PetUI.close) root.PetUI.close();
+      currentRoom = new DiscussRoom(room, opts);
+      currentRoom.open();
+      return { ok: true, room: room };
+    });
+  }
+  function openMenu(opts) {
+    opts = opts || {};
+    var o = me();
+    if (!o) { toast('請先建立飼主資料'); return null; }
+    closeMenu();
+    var mk = el('div', 'position:fixed;inset:0;z-index:10018;background:rgba(18,22,26,.6);display:flex;align-items:center;justify-content:center;padding:14px;font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC",sans-serif');
+    mk.id = 'petDiscussMenu';
+    mk.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+    mk.addEventListener('click', function (e) { if (e.target === mk) closeMenu(); });
+
+    var card = el('div', 'background:#fff;color:#2b2620;border-radius:22px;padding:18px;width:min(460px,100%);max-height:90dvh;overflow:auto;box-shadow:0 22px 55px rgba(0,0,0,.38);display:flex;flex-direction:column;gap:12px');
+    var hd = el('div', 'display:flex;align-items:center;justify-content:space-between;gap:8px');
+    var htx = el('div');
+    htx.appendChild(el('b', 'font-size:19px;display:block', '總圖討論室大廳'));
+    htx.appendChild(el('span', 'font-size:12px;color:#7a6f64', '3D 圓桌討論室・支援讀書計時與群組語音通話'));
+    hd.appendChild(htx);
+    var closeBtn = el('button', 'border:0;background:#f1ebe3;color:#2b2620;border-radius:10px;padding:7px 11px;font-size:14px;font-weight:700;cursor:pointer', '✕');
+    closeBtn.onclick = closeMenu;
+    hd.appendChild(closeBtn);
+    card.appendChild(hd);
+
+    // 貼上邀請碼快速加入列
+    var quickRow = el('div', 'display:flex;gap:6px');
+    var quickInp = el('input', 'flex:1;min-width:0;font-size:14px;padding:10px 12px;border:1px solid #dfd6c9;border-radius:12px;background:#fbf9f6;color:#2b2620;outline:none');
+    quickInp.type = 'text';
+    quickInp.placeholder = '貼上邀請訊息或輸入房號快速加入…';
+    if (quickInp.setAttribute) quickInp.setAttribute('data-discuss-quick', '1');
+    ['keydown', 'keyup', 'keypress'].forEach(function (t) { quickInp.addEventListener(t, function (e) { e.stopPropagation(); }); });
+    var quickBtn = el('button', 'border:0;border-radius:12px;padding:0 14px;font-size:14px;font-weight:700;background:#4a7c8c;color:#fff;cursor:pointer;font-family:inherit;white-space:nowrap', '快速加入');
+    quickBtn.onclick = function () {
+      var parsed = parseInvite(quickInp.value);
+      if (!parsed.id) { toast('請貼上邀請訊息或輸入 6 碼房號'); return; }
+      enterRoom(parsed.id, parsed.password, opts).then(function (r) {
+        if (!r.ok) {
+          if (r.needPassword) askPasswordAndJoin(parsed.id, '', opts);
+          else toast(r.msg);
+        }
+      });
+    };
+    quickRow.appendChild(quickInp); quickRow.appendChild(quickBtn);
+    card.appendChild(quickRow);
+
+    // 新增討論室折疊表單
+    var createOpen = false;
+    var createToggle = el('button', 'border:0;border-radius:14px;padding:11px 14px;font-size:15px;font-weight:800;background:linear-gradient(135deg,#3f8f63,#2c6e49);color:#fff;cursor:pointer;font-family:inherit', '＋ 新增討論室');
+    if (createToggle.setAttribute) createToggle.setAttribute('data-discuss-create-toggle', '1');
+    var form = el('div', 'display:none;flex-direction:column;gap:8px;padding:12px;border-radius:16px;background:#f6faf7;border:1px solid #cce5d5');
+
+    var nameInp = el('input', 'width:100%;box-sizing:border-box;font-size:15px;padding:10px 12px;border:1px solid #d2ded7;border-radius:10px;background:#fff;color:#2b2620');
+    nameInp.type = 'text'; nameInp.maxLength = 24; nameInp.placeholder = '討論室名稱（例如：解剖學討論室）';
+    if (nameInp.setAttribute) nameInp.setAttribute('data-discuss-name', '1');
+
+    var row2 = el('div', 'display:grid;grid-template-columns:1fr 1fr;gap:8px');
+    var seatWrap = el('div');
+    seatWrap.appendChild(el('div', 'font-size:12px;font-weight:700;color:#4a5e52;margin-bottom:4px', '輪子滑椅數量（預設 5）'));
+    var seatInp = el('input', 'width:100%;box-sizing:border-box;font-size:15px;padding:9px 10px;border:1px solid #d2ded7;border-radius:10px;background:#fff;color:#2b2620');
+    seatInp.type = 'number'; seatInp.min = '2'; seatInp.max = '12'; seatInp.value = '5';
+    if (seatInp.setAttribute) seatInp.setAttribute('data-discuss-seats', '1');
+    seatWrap.appendChild(seatInp);
+
+    var pwWrap = el('div');
+    pwWrap.appendChild(el('div', 'font-size:12px;font-weight:700;color:#4a5e52;margin-bottom:4px', '密碼（選填）'));
+    var pwInp = el('input', 'width:100%;box-sizing:border-box;font-size:15px;padding:9px 10px;border:1px solid #d2ded7;border-radius:10px;background:#fff;color:#2b2620');
+    pwInp.type = 'text'; pwInp.maxLength = 20; pwInp.placeholder = '留空＝公開';
+    if (pwInp.setAttribute) pwInp.setAttribute('data-discuss-pw', '1');
+    pwWrap.appendChild(pwInp);
+    row2.appendChild(seatWrap); row2.appendChild(pwWrap);
+
+    [nameInp, seatInp, pwInp].forEach(function (inp) {
+      ['keydown', 'keyup', 'keypress'].forEach(function (t) { inp.addEventListener(t, function (e) { e.stopPropagation(); }); });
+    });
+
+    var permRow = el('label', 'display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:#2f5e44;cursor:pointer');
+    var permChk = el('input'); permChk.type = 'checkbox';
+    if (permChk.setAttribute) permChk.setAttribute('data-discuss-perm', '1');
+    permRow.appendChild(permChk);
+    permRow.appendChild(el('span', '', '儲存為永久討論室（只有你能刪除）'));
+
+    var submitBtn = el('button', 'border:0;border-radius:12px;padding:11px;font-size:15px;font-weight:800;background:#e8833a;color:#fff;cursor:pointer;font-family:inherit', '建立並進入討論室');
+    if (submitBtn.setAttribute) submitBtn.setAttribute('data-discuss-submit', '1');
+    submitBtn.onclick = function () {
+      createRoom({
+        name: nameInp.value,
+        seatCount: seatInp.value,
+        password: pwInp.value,
+        permanent: !!permChk.checked
+      }).then(function (r) {
+        if (!r.ok) { toast(r.msg); return; }
+        toast(r.msg);
+        enterRoom(r.room.id, r.room.password, opts);
+      });
+    };
+    form.appendChild(nameInp); form.appendChild(row2); form.appendChild(permRow); form.appendChild(submitBtn);
+    createToggle.onclick = function () {
+      createOpen = !createOpen;
+      form.style.display = createOpen ? 'flex' : 'none';
+      createToggle.textContent = createOpen ? '收起新增討論室' : '＋ 新增討論室';
+    };
+    card.appendChild(createToggle);
+    card.appendChild(form);
+
+    // 現有討論室列表
+    card.appendChild(el('div', 'font-size:14px;font-weight:800;color:#4f463c', '目前開放中的討論室'));
+    var listBox = el('div', 'display:flex;flex-direction:column;gap:8px');
+    if (listBox.setAttribute) listBox.setAttribute('data-discuss-list', '1');
+    card.appendChild(listBox);
+
+    function askPasswordAndJoin(roomId, roomName, joinOpts) {
+      var pm = el('div', 'position:fixed;inset:0;z-index:10025;background:rgba(16,18,24,.56);display:flex;align-items:center;justify-content:center;padding:16px');
+      var pc = el('div', 'background:#fff;color:#2b2620;border-radius:18px;padding:18px;width:min(340px,100%);display:flex;flex-direction:column;gap:10px;box-shadow:0 16px 40px rgba(0,0,0,.35)');
+      pc.appendChild(el('b', 'font-size:16px', '輸入討論室密碼' + (roomName ? '（' + roomName + '）' : '')));
+      var pi = el('input', 'width:100%;box-sizing:border-box;font-size:15px;padding:10px 12px;border:1px solid #d9d0c3;border-radius:10px;background:#fbf9f6;color:#2b2620');
+      pi.type = 'text'; pi.placeholder = '請輸入密碼';
+      ['keydown', 'keyup', 'keypress'].forEach(function (t) { pi.addEventListener(t, function (e) { e.stopPropagation(); }); });
+      var btns = el('div', 'display:flex;gap:8px;justify-content:flex-end');
+      var cBtn = el('button', 'border:0;border-radius:10px;padding:8px 14px;background:#f1ebe3;color:#2b2620;font-weight:700;cursor:pointer', '取消');
+      cBtn.onclick = function () { pm.remove(); };
+      var okBtn = el('button', 'border:0;border-radius:10px;padding:8px 16px;background:#3f8f63;color:#fff;font-weight:700;cursor:pointer', '加入');
+      okBtn.onclick = function () {
+        enterRoom(roomId, pi.value, joinOpts).then(function (r) {
+          if (r.ok) pm.remove();
+          else toast(r.msg);
+        });
+      };
+      btns.appendChild(cBtn); btns.appendChild(okBtn);
+      pc.appendChild(pi); pc.appendChild(btns); pm.appendChild(pc);
+      document.body.appendChild(pm);
+    }
+
+    function renderList(rooms) {
+      listBox.innerHTML = '';
+      if (!rooms || !rooms.length) {
+        listBox.appendChild(el('div', 'padding:18px;text-align:center;color:#8a7f72;background:#faf7f2;border-radius:14px;font-size:14px', '目前還沒有討論室，點上方「＋ 新增討論室」建立第一間吧！'));
+        return;
+      }
+      rooms.forEach(function (rm) {
+        var mems = activeMembers(rm, Date.now());
+        var mine = isHost(rm, o.friendCode);
+        var item = el('div', 'padding:12px;border-radius:14px;background:#fbf9f5;border:1px solid #ebe2d5;display:flex;flex-direction:column;gap:8px');
+        if (item.setAttribute) item.setAttribute('data-room-id', rm.id);
+        var topRow = el('div', 'display:flex;align-items:center;gap:6px;flex-wrap:wrap');
+        topRow.appendChild(el('b', 'font-size:15px;flex:1;min-width:100px', rm.name));
+        if (rm.permanent) topRow.appendChild(el('span', 'font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:#dff3e8;color:#226b46', '永久'));
+        if (rm.password) topRow.appendChild(el('span', 'font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:#fef1d6;color:#9a6210', '🔒 密碼'));
+        if (mine) topRow.appendChild(el('span', 'font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:#e6ecfa;color:#2a4f96', '房主'));
+        item.appendChild(topRow);
+
+        var meta = el('div', 'font-size:12px;color:#786f64', '房主：' + rm.hostName + '・座位 ' + mems.length + '/' + rm.seatCount + '・房號 ' + rm.id);
+        item.appendChild(meta);
+
+        var actRow = el('div', 'display:flex;gap:6px;flex-wrap:wrap');
+        var joinB = el('button', 'flex:1;border:0;border-radius:10px;padding:8px 12px;font-size:13px;font-weight:700;background:#3f8f63;color:#fff;cursor:pointer;font-family:inherit', '加入討論室');
+        joinB.onclick = function () {
+          if (rm.password && !mine) { askPasswordAndJoin(rm.id, rm.name, opts); return; }
+          enterRoom(rm.id, rm.password, opts).then(function (r) { if (!r.ok) toast(r.msg); });
+        };
+        var cpB = el('button', 'border:0;border-radius:10px;padding:8px 10px;font-size:13px;font-weight:700;background:#e6f0f3;color:#2d5d6b;cursor:pointer;font-family:inherit', '複製邀請');
+        cpB.onclick = function () { copyInvite(rm); };
+        actRow.appendChild(joinB); actRow.appendChild(cpB);
+
+        if (mine) {
+          var delB = el('button', 'border:0;border-radius:10px;padding:8px 10px;font-size:13px;font-weight:700;background:#fde4e4;color:#c0392b;cursor:pointer;font-family:inherit', '刪除');
+          if (delB.setAttribute) delB.setAttribute('data-menu-delete', rm.id);
+          delB.onclick = function () {
+            deleteRoom(rm.id).then(function (r) {
+              toast(r.msg);
+              if (r.ok && !db()) {
+                var arr = [];
+                var loc = loadLocalRooms();
+                Object.keys(loc).forEach(function (k) { var nr = normRoom(loc[k], k); if (nr) arr.push(nr); });
+                renderList(arr);
+              }
+            });
+          };
+          actRow.appendChild(delB);
+        }
+        item.appendChild(actRow);
+        listBox.appendChild(item);
+      });
+    }
+
+    menuUnsub = listRooms(renderList);
+    mk.appendChild(card);
+    document.body.appendChild(mk);
+    menuEl = mk;
+    return mk;
+  }
+
+  root.PetDiscuss = {
+    openMenu: openMenu,
+    closeMenu: closeMenu,
+    createRoom: createRoom,
+    enterRoom: enterRoom,
+    deleteRoom: deleteRoom,
+    setPermanent: setPermanent,
+    setPassword: setPassword,
+    kickMember: kickMember,
+    canJoinRoom: canJoinRoom,
+    formatInvite: formatInvite,
+    parseInvite: parseInvite,
+    copyInvite: copyInvite,
+    listRooms: listRooms,
+    fetchRoom: fetchRoom,
+    current: function () { return currentRoom; },
+    _buildMeetingRoom: buildMeetingRoom
+  };
+})(typeof window !== 'undefined' ? window : globalThis);

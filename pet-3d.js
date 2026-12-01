@@ -1421,6 +1421,324 @@
       }
     });
   }
+  function addHoodShell(head, hr, k, sp, outerMat, innerMat, rimMat) {
+    var hs = k.hs;
+    var cowl = new T.Group();
+    cowl.position.set(0, k.cy * hr, k.cz * hr);
+    cowl.rotation.x = k.rx;
+    cowl.add(mesh(new T.TorusGeometry(1, 0.2, 10, 28), outerMat, 0, 0, 0, k.sx * hr * 1.05, k.sy * hr * 1.05, Math.min(k.sx, k.sy) * hr * 0.94));
+    head.add(cowl);
+
+    var hood = new T.Group();
+    hood.position.set(0, hr * (sp === 'gecko' || sp === 'frog' ? 0.16 : 0.06), -hr * 0.06);
+    var hoodR = hr * (sp === 'frog' ? 1.1 : 1.18) * Math.max(0.86, hs);
+    var outerShell = new T.Mesh(new T.SphereGeometry(hoodR, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.68), outerMat);
+    outerShell.rotation.x = -1.05;
+    outerShell.scale.set(1.05, 1.03, 1.08);
+    hood.add(outerShell);
+    var innerShell = new T.Mesh(new T.SphereGeometry(hoodR * 0.955, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.66), innerMat);
+    innerShell.rotation.x = -1.05;
+    innerShell.scale.set(1.03, 1.01, 1.06);
+    hood.add(innerShell);
+    var faceRim = mesh(new T.TorusGeometry(hoodR * 0.88, hr * 0.092, 8, 24), rimMat || outerMat, 0, hr * 0.08, hr * 0.44, 1.0, 0.92, 0.72);
+    faceRim.rotation.x = 0.24;
+    hood.add(faceRim);
+    var drape = mesh(new T.CylinderGeometry(hoodR * 0.74, hoodR * 0.96, hr * 0.72, 16, 1, true, Math.PI * 0.25, Math.PI * 1.5), outerMat, 0, -hr * 0.34, -hr * 0.26);
+    drape.rotation.x = 0.38;
+    hood.add(drape);
+    head.add(hood);
+    return { hood: hood, hoodR: hoodR, cowl: cowl };
+  }
+  function dinoGear(U, sp) {
+    var hr = U.hr, head = U.head, k = SP_OUTFIT[sp] || SP_OUTFIT.dog, hs = k.hs, mam = sp === 'dog' || sp === 'cat';
+    var green = toon('#3ca84c', { side: T.DoubleSide });
+    var darkGreen = toon('#2a7d38', { side: T.DoubleSide });
+    var lime = toon('#a7e84b', { side: T.DoubleSide });
+    var belly = toon('#f3f1b8', { side: T.DoubleSide });
+    var white = toon('#ffffff', { side: T.DoubleSide });
+
+    // Full green dinosaur onesie covering torso + yellow-cream belly strip
+    addBodyWrap(U, sp, green, mam ? 0.04 : 0.12, mam ? 0.74 : 0.44, 1.06);
+    if (U.upper) {
+      U.upper.add(mesh(sph(1), belly, 0, -U.th * 0.36, U.tl * (mam ? 0.08 : 0.1), U.tw * 0.72, U.th * 0.72, U.tl * (mam ? 0.62 : 0.44)));
+    }
+    // Onesie green leg sleeves for all active legs
+    if (U.legs && U.legs.length >= 2) {
+      var legLen = Math.max(0.06, (U.legLen || U.leg || 0.24) * 0.56);
+      var legRad = Math.max(0.036, (U.legR || 0.058) * 1.24);
+      for (var li = 0; li < U.legs.length; li++) {
+        var lg = U.legs[li];
+        if (!lg || !lg.children || !lg.children.length) continue;
+        lg.add(mesh(new T.CylinderGeometry(legRad * 1.08, legRad * 0.96, legLen, 12), green, 0, -legLen * 0.5, 0));
+      }
+    }
+
+    // Back dorsal dinosaur spikes + plush spiked dino tail
+    var spikes = [];
+    var dinoTail = null;
+    if (U.upper) {
+      var backY = U.th * (sp === 'turtle' ? 1.24 : sp === 'hedgehog' ? 1.12 : 1.04);
+      var spSize = Math.max(0.055, Math.min(U.tw, U.th) * 0.32);
+      [0.34, 0.10, -0.14, -0.38].forEach(function (zf, idx) {
+        var spk = mesh(new T.ConeGeometry(spSize * (1 - idx * 0.08), spSize * 2.1, 4), idx % 2 === 0 ? lime : darkGreen, 0, backY + spSize * 0.7, U.tl * zf, 0.6, 1, 1.15);
+        spk.rotation.x = -0.25;
+        U.upper.add(spk); spikes.push(spk);
+      });
+      dinoTail = new T.Group();
+      dinoTail.position.set(0, -U.th * 0.08, -U.tl * 0.96);
+      var tLen = Math.max(0.28, U.tl * 0.92), tRad = Math.max(0.09, Math.min(U.tw, U.th) * 0.46);
+      var tailCone = new T.ConeGeometry(tRad, tLen, 12); tailCone.rotateX(-Math.PI / 2);
+      dinoTail.add(mesh(tailCone, green, 0, 0, -tLen * 0.45, 1, 0.95, 1, 0.04));
+      [0.2, 0.5, 0.78].forEach(function (tf, idx) {
+        var ts = mesh(new T.ConeGeometry(tRad * (0.42 - idx * 0.08), tRad * 0.95, 4), lime, 0, tRad * (0.72 - tf * 0.45), -tLen * tf, 0.5, 1, 1);
+        dinoTail.add(ts); spikes.push(ts);
+      });
+      U.upper.add(dinoTail);
+    }
+
+    // Connected green dinosaur onesie hood covering head (open front face)
+    var hd = addHoodShell(head, hr, k, sp, green, belly, green);
+    var hood = hd.hood, hoodR = hd.hoodR;
+    // Cute dinosaur eyes perched on top front of hood
+    [-1, 1].forEach(function (sd) {
+      var eye = mesh(sph(hr * 0.14 * hs), white, sd * hoodR * 0.38, hoodR * 0.78, hoodR * 0.55);
+      eye.add(mesh(sph(hr * 0.072 * hs), '#181a1c', 0, 0.01 * hr, hr * 0.11 * hs));
+      hood.add(eye);
+    });
+    // Row of cute white triangular dino teeth along upper front hood rim
+    [-0.45, -0.15, 0.15, 0.45].forEach(function (tx) {
+      var tooth = mesh(new T.ConeGeometry(hr * 0.075 * hs, hr * 0.15 * hs, 4), white, tx * hoodR * 0.85, hoodR * 0.62, hoodR * 0.68);
+      tooth.rotation.x = Math.PI + 0.25;
+      hood.add(tooth);
+    });
+    // 3 lime dorsal crest spikes running down top & back of dino hood
+    [0.15, 0.68, 1.22].forEach(function (ang, idx) {
+      var spk = mesh(new T.ConeGeometry(hr * 0.14 * hs, hr * (0.34 - idx * 0.03) * hs, 4), idx % 2 === 0 ? lime : darkGreen, 0, Math.cos(ang) * hoodR * 1.12, -Math.sin(ang) * hoodR * 1.05, 0.55, 1, 1.1);
+      spk.rotation.x = -ang - 0.15;
+      hood.add(spk); spikes.push(spk);
+    });
+
+    U.outfitTag = 'dino';
+    U.dinoHood = hood;
+    U.dinoSpikes = spikes;
+    U.dinoTail = dinoTail;
+  }
+  function reindeerGear(U, sp) {
+    var hr = U.hr, head = U.head, k = SP_OUTFIT[sp] || SP_OUTFIT.dog, hs = k.hs, mam = sp === 'dog' || sp === 'cat';
+    var brown = toon('#8c562c', { side: T.DoubleSide });
+    var antlerMat = toon('#4f2d14', { side: T.DoubleSide });
+    var cream = toon('#f6e4c8', { side: T.DoubleSide });
+    var red = toon('#d92632', { side: T.DoubleSide });
+    var gold = toon('#ffd34a', { side: T.DoubleSide }); gold.emissive = new T.Color(0x886600);
+
+    // Full warm brown reindeer onesie + soft cream chest/belly + red holiday neck ribbon
+    addBodyWrap(U, sp, brown, mam ? 0.04 : 0.12, mam ? 0.72 : 0.44, 1.06);
+    if (U.upper) {
+      U.upper.add(mesh(sph(1), cream, 0, -U.th * 0.34, U.tl * (mam ? 0.12 : 0.10), U.tw * 0.72, U.th * 0.72, U.tl * (mam ? 0.58 : 0.42)));
+      // Cute fluffy reindeer tail puff
+      U.upper.add(mesh(sph(Math.max(0.08, Math.min(U.tw, U.th) * 0.36)), cream, 0, U.th * 0.18, -U.tl * 0.98, 1, 1.1, 0.85));
+    }
+    if (U.legs && U.legs.length >= 2) {
+      var legLen = Math.max(0.06, (U.legLen || U.leg || 0.24) * 0.55);
+      var legRad = Math.max(0.036, (U.legR || 0.058) * 1.24);
+      for (var li = 0; li < U.legs.length; li++) {
+        var lg = U.legs[li];
+        if (!lg || !lg.children || !lg.children.length) continue;
+        lg.add(mesh(new T.CylinderGeometry(legRad * 1.08, legRad * 0.96, legLen, 12), brown, 0, -legLen * 0.5, 0));
+      }
+    }
+    // Red festive collar + golden jingle bell
+    var col = mesh(new T.TorusGeometry(1, 0.13, 8, 28), red, 0, k.cy * hr, k.cz * hr, k.sx * hr * 1.06, k.sy * hr * 1.06, Math.min(k.sx, k.sy) * hr * 0.78);
+    col.rotation.x = k.rx; head.add(col);
+    var by = k.rx ? k.chestY * hr : (k.cy - k.sy) * hr - hr * 0.02;
+    var bz = k.rx ? k.chestZ * hr : k.cz * hr + hr * 0.08;
+    head.add(mesh(sph(hr * 0.12), gold, 0, by, bz, 1, 1, 0.9, 0.04));
+
+    // Connected reindeer onesie hood covering head (open front face)
+    var hd = addHoodShell(head, hr, k, sp, brown, cream, cream);
+    var hood = hd.hood, hoodR = hd.hoodR;
+    // Cute reindeer ears + branched antlers on top of the hood
+    var antlers = [];
+    [-1, 1].forEach(function (sd) {
+      var ear = new T.Group();
+      ear.position.set(sd * hoodR * 0.82, hoodR * 0.55, hoodR * 0.05);
+      ear.rotation.z = -sd * 0.85;
+      ear.add(mesh(sph(hr * 0.22 * hs), brown, 0, hr * 0.12 * hs, 0, 0.55, 1.35, 0.45));
+      ear.add(mesh(sph(hr * 0.13 * hs), cream, 0, hr * 0.12 * hs, hr * 0.06 * hs, 0.48, 1.15, 0.35));
+      hood.add(ear);
+
+      var ant = new T.Group();
+      ant.position.set(sd * hoodR * 0.42, hoodR * 0.88, hoodR * 0.04);
+      ant.rotation.z = -sd * 0.32;
+      ant.rotation.x = -0.12;
+      ant.add(mesh(new T.CylinderGeometry(hr * 0.045 * hs, hr * 0.068 * hs, hr * 0.88 * hs, 8), antlerMat, 0, hr * 0.44 * hs, 0));
+      var tine1 = mesh(new T.CylinderGeometry(hr * 0.032 * hs, hr * 0.048 * hs, hr * 0.42 * hs, 8), antlerMat, sd * hr * 0.16 * hs, hr * 0.52 * hs, hr * 0.06 * hs);
+      tine1.rotation.z = -sd * 0.72; ant.add(tine1);
+      var tine2 = mesh(new T.CylinderGeometry(hr * 0.028 * hs, hr * 0.042 * hs, hr * 0.36 * hs, 8), antlerMat, -sd * hr * 0.12 * hs, hr * 0.68 * hs, -hr * 0.04 * hs);
+      tine2.rotation.z = sd * 0.65; ant.add(tine2);
+      hood.add(ant); antlers.push(ant);
+    });
+
+    // Bright glowing Rudolph red nose right on the front snout/face!
+    var noseY, noseZ;
+    if (mam) {
+      var sn = (U.pr && U.pr.snout != null) ? U.pr.snout : 0.14;
+      noseY = -hr * 0.10;
+      noseZ = hr * (0.62 + 0.4 * (1 + sn * 4)) + hr * 0.04;
+    } else {
+      noseY = hr * (k.eyeY - 0.12);
+      noseZ = hr * (k.eyeZ + 0.14);
+    }
+    var redNoseMat = toon('#ff1f2d'); redNoseMat.emissive = new T.Color(0xaa0814);
+    var noseGrp = new T.Group();
+    noseGrp.position.set(0, noseY, noseZ);
+    var noseBall = mesh(sph(hr * 0.19 * Math.max(0.85, hs)), redNoseMat, 0, 0, 0, 1.06, 0.96, 1.0);
+    noseGrp.add(noseBall);
+    noseGrp.add(mesh(sph(hr * 0.055 * Math.max(0.85, hs)), '#ffffff', -hr * 0.06, hr * 0.06, hr * 0.14));
+    var noseGlowMat = new T.MeshBasicMaterial({ color: 0xff2a38, transparent: true, opacity: 0.36, depthWrite: false });
+    var noseGlow = new T.Mesh(sph(hr * 0.30 * Math.max(0.85, hs)), noseGlowMat);
+    noseGrp.add(noseGlow);
+    var noseLight = null;
+    if (T.PointLight) {
+      noseLight = new T.PointLight(0xff2434, 0.85, 2.2);
+      noseLight.position.set(0, 0, hr * 0.18);
+      noseGrp.add(noseLight);
+    }
+    head.add(noseGrp);
+
+    U.outfitTag = 'reindeer';
+    U.reindeerHood = hood;
+    U.reindeerAntlers = antlers;
+    U.reindeerNose = noseGrp;
+    addOutfitAnim(U, function (t) {
+      var p = 0.55 + 0.45 * Math.sin(t * 4.2);
+      noseGlowMat.opacity = 0.20 + 0.32 * p;
+      noseGlow.scale.setScalar(0.92 + 0.22 * p);
+      if (noseLight) noseLight.intensity = 0.55 + 0.65 * p;
+    });
+  }
+  function chuckyGear(U, sp) {
+    var hr = U.hr, head = U.head, k = SP_OUTFIT[sp] || SP_OUTFIT.dog, hs = k.hs;
+    var denim = toon('#2456a6', { side: T.DoubleSide });
+    var stripeBlue = toon('#1e64c8', { side: T.DoubleSide });
+    var stripeRed = toon('#e03131', { side: T.DoubleSide });
+    var stripeYellow = toon('#ffd43b', { side: T.DoubleSide });
+    var stripeGreen = toon('#37b24d', { side: T.DoubleSide });
+    var skin = toon('#f5cba7', { side: T.DoubleSide });
+    var wigCol = toon('#e04b18', { side: T.DoubleSide });
+    var wigDark = toon('#bf360c', { side: T.DoubleSide });
+    var bladeMat = toon('#e4ecf5', { side: T.DoubleSide }); bladeMat.emissive = new T.Color(0x526072);
+    var handleMat = toon('#1c1e24', { side: T.DoubleSide });
+
+    // 1. Rainbow-striped Good Guys shirt + blue denim overalls on chest/body
+    addBodyWrap(U, sp, denim, 0.08, 0.56, 1.06);
+    addBodyWrap(U, sp, stripeBlue, 0.36, 0.075, 1.072);
+    addBodyWrap(U, sp, stripeRed, 0.28, 0.06, 1.074);
+    addBodyWrap(U, sp, stripeYellow, 0.21, 0.055, 1.074);
+    addBodyWrap(U, sp, stripeGreen, 0.14, 0.055, 1.074);
+
+    // Front chest denim overall bib + red overall buttons + Good Guys chest pocket
+    var chestY = -U.th * 0.10, chestZ = U.tl * 0.88;
+    var frontCostume = new T.Group();
+    frontCostume.position.set(0, chestY, chestZ);
+    var bibW = U.tw * 1.15, bibH = U.th * 1.12;
+    frontCostume.add(mesh(new T.BoxGeometry(bibW, bibH, U.tl * 0.16), denim, 0, -bibH * 0.12, 0, 1, 1, 1, 0.04));
+    frontCostume.add(mesh(new T.BoxGeometry(bibW * 0.62, bibH * 0.32, U.tl * 0.06), stripeRed, 0, -bibH * 0.10, U.tl * 0.09));
+    [-1, 1].forEach(function (sd) {
+      // Denim straps + big red buttons
+      frontCostume.add(mesh(new T.BoxGeometry(bibW * 0.18, bibH * 0.45, U.tl * 0.14), denim, sd * bibW * 0.34, bibH * 0.46, -U.tl * 0.02));
+      frontCostume.add(mesh(sph(Math.max(0.032, bibW * 0.11)), stripeRed, sd * bibW * 0.34, bibH * 0.34, U.tl * 0.09, 1, 1, 0.45));
+    });
+    U.upper.add(frontCostume);
+
+    // 2. Dress the front legs (U.legs[0], U.legs[1]) in denim overall legs + red sneakers so Chucky walks in front!
+    if (U.legs && U.legs.length >= 2) {
+      var flLen = Math.max(0.10, (U.legLen || U.leg || 0.28) * 0.72);
+      var flRad = Math.max(0.045, (U.legR || 0.065) * 1.38);
+      [0, 1].forEach(function (li) {
+        var lg = U.legs[li];
+        if (!lg || !lg.children || !lg.children.length) return;
+        lg.add(mesh(new T.CylinderGeometry(flRad * 1.08, flRad * 1.02, flLen, 14), denim, 0, -flLen * 0.48, 0));
+        // Red Good Guys sneaker with white toe cap at front paw
+        var shoeY = (U.pawY != null ? U.pawY : -flLen) + flRad * 0.15;
+        lg.add(mesh(sph(flRad * 1.18), stripeRed, 0, shoeY, flRad * 0.42, 1.05, 0.72, 1.55, 0.04));
+        lg.add(mesh(sph(flRad * 0.76), '#ffffff', 0, shoeY - flRad * 0.08, flRad * 1.52, 1.0, 0.65, 0.75));
+      });
+    }
+
+    // 3. Stuffed striped plush Chucky arms reaching forward IN FRONT + shiny prop knife in right hand!
+    var frontArms = new T.Group();
+    frontArms.position.set(0, chestY + bibH * 0.22, chestZ + U.tl * 0.06);
+    var armLen = Math.max(0.24, U.tw * 1.05), armR = Math.max(0.048, U.tw * 0.21);
+    var leftArm = new T.Group(), rightArm = new T.Group();
+    var armStripes = [stripeBlue, stripeRed, stripeYellow, stripeGreen];
+
+    function fillArm(ag, sd) {
+      ag.position.set(sd * bibW * 0.56, 0, 0);
+      for (var si = 0; si < 4; si++) {
+        var seg = mesh(new T.CylinderGeometry(armR, armR * 0.94, armLen * 0.26, 12), armStripes[si], 0, 0, armLen * (0.14 + si * 0.24));
+        seg.rotation.x = Math.PI / 2;
+        ag.add(seg);
+      }
+      // Plush peach hand at front tip
+      ag.add(mesh(sph(armR * 1.15), skin, 0, 0, armLen * 1.06, 1.0, 0.92, 1.1, 0.04));
+      frontArms.add(ag);
+    }
+    fillArm(leftArm, -1);
+    fillArm(rightArm, 1);
+    leftArm.rotation.y = 0.24; leftArm.rotation.x = 0.18;
+    rightArm.rotation.y = -0.18; rightArm.rotation.x = -0.15;
+
+    // Shiny prop knife held in front right hand!
+    var knife = new T.Group();
+    knife.position.set(0, armR * 0.35, armLen * 1.12);
+    knife.rotation.set(0.35, -0.12, -0.18);
+    var kS = Math.max(0.24, U.tw * 1.15);
+    // Black handle + bolster guard
+    knife.add(mesh(new T.BoxGeometry(kS * 0.14, kS * 0.42, kS * 0.18), handleMat, 0, -kS * 0.14, 0, 1, 1, 1, 0.03));
+    knife.add(mesh(new T.BoxGeometry(kS * 0.18, kS * 0.06, kS * 0.26), '#9aa5b4', 0, kS * 0.08, kS * 0.02));
+    // gleaming silver knife blade pointing forward & up
+    knife.add(mesh(new T.BoxGeometry(kS * 0.045, kS * 0.82, kS * 0.22), bladeMat, 0, kS * 0.50, kS * 0.03));
+    var tip = mesh(new T.ConeGeometry(kS * 0.11, kS * 0.36, 4), bladeMat, 0, kS * 1.06, kS * 0.01, 0.26, 1, 1);
+    knife.add(tip);
+    // Bright gleaming edge strip
+    knife.add(mesh(new T.BoxGeometry(kS * 0.052, kS * 0.80, kS * 0.035), new T.MeshBasicMaterial({ color: 0xffffff }), 0, kS * 0.50, kS * 0.135));
+    rightArm.add(knife);
+    U.upper.add(frontArms);
+
+    // 4. Iconic messy bright orange-red Chucky hair wig on top of head
+    var wig = new T.Group();
+    wig.position.set(0, hr * 0.12, -hr * 0.04);
+    var wigCap = new T.Mesh(new T.SphereGeometry(hr * 1.09 * hs, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.58), wigCol);
+    wigCap.rotation.x = -0.35;
+    wig.add(wigCap);
+    for (var wi = 0; wi < 11; wi++) {
+      var wa = wi * Math.PI * 2 / 11;
+      var tuft = mesh(new T.ConeGeometry(hr * 0.16 * hs, hr * (0.42 + (wi % 3) * 0.08) * hs, 5), wi % 2 === 0 ? wigCol : wigDark, Math.cos(wa) * hr * 0.62 * hs, hr * (0.76 + (wi % 2) * 0.08) * hs, Math.sin(wa) * hr * 0.55 * hs);
+      tuft.rotation.z = -Math.cos(wa) * 0.65;
+      tuft.rotation.x = Math.sin(wa) * 0.55;
+      wig.add(tuft);
+    }
+    // Messy front orange bangs
+    [-0.35, 0, 0.35].forEach(function (bx) {
+      var bang = mesh(new T.ConeGeometry(hr * 0.14 * hs, hr * 0.34 * hs, 5), wigCol, bx * hr * hs, hr * 0.58 * hs, hr * 0.88 * hs);
+      bang.rotation.x = 1.95;
+      wig.add(bang);
+    });
+    head.add(wig);
+
+    U.outfitTag = 'chucky';
+    U.chuckyWig = wig;
+    U.chuckyArms = frontArms;
+    U.chuckyKnife = knife;
+    addOutfitAnim(U, function (t) {
+      // Comical walking/bobbing motion holding the knife out in front!
+      var s = Math.sin(t * 6.5);
+      rightArm.rotation.x = -0.22 + s * 0.34;
+      leftArm.rotation.x = 0.16 - s * 0.22;
+      knife.rotation.x = 0.30 + Math.sin(t * 6.5 + 0.4) * 0.25;
+    });
+  }
   function applyOutfit(U, sp, wear) {
     if (!wear) return;
     var mam = sp === 'dog' || sp === 'cat';
@@ -1449,6 +1767,12 @@
       policeGear(U, sp);
     } else if (wear === 'party') {
       partyGear(U, sp);
+    } else if (wear === 'dino') {
+      dinoGear(U, sp);
+    } else if (wear === 'reindeer') {
+      reindeerGear(U, sp);
+    } else if (mam && wear === 'chucky') {
+      chuckyGear(U, sp);
     } else if (mam && (wear === 'normal' || wear === 'trend')) {
       var cols = { normal: '#4aa3df', trend: '#ff6fae' };
       addBodyWrap(U, sp, toon(cols[wear], { side: T.DoubleSide }), 0.1, 0.5, 1.05);

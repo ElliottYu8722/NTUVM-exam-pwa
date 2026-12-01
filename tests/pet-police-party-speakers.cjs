@@ -129,8 +129,8 @@ function makeNode3D(kind, geo, mat) {
   // 1. Verify PetCore CLOTHES definitions for police & party
   assert(C.CLOTHES.police && C.CLOTHES.police.allSp === true, 'police outfit must exist for all species');
   assert(C.CLOTHES.party && C.CLOTHES.party.allSp === true, 'party outfit must exist for all species');
-  assert(C.CLOTHES.police.name.includes('警察'), 'police outfit name should mention 警察');
-  assert(C.CLOTHES.party.name.includes('花襯衫') && C.CLOTHES.party.name.includes('墨鏡'), 'party outfit name should mention 花襯衫 & 墨鏡');
+  assert.strictEqual(C.CLOTHES.police.name, '警察套裝', 'police outfit name should be concise 警察套裝');
+  assert.strictEqual(C.CLOTHES.party.name, 'Party裝', 'party outfit name should be concise Party裝');
 
   const allSpecies = ['shiba', 'orange', 'budgie', 'slider', 'hedgehog', 'guineaPig', 'leo', 'horned', 'tai'];
   const now = Date.now();

@@ -805,10 +805,70 @@
     var rightSpeaker = makeSpeaker(1);
     var speakers = [leftSpeaker, rightSpeaker];
 
+    // 天花板 Party Mode 彩虹旋轉派對燈組（開啟 Party Mode 時讓整個房間閃爍彩虹燈）
+    var PARTY_PALETTE = [
+      { hex: 0xff2a85, r: 255, g: 42, b: 133 },
+      { hex: 0x00e5ff, r: 0, g: 229, b: 255 },
+      { hex: 0xffe600, r: 255, g: 230, b: 0 },
+      { hex: 0x39ff14, r: 57, g: 255, b: 20 },
+      { hex: 0xb537ff, r: 181, g: 55, b: 255 },
+      { hex: 0xff6b00, r: 255, g: 107, b: 0 }
+    ];
+    var partyRig = new T.Group();
+    partyRig.position.set(0, 3.42, 0.35);
+    partyRig.visible = false;
+    partyRig.add(M(new T.CylinderGeometry(0.18, 0.22, 0.08, 16), '#1b1f2a', 0, 0.14, 0));
+    partyRig.add(M(new T.CylinderGeometry(0.03, 0.03, 0.28, 8), '#4a5260', 0, 0, 0));
+    var partyRotor = new T.Group();
+    partyRotor.position.set(0, -0.22, 0);
+    partyRig.add(partyRotor);
+    partyRotor.add(M(new T.SphereGeometry(0.24, 16, 12), '#2b3042', 0, 0, 0));
+    var partyBeams = [], partyLights = [], partySpots = [];
+    for (var pbi = 0; pbi < PARTY_PALETTE.length; pbi++) {
+      var pAng = pbi * Math.PI * 2 / PARTY_PALETTE.length;
+      var pCol = PARTY_PALETTE[pbi].hex;
+      partyRotor.add(M(new T.SphereGeometry(0.068, 8, 6), new T.MeshBasicMaterial({ color: pCol }), Math.cos(pAng) * 0.23, -0.02, Math.sin(pAng) * 0.23));
+      var bPiv = new T.Group();
+      bPiv.rotation.y = pAng;
+      bPiv.rotation.z = 0.72 + (pbi % 2) * 0.24;
+      var bMat = new T.MeshBasicMaterial({ color: pCol, transparent: true, opacity: 0.22, depthWrite: false, side: T.DoubleSide });
+      var bGeo = T.ConeGeometry ? new T.ConeGeometry(1.15, 4.6, 14, 1, true) : new T.CylinderGeometry(0.08, 1.15, 4.6, 14, 1, true);
+      var bMesh = new T.Mesh(bGeo, bMat);
+      bMesh.position.set(0, -2.3, 0);
+      bPiv.add(bMesh);
+      partyRotor.add(bPiv);
+      partyBeams.push({ mesh: bMesh, mat: bMat, phase: pbi * 1.05 });
+
+      // 地板彩虹投射光斑
+      var spMat = new T.MeshBasicMaterial({ color: pCol, transparent: true, opacity: 0.30, depthWrite: false });
+      var spMesh = new T.Mesh(new T.CircleGeometry(0.95, 18), spMat);
+      spMesh.rotation.x = -Math.PI / 2;
+      spMesh.position.set(Math.cos(pAng) * 2.8, -3.17, Math.sin(pAng) * 2.3);
+      partyRotor.add(spMesh);
+      partySpots.push({ mesh: spMesh, mat: spMat, phase: pbi * 1.05 });
+    }
+    if (T.PointLight) {
+      for (var pli = 0; pli < 3; pli++) {
+        var lAng = pli * Math.PI * 2 / 3;
+        var pl = new T.PointLight(PARTY_PALETTE[pli * 2].hex, 2.2, 16);
+        pl.position.set(Math.cos(lAng) * 2.6, -0.55, Math.sin(lAng) * 2.2);
+        partyRotor.add(pl);
+        partyLights.push(pl);
+      }
+    }
+    partyRig.userData = {
+      rotor: partyRotor,
+      beams: partyBeams,
+      lights: partyLights,
+      spots: partySpots,
+      palette: PARTY_PALETTE
+    };
+    g.add(partyRig);
+
     return {
       group: g, boxes: boxes, tanks: tanks, petBeds: petBeds, quiltCover: quiltCover, win: win, frame: frame, lamp: lamp, stickyBoard: stickyBoard,
       laptop: laptop, wardrobe: wardrobe, petShelf: petShelf, ac: ac, airPurifier: airPurifier, door: door, lightSwitch: lightSwitch,
-      leftSpeaker: leftSpeaker, rightSpeaker: rightSpeaker, speakers: speakers,
+      leftSpeaker: leftSpeaker, rightSpeaker: rightSpeaker, speakers: speakers, partyRig: partyRig,
       decorRefs: { wallMain: wallMain, wallSide: wallSide, rugMesh: rugMesh, quiltMeshes: quiltMeshes, plants: plants },
       bed: { side: { x: -2.45, z: -2.4 }, lie: { x: -4.8, y: 0.71, z: -2.78 }, pet: { x: -3.95, y: 0.73, z: -2.2 }, edge: { x: -2.45, z: -2.2 } },
       desk: { seat: { x: 3.4, z: -2.8, ry: Math.PI }, out: { x: 3.4, z: -1.7 }, pet: { x: 2.3, z: -2.5 } }
@@ -907,7 +967,7 @@
     this.winOpen = false; this.winOpenK = 0; this.winAnimT = 0; this._testHour = null; this.sleepCoverK = 0;
     this.roomLight = this.visit ? { on: true, brightness: 1.0, warmth: 0.25 } : loadRoomLight();
     this.decor = this.visit ? Object.assign({}, DEFAULT_DECOR) : loadRoomDecor();
-    this.hearts = []; this.tkHinted = false; this.lampOn = true; this.speakerMode = 'on'; this.photoModal = null; this.lightModal = null; this.editModal = null;
+    this.hearts = []; this.tkHinted = false; this.lampOn = true; this.speakerMode = 'on'; this.partyMode = false; this.photoModal = null; this.lightModal = null; this.editModal = null;
     this.vis = this.visit ? { pets: {}, btns: {} } : loadRoomVis();
   }
   Room.prototype.S = function () { return root.PetUI.state(); };
@@ -1045,6 +1105,9 @@
     this.titleEl = div('flex:1;min-width:0;font-weight:800;font-size:16px', this.visit ? (this.visit.name || '朋友') + ' 的房間（拜訪中）' : '我的房間');
     top.appendChild(this.titleEl);
     this.coinEl = div('font-weight:700;font-size:14px;background:rgba(255,255,255,.16);padding:6px 10px;border-radius:999px' + (this.visit ? ';display:none' : '')); top.appendChild(this.coinEl);
+    this.partyBtn = SH.mkBtn('Party', 'background:linear-gradient(135deg,#ff2a85,#8d6bd1,#00b8ff);padding:8px 12px;box-shadow:none', function () { self.togglePartyMode(); });
+    if (this.partyBtn.setAttribute) this.partyBtn.setAttribute('data-room-party', '1');
+    top.appendChild(this.partyBtn);
     top.appendChild(SH.mkBtn('離開', 'background:rgba(255,255,255,.18);padding:8px 14px;box-shadow:none', function () { self.close(); }));
     this.el.appendChild(top);
     var tip = 'position:absolute;left:50%;transform:translateX(-50%);top:calc(max(10px,env(safe-area-inset-top)) + 66px);font-size:13px;padding:8px 14px;border-radius:999px;pointer-events:none;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis;z-index:3;';
@@ -1602,8 +1665,74 @@
       this.toast('窗戶已關上');
     }
   };
+  Room.prototype.togglePartyMode = function (force) {
+    this.partyMode = typeof force === 'boolean' ? force : !this.partyMode;
+    if (this.partyBtn) {
+      this.partyBtn.textContent = this.partyMode ? 'Party ON' : 'Party';
+      this.partyBtn.style.boxShadow = this.partyMode ? '0 0 14px rgba(255,42,133,.85)' : 'none';
+    }
+    if (this.world && this.world.partyRig) {
+      this.world.partyRig.visible = this.partyMode;
+    }
+    this.applyRoomLight();
+    this.toast(this.partyMode ? 'Party Mode 開啟！彩虹派對燈全開 🎉' : 'Party Mode 已關閉');
+    return this.partyMode;
+  };
   Room.prototype.applyRoomLight = function () {
     var L = this.roomLight || DEFAULT_LIGHT;
+    var pr = this.world && this.world.partyRig;
+    if (this.partyMode) {
+      var tt = this.tt || 0;
+      var pu = pr && pr.userData;
+      var pal = (pu && pu.palette) || [
+        { hex: 0xff2a85, r: 255, g: 42, b: 133 },
+        { hex: 0x00e5ff, r: 0, g: 229, b: 255 },
+        { hex: 0xffe600, r: 255, g: 230, b: 0 },
+        { hex: 0x39ff14, r: 57, g: 255, b: 20 },
+        { hex: 0xb537ff, r: 181, g: 55, b: 255 },
+        { hex: 0xff6b00, r: 255, g: 107, b: 0 }
+      ];
+      var ci = Math.floor(tt * 3.6) % pal.length;
+      var cA = pal[ci], cB = pal[(ci + 2) % pal.length];
+      var flash = 0.72 + 0.38 * Math.sin(tt * 11.5);
+      if (pr) {
+        pr.visible = true;
+        if (pu && pu.rotor) pu.rotor.rotation.y = tt * 2.8;
+        if (pu && pu.beams) {
+          for (var bi = 0; bi < pu.beams.length; bi++) {
+            pu.beams[bi].mat.opacity = 0.14 + 0.24 * (0.5 + 0.5 * Math.sin(tt * 9.5 + pu.beams[bi].phase));
+          }
+        }
+        if (pu && pu.spots) {
+          for (var si = 0; si < pu.spots.length; si++) {
+            pu.spots[si].mat.opacity = 0.18 + 0.28 * (0.5 + 0.5 * Math.sin(tt * 8.5 + pu.spots[si].phase));
+          }
+        }
+        if (pu && pu.lights) {
+          for (var li = 0; li < pu.lights.length; li++) {
+            var lc = pal[(ci + li * 2) % pal.length];
+            setObjColor(pu.lights[li], lc);
+            pu.lights[li].intensity = 1.6 + 1.4 * (0.5 + 0.5 * Math.sin(tt * 10 + li * 2.1));
+          }
+        }
+      }
+      if (this.hemi) {
+        this.hemi.intensity = 0.92 * this.dim * flash;
+        setObjColor(this.hemi, cA);
+      }
+      if (this.sun) {
+        this.sun.intensity = 1.15 * this.dim * flash;
+        setObjColor(this.sun, cB);
+      }
+      if (this.scene && this.scene.background && typeof this.scene.background.set === 'function') {
+        this.scene.background.set('#1e1530');
+      }
+      return;
+    }
+    if (pr) pr.visible = false;
+    if (this.scene && this.scene.background && typeof this.scene.background.set === 'function') {
+      this.scene.background.set('#f1dfc4');
+    }
     var rgb = tempToRgb(L.warmth);
     var mult = L.on ? L.brightness : 0.14;
     if (this.hemi) {
@@ -2404,7 +2533,7 @@
     // 左右直立大喇叭重低音律動與 LED 節奏燈效
     if (this.world && this.world.speakers) {
       var hasPartyPet = this.pets.some(function (pe) { return pe.g && pe.g.userData && pe.g.userData.outfitTag === 'party'; });
-      var spkMode = this.speakerMode === 'off' ? 'off' : ((this.speakerMode === 'party' || hasPartyPet) ? 'party' : 'on');
+      var spkMode = this.speakerMode === 'off' ? 'off' : ((this.partyMode || this.speakerMode === 'party' || hasPartyPet) ? 'party' : 'on');
       var spkCols = [0xff2a85, 0x00e5ff, 0xffe600, 0x39ff14, 0xb537ff, 0xff6b00];
       var beat = spkMode === 'off' ? 0 : Math.pow(0.5 + 0.5 * Math.sin(this.tt * (spkMode === 'party' ? 11.5 : 6.2)), 2);
       var colIdx = Math.floor(this.tt * 3.5) % spkCols.length;

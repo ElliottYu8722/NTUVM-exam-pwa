@@ -72,6 +72,18 @@
     for (var sti = 0; sti < 4; sti++) lib.add(M(new T.BoxGeometry(13 - sti * 0.6, 0.22, 1), '#d8c9ad', 0, 0.11 + sti * 0.22, 6.8 - sti * 0.5));
     g.add(lib); boxes.push({ x0: -17.5, x1: 17.5, z0: -42.5, z1: -32.2 });
     var lbl = AV.label('總圖書館', { h: 0.9 }); lbl.position.set(0, 10.6, -32.5); g.add(lbl);
+    // 總圖前廣場多組討論室入口告示牌
+    var discussDoors = [];
+    [[-12, '討論室 1F'], [-6.8, '討論室 2F'], [6.8, '討論室 3F'], [12, '討論室 B1']].forEach(function (dd) {
+      var kiosk = new T.Group(); kiosk.position.set(dd[0], 0, -32.2);
+      kiosk.add(M(new T.BoxGeometry(2.1, 2.7, 0.25), '#4a7c8c', 0, 1.35, 0, 1, 1, 1, 0.03));
+      kiosk.add(M(new T.BoxGeometry(1.72, 2.25, 0.28), '#d9f0f7', 0, 1.24, 0.02));
+      var dLbl = AV.label(dd[1], { bg: 'rgba(54,104,122,.92)', h: 0.34 });
+      dLbl.position.set(0, 3.1, 0.1);
+      kiosk.add(dLbl);
+      g.add(kiosk);
+      discussDoors.push({ x: dd[0], z: -32.2, name: dd[1], group: kiosk });
+    });
 
     var fu = new T.Group(); fu.position.set(-11.5, 0, 28);
     fu.add(M(new T.CylinderGeometry(1.6, 1.8, 0.5, 20), '#b9b4aa', 0, 0.25, 0, 1, 1, 1, 0.03));
@@ -132,7 +144,7 @@
       for (var j = 0; j < 3; j++) cg.add(M(new T.SphereGeometry(3 + r() * 2, 10, 8), new T.MeshBasicMaterial({ color: 0xffffff, fog: false }), j * 3.2, r(), 0, 1.2, 0.7, 0.9));
       g.add(cg); clouds.push(cg);
     }
-    return { group: g, obs: obs, boxes: boxes, tables: tables, update: function (t, dt) { clouds.forEach(function (c) { c.position.x += dt * 0.8; if (c.position.x > 80) c.position.x = -80; }); bell.rotation.z = Math.sin(t * 0.8) * 0.04; } };
+    return { group: g, obs: obs, boxes: boxes, tables: tables, discussDoors: discussDoors, update: function (t, dt) { clouds.forEach(function (c) { c.position.x += dt * 0.8; if (c.position.x > 80) c.position.x = -80; }); bell.rotation.z = Math.sin(t * 0.8) * 0.04; } };
   }
 
   function petPose(g, S, dt, act, down) {
@@ -430,10 +442,30 @@
 
     var side = document.createElement('div');
     side.style.cssText = 'position:absolute;right:14px;bottom:calc(30px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px;align-items:flex-end;z-index:3';
+    this.discussBtn = mkBtn('討論室', 'background:#4a7c8c;min-width:96px', function () { self.openDiscussMenu(); });
+    if (this.discussBtn.setAttribute) this.discussBtn.setAttribute('data-lobby-discuss', '1');
     this.statsBtn = mkBtn('讀書分析', 'background:#2e7d5b;min-width:96px', function () { self.openStudyStats(); });
     this.studyBtn = mkBtn('讀書', 'background:#3f8f63;min-width:96px', function () { self.toggleStudy(); });
     this.feedBtn = mkBtn('餵寵物', 'background:#e8833a;min-width:96px', function () { self.feedMenu(); });
-    side.appendChild(this.statsBtn); side.appendChild(this.feedBtn); side.appendChild(this.studyBtn); el.appendChild(side);
+    side.appendChild(this.discussBtn); side.appendChild(this.statsBtn); side.appendChild(this.feedBtn); side.appendChild(this.studyBtn); el.appendChild(side);
+
+    // 走到總圖附近顯示多組總圖討論室入口按鈕，點任何一顆皆開啟總圖討論室大廳選單
+    this.libDiscussBar = document.createElement('div');
+    this.libDiscussBar.style.cssText = 'position:absolute;left:50%;transform:translateX(-50%);bottom:calc(120px + env(safe-area-inset-bottom));display:none;flex-direction:column;align-items:center;gap:6px;z-index:3';
+    if (this.libDiscussBar.setAttribute) this.libDiscussBar.setAttribute('data-lib-discuss-bar', '1');
+    var libCap = document.createElement('div');
+    libCap.style.cssText = 'font-size:12px;font-weight:700;background:rgba(30,36,42,.72);padding:4px 12px;border-radius:999px;white-space:nowrap';
+    libCap.textContent = '總圖討論室區（點選進入總圖討論室大廳）';
+    var libRow = document.createElement('div');
+    libRow.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap;justify-content:center;max-width:92vw';
+    ['1F 討論室', '2F 討論室', '3F 討論室', 'B1 討論室'].forEach(function (label) {
+      var dbBtn = mkBtn(label, 'background:#3f7a8c;padding:9px 12px;font-size:13px', function () { self.openDiscussMenu(); });
+      if (dbBtn.setAttribute) dbBtn.setAttribute('data-lib-discuss-btn', label);
+      libRow.appendChild(dbBtn);
+    });
+    this.libDiscussBar.appendChild(libCap);
+    this.libDiscussBar.appendChild(libRow);
+    el.appendChild(this.libDiscussBar);
     this.near = document.createElement('div');
     this.near.style.cssText = 'position:absolute;left:50%;transform:translateX(-50%);bottom:calc(190px + env(safe-area-inset-bottom));display:none;flex-direction:column;align-items:center;gap:8px;z-index:3';
     this.nearName = document.createElement('div'); this.nearName.style.cssText = 'font-size:13px;background:rgba(30,26,22,.6);padding:5px 12px;border-radius:999px;white-space:nowrap';
@@ -471,6 +503,13 @@
   Lobby.prototype.openStudyStats = function () {
     this.statsModal = openStudyStats(this.el, this.S(), this.liveStudySec());
     return this.statsModal;
+  };
+  Lobby.prototype.openDiscussMenu = function () {
+    if (!root.PetDiscuss || !root.PetDiscuss.openMenu) {
+      this.toast('討論室模組未載入，請重新整理');
+      return null;
+    }
+    return root.PetDiscuss.openMenu({ fromLobby: true });
   };
   Lobby.prototype.saveLobbyStudy = function () {
     if (!this.sitting || !this.studyT0) return 0;
@@ -772,6 +811,11 @@
       }
     }
 
+    if (this.libDiscussBar) {
+      var nearLib = r.position.z < -18 && Math.abs(r.position.x) < 18 && !this.sitting;
+      this.libDiscussBar.style.display = nearLib ? 'flex' : 'none';
+    }
+
     this.world.update(this.tt, dt);
     var dist = (this.sitting ? 5.2 : 7.5) * this.zoomScale, ph = this.pitch, focus = r.position, fh = 1.1;
     var yw = this.yaw;
@@ -799,6 +843,7 @@
     if (this.raf) cancelAnimationFrame(this.raf);
     if (this.hb) clearInterval(this.hb);
     if (this.unsub) this.unsub();
+    if (root.PetDiscuss && root.PetDiscuss.closeMenu) root.PetDiscuss.closeMenu();
     if (root.PetSocial) { root.PetSocial.leaveLobby(); root.PetSocial.closeChat(); }
     window.removeEventListener('keydown', this.kd); window.removeEventListener('keyup', this.ku);
     if (this.onResize) window.removeEventListener('resize', this.onResize);

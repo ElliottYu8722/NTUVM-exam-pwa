@@ -676,7 +676,7 @@
     }
 
     addAccordion('clothes', '衣服', function (cl) {
-      var icons = { normal: '衣', trend: '潮', gold: '金', xmas: '聖', butterfly: '蝶', angel: '翼', sales: '衫', sailor: '水', rocker: '搖', vet: '醫', wizard: '魔', varsity: '棒', police: '警', party: '派' };
+      var icons = { normal: '衣', trend: '潮', gold: '金', xmas: '聖', butterfly: '蝶', angel: '翼', sales: '衫', sailor: '水', rocker: '搖', vet: '醫', wizard: '魔', varsity: '棒', police: '警', party: '派', dino: '龍', reindeer: '鹿', chucky: '恰' };
       var icStyles = {
         gold: 'background:#fff3c4;color:#a87b00',
         xmas: 'background:#fde4e4;color:#c0392b',
@@ -689,7 +689,10 @@
         wizard: 'background:#ede4fb;color:#5a2d91',
         varsity: 'background:#f7eed8;color:#2456a8',
         police: 'background:#dde8fa;color:#14366b',
-        party: 'background:#ffe4f2;color:#c2185b'
+        party: 'background:#ffe4f2;color:#c2185b',
+        dino: 'background:#dff5e1;color:#247a34',
+        reindeer: 'background:#f5e6d6;color:#7a431d',
+        chucky: 'background:#fde4e0;color:#b82525'
       };
       Object.keys(C.CLOTHES).forEach(function (k) {
         var c = C.CLOTHES[k], on = p.wear === k, owned = p.items.clothes[k];
@@ -928,14 +931,21 @@
     body.appendChild(h('div', { class: 'lobby-hero', style: 'margin-top:12px' }, [
       h('b', { text: '椰林大廳' }),
       h('p', { text: '椰林大道旁的草地和木桌，帶著寵物坐下來讀書。靠近其他玩家可以打招呼、聊天、加好友。' }),
-      h('button', { class: 'btn', style: 'background:#fff;color:#2f6b45', text: '進入大廳', onclick: function () {
-        if (!S.pets.length) { toast('先領養一隻寵物'); return; }
-        if (!root.PetLobby) { toast('大廳載入失敗，請重新整理'); return; }
-        askLobbyPets(S.pets).then(function (ids) {
-          if (!ids || !ids.length) return;
-          root.PetLobby.start(ids);
-        });
-      } })
+      h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap' }, [
+        h('button', { class: 'btn', style: 'background:#fff;color:#2f6b45', text: '進入大廳', onclick: function () {
+          if (!S.pets.length) { toast('先領養一隻寵物'); return; }
+          if (!root.PetLobby) { toast('大廳載入失敗，請重新整理'); return; }
+          askLobbyPets(S.pets).then(function (ids) {
+            if (!ids || !ids.length) return;
+            root.PetLobby.start(ids);
+          });
+        } }),
+        h('button', { class: 'btn', style: 'background:#fef6e4;color:#8c4a12', text: '總圖討論室', onclick: function () {
+          if (!S.owner) { toast('請先建立飼主資料'); return; }
+          if (!root.PetDiscuss) { toast('討論室模組載入失敗，請重新整理'); return; }
+          root.PetDiscuss.openMenu();
+        } })
+      ])
     ]));
     var st = SO ? SO.status() : 'off';
     if (st !== 'ok') body.appendChild(h('div', { class: 'warn', text: st === 'denied' ? '線上功能目前無法連線（資料庫權限），大廳只能自己逛。' : (st === 'off' ? '目前離線，大廳只能自己逛。' : '連線中…') }));
