@@ -289,6 +289,35 @@
       document.body.appendChild(modalEl);
     });
   }
+  var DONATE_URL = 'https://p.ecpay.com.tw/E4F33F4';
+  function openDonateModal() {
+    if (modalEl) modalEl.remove();
+    function done() { if (modalEl) { modalEl.remove(); modalEl = null; } }
+    var qrLink = h('a', { href: DONATE_URL, target: '_blank', rel: 'noopener noreferrer', style: 'display:inline-block;margin:0 auto 12px' }, [
+      h('img', {
+        src: './icons/ecpay-donate-qr.png',
+        alt: '綠界 ECPay 抖內開發者 QR code',
+        style: 'display:block;width:210px;max-width:68vw;height:auto;border-radius:12px;background:#fff;padding:8px;box-shadow:0 4px 16px rgba(0,0,0,.12)'
+      })
+    ]);
+    var goLink = h('a', {
+      href: DONATE_URL, target: '_blank', rel: 'noopener noreferrer',
+      'data-donate-link': '1',
+      style: 'flex:1;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;border-radius:12px;padding:11px;font-size:15px;font-weight:700;background:#19a957;color:#fff'
+    }, ['前往綠界抖內']);
+    modalEl = h('div', { id: 'petModal', 'data-donate-modal': '1', onclick: function (e) { if (e.target === modalEl) done(); } }, [
+      h('div', { class: 'm', style: 'text-align:center;max-height:88dvh;overflow:auto' }, [
+        h('b', { text: '抖內開發者' }),
+        h('p', { text: '透過綠界 ECPay 安全贊助（支援信用卡／ATM／超商代碼），點擊按鈕或掃描下方 QR code 即可前往！', style: 'margin-bottom:10px' }),
+        qrLink,
+        h('div', { class: 'r' }, [
+          h('button', { text: '關閉', style: 'background:#f1ebe3;color:#2b2620', onclick: done }),
+          goLink
+        ])
+      ])
+    ]);
+    document.body.appendChild(modalEl);
+  }
 
   function emit(name, detail) { try { root.dispatchEvent(new CustomEvent(name, { detail: detail })); } catch (e) {} }
   function commit() { C.tick(S, now()); ST.save(S); if (isOpen()) render(); }
@@ -863,6 +892,12 @@
       h('b', { text: '清除單個寵物（已消耗金幣不退還）', style: 'font-size:16px' }),
       h('p', { class: 'muted', style: 'margin:4px 0 12px', text: S.pets.length ? '可挑選單一寵物刪除，其餘寵物與剩餘金幣皆會保留；已消耗的金幣不會退還。' : '目前沒有可清除的寵物。' }),
       delOneBtn
+    ]));
+    body.appendChild(h('div', { class: 'sec', text: '支持開發者' }));
+    body.appendChild(h('div', { class: 'card' }, [
+      h('b', { text: '抖內開發者', style: 'font-size:16px' }),
+      h('p', { class: 'muted', style: 'margin:4px 0 12px', text: '覺得系統有幫助的話，歡迎透過綠界自由贊助支持維護與更新！' }),
+      h('button', { class: 'btn block', 'data-donate-btn': '1', style: 'background:#19a957', text: '抖內開發者', onclick: openDonateModal })
     ]));
   }
   function copyBtn(txt) {

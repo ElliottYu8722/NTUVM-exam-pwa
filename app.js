@@ -4944,7 +4944,8 @@ function openRandomQuizCrossSubjectOverlay(questionCount, preselectedYears) {
 }
 
 
-/* 隨機測驗準備視窗：選 5 / 10 / 15 / 20 題，或看紀錄 */
+/* 隨機測驗準備視窗：科目與年份下拉選單（支援單選／複選／全選）+ 題數 + 作答紀錄 */
+const RQ_SCOPE_PREF_KEY = 'ntuvm_rq_scope_v1';
 function openRandomQuizPrepOverlay() {
   ensureRandomQuizStyle();
   loadRandomQuizRecords();
@@ -4968,345 +4969,512 @@ function openRandomQuizPrepOverlay() {
   card.style.color = 'var(--fg, #fff)';
   card.style.borderRadius = '14px';
   card.style.border = '1px solid var(--border, #333)';
-  card.style.maxWidth = '420px';
+  card.style.maxWidth = '430px';
   card.style.width = '100%';
+  card.style.maxHeight = '90dvh';
+  card.style.overflowY = 'auto';
   card.style.padding = '16px';
   card.style.display = 'flex';
   card.style.flexDirection = 'column';
   card.style.gap = '12px';
 
-  // 抽題模式：subject = 本科目（預設）/ cross = 跨科別
-  let currentScopeMode = 'subject';
-
-  // 本科目 / 跨科別 按鈕列
-  const rowScope = document.createElement('div');
-  rowScope.style.display = 'flex';
-  rowScope.style.gap = '8px';
-
-  const btnSubject = document.createElement('button');
-  btnSubject.textContent = '本科目';
-  btnSubject.style.flex = '1';
-  btnSubject.style.minWidth = '0';
-  btnSubject.style.padding = '8px 0';
-  btnSubject.style.borderRadius = '9999px';
-  btnSubject.style.border = '1px solid var(--border, #444)';
-  btnSubject.style.cursor = 'pointer';
-  btnSubject.style.fontSize = '14px';
-
-  const btnCross = document.createElement('button');
-  btnCross.textContent = '跨科別';
-  btnCross.style.flex = '1';
-  btnCross.style.minWidth = '0';
-  btnCross.style.padding = '8px 0';
-  btnCross.style.borderRadius = '9999px';
-  btnCross.style.border = '1px solid var(--border, #444)';
-  btnCross.style.cursor = 'pointer';
-  btnCross.style.fontSize = '14px';
-
-  // 依 currentScopeMode 更新按鈕樣式
-  function refreshScopeButtons() {
-    if (currentScopeMode === 'subject') {
-      // 本科目選中
-      btnSubject.style.background = 'var(--accent, #2f74ff)';
-      btnSubject.style.color = '#fff';
-      btnSubject.style.borderColor = 'var(--accent, #2f74ff)';
-
-      btnCross.style.background = 'transparent';
-      btnCross.style.color = 'var(--fg, #fff)';
-      btnCross.style.borderColor = 'var(--border, #444)';
-    } else {
-      // 跨科別選中
-      btnCross.style.background = 'var(--accent, #2f74ff)';
-      btnCross.style.color = '#fff';
-      btnCross.style.borderColor = 'var(--accent, #2f74ff)';
-
-      btnSubject.style.background = 'transparent';
-      btnSubject.style.color = 'var(--fg, #fff)';
-      btnSubject.style.borderColor = 'var(--border, #444)';
-    }
-  }
-
-  btnSubject.onclick = () => {
-    currentScopeMode = 'subject';
-    refreshScopeButtons();
-    subjectPanel.style.display = 'none';
-  };
-  btnCross.onclick = () => {
-    currentScopeMode = 'cross';
-    refreshScopeButtons();
-    // 跨科別：展開科目清單（預設全勾），選題數後才出題
-    subjectPanel.style.display = 'flex';
-  };
-
-  // 跨科別的科目勾選清單
-  const subjectPanel = document.createElement('div');
-  subjectPanel.id = 'rq-subject-panel';
-  subjectPanel.style.display = 'none';
-  subjectPanel.style.flexDirection = 'column';
-  subjectPanel.style.gap = '6px';
-  subjectPanel.style.padding = '8px 10px';
-  subjectPanel.style.border = '1px solid var(--border, #333)';
-  subjectPanel.style.borderRadius = '10px';
-
-  const subjectHead = document.createElement('div');
-  subjectHead.style.display = 'flex';
-  subjectHead.style.alignItems = 'center';
-  subjectHead.style.gap = '8px';
-
-  const subjectHint = document.createElement('div');
-  subjectHint.style.fontSize = '13px';
-  subjectHint.style.color = 'var(--muted, #aaa)';
-
-  const btnToggleAllSubjects = document.createElement('button');
-  btnToggleAllSubjects.textContent = '全選/全取消';
-  btnToggleAllSubjects.style.fontSize = '12px';
-  btnToggleAllSubjects.style.marginLeft = 'auto';
-  btnToggleAllSubjects.style.background = 'transparent';
-  btnToggleAllSubjects.style.border = 'none';
-  btnToggleAllSubjects.style.color = 'var(--muted)';
-  btnToggleAllSubjects.style.cursor = 'pointer';
-
-  subjectHead.appendChild(subjectHint);
-  subjectHead.appendChild(btnToggleAllSubjects);
-
-  const subjectList = document.createElement('div');
-  subjectList.style.display = 'flex';
-  subjectList.style.flexDirection = 'column';
-  subjectList.style.gap = '6px';
-  subjectList.style.maxHeight = '32vh';
-  subjectList.style.overflowY = 'auto';
-
-  const refreshSubjectHint = () => {
-    const all = subjectList.querySelectorAll('input[type="checkbox"]').length;
-    const n = subjectList.querySelectorAll('input[type="checkbox"]:checked').length;
-    if (n === 0) {
-      subjectHint.textContent = '請至少勾選一個科目';
-      subjectHint.style.color = '#ff6b6b';
-    } else {
-      subjectHint.textContent = (n === all) ? `抽題科目（全部 ${all} 科）` : `抽題科目（已選 ${n} / ${all} 科）`;
-      subjectHint.style.color = 'var(--muted, #aaa)';
-    }
-  };
-
+  // 收集可用科目與年份清單
+  const allSubjectOpts = [];
   if (subjectSel) {
     const seenSubj = new Set();
     Array.from(subjectSel.options || []).forEach(opt => {
       const value = String(opt.value || '').trim();
       if (!value || seenSubj.has(value)) return;
       seenSubj.add(value);
-      const row = document.createElement('label');
-      row.style.display = 'flex';
-      row.style.alignItems = 'center';
-      row.style.gap = '8px';
-      row.style.fontSize = '14px';
-      row.style.cursor = 'pointer';
-      const cb = document.createElement('input');
-      cb.type = 'checkbox';
-      cb.value = value;
-      cb.checked = true; // 預設全部勾選
-      cb.addEventListener('change', refreshSubjectHint);
-      const span = document.createElement('span');
-      span.textContent = (opt.textContent || opt.label || value).trim() || value;
-      row.appendChild(cb);
-      row.appendChild(span);
-      subjectList.appendChild(row);
+      const label = (opt.textContent || opt.label || value).trim() || value;
+      allSubjectOpts.push({ value, label });
     });
   }
+  const subjLabelMap = new Map(allSubjectOpts.map(o => [o.value, o.label]));
 
-  btnToggleAllSubjects.onclick = () => {
-    const inputs = Array.from(subjectList.querySelectorAll('input[type="checkbox"]'));
-    const allChecked = inputs.every(i => i.checked);
-    inputs.forEach(i => { i.checked = !allChecked; });
-    refreshSubjectHint();
+  const allYearOpts = yearSel
+    ? Array.from(yearSel.options || []).map(o => String(o.value || '').trim()).filter(Boolean)
+    : [];
+  const sortedYearsDesc = allYearOpts.slice().sort((a, b) => Number(b) - Number(a));
+
+  const mainCurSubj = String((subjectSel && subjectSel.value) || (allSubjectOpts[0] && allSubjectOpts[0].value) || '').trim();
+  const mainCurYear = String((yearSel && yearSel.value) || sortedYearsDesc[0] || '').trim();
+
+  // 初始狀態（若主畫面未切換科目/年份，沿用上次在隨機測驗選的範圍，方便從我的寵物連續刷題）
+  let selectedSubjects = new Set(mainCurSubj ? [mainCurSubj] : (allSubjectOpts[0] ? [allSubjectOpts[0].value] : []));
+  let subjMulti = false;
+  let selectedYears = new Set(mainCurYear ? [mainCurYear] : (sortedYearsDesc[0] ? [sortedYearsDesc[0]] : []));
+  let yearMulti = false;
+  let openMenu = ''; // '' | 'subject' | 'year'
+
+  try {
+    const rawPref = localStorage.getItem(RQ_SCOPE_PREF_KEY);
+    if (rawPref) {
+      const pref = JSON.parse(rawPref);
+      if (pref && pref.subjSnap === mainCurSubj && Array.isArray(pref.subjects)) {
+        const validSubjs = pref.subjects.filter(v => subjLabelMap.has(v));
+        if (validSubjs.length) {
+          selectedSubjects = new Set(validSubjs);
+          subjMulti = !!pref.subjMulti || validSubjs.length > 1;
+        }
+      }
+      if (pref && pref.yearSnap === mainCurYear && Array.isArray(pref.years)) {
+        const validYears = pref.years.filter(y => allYearOpts.includes(String(y)));
+        if (validYears.length) {
+          selectedYears = new Set(validYears.map(String));
+          yearMulti = !!pref.yearMulti || validYears.length > 1;
+        }
+      }
+    }
+  } catch (e) {}
+
+  function saveScopePref() {
+    try {
+      localStorage.setItem(RQ_SCOPE_PREF_KEY, JSON.stringify({
+        subjSnap: mainCurSubj,
+        yearSnap: mainCurYear,
+        subjects: Array.from(selectedSubjects),
+        subjMulti,
+        years: Array.from(selectedYears),
+        yearMulti,
+      }));
+    } catch (e) {}
+  }
+
+  function formatYearSummary() {
+    const arr = Array.from(selectedYears);
+    if (!arr.length) return '請選年份';
+    if (arr.length === allYearOpts.length && allYearOpts.length > 1) return '全部年份';
+    if (arr.length === 1) return `${arr[0]}年`;
+    const nums = arr.map(Number).sort((a, b) => a - b);
+    let consecutive = true;
+    for (let i = 1; i < nums.length; i++) {
+      if (nums[i] !== nums[i - 1] + 1) { consecutive = false; break; }
+    }
+    if (consecutive) return `${nums[0]}–${nums[nums.length - 1]}年`;
+    return `已選 ${arr.length} 年`;
+  }
+
+  function formatSubjectSummary() {
+    const arr = Array.from(selectedSubjects);
+    if (!arr.length) return '請選科目';
+    if (arr.length === allSubjectOpts.length && allSubjectOpts.length > 1) return `全部科目（${arr.length}科）`;
+    if (arr.length === 1) return subjLabelMap.get(arr[0]) || arr[0];
+    return `已選 ${arr.length} 科`;
+  }
+
+  // 同一橫列：左「科目選單」＋ 右「年份選單」
+  const rowScope = document.createElement('div');
+  rowScope.style.display = 'flex';
+  rowScope.style.gap = '8px';
+
+  const styleScopeBtn = (b) => {
+    b.style.flex = '1';
+    b.style.minWidth = '0';
+    b.style.padding = '9px 10px';
+    b.style.borderRadius = '12px';
+    b.style.border = '1px solid var(--border, #444)';
+    b.style.cursor = 'pointer';
+    b.style.fontSize = '14px';
+    b.style.fontWeight = '700';
+    b.style.whiteSpace = 'nowrap';
+    b.style.overflow = 'hidden';
+    b.style.textOverflow = 'ellipsis';
   };
-  refreshSubjectHint();
+
+  const btnSubject = document.createElement('button');
+  btnSubject.setAttribute('data-rq-subj-btn', '1');
+  styleScopeBtn(btnSubject);
+
+  const btnYear = document.createElement('button');
+  btnYear.setAttribute('data-rq-year-btn', '1');
+  styleScopeBtn(btnYear);
+
+  rowScope.appendChild(btnSubject);
+  rowScope.appendChild(btnYear);
+
+  // ===== 科目展開選單 =====
+  const subjectPanel = document.createElement('div');
+  subjectPanel.id = 'rq-subject-panel';
+  subjectPanel.style.display = 'none';
+  subjectPanel.style.flexDirection = 'column';
+  subjectPanel.style.gap = '8px';
+  subjectPanel.style.padding = '10px';
+  subjectPanel.style.border = '1px solid var(--border, #333)';
+  subjectPanel.style.borderRadius = '12px';
+  subjectPanel.style.background = 'var(--pill, rgba(255,255,255,0.03))';
+
+  const subjectHead = document.createElement('div');
+  subjectHead.style.display = 'flex';
+  subjectHead.style.alignItems = 'center';
+  subjectHead.style.gap = '10px';
+  subjectHead.style.flexWrap = 'wrap';
+
+  const subjectHint = document.createElement('div');
+  subjectHint.style.fontSize = '13px';
+  subjectHint.style.fontWeight = '600';
+  subjectHint.style.color = 'var(--muted, #aaa)';
+  subjectHint.style.marginRight = 'auto';
+
+  const mkHeadCheck = (labelText, attrName) => {
+    const lbl = document.createElement('label');
+    lbl.style.display = 'inline-flex';
+    lbl.style.alignItems = 'center';
+    lbl.style.gap = '4px';
+    lbl.style.fontSize = '13px';
+    lbl.style.cursor = 'pointer';
+    lbl.style.userSelect = 'none';
+    const cb = document.createElement('input');
+    cb.type = 'checkbox';
+    cb.setAttribute(attrName, '1');
+    cb.style.cursor = 'pointer';
+    lbl.appendChild(cb);
+    lbl.appendChild(document.createTextNode(labelText));
+    return { lbl, cb };
+  };
+
+  const subjMultiCtrl = mkHeadCheck('複選', 'data-rq-subj-multi');
+  const subjAllCtrl = mkHeadCheck('全選', 'data-rq-subj-all');
+  subjectHead.appendChild(subjectHint);
+  subjectHead.appendChild(subjMultiCtrl.lbl);
+  subjectHead.appendChild(subjAllCtrl.lbl);
+
+  const subjectList = document.createElement('div');
+  subjectList.style.display = 'grid';
+  subjectList.style.gridTemplateColumns = '1fr 1fr';
+  subjectList.style.gap = '6px';
+  subjectList.style.maxHeight = '32vh';
+  subjectList.style.overflowY = 'auto';
+
+  const subjDoneRow = document.createElement('div');
+  subjDoneRow.style.display = 'none';
+  subjDoneRow.style.justifyContent = 'flex-end';
+  const btnSubjDone = document.createElement('button');
+  btnSubjDone.textContent = '完成';
+  btnSubjDone.style.padding = '5px 14px';
+  btnSubjDone.style.borderRadius = '9999px';
+  btnSubjDone.style.border = 'none';
+  btnSubjDone.style.background = 'var(--accent, #2f74ff)';
+  btnSubjDone.style.color = '#fff';
+  btnSubjDone.style.fontSize = '13px';
+  btnSubjDone.style.fontWeight = '700';
+  btnSubjDone.style.cursor = 'pointer';
+  btnSubjDone.onclick = () => { openMenu = ''; refreshScopeUI(); };
+  subjDoneRow.appendChild(btnSubjDone);
 
   subjectPanel.appendChild(subjectHead);
   subjectPanel.appendChild(subjectList);
+  subjectPanel.appendChild(subjDoneRow);
 
-  // 預設：本科目模式
-  currentScopeMode = 'subject';
-  refreshScopeButtons();
+  // ===== 年份展開選單 =====
+  const yearPanel = document.createElement('div');
+  yearPanel.id = 'rq-year-panel';
+  yearPanel.style.display = 'none';
+  yearPanel.style.flexDirection = 'column';
+  yearPanel.style.gap = '8px';
+  yearPanel.style.padding = '10px';
+  yearPanel.style.border = '1px solid var(--border, #333)';
+  yearPanel.style.borderRadius = '12px';
+  yearPanel.style.background = 'var(--pill, rgba(255,255,255,0.03))';
 
-  rowScope.appendChild(btnSubject);
-  rowScope.appendChild(btnCross);
-  const yearConfigRow = document.createElement("div");
-  yearConfigRow.style.display = "flex";
-  yearConfigRow.style.alignItems = "center";
-  yearConfigRow.style.gap = "8px";
-  yearConfigRow.style.marginBottom = "8px";
-  yearConfigRow.style.flexWrap = "wrap";
+  const yearHead = document.createElement('div');
+  yearHead.style.display = 'flex';
+  yearHead.style.alignItems = 'center';
+  yearHead.style.gap = '10px';
+  yearHead.style.flexWrap = 'wrap';
 
-  // 2. 「選擇年份」按鈕
-  const btnToggleYear = document.createElement("button");
-  btnToggleYear.textContent = "選擇年份 (預設全部)";
-  btnToggleYear.className = "pet-quiz-btn";
-  btnToggleYear.style.fontSize = "13px";
-  btnToggleYear.style.padding = "4px 10px";
+  const yearHint = document.createElement('div');
+  yearHint.style.fontSize = '13px';
+  yearHint.style.fontWeight = '600';
+  yearHint.style.color = 'var(--muted, #aaa)';
+  yearHint.style.marginRight = 'auto';
 
-  // 3. 年份勾選清單（預設隱藏）
-  const yearListContainer = document.createElement("div");
-  yearListContainer.style.display = "none";
-  yearListContainer.style.flexWrap = "wrap";
-  yearListContainer.style.gap = "8px";
-  yearListContainer.style.padding = "8px";
-  yearListContainer.style.border = "1px solid var(--border)";
-  yearListContainer.style.borderRadius = "8px";
-  yearListContainer.style.marginTop = "4px";
-  yearListContainer.style.maxHeight = "150px";
-  yearListContainer.style.overflowY = "auto";
+  const yearMultiCtrl = mkHeadCheck('複選', 'data-rq-year-multi');
+  const yearAllCtrl = mkHeadCheck('全選', 'data-rq-year-all');
+  yearHead.appendChild(yearHint);
+  yearHead.appendChild(yearMultiCtrl.lbl);
+  yearHead.appendChild(yearAllCtrl.lbl);
 
-  // 4. 依目前年份選項產生 checkbox
-  const allYearOpts = Array.from(yearSel.options)
-  .map(o => String(o.value || "").trim())
-  .filter(Boolean);
-
-  allYearOpts.forEach(y => {
-  const label = document.createElement("label");
-  label.style.display = "flex";
-  label.style.alignItems = "center";
-  label.style.gap = "4px";
-  label.style.fontSize = "13px";
-  label.style.cursor = "pointer";
-  label.style.marginRight = "8px";
-
-  const chk = document.createElement("input");
-  chk.type = "checkbox";
-  chk.value = y;
-  chk.checked = true; // 預設全選
-
-  // 有取消勾選時，按鈕文字改成「自訂年份」
-  chk.addEventListener('change', () => {
-  const checkedCount = yearListContainer.querySelectorAll('input:checked').length;
-  if (checkedCount === 0) {
-  btnToggleYear.textContent = "請至少選一個年份";
-  btnToggleYear.style.color = "#ff6b6b";
-  } else if (checkedCount === allYearOpts.length) {
-  btnToggleYear.textContent = "選擇年份 (預設全部)";
-  btnToggleYear.style.color = "";
-  } else {
-  btnToggleYear.textContent = `已選 ${checkedCount} 個年份`;
-  btnToggleYear.style.color = "var(--accent)";
-  }
-  });
-
-  label.appendChild(chk);
-  label.appendChild(document.createTextNode(y + "年"));
-  yearListContainer.appendChild(label);
-  });
-
-  // 5. 切換顯示/隱藏
-  btnToggleYear.onclick = () => {
-  if (yearListContainer.style.display === "none") {
-  yearListContainer.style.display = "flex";
-  } else {
-  yearListContainer.style.display = "none";
-  }
-  };
-
-  // 全選/全不選
-  const btnToggleAllYears = document.createElement("button");
-  btnToggleAllYears.textContent = "全選/全取消";
-  btnToggleAllYears.style.fontSize = "12px";
-  btnToggleAllYears.style.marginLeft = "auto";
-  btnToggleAllYears.style.background = "transparent";
-  btnToggleAllYears.style.border = "none";
-  btnToggleAllYears.style.color = "var(--muted)";
-  btnToggleAllYears.style.cursor = "pointer";
-  btnToggleAllYears.onclick = () => {
-  const inputs = yearListContainer.querySelectorAll("input");
-  const allChecked = Array.from(inputs).every(i => i.checked);
-  inputs.forEach(i => {
-  i.checked = !allChecked;
-  // 觸發 change 更新按鈕文字
-  i.dispatchEvent(new Event('change'));
-  });
-  };
-  yearListContainer.prepend(btnToggleAllYears); // 全選按鈕放最前面
-  yearConfigRow.appendChild(btnToggleYear);
-
-  // 年份快捷鍵：本年度（預設）/ 近三年 / 近五年 / 全年度
-  const sortedYearsDesc = allYearOpts.slice().sort((a, b) => Number(b) - Number(a));
-  const currentYear = String((yearSel && yearSel.value) || '').trim();
-  const yearPresets = [
-    { label: '本年度', years: allYearOpts.includes(currentYear) ? [currentYear] : sortedYearsDesc.slice(0, 1) },
+  // 年份快捷鍵（放在展開的年份選單內，清爽不佔版面）
+  const yearQuickRow = document.createElement('div');
+  yearQuickRow.style.display = 'flex';
+  yearQuickRow.style.gap = '6px';
+  [
     { label: '近三年', years: sortedYearsDesc.slice(0, 3) },
     { label: '近五年', years: sortedYearsDesc.slice(0, 5) },
-    { label: '全年度', years: allYearOpts.slice() },
-  ];
-  const yearPresetBtns = [];
-
-  const applyYearSelection = (years) => {
-    const pick = new Set(years.map(String));
-    yearListContainer.querySelectorAll('input[type="checkbox"]').forEach(i => {
-      i.checked = pick.has(String(i.value));
-    });
-    refreshYearSelectionUI();
-  };
-
-  // 快捷鍵平均分配寬度（手機不換行），「年份：xxx ▾」放下一行
-  const yearPresetRow = document.createElement('div');
-  yearPresetRow.style.display = 'flex';
-  yearPresetRow.style.gap = '6px';
-  yearPresetRow.style.width = '100%';
-  yearPresets.forEach(preset => {
-    const b = document.createElement('button');
-    b.textContent = preset.label;
-    b.className = 'pet-quiz-btn';
-    b.style.fontSize = '13px';
-    b.style.padding = '6px 0';
-    b.style.flex = '1';
-    b.style.minWidth = '0';
-    b.style.whiteSpace = 'nowrap';
-    b.onclick = () => applyYearSelection(preset.years);
-    b.__preset = preset;
-    yearPresetBtns.push(b);
-    yearPresetRow.appendChild(b);
+  ].forEach(preset => {
+    const qb = document.createElement('button');
+    qb.textContent = preset.label;
+    qb.setAttribute('data-rq-year-preset', preset.label);
+    qb.style.flex = '1';
+    qb.style.padding = '5px 0';
+    qb.style.borderRadius = '8px';
+    qb.style.border = '1px solid var(--border, #444)';
+    qb.style.background = 'transparent';
+    qb.style.color = 'var(--fg, #fff)';
+    qb.style.fontSize = '12px';
+    qb.style.cursor = 'pointer';
+    qb.onclick = () => {
+      yearMulti = true;
+      selectedYears = new Set(preset.years.map(String));
+      saveScopePref();
+      refreshScopeUI();
+    };
+    yearQuickRow.appendChild(qb);
   });
-  yearConfigRow.insertBefore(yearPresetRow, btnToggleYear);
 
-  function refreshYearSelectionUI() {
-    const checked = Array.from(yearListContainer.querySelectorAll('input[type="checkbox"]:checked'))
-      .map(i => String(i.value));
-    const checkedSet = new Set(checked);
-    let activePreset = null;
-    yearPresetBtns.forEach(b => {
-      const target = b.__preset.years;
-      // 同一組年份只亮一顆（本年度剛好是最新一年時不重複亮）
-      const match = !activePreset && checked.length === target.length && target.every(y => checkedSet.has(y));
-      b.dataset.active = match ? '1' : '0';
-      b.style.background = match ? 'var(--accent, #2f74ff)' : '';
-      b.style.color = match ? '#fff' : '';
-      b.style.borderColor = match ? 'var(--accent, #2f74ff)' : '';
-      if (match) activePreset = b.__preset;
+  const yearListContainer = document.createElement('div');
+  yearListContainer.style.display = 'grid';
+  yearListContainer.style.gridTemplateColumns = 'repeat(3, 1fr)';
+  yearListContainer.style.gap = '6px';
+  yearListContainer.style.maxHeight = '28vh';
+  yearListContainer.style.overflowY = 'auto';
+
+  const yearDoneRow = document.createElement('div');
+  yearDoneRow.style.display = 'none';
+  yearDoneRow.style.justifyContent = 'flex-end';
+  const btnYearDone = document.createElement('button');
+  btnYearDone.textContent = '完成';
+  btnYearDone.style.padding = '5px 14px';
+  btnYearDone.style.borderRadius = '9999px';
+  btnYearDone.style.border = 'none';
+  btnYearDone.style.background = 'var(--accent, #2f74ff)';
+  btnYearDone.style.color = '#fff';
+  btnYearDone.style.fontSize = '13px';
+  btnYearDone.style.fontWeight = '700';
+  btnYearDone.style.cursor = 'pointer';
+  btnYearDone.onclick = () => { openMenu = ''; refreshScopeUI(); };
+  yearDoneRow.appendChild(btnYearDone);
+
+  yearPanel.appendChild(yearHead);
+  yearPanel.appendChild(yearQuickRow);
+  yearPanel.appendChild(yearListContainer);
+  yearPanel.appendChild(yearDoneRow);
+
+  function renderSubjectItems() {
+    subjectList.innerHTML = '';
+    allSubjectOpts.forEach(opt => {
+      const checked = selectedSubjects.has(opt.value);
+      if (subjMulti) {
+        const lbl = document.createElement('label');
+        lbl.setAttribute('data-rq-subj-item', opt.value);
+        lbl.style.display = 'flex';
+        lbl.style.alignItems = 'center';
+        lbl.style.gap = '6px';
+        lbl.style.padding = '7px 8px';
+        lbl.style.borderRadius = '9px';
+        lbl.style.border = '1px solid ' + (checked ? 'var(--accent, #2f74ff)' : 'var(--border, #444)');
+        lbl.style.background = checked ? 'rgba(47,116,255,0.14)' : 'transparent';
+        lbl.style.fontSize = '13px';
+        lbl.style.cursor = 'pointer';
+        const cb = document.createElement('input');
+        cb.type = 'checkbox';
+        cb.value = opt.value;
+        cb.checked = checked;
+        cb.addEventListener('change', () => {
+          if (cb.checked) selectedSubjects.add(opt.value);
+          else selectedSubjects.delete(opt.value);
+          saveScopePref();
+          refreshScopeUI();
+        });
+        const sp = document.createElement('span');
+        sp.textContent = opt.label;
+        lbl.appendChild(cb);
+        lbl.appendChild(sp);
+        subjectList.appendChild(lbl);
+      } else {
+        const b = document.createElement('button');
+        b.setAttribute('data-rq-subj-item', opt.value);
+        b.textContent = opt.label;
+        b.style.padding = '8px 6px';
+        b.style.borderRadius = '9px';
+        b.style.border = '1px solid ' + (checked ? 'var(--accent, #2f74ff)' : 'var(--border, #444)');
+        b.style.background = checked ? 'var(--accent, #2f74ff)' : 'transparent';
+        b.style.color = checked ? '#fff' : 'var(--fg, #fff)';
+        b.style.fontSize = '13px';
+        b.style.fontWeight = checked ? '700' : '500';
+        b.style.cursor = 'pointer';
+        b.onclick = () => {
+          selectedSubjects = new Set([opt.value]);
+          openMenu = '';
+          saveScopePref();
+          refreshScopeUI();
+        };
+        subjectList.appendChild(b);
+      }
     });
-    if (checked.length === 0) {
-      btnToggleYear.textContent = "請至少選一個年份";
-      btnToggleYear.style.color = "#ff6b6b";
-    } else if (activePreset && activePreset.label === '全年度') {
-      btnToggleYear.textContent = "年份：全部 ▾";
-      btnToggleYear.style.color = "";
-    } else if (activePreset) {
-      const ys = activePreset.years.map(Number);
-      const range = ys.length === 1 ? `${ys[0]}` : `${Math.min(...ys)}–${Math.max(...ys)}`;
-      btnToggleYear.textContent = `年份：${range} ▾`;
-      btnToggleYear.style.color = "var(--accent)";
-    } else {
-      btnToggleYear.textContent = `年份：已選 ${checked.length} 年 ▾`;
-      btnToggleYear.style.color = "var(--accent)";
-    }
   }
 
-  yearListContainer.querySelectorAll('input[type="checkbox"]').forEach(i => {
-    i.addEventListener('change', refreshYearSelectionUI);
+  function renderYearItems() {
+    yearListContainer.innerHTML = '';
+    allYearOpts.forEach(y => {
+      const checked = selectedYears.has(y);
+      if (yearMulti) {
+        const lbl = document.createElement('label');
+        lbl.setAttribute('data-rq-year-item', y);
+        lbl.style.display = 'flex';
+        lbl.style.alignItems = 'center';
+        lbl.style.justifyContent = 'center';
+        lbl.style.gap = '4px';
+        lbl.style.padding = '6px 4px';
+        lbl.style.borderRadius = '9px';
+        lbl.style.border = '1px solid ' + (checked ? 'var(--accent, #2f74ff)' : 'var(--border, #444)');
+        lbl.style.background = checked ? 'rgba(47,116,255,0.14)' : 'transparent';
+        lbl.style.fontSize = '13px';
+        lbl.style.cursor = 'pointer';
+        const cb = document.createElement('input');
+        cb.type = 'checkbox';
+        cb.value = y;
+        cb.checked = checked;
+        cb.addEventListener('change', () => {
+          if (cb.checked) selectedYears.add(y);
+          else selectedYears.delete(y);
+          saveScopePref();
+          refreshScopeUI();
+        });
+        lbl.appendChild(cb);
+        lbl.appendChild(document.createTextNode(y + '年'));
+        yearListContainer.appendChild(lbl);
+      } else {
+        const b = document.createElement('button');
+        b.setAttribute('data-rq-year-item', y);
+        b.textContent = y + '年';
+        b.style.padding = '7px 4px';
+        b.style.borderRadius = '9px';
+        b.style.border = '1px solid ' + (checked ? 'var(--accent, #2f74ff)' : 'var(--border, #444)');
+        b.style.background = checked ? 'var(--accent, #2f74ff)' : 'transparent';
+        b.style.color = checked ? '#fff' : 'var(--fg, #fff)';
+        b.style.fontSize = '13px';
+        b.style.fontWeight = checked ? '700' : '500';
+        b.style.cursor = 'pointer';
+        b.onclick = () => {
+          selectedYears = new Set([y]);
+          openMenu = '';
+          saveScopePref();
+          refreshScopeUI();
+        };
+        yearListContainer.appendChild(b);
+      }
+    });
+  }
+
+  function refreshScopeUI() {
+    // 科目觸發按鈕
+    const subjOpen = openMenu === 'subject';
+    const subjEmpty = selectedSubjects.size === 0;
+    btnSubject.textContent = `${formatSubjectSummary()} ${subjOpen ? '▴' : '▾'}`;
+    btnSubject.setAttribute('aria-expanded', subjOpen ? 'true' : 'false');
+    btnSubject.style.background = subjOpen ? 'var(--accent, #2f74ff)' : 'var(--pill, #222)';
+    btnSubject.style.color = subjOpen ? '#fff' : (subjEmpty ? '#ff6b6b' : 'var(--fg, #fff)');
+    btnSubject.style.borderColor = subjEmpty ? '#ff6b6b' : (subjOpen ? 'var(--accent, #2f74ff)' : 'var(--border, #444)');
+
+    // 年份觸發按鈕
+    const yearOpen = openMenu === 'year';
+    const yearEmpty = selectedYears.size === 0;
+    btnYear.textContent = `${formatYearSummary()} ${yearOpen ? '▴' : '▾'}`;
+    btnYear.setAttribute('aria-expanded', yearOpen ? 'true' : 'false');
+    btnYear.style.background = yearOpen ? 'var(--accent, #2f74ff)' : 'var(--pill, #222)';
+    btnYear.style.color = yearOpen ? '#fff' : (yearEmpty ? '#ff6b6b' : 'var(--fg, #fff)');
+    btnYear.style.borderColor = yearEmpty ? '#ff6b6b' : (yearOpen ? 'var(--accent, #2f74ff)' : 'var(--border, #444)');
+
+    // 展開狀態（一次只展開一個，介面簡潔不拉長）
+    subjectPanel.style.display = subjOpen ? 'flex' : 'none';
+    yearPanel.style.display = yearOpen ? 'flex' : 'none';
+
+    // 科目表頭狀態
+    subjMultiCtrl.cb.checked = subjMulti;
+    subjAllCtrl.cb.checked = allSubjectOpts.length > 0 && selectedSubjects.size === allSubjectOpts.length;
+    if (subjEmpty) {
+      subjectHint.textContent = '請至少選一個科目';
+      subjectHint.style.color = '#ff6b6b';
+    } else if (subjMulti) {
+      subjectHint.textContent = `已選 ${selectedSubjects.size} / ${allSubjectOpts.length} 科`;
+      subjectHint.style.color = 'var(--muted, #aaa)';
+    } else {
+      subjectHint.textContent = '點選切換科目';
+      subjectHint.style.color = 'var(--muted, #aaa)';
+    }
+    subjDoneRow.style.display = subjMulti ? 'flex' : 'none';
+
+    // 年份表頭狀態
+    yearMultiCtrl.cb.checked = yearMulti;
+    yearAllCtrl.cb.checked = allYearOpts.length > 0 && selectedYears.size === allYearOpts.length;
+    if (yearEmpty) {
+      yearHint.textContent = '請至少選一個年份';
+      yearHint.style.color = '#ff6b6b';
+    } else if (yearMulti) {
+      yearHint.textContent = `已選 ${selectedYears.size} / ${allYearOpts.length} 年`;
+      yearHint.style.color = 'var(--muted, #aaa)';
+    } else {
+      yearHint.textContent = '點選切換年份';
+      yearHint.style.color = 'var(--muted, #aaa)';
+    }
+    yearDoneRow.style.display = yearMulti ? 'flex' : 'none';
+
+    if (subjOpen) renderSubjectItems();
+    if (yearOpen) renderYearItems();
+  }
+
+  btnSubject.onclick = () => {
+    openMenu = openMenu === 'subject' ? '' : 'subject';
+    refreshScopeUI();
+  };
+  btnYear.onclick = () => {
+    openMenu = openMenu === 'year' ? '' : 'year';
+    refreshScopeUI();
+  };
+
+  subjMultiCtrl.cb.addEventListener('change', () => {
+    subjMulti = !!subjMultiCtrl.cb.checked;
+    if (!subjMulti) {
+      const keep = Array.from(selectedSubjects)[0] || mainCurSubj || (allSubjectOpts[0] && allSubjectOpts[0].value);
+      selectedSubjects = new Set(keep ? [keep] : []);
+    }
+    saveScopePref();
+    refreshScopeUI();
   });
-  // 預設本年度（主畫面目前選的年份）
-  applyYearSelection(yearPresets[0].years);
+  subjAllCtrl.cb.addEventListener('change', () => {
+    if (subjAllCtrl.cb.checked) {
+      subjMulti = true;
+      selectedSubjects = new Set(allSubjectOpts.map(o => o.value));
+    } else {
+      selectedSubjects = new Set();
+    }
+    saveScopePref();
+    refreshScopeUI();
+  });
+
+  yearMultiCtrl.cb.addEventListener('change', () => {
+    yearMulti = !!yearMultiCtrl.cb.checked;
+    if (!yearMulti) {
+      const keep = Array.from(selectedYears)[0] || mainCurYear || sortedYearsDesc[0];
+      selectedYears = new Set(keep ? [keep] : []);
+    }
+    saveScopePref();
+    refreshScopeUI();
+  });
+  yearAllCtrl.cb.addEventListener('change', () => {
+    if (yearAllCtrl.cb.checked) {
+      yearMulti = true;
+      selectedYears = new Set(allYearOpts.slice());
+    } else {
+      selectedYears = new Set();
+    }
+    saveScopePref();
+    refreshScopeUI();
+  });
+
+  refreshScopeUI();
 
   const title = document.createElement('div');
-  title.textContent = '選擇題數';
+  title.textContent = '隨機測驗';
   title.style.fontWeight = '700';
   title.style.fontSize = '16px';
+
+  const countLbl = document.createElement('div');
+  countLbl.textContent = '選擇題數';
+  countLbl.style.fontWeight = '700';
+  countLbl.style.fontSize = '14px';
 
   const row1 = document.createElement('div');
   row1.style.display = 'flex';
@@ -5315,10 +5483,10 @@ function openRandomQuizPrepOverlay() {
 
   const counts = [1, 5, 10, 15, 20];
 
-
   const makeCountBtn = (n) => {
     const btn = document.createElement('button');
     btn.textContent = n === 1 ? '1題' : String(n);
+    btn.setAttribute('data-rq-count', String(n));
     btn.style.flex = '1';
     btn.style.minWidth = '0';
     btn.style.padding = '8px 0';
@@ -5330,33 +5498,33 @@ function openRandomQuizPrepOverlay() {
     btn.style.fontSize = '14px';
 
     btn.onclick = async () => {
-      const checkedYears = Array.from(yearListContainer.querySelectorAll('input[type="checkbox"]:checked'))
-      .map(cb => String(cb.value || "").trim())
-      .filter(Boolean);
-
-      if (!checkedYears.length) {
-        alert("請至少選擇一個年份！");
+      const checkedSubjects = Array.from(selectedSubjects).filter(Boolean);
+      if (!checkedSubjects.length) {
+        openMenu = 'subject';
+        refreshScopeUI();
+        alert('請至少選擇一個科目！');
         return;
       }
 
-      let checkedSubjects = null;
-      if (currentScopeMode === 'cross') {
-        checkedSubjects = Array.from(subjectList.querySelectorAll('input[type="checkbox"]:checked'))
-          .map(cb => String(cb.value || '').trim())
-          .filter(Boolean);
-        if (!checkedSubjects.length) {
-          alert('請至少勾選一個科目');
-          return;
-        }
+      const checkedYears = Array.from(selectedYears).filter(Boolean);
+      if (!checkedYears.length) {
+        openMenu = 'year';
+        refreshScopeUI();
+        alert('請至少選擇一個年份！');
+        return;
       }
+
+      saveScopePref();
 
       // 關掉準備視窗並開始抽題
       try { mask.remove(); } catch {}
       showRandomQuizLoading('隨機抽題中，請稍候…');
       try {
-        const qs = (currentScopeMode === 'cross')
-          ? await buildCrossVolumeQuizQuestions(n, { subjects: checkedSubjects, years: checkedYears, noDup: rqNoDup() })
-          : await buildSingleSubjectQuizQuestions(n, { years: checkedYears, noDup: rqNoDup() });
+        const qs = await buildCrossVolumeQuizQuestions(n, {
+          subjects: checkedSubjects,
+          years: checkedYears,
+          noDup: rqNoDup(),
+        });
         if (!qs || !qs.length) {
           if (rqPickQuestions.exhausted) alert('這個範圍的題目都抽完了，可到「抽題方式」按「重置已抽題目」重新開始。');
           else alert('找不到任何可用題目 QQ');
@@ -5416,6 +5584,7 @@ function openRandomQuizPrepOverlay() {
   card.appendChild(title);
   card.appendChild(rowScope);
   card.appendChild(subjectPanel);
+  card.appendChild(yearPanel);
   const rowMode = document.createElement('div');
   rowMode.style.display = 'flex';
   rowMode.style.flexWrap = 'wrap';
@@ -5473,9 +5642,8 @@ function openRandomQuizPrepOverlay() {
   rowMode.appendChild(btnModeReset);
   refreshModeUI();
   card.appendChild(rowMode);
+  card.appendChild(countLbl);
   card.appendChild(row1);
-  card.appendChild(yearConfigRow);
-  card.appendChild(yearListContainer);
   card.appendChild(row2);
   card.appendChild(row3);
   mask.appendChild(card);
