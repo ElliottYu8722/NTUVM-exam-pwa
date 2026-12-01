@@ -370,14 +370,16 @@
     var g = new T.Group(), boxes = [], tanks = [], petBeds = [], M = I.mesh, toon = I.toon;
     function B(w, h, d) { return new T.BoxGeometry(w, h, d); }
     var floor = new T.Mesh(new T.PlaneGeometry(RW, RD), toon('#d9b88a')); floor.rotation.x = -Math.PI / 2; g.add(floor);
+    var walls = { back: new T.Group(), front: new T.Group(), left: new T.Group(), right: new T.Group() };
+    g.add(walls.back); g.add(walls.front); g.add(walls.left); g.add(walls.right);
     var wallMain = [], wallSide = [];
-    function wall(w, x, z, ry, col, arr) { var m = new T.Mesh(new T.PlaneGeometry(w, 3.6), toon(col)); m.position.set(x, 1.8, z); m.rotation.y = ry; g.add(m); if (arr) arr.push(m); return m; }
-    wall(RW, 0, -HD, 0, '#f6e7cf', wallMain); wall(RW, 0, HD, Math.PI, '#f6e7cf', wallMain);
-    wall(RD, -HW, 0, Math.PI / 2, '#f1dfc4', wallSide); wall(RD, HW, 0, -Math.PI / 2, '#f1dfc4', wallSide);
-    g.add(M(B(RW, 0.2, 0.1), '#c9a27a', 0, 0.1, -HD + 0.05));
+    function wall(parent, w, x, z, ry, col, arr) { var m = new T.Mesh(new T.PlaneGeometry(w, 3.6), toon(col)); m.position.set(x, 1.8, z); m.rotation.y = ry; parent.add(m); if (arr) arr.push(m); return m; }
+    wall(walls.back, RW, 0, -HD, 0, '#f6e7cf', wallMain); wall(walls.front, RW, 0, HD, Math.PI, '#f6e7cf', wallMain);
+    wall(walls.left, RD, -HW, 0, Math.PI / 2, '#f1dfc4', wallSide); wall(walls.right, RD, HW, 0, -Math.PI / 2, '#f1dfc4', wallSide);
+    walls.back.add(M(B(RW, 0.2, 0.1), '#c9a27a', 0, 0.1, -HD + 0.05));
 
     // 互動窗戶（靠近打開可看到沙灘、大海、太陽／月亮與隨時間變化的天空）
-    var win = new T.Group(); win.position.set(-1.75, 2.2, -HD + 0.04); g.add(win);
+    var win = new T.Group(); win.position.set(-1.75, 2.2, -HD + 0.04); walls.back.add(win);
     win.add(M(B(2.18, 0.10, 0.14), '#ffffff', 0, 0.78, 0.03)); // 上窗框
     win.add(M(B(2.26, 0.11, 0.18), '#ffffff', 0, -0.78, 0.05)); // 窗台
     win.add(M(B(0.10, 1.56, 0.14), '#ffffff', -1.04, 0, 0.03)); // 左窗框
@@ -423,7 +425,7 @@
     g.add(rugMesh);
 
     // 牆上正前方相框（點擊可新增/更換相片）
-    var frame = new T.Group(); frame.position.set(0.85, 2.15, -HD + 0.05); g.add(frame);
+    var frame = new T.Group(); frame.position.set(0.85, 2.15, -HD + 0.05); walls.back.add(frame);
     frame.add(M(B(1.56, 1.18, 0.08), '#7a4e26', 0, 0, 0.02, 1, 1, 1, 0.03));
     frame.add(M(B(1.38, 1.0, 0.05), '#fbf4e6', 0, 0, 0.045));
     var phTex = makeFrameTex('點我新增相片', null);
@@ -528,7 +530,7 @@
     boxes.push({ x0: 2.1, x1: 4.7, z0: -4.45, z1: -3.0 });
 
     // 書桌上方牆面壁掛書架與書本
-    var shelf = new T.Group(); shelf.position.set(3.4, 2.25, -HD + 0.18); g.add(shelf);
+    var shelf = new T.Group(); shelf.position.set(3.4, 2.25, -HD + 0.18); walls.back.add(shelf);
     shelf.add(M(B(2.0, 0.07, 0.34), '#b57d4a', 0, 0, 0, 1, 1, 1, 0.03));
     [['#e74c3c', -0.68, 0.34], ['#3498db', -0.52, 0.3], ['#f1c40f', -0.36, 0.36], ['#2ecc71', -0.2, 0.28]].forEach(function (bk) {
       shelf.add(M(B(0.12, bk[2], 0.24), bk[0], bk[1], 0.035 + bk[2] / 2, 0));
@@ -538,7 +540,7 @@
     shelf.add(miniPot);
 
     // 書桌正前方牆面便利貼軟木板（點擊可紀錄待辦／筆記，存在本機）
-    var stickyBoard = new T.Group(); stickyBoard.position.set(3.4, 1.48, -HD + 0.06); g.add(stickyBoard);
+    var stickyBoard = new T.Group(); stickyBoard.position.set(3.4, 1.48, -HD + 0.06); walls.back.add(stickyBoard);
     stickyBoard.add(M(B(1.56, 0.72, 0.05), '#7a4e26', 0, 0, 0, 1, 1, 1, 0.03));
     stickyBoard.add(M(B(1.44, 0.60, 0.04), '#cfa06a', 0, 0, 0.02));
     var stickySlots = [];
@@ -612,7 +614,7 @@
       tanks.push({ pet: fp, g: f, tb: tb, x: x, z: z, sc: sc, top: 0.64 + 1.0575 * sc, bot: 0.64 + 0.14 * sc, cy: 0.64 + 0.57 * sc, ph: 0, react: 0, rise: 0, boost: 0, bubs: bubs, jaw0: null });
     });
     // 關起來的衣櫥（在床的對面，前左牆面朝向床）
-    var wardrobe = new T.Group(); wardrobe.position.set(-3.75, 0, HD - 0.44); wardrobe.rotation.y = Math.PI; g.add(wardrobe);
+    var wardrobe = new T.Group(); wardrobe.position.set(-3.75, 0, HD - 0.44); wardrobe.rotation.y = Math.PI; walls.front.add(wardrobe);
     wardrobe.add(M(B(1.66, 2.34, 0.80), '#9c6a3e', 0, 1.17, 0, 1, 1, 1, 0.03));
     wardrobe.add(M(B(1.74, 0.10, 0.86), '#7a4e26', 0, 2.36, 0.01, 1, 1, 1, 0.03));
     wardrobe.add(M(B(1.68, 0.10, 0.82), '#7a4e26', 0, 0.05, 0.01));
@@ -629,7 +631,7 @@
     boxes.push({ x0: -4.62, x1: -2.88, z0: 3.62, z1: HD + 1 });
 
     // 衣櫥旁跟人一樣高的三層櫃（高 1.58m，擺放狗飼料包與堆疊罐頭）
-    var petShelf = new T.Group(); petShelf.position.set(-2.16, 0, HD - 0.34); petShelf.rotation.y = Math.PI; g.add(petShelf);
+    var petShelf = new T.Group(); petShelf.position.set(-2.16, 0, HD - 0.34); petShelf.rotation.y = Math.PI; walls.front.add(petShelf);
     petShelf.add(M(B(1.30, 1.58, 0.06), '#8f5e35', 0, 0.79, -0.28)); // 背板
     petShelf.add(M(B(0.07, 1.58, 0.60), '#a8703a', -0.615, 0.79, 0, 1, 1, 1, 0.03)); // 左側板
     petShelf.add(M(B(0.07, 1.58, 0.60), '#a8703a', 0.615, 0.79, 0, 1, 1, 1, 0.03)); // 右側板
@@ -676,7 +678,7 @@
     boxes.push({ x0: -2.84, x1: -1.48, z0: 3.82, z1: HD + 1 });
 
     // 右邊牆壁上方：變頻冷氣（高掛於右牆 x = HW）
-    var ac = new T.Group(); ac.position.set(HW - 0.16, 2.86, 2.45); ac.rotation.y = -Math.PI / 2; g.add(ac);
+    var ac = new T.Group(); ac.position.set(HW - 0.16, 2.86, 2.45); ac.rotation.y = -Math.PI / 2; walls.right.add(ac);
     ac.add(M(B(1.48, 0.40, 0.30), '#f6f8fa', 0, 0, 0, 1, 1, 1, 0.03));
     ac.add(M(B(1.44, 0.03, 0.04), '#c5d0dc', 0, 0.06, 0.145)); // 變頻金屬飾條
     ac.add(M(B(1.32, 0.09, 0.05), '#2d353e', 0, -0.11, 0.135)); // 出風口凹槽
@@ -688,7 +690,7 @@
     ac.userData = { type: 'inverter_ac', temp: 25 };
 
     // 變頻冷氣下方：20L 空氣清淨機（立式清淨／除濕機造型）
-    var airPurifier = new T.Group(); airPurifier.position.set(HW - 0.25, 0, 2.45); airPurifier.rotation.y = -Math.PI / 2; g.add(airPurifier);
+    var airPurifier = new T.Group(); airPurifier.position.set(HW - 0.25, 0, 2.45); airPurifier.rotation.y = -Math.PI / 2; walls.right.add(airPurifier);
     airPurifier.add(M(B(0.46, 0.84, 0.36), '#f5f7f9', 0, 0.44, 0, 1, 1, 1, 0.03)); // 20L 機身
     airPurifier.add(M(B(0.42, 0.04, 0.32), '#333b45', 0, 0.86, 0)); // 頂部出風口與控制面
     airPurifier.add(M(B(0.36, 0.025, 0.14), '#5a6573', 0, 0.885, -0.05)); // 頂部格柵
@@ -707,7 +709,7 @@
     boxes.push({ x0: HW - 0.52, x1: HW + 1, z0: 2.18, z1: 2.72 });
 
     // 書桌的正對面（x = 3.4, 前牆 z = HD）：房間門 + 門旁電燈按鈕
-    var door = new T.Group(); door.position.set(3.4, 0, HD - 0.04); door.rotation.y = Math.PI; g.add(door);
+    var door = new T.Group(); door.position.set(3.4, 0, HD - 0.04); door.rotation.y = Math.PI; walls.front.add(door);
     door.add(M(B(1.40, 2.44, 0.10), '#7a4e26', 0, 1.22, 0, 1, 1, 1, 0.03)); // 門框
     door.add(M(B(1.22, 2.34, 0.07), '#c99764', 0, 1.18, 0.03, 1, 1, 1, 0.03)); // 門片
     door.add(M(B(0.92, 0.86, 0.025), '#b88452', 0, 1.72, 0.068)); // 上裝飾框
@@ -718,7 +720,7 @@
     doorPlate.rotation.x = Math.PI / 2; door.add(doorPlate);
     door.userData = { oppositeDesk: true };
 
-    var lightSwitch = new T.Group(); lightSwitch.position.set(2.46, 1.32, HD - 0.05); lightSwitch.rotation.y = Math.PI; g.add(lightSwitch);
+    var lightSwitch = new T.Group(); lightSwitch.position.set(2.46, 1.32, HD - 0.05); lightSwitch.rotation.y = Math.PI; walls.front.add(lightSwitch);
     lightSwitch.add(M(B(0.22, 0.30, 0.03), '#f6f4ef', 0, 0, 0, 1, 1, 1, 0.03));
     lightSwitch.add(M(B(0.12, 0.10, 0.035), '#e4dfd4', 0, 0.045, 0.015)); // 主開關
     var swDial = M(new T.CylinderGeometry(0.038, 0.038, 0.03, 12), '#d5cec2', 0, -0.075, 0.02);
@@ -796,7 +798,7 @@
         ringMats: ringMats,
         eqBars: eqBars
       };
-      g.add(spk);
+      (side < 0 ? walls.left : walls.right).add(spk);
       if (side < 0) boxes.push({ x0: -HW - 1, x1: -HW + 0.72, z0: 0.08, z1: 0.82 });
       else boxes.push({ x0: HW - 0.72, x1: HW + 1, z0: 0.08, z1: 0.82 });
       return spk;
@@ -866,7 +868,7 @@
     g.add(partyRig);
 
     return {
-      group: g, boxes: boxes, tanks: tanks, petBeds: petBeds, quiltCover: quiltCover, win: win, frame: frame, lamp: lamp, stickyBoard: stickyBoard,
+      group: g, walls: walls, boxes: boxes, tanks: tanks, petBeds: petBeds, quiltCover: quiltCover, win: win, frame: frame, lamp: lamp, stickyBoard: stickyBoard,
       laptop: laptop, wardrobe: wardrobe, petShelf: petShelf, ac: ac, airPurifier: airPurifier, door: door, lightSwitch: lightSwitch,
       leftSpeaker: leftSpeaker, rightSpeaker: rightSpeaker, speakers: speakers, partyRig: partyRig,
       decorRefs: { wallMain: wallMain, wallSide: wallSide, rugMesh: rugMesh, quiltMeshes: quiltMeshes, plants: plants },
@@ -1090,6 +1092,7 @@
     });
     if (!this.findEntry(this.petId) && this.pets.length) this.petId = this.pets[0].id;
     this.camPos = new T.Vector3(0, 5, 8); this.lookAt = new T.Vector3(0, 1, 2.6);
+    this.updateWallCutaway();
     this.hud(); this.resize();
     this.onResize = function () { self.resize(); }; window.addEventListener('resize', this.onResize);
     this.state = 'play'; this.last = 0;
@@ -2679,8 +2682,18 @@
     var a = 1 - Math.exp(-dt * 5);
     this.camPos.x += (cx - this.camPos.x) * a; this.camPos.y += (cy - this.camPos.y) * a; this.camPos.z += (cz - this.camPos.z) * a;
     this.lookAt.x += (focus.x - this.lookAt.x) * a; this.lookAt.y += (fh - this.lookAt.y) * a; this.lookAt.z += (focus.z - this.lookAt.z) * a;
+    this.updateWallCutaway();
     this.cam.position.copy(this.camPos); this.cam.lookAt(this.lookAt);
     if (this.hint && this.tt > 7) { this.hint.remove(); this.hint = null; }
+  };
+  Room.prototype.updateWallCutaway = function () {
+    var w = this.world && this.world.walls;
+    if (!w || !this.camPos) return;
+    var p = this.camPos, m = 0.72;
+    if (w.front) w.front.visible = p.z < HD - m;
+    if (w.back) w.back.visible = p.z > -HD + m;
+    if (w.left) w.left.visible = p.x > -HW + m;
+    if (w.right) w.right.visible = p.x < HW - m;
   };
   Room.prototype.close = function (silent) {
     if (this.state === 'closed') return;

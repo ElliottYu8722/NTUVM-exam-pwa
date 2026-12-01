@@ -122,6 +122,7 @@
     tiely: B({ s: 0.52, col: '#f6eab0', col2: '#fbf2c8', col3: '#efdf98', hc: '#f9e66a', ck: '#f08a3a', crest: '#f6e06a', crestN: 3, bk: '#e8d8c8', tc: '#efdf98', tail: 1.0, eye: '#5a1f2a' }),
     slider: { sp: 'turtle', s: 0.62, col: '#5f8a3a', col2: '#e3d27a', col3: '#3f5f2a', skin: '#6f9a4a', ear: '#d9332b' },
     hedgehog: { sp: 'hedgehog', s: 0.58, col: '#7a5c47', col2: '#f4e6d2', col3: '#4a3527', col4: '#dfd0ba', skin: '#ebd6be' },
+    ferret: { sp: 'ferret', s: 0.64, col: '#eadcc3', col2: '#fffaf0', col3: '#3b2b22', col4: '#6e5240', skin: '#f0b2ba' },
     guineaPig: { sp: 'rodent', kind: 'guinea', s: 0.60, col: '#d97c3a', col2: '#fff8ee', col3: '#5b3a24', skin: '#f0b6be' },
     mapleHamster: { sp: 'rodent', kind: 'hamster', s: 0.50, col: '#b86d3b', col2: '#f8ead6', col3: '#5c3318', skin: '#f2b0bc' },
     hamsterYellow: { sp: 'rodent', kind: 'hamster', s: 0.50, col: '#f0be5e', col2: '#fff5dc', col3: '#c98c2b', skin: '#f5b6c2' },
@@ -519,12 +520,84 @@
     g.scale.setScalar(pr.s); U.scale = pr.s; g.userData = U;
     return g;
   }
+  function buildFerret(p, pr) {
+    var bc = p.bcs || 5, bw = 0.78 + 0.045 * bc;
+    var tw = 0.23 * bw, th = 0.21 * (0.88 + 0.028 * bc), tl = 0.66, leg = 0.16, hr = 0.20;
+    var g = new T.Group();
+    var U = { pr: pr, th: th, tl: tl, tw: tw, leg: leg, hr: hr, legs: [], ears: [], brows: [], cheeks: [], eyes: [], ferret: true };
+    var upper = new T.Group(); upper.position.y = leg * 0.72 + th * 0.92; g.add(upper); U.upper = upper; U.upperBase = upper.position.y;
+
+    // 長身柔韌的貂軀幹（奶油底毛＋淺棕背毛＋奶白腹部）
+    var torso = mesh(sph(1), pr.col, 0, 0, 0, tw, th, tl, 0.04); upper.add(torso); U.torso = torso;
+    upper.add(mesh(sph(1), pr.col2, 0, -th * 0.26, tl * 0.05, tw * 0.86, th * 0.72, tl * 0.88, 0.035));
+    upper.add(mesh(sph(1), pr.col4, 0, th * 0.28, -tl * 0.08, tw * 0.84, th * 0.68, tl * 0.72, 0.035));
+    // 細長微仰的頸部
+    var neck = mesh(new T.CapsuleGeometry(tw * 0.68, tl * 0.28, 6, 12), pr.col, 0, th * 0.34, tl * 0.78, 1, 1, 1, 0.045);
+    neck.rotation.x = Math.PI / 2 - 0.55; upper.add(neck);
+
+    // 四隻深巧克力色短腿與小腳掌（經典重點色雪貂）
+    [[-1, 1], [1, 1], [-1, -1], [1, -1]].forEach(function (lp) {
+      limb(g, U, pr, lp[0] * tw * 0.68, leg + 0.04, lp[1] * tl * 0.54, leg + 0.03, 0.046, pr.col3, lp[1] > 0, [-0.55, 0, 0.55]);
+    });
+
+    // 頭部：經典雪貂小盜賊眼罩（bandit mask）、奶油吻部、粉紅小鼻、圓潤小耳、白鬍鬚
+    var head = new T.Group(); head.position.set(0, th * 0.68, tl * 0.96);
+    upper.add(head); U.head = head; U.headBase = head.position.y;
+    head.add(mesh(sph(hr), pr.col2, 0, 0, 0, 0.96, 0.86, 1.06, 0.045));
+    // 頭頂淺棕毛暈
+    head.add(mesh(sph(hr * 0.78), pr.col4, 0, hr * 0.26, -hr * 0.22, 1.05, 0.82, 0.96, 0.04));
+    // 標誌性深色眼罩（左、右眼罩＋鼻樑橫帶）
+    var maskBridge = mesh(sph(hr * 0.44), pr.col3, 0, hr * 0.14, hr * 0.68, 1.55, 0.58, 0.62, 0.03);
+    maskBridge.userData = { part: 'ferret_mask' };
+    head.add(maskBridge);
+    [-1, 1].forEach(function (sd) {
+      var mk = mesh(sph(hr * 0.34), pr.col3, sd * hr * 0.48, hr * 0.12, hr * 0.58, 1.05, 0.88, 0.78, 0.03);
+      mk.userData = { part: 'ferret_mask' };
+      head.add(mk);
+    });
+    // 尖巧奶油吻部與粉紅小鼻頭
+    head.add(mesh(sph(hr * 0.44), pr.col2, 0, -hr * 0.14, hr * 0.88, 0.92, 0.76, 1.06, 0.04));
+    head.add(mesh(sph(hr * 0.14), pr.skin, 0, -hr * 0.08, hr * 1.32, 1.15, 0.88, 0.85));
+    // 圓潤小耳朵（深色耳背＋奶油耳緣＋粉紅耳內）
+    [-1, 1].forEach(function (sd) {
+      var er = mesh(sph(hr * 0.28), pr.col3, sd * hr * 0.74, hr * 0.62, -hr * 0.14, 0.42, 0.96, 0.92, 0.045);
+      er.rotation.z = -sd * 0.34;
+      er.add(mesh(sph(hr * 0.22), pr.col2, 0, 0, hr * 0.03, 0.48, 0.86, 0.78));
+      er.add(mesh(sph(hr * 0.15), pr.skin, 0, -hr * 0.02, hr * 0.06, 0.46, 0.72, 0.55));
+      head.add(er); U.ears.push(er);
+    });
+    // 細長白鬍鬚
+    [-1, 1].forEach(function (sd) {
+      [-0.14, 0.06].forEach(function (wy) {
+        var wh = mesh(new T.CylinderGeometry(0.004, 0.003, hr * 0.78, 5), '#ffffff', sd * hr * 0.52, -hr * 0.14 + wy * hr, hr * 1.02);
+        wh.rotation.z = Math.PI / 2 + sd * (wy * 1.3); wh.rotation.y = -sd * 0.22;
+        head.add(wh);
+      });
+    });
+
+    var jaw = mesh(sph(hr * 0.16), '#a84a5a', 0, -hr * 0.30, hr * 0.88, 1, 0.01, 0.75); head.add(jaw); U.jaw = jaw; U.jawR = hr * 0.16;
+    faceKit(head, U, hr, [hr * 0.48, hr * 0.16, hr * 0.72], hr * 0.15, '#141010', '#ff8aa8', '#f6efe4');
+
+    // 長而蓬鬆、尾端深巧克力色的貂尾
+    var tail = new T.Group(); tail.position.set(0, -th * 0.06, -tl * 0.94); tail.rotation.order = 'YXZ'; upper.add(tail); U.tail = tail;
+    for (var ti = 0; ti < 4; ti++) {
+      var tr = 0.085 * (1 - ti * 0.14);
+      var tcol = ti >= 2 ? pr.col3 : pr.col4;
+      var seg = mesh(new T.CapsuleGeometry(tr, 0.14, 5, 10), tcol, 0, ti * 0.03, -0.08 - ti * 0.14, 1, 1, 1, 0.04);
+      seg.rotation.x = Math.PI / 2 - 0.18 + ti * 0.08;
+      tail.add(seg);
+    }
+    tail.rotation.x = 0.12; U.tailBase = tail.rotation.x;
+    g.scale.setScalar(pr.s); U.scale = pr.s; g.userData = U;
+    return g;
+  }
   var SP_OUTFIT = {
     dog:      { hat: 0.8,  hs: 1,    cy: -0.5,  cz: -0.22, sx: 0.93, sy: 0.93, rx: 1.15, by: -0.9,  bz: 0.28, wingY: 0.92, wingZ: 0.05, wingS: 1.0,  eyeY: 0.12, eyeZ: 0.96, eyeW: 0.95, chestY: -0.82, chestZ: 0.36 },
     cat:      { hat: 0.8,  hs: 1,    cy: -0.5,  cz: -0.22, sx: 0.93, sy: 0.93, rx: 1.15, by: -0.9,  bz: 0.28, wingY: 0.92, wingZ: 0.05, wingS: 1.0,  eyeY: 0.12, eyeZ: 0.96, eyeW: 0.95, chestY: -0.82, chestZ: 0.36 },
     bird:     { hat: 0.82, hs: 0.9,  cy: -0.55, cz: -0.12, sx: 0.85, sy: 0.85, rx: 1.15, by: -0.9,  bz: 0.28, wingY: 0.45, wingZ: -0.55, wingS: 0.85, eyeY: 0.15, eyeZ: 0.92, eyeW: 1.05, chestY: -0.8,  chestZ: 0.35 },
     turtle:   { hat: 0.62, hs: 0.9,  cy: -0.2,  cz: -0.8,  sx: 0.7,  sy: 0.62, rx: 0,    by: -0.82, bz: -0.8, wingY: 1.35, wingZ: -0.05, wingS: 0.95, eyeY: 0.28, eyeZ: 1.05, eyeW: 0.95, chestY: -0.78, chestZ: -0.65 },
     hedgehog: { hat: 0.68, hs: 0.85, cy: -0.15, cz: -0.62, sx: 0.88, sy: 0.75, rx: 0.2,  by: -0.78, bz: -0.42, wingY: 1.12, wingZ: -0.08, wingS: 0.9,  eyeY: 0.18, eyeZ: 0.96, eyeW: 0.98, chestY: -0.68, chestZ: -0.25 },
+    ferret:   { hat: 0.72, hs: 0.88, cy: -0.42, cz: -0.35, sx: 0.88, sy: 0.82, rx: 0.85, by: -0.82, bz: -0.12, wingY: 1.02, wingZ: 0.02,  wingS: 0.92, eyeY: 0.16, eyeZ: 0.98, eyeW: 0.96, chestY: -0.76, chestZ: 0.10 },
     rodent:   { hat: 0.72, hs: 0.88, cy: -0.2,  cz: -0.58, sx: 0.9,  sy: 0.78, rx: 0.3,  by: -0.78, bz: -0.35, wingY: 1.05, wingZ: -0.04, wingS: 0.9,  eyeY: 0.18, eyeZ: 0.96, eyeW: 0.98, chestY: -0.70, chestZ: -0.20 },
     gecko:    { hat: 0.42, hs: 0.85, cy: -0.05, cz: -0.8,  sx: 0.8,  sy: 0.5,  rx: 0,    by: -0.56, bz: -0.8, wingY: 0.95, wingZ: 0.0,  wingS: 0.85, eyeY: 0.26, eyeZ: 0.95, eyeW: 1.05, chestY: -0.52, chestZ: -0.6 },
     frog:     { hat: 0.42, hs: 0.75, cy: -0.05, cz: -0.7,  sx: 0.85, sy: 0.46, rx: 0,    by: -0.52, bz: -0.7, wingY: 0.92, wingZ: -0.15, wingS: 0.9,  eyeY: 0.52, eyeZ: 0.68, eyeW: 0.95, chestY: -0.45, chestZ: -0.52 },
@@ -1803,6 +1876,7 @@
       bird: { hat: 0.82, hs: 0.9, cy: -0.55, cz: -0.12, sx: 0.85, sy: 0.85, rx: 1.15, by: -0.9, bz: 0.28 },
       turtle: { hat: 0.62, hs: 0.9, cy: -0.2, cz: -0.8, sx: 0.7, sy: 0.62, rx: 0 },
       hedgehog: { hat: 0.68, hs: 0.85, cy: -0.15, cz: -0.62, sx: 0.88, sy: 0.75, rx: 0.2, by: -0.78, bz: -0.42 },
+      ferret: { hat: 0.72, hs: 0.88, cy: -0.42, cz: -0.35, sx: 0.88, sy: 0.82, rx: 0.85, by: -0.82, bz: -0.12 },
       rodent: { hat: 0.72, hs: 0.88, cy: -0.2, cz: -0.58, sx: 0.9, sy: 0.78, rx: 0.3, by: -0.78, bz: -0.35 },
       gecko: { hat: 0.42, hs: 0.85, cy: -0.05, cz: -0.8, sx: 0.8, sy: 0.5, rx: 0 },
       frog: { hat: 0.42, hs: 0.75, cy: -0.05, cz: -0.7, sx: 0.85, sy: 0.46, rx: 0 },
@@ -1861,7 +1935,7 @@
   }
   function buildPet(p, ageF) {
     var pr = PARAMS[p.breedId] || PARAMS.mixdog, eg0;
-    var EXB = { bird: buildBird, turtle: buildTurtle, gecko: buildGecko, frog: buildFrog, fish: buildFish, hedgehog: buildHedgehog, rodent: buildRodent };
+    var EXB = { bird: buildBird, turtle: buildTurtle, gecko: buildGecko, frog: buildFrog, fish: buildFish, hedgehog: buildHedgehog, ferret: buildFerret, rodent: buildRodent };
     if (EXB[pr.sp]) {
       eg0 = EXB[pr.sp](p, pr);
       var eWear = p.wear && p.items && p.items.clothes && p.items.clothes[p.wear] ? p.wear : '';
@@ -2514,7 +2588,7 @@
     R.bowl.visible = R.water.visible = sp === 'dog' || sp === 'cat';
     R.cageS.visible = sp === 'bird' && !it.stroller; R.cageL.visible = sp === 'bird' && !!it.stroller;
     R.perch.visible = sp === 'bird' && !!it.harness;
-    var lizard = sp === 'gecko' || sp === 'frog' || sp === 'hedgehog' || sp === 'rodent';
+    var lizard = sp === 'gecko' || sp === 'frog' || sp === 'hedgehog' || sp === 'ferret' || sp === 'rodent';
     R.tub.visible = sp === 'turtle'; R.box.visible = lizard && !it.stroller; R.terra.visible = lizard && !!it.stroller;
     R.uvb.visible = !!it.uvb && (sp === 'turtle' || sp === 'gecko');
     if (R.stroller) R.stroller.visible = !!p._previewStroller && (sp === 'dog' || sp === 'cat');
