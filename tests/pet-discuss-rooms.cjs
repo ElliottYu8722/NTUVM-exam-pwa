@@ -403,6 +403,59 @@ function makeNode3D(kind, geo, mat) {
   assert.strictEqual(stillThere.length, 0, 'Deleted room must disappear from UI immediately even under permission-denied');
   D.closeMenu();
 
+  // 8. Regression test: newly created room where initial Firestore doc onSnapshot returns exists:false MUST NOT kick host!
+  let docCb = null;
+  win.db = {
+    collection: () => ({
+      doc: (id) => ({
+        get: () => Promise.resolve({ id, exists: false }),
+        set: () => Promise.reject({ code: 'permission-denied' }),
+        update: () => Promise.reject({ code: 'permission-denied' }),
+        delete: () => Promise.resolve(),
+        onSnapshot: (cb) => { docCb = cb; cb({ id, exists: false }); return () => {}; },
+        collection: () => ({ onSnapshot: () => () => {}, where: () => ({ onSnapshot: () => () => {} }), add: () => Promise.resolve() })
+      }),
+      onSnapshot: (cb) => { cb({ forEach() {} }); return () => {}; }
+    })
+  };
+  state.owner = hostOwner;
+  toasts.length = 0;
+  const rRace = await D.createRoom({ name: '不會秒跳房', seatCount: 5, permanent: false });
+  assert(rRace.ok);
+  const entRace = await D.enterRoom(rRace.room.id, '');
+  assert(entRace.ok);
+  await new Promise((r) => setImmediate(r));
+  await new Promise((r) => setImmediate(r));
+  assert(D.current() && D.current().state === 'play', 'Host must stay inside newly created room even when initial Firestore snapshot has exists:false');
+  assert(!toasts.includes('房主已刪除討論室'), 'Must NOT falsely toast 房主已刪除討論室 on room creation');
+  D.current().close();
+
+  // And when a GUEST has seen exists:true and then host deletes (exists:false), guest MUST exit with toast!
+  const guestDocData = { id: 'LIVE99', name: '雲端房', hostCode: 'HOST1111', hostName: '小明', seatCount: 5, permanent: false, createdTs: Date.now(), updatedTs: Date.now(), members: { HOST1111: { code: 'HOST1111', name: '小明', ts: Date.now() } }, kicked: {} };
+  let guestSnapCb = null;
+  win.db = {
+    collection: () => ({
+      doc: (id) => ({
+        get: () => Promise.resolve({ id, exists: true, data: () => guestDocData }),
+        set: () => Promise.resolve(),
+        update: () => Promise.resolve(),
+        delete: () => Promise.resolve(),
+        onSnapshot: (cb) => { guestSnapCb = cb; cb({ id, exists: true, data: () => guestDocData }); return () => {}; },
+        collection: () => ({ onSnapshot: () => () => {}, where: () => ({ onSnapshot: () => () => {} }), add: () => Promise.resolve() })
+      }),
+      onSnapshot: () => () => {}
+    })
+  };
+  state.owner = guestOwner;
+  toasts.length = 0;
+  await D.enterRoom('LIVE99', '');
+  await new Promise((r) => setImmediate(r));
+  await new Promise((r) => setImmediate(r));
+  assert(D.current() && D.current().state === 'play', 'Guest should be inside LIVE99');
+  guestSnapCb({ id: 'LIVE99', exists: false });
+  assert.strictEqual(D.current(), null, 'Guest must exit when host deletes an active cloud room');
+  assert(toasts.includes('房主已刪除討論室'), 'Guest should see 房主已刪除討論室 toast when host deletes room');
+
   assert(boardTexts.includes('總圖討論室'), 'Whiteboard must display 總圖討論室');
   assert(!boardTexts.some((t) => /ntu/i.test(t)), 'Whiteboard must NOT contain NTU text');
   console.log('PASS: Main Library discussion room buttons, lobby menu, 3D round table & rolling swivel chairs (default 5 / custom), study, group voice call, password copy/parse, permanent save, host-only delete & host kick tests passed');

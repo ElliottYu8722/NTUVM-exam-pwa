@@ -242,12 +242,14 @@
     var permanent = !!opts.permanent;
     var now = Date.now();
     var id = rid(6);
+    var initMembers = {};
+    initMembers[o.friendCode] = { code: o.friendCode, name: o.name || '房主', look: o.look || null, pets: [], seatIdx: -1, act: 'idle', micOn: false, muted: false, ts: now };
     var room = normRoom({
       id: id, name: name,
       hostCode: o.friendCode, hostName: o.name || '房主',
       seatCount: seatCount, password: password, permanent: permanent,
       createdTs: now, updatedTs: now,
-      members: {}, kicked: {}
+      members: initMembers, kicked: {}
     }, id);
     upsertLocalRoom(room);
     var d = db();
@@ -1214,8 +1216,9 @@
       var patch = { updatedTs: now };
       patch['members.' + o.friendCode] = mEntry;
       d.collection(COL).doc(this.room.id).update(patch).catch(function () {
-        var m2 = {}; m2[o.friendCode] = mEntry;
-        d.collection(COL).doc(this.room.id).set({ members: m2, updatedTs: now }, { merge: true }).catch(function () {});
+        if (this.isHost()) {
+          d.collection(COL).doc(this.room.id).set(this.room, { merge: true }).catch(function () {});
+        }
       }.bind(this));
     }
     this.updateHeader();
@@ -1223,14 +1226,18 @@
   DiscussRoom.prototype.subscribeRoom = function () {
     var self = this, d = db(), o = me();
     if (!d || !o) return;
+    this._seenCloudExists = false;
     try {
       this.roomUnsub = d.collection(COL).doc(this.room.id).onSnapshot(function (snap) {
         if (self.state === 'closed') return;
         if (!snap || !snap.exists) {
-          toast('房主已刪除討論室');
-          self.close();
+          if (self._seenCloudExists && !self.isHost()) {
+            toast('房主已刪除討論室');
+            self.close();
+          }
           return;
         }
+        self._seenCloudExists = true;
         var nr = normRoom(snap.data(), snap.id);
         if (!nr) return;
         self.room = nr;
