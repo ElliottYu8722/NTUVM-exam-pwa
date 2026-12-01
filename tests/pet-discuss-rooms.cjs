@@ -75,11 +75,24 @@ function makeNode3D(kind, geo, mat) {
   const navigator = {
     clipboard: { writeText: (t) => { copiedText = t; return Promise.resolve(); } },
     mediaDevices: {
-      getUserMedia: () => Promise.resolve({
-        tracks: [{ enabled: true, stopped: false, stop() { this.stopped = true; } }],
-        getTracks() { return this.tracks; },
-        getAudioTracks() { return this.tracks; }
-      })
+      getUserMedia: (opts) => {
+        const kind = opts && opts.video ? 'video' : 'audio';
+        const tr = { kind, enabled: true, stopped: false, stop() { this.stopped = true; } };
+        return Promise.resolve({
+          tracks: [tr],
+          getTracks() { return this.tracks; },
+          getAudioTracks() { return kind === 'audio' ? this.tracks : []; },
+          getVideoTracks() { return kind === 'video' ? this.tracks : []; }
+        });
+      },
+      getDisplayMedia: () => {
+        const tr = { kind: 'video', enabled: true, stopped: false, stop() { this.stopped = true; } };
+        return Promise.resolve({
+          tracks: [tr],
+          getTracks() { return this.tracks; },
+          getVideoTracks() { return this.tracks; }
+        });
+      }
     }
   };
 
@@ -246,6 +259,23 @@ function makeNode3D(kind, geo, mat) {
   assert.strictEqual(sentBub.length, 1, 'Sent group chat message must appear in modal');
   assert.strictEqual(dr.chatMessages.length, 1);
   dr.closeChatModal();
+
+  // 4c. Test P2P 視訊 (Camera) & 分享螢幕 (Screen Share) + media preview tiles & tap-to-enlarge
+  assert(dr.camBtn && dr.camBtn.textContent === '視訊', 'DiscussRoom must have 視訊 button');
+  assert(dr.screenBtn && dr.screenBtn.textContent === '分享螢幕', 'DiscussRoom must have 分享螢幕 button');
+  const camRes = await dr.toggleCamera();
+  assert(camRes.ok && dr.voice.camOn === true, 'Camera should turn ON');
+  const scrRes = await dr.toggleScreen();
+  assert(scrRes.ok && dr.voice.screenOn === true, 'Screen share should turn ON');
+  const tiles = findAll(dr.mediaBar, (n) => n.getAttribute && n.getAttribute('data-media-tile'));
+  assert.strictEqual(tiles.length, 2, 'Media bar should display both camera & screen-share preview tiles');
+  tiles[1].onclick();
+  assert(dr.mediaFocus && dr.mediaFocus.id === 'petDiscussMediaFocus', 'Clicking video tile must open enlarged focus view');
+  dr.closeMediaFocus();
+  await dr.toggleCamera();
+  await dr.toggleScreen();
+  assert.strictEqual(dr.voice.camOn, false);
+  assert.strictEqual(dr.voice.screenOn, false);
   dr.close();
 
   // 5. Verify password enforcement, host-only permanent toggle, host-only delete & host-only kick!

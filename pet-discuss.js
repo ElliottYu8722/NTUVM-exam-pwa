@@ -540,9 +540,15 @@
     this.onUpdate = onUpdate || function () {};
     this.active = false;
     this.muted = false;
+    this.camOn = false;
+    this.screenOn = false;
     this.localStream = null;
+    this.camStream = null;
+    this.screenStream = null;
     this.peers = {};
+    this.senders = {};
     this.audios = {};
+    this.remoteVideos = {};
     this.sigUnsub = null;
     this.seenSigs = {};
   }
@@ -565,6 +571,90 @@
       self.listenSignals();
       self.onUpdate();
       return { ok: true, hasMic: res.hasMic, msg: res.hasMic ? '已加入群組語音通話 🎙️' : '已加入通話（無麥克風，僅收聽模式）' };
+    });
+  };
+  GroupVoice.prototype.attachExtraTracks = function (peerCode, pc) {
+    if (!pc || !pc.addTrack) return;
+    var sd = this.senders[peerCode] = this.senders[peerCode] || {};
+    if (this.camStream && !sd.cam && this.camStream.getVideoTracks) {
+      var vt = this.camStream.getVideoTracks()[0];
+      if (vt) sd.cam = pc.addTrack(vt, this.camStream);
+    }
+    if (this.screenStream && !sd.screen && this.screenStream.getVideoTracks) {
+      var st = this.screenStream.getVideoTracks()[0];
+      if (st) sd.screen = pc.addTrack(st, this.screenStream);
+    }
+  };
+  GroupVoice.prototype.renegotiateAll = function () {
+    var self = this;
+    Object.keys(this.peers).forEach(function (code) {
+      var pc = self.peers[code];
+      if (!pc || !pc.createOffer) return;
+      self.attachExtraTracks(code, pc);
+      pc.createOffer().then(function (off) {
+        return pc.setLocalDescription(off).then(function () { self.sendSignal(code, 'offer', off); });
+      }).catch(function () {});
+    });
+  };
+  GroupVoice.prototype.stopStreamKind = function (kind) {
+    var key = kind === 'screen' ? 'screenStream' : 'camStream';
+    var flag = kind === 'screen' ? 'screenOn' : 'camOn';
+    var st = this[key];
+    this[flag] = false;
+    this[key] = null;
+    Object.keys(this.peers).forEach(function (code) {
+      var pc = this.peers[code], sd = this.senders[code];
+      if (pc && sd && sd[kind] && pc.removeTrack) {
+        try { pc.removeTrack(sd[kind]); } catch (e) {}
+        delete sd[kind];
+      }
+    }, this);
+    if (st && st.getTracks) {
+      st.getTracks().forEach(function (tr) { try { tr.stop(); } catch (e) {} });
+    }
+    this.renegotiateAll();
+    this.onUpdate();
+  };
+  GroupVoice.prototype.toggleCamera = function () {
+    var self = this;
+    if (this.camOn) {
+      this.stopStreamKind('cam');
+      return Promise.resolve({ ok: true, on: false, msg: '已關閉視訊鏡頭' });
+    }
+    var md = typeof navigator !== 'undefined' && navigator.mediaDevices && typeof navigator.mediaDevices.getUserMedia === 'function';
+    if (!md) return Promise.resolve({ ok: false, on: false, msg: '此瀏覽器不支援開啟視訊鏡頭' });
+    return navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 640 }, height: { ideal: 360 }, frameRate: { ideal: 20 } } }).then(function (st) {
+      self.camStream = st;
+      self.camOn = true;
+      if (!self.active) { self.active = true; self.listenSignals(); }
+      var vt = st.getVideoTracks && st.getVideoTracks()[0];
+      if (vt) vt.onended = function () { if (self.camOn) self.stopStreamKind('cam'); };
+      self.renegotiateAll();
+      self.onUpdate();
+      return { ok: true, on: true, msg: '已開啟視訊（P2P 直連，不耗 Firebase 流量）' };
+    }, function () {
+      return { ok: false, on: false, msg: '無法存取視訊鏡頭（請允許相機權限）' };
+    });
+  };
+  GroupVoice.prototype.toggleScreen = function () {
+    var self = this;
+    if (this.screenOn) {
+      this.stopStreamKind('screen');
+      return Promise.resolve({ ok: true, on: false, msg: '已停止分享螢幕' });
+    }
+    var md = typeof navigator !== 'undefined' && navigator.mediaDevices && typeof navigator.mediaDevices.getDisplayMedia === 'function';
+    if (!md) return Promise.resolve({ ok: false, on: false, msg: '此裝置或瀏覽器不支援分享螢幕（建議使用電腦瀏覽器）' });
+    return navigator.mediaDevices.getDisplayMedia({ video: true, audio: false }).then(function (st) {
+      self.screenStream = st;
+      self.screenOn = true;
+      if (!self.active) { self.active = true; self.listenSignals(); }
+      var vt = st.getVideoTracks && st.getVideoTracks()[0];
+      if (vt) vt.onended = function () { if (self.screenOn) { self.stopStreamKind('screen'); toast('已停止分享螢幕'); } };
+      self.renegotiateAll();
+      self.onUpdate();
+      return { ok: true, on: true, msg: '已開始分享螢幕（P2P 直連，點擊畫面可放大）' };
+    }, function () {
+      return { ok: false, on: false, msg: '已取消分享螢幕' };
     });
   };
   GroupVoice.prototype.toggleMute = function () {
@@ -614,12 +704,23 @@
     if (this.localStream && pc.addTrack) {
       this.localStream.getTracks().forEach(function (tr) { pc.addTrack(tr, self.localStream); });
     }
+    this.attachExtraTracks(peerCode, pc);
     pc.onicecandidate = function (ev) {
       if (ev && ev.candidate) self.sendSignal(peerCode, 'ice', ev.candidate);
     };
     pc.ontrack = function (ev) {
       var stream = ev && ev.streams && ev.streams[0];
       if (!stream || typeof document === 'undefined') return;
+      var isVid = (ev.track && ev.track.kind === 'video') || (stream.getVideoTracks && stream.getVideoTracks().length > 0);
+      if (isVid) {
+        var vidKey = peerCode + '_' + (stream.id || 'v');
+        self.remoteVideos[vidKey] = { code: peerCode, stream: stream };
+        if (ev.track) {
+          ev.track.onended = function () { delete self.remoteVideos[vidKey]; self.onUpdate(); };
+        }
+        self.onUpdate();
+        return;
+      }
       var au = self.audios[peerCode];
       if (!au) {
         au = document.createElement('audio');
@@ -669,17 +770,24 @@
   };
   GroupVoice.prototype.dropPeer = function (code) {
     if (this.peers[code]) { try { this.peers[code].close(); } catch (e) {} delete this.peers[code]; }
+    if (this.senders[code]) delete this.senders[code];
     if (this.audios[code]) { try { this.audios[code].remove(); } catch (e) {} delete this.audios[code]; }
+    Object.keys(this.remoteVideos).forEach(function (k) {
+      if (this.remoteVideos[k] && this.remoteVideos[k].code === code) delete this.remoteVideos[k];
+    }, this);
   };
   GroupVoice.prototype.leave = function () {
     this.active = false;
     this.muted = false;
+    this.camOn = false;
+    this.screenOn = false;
     if (this.sigUnsub) { try { this.sigUnsub(); } catch (e) {} this.sigUnsub = null; }
     Object.keys(this.peers).forEach(function (c) { this.dropPeer(c); }, this);
-    if (this.localStream && this.localStream.getTracks) {
-      this.localStream.getTracks().forEach(function (tr) { try { tr.stop(); } catch (e) {} });
-    }
-    this.localStream = null;
+    [this.localStream, this.camStream, this.screenStream].forEach(function (st) {
+      if (st && st.getTracks) st.getTracks().forEach(function (tr) { try { tr.stop(); } catch (e) {} });
+    });
+    this.localStream = null; this.camStream = null; this.screenStream = null;
+    this.remoteVideos = {}; this.senders = {};
     this.onUpdate();
   };
 
@@ -851,13 +959,25 @@
     function jup(e) { if (e.pointerId !== pid) return; on = false; self.jx = 0; self.jy = 0; thumb.style.left = '34px'; thumb.style.top = '34px'; }
     zone.addEventListener('pointerup', jup); zone.addEventListener('pointercancel', jup);
 
-    // 右下互動按鈕（群組訊息、群組通話、靜音、讀書）
-    var side = el('div', 'position:absolute;right:14px;bottom:calc(28px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:9px;align-items:flex-end;z-index:3');
-    this.muteBtn = this.mkBtn('靜音', 'background:#607d8b;min-width:104px;display:none', function () { self.toggleMute(); });
+    // 視訊與分享螢幕浮動小窗列（僅在有人開鏡頭或分享螢幕時顯示，點擊可放大）
+    this.mediaBar = el('div', 'position:absolute;left:12px;top:calc(max(10px,env(safe-area-inset-top)) + 68px);display:none;flex-direction:column;gap:8px;max-height:56vh;overflow-y:auto;z-index:4');
+    this.mediaBar.id = 'petDiscussMediaBar';
+    ['pointerdown', 'touchstart', 'touchmove', 'wheel'].forEach(function (evName) { self.mediaBar.addEventListener(evName, function (e) { e.stopPropagation(); }); });
+    wrap.appendChild(this.mediaBar);
+
+    // 右下互動按鈕（視訊、分享螢幕、靜音、群組訊息、群組通話、讀書）
+    var side = el('div', 'position:absolute;right:14px;bottom:calc(28px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px;align-items:flex-end;z-index:3');
+    this.screenBtn = this.mkBtn('分享螢幕', 'background:#2f6b8a;min-width:104px;padding:8px 12px;font-size:13px', function () { self.toggleScreen(); });
+    if (this.screenBtn.setAttribute) this.screenBtn.setAttribute('data-discuss-screen-btn', '1');
+    this.camBtn = this.mkBtn('視訊', 'background:#4878a8;min-width:104px;padding:8px 12px;font-size:13px', function () { self.toggleCamera(); });
+    if (this.camBtn.setAttribute) this.camBtn.setAttribute('data-discuss-cam-btn', '1');
+    this.muteBtn = this.mkBtn('靜音', 'background:#607d8b;min-width:104px;padding:8px 12px;font-size:13px;display:none', function () { self.toggleMute(); });
     this.chatBtn = this.mkBtn('群組訊息', 'background:#2b8cc4;min-width:104px', function () { self.openChatModal(); });
     if (this.chatBtn.setAttribute) this.chatBtn.setAttribute('data-discuss-chat-btn', '1');
     this.callBtn = this.mkBtn('群組通話', 'background:#8d6bd1;min-width:104px', function () { self.toggleCall(); });
     this.studyBtn = this.mkBtn('讀書', 'background:#3f8f63;min-width:104px', function () { self.toggleStudy(); });
+    side.appendChild(this.screenBtn);
+    side.appendChild(this.camBtn);
     side.appendChild(this.muteBtn);
     side.appendChild(this.chatBtn);
     side.appendChild(this.callBtn);
@@ -944,6 +1064,81 @@
     toast(m ? '已靜音 🔇' : '已取消靜音 🎙️');
     this.pushMember(true);
   };
+  DiscussRoom.prototype.toggleCamera = function () {
+    var self = this;
+    return this.voice.toggleCamera().then(function (r) {
+      toast(r.msg);
+      self.pushMember(true);
+      self.syncVoicePeers();
+      return r;
+    });
+  };
+  DiscussRoom.prototype.toggleScreen = function () {
+    var self = this;
+    return this.voice.toggleScreen().then(function (r) {
+      toast(r.msg);
+      self.pushMember(true);
+      self.syncVoicePeers();
+      return r;
+    });
+  };
+  DiscussRoom.prototype.closeMediaFocus = function () {
+    if (this.mediaFocus) { this.mediaFocus.remove(); this.mediaFocus = null; }
+  };
+  DiscussRoom.prototype.openMediaFocus = function (label, stream, muted) {
+    var self = this;
+    this.closeMediaFocus();
+    var ov = el('div', 'position:fixed;inset:0;z-index:10023;background:rgba(10,12,16,.86);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;gap:10px');
+    ov.id = 'petDiscussMediaFocus';
+    ov.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+    ov.addEventListener('click', function (e) { if (e.target === ov) self.closeMediaFocus(); });
+    var bar = el('div', 'display:flex;align-items:center;gap:10px;width:min(920px,100%)');
+    bar.appendChild(el('b', 'flex:1;color:#fff;font-size:15px', label));
+    var cb = el('button', 'border:0;border-radius:10px;padding:7px 14px;background:#fff;color:#1e2228;font-weight:700;cursor:pointer', '縮小');
+    cb.onclick = function () { self.closeMediaFocus(); };
+    bar.appendChild(cb);
+    var vid = el('video', 'max-width:min(920px,100%);max-height:78vh;border-radius:14px;background:#000;object-fit:contain');
+    vid.autoplay = true; vid.muted = !!muted;
+    if (vid.setAttribute) { vid.setAttribute('playsinline', ''); vid.setAttribute('autoplay', ''); }
+    vid.srcObject = stream;
+    if (vid.play) try { vid.play().catch(function () {}); } catch (e) {}
+    ov.appendChild(bar); ov.appendChild(vid);
+    this.mediaFocus = ov;
+    this.el.appendChild(ov);
+  };
+  DiscussRoom.prototype.renderMediaBar = function () {
+    var self = this, bar = this.mediaBar;
+    if (!bar) return;
+    bar.innerHTML = '';
+    var tiles = [];
+    if (this.voice.camOn && this.voice.camStream) {
+      tiles.push({ key: 'me_cam', label: '你・視訊', stream: this.voice.camStream, muted: true });
+    }
+    if (this.voice.screenOn && this.voice.screenStream) {
+      tiles.push({ key: 'me_screen', label: '你・螢幕分享', stream: this.voice.screenStream, muted: true });
+    }
+    Object.keys(this.voice.remoteVideos || {}).forEach(function (k) {
+      var rv = self.voice.remoteVideos[k];
+      if (!rv || !rv.stream) return;
+      var pl = self.players[rv.code];
+      var nm = (pl && pl.name) || rv.code;
+      tiles.push({ key: k, label: nm + '・畫面', stream: rv.stream, muted: false });
+    });
+    bar.style.display = tiles.length ? 'flex' : 'none';
+    tiles.forEach(function (t) {
+      var wrap = el('div', 'position:relative;width:148px;height:96px;border-radius:12px;overflow:hidden;background:#12151c;border:2px solid rgba(255,255,255,.35);box-shadow:0 6px 18px rgba(0,0,0,.35);cursor:pointer');
+      if (wrap.setAttribute) wrap.setAttribute('data-media-tile', t.key);
+      var vid = el('video', 'width:100%;height:100%;object-fit:cover;display:block');
+      vid.autoplay = true; vid.muted = !!t.muted;
+      if (vid.setAttribute) { vid.setAttribute('playsinline', ''); vid.setAttribute('autoplay', ''); }
+      vid.srcObject = t.stream;
+      if (vid.play) try { vid.play().catch(function () {}); } catch (e) {}
+      var cap = el('div', 'position:absolute;left:4px;bottom:4px;right:4px;font-size:11px;font-weight:700;background:rgba(16,18,24,.72);color:#fff;padding:2px 6px;border-radius:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis', t.label + ' ⤢');
+      wrap.appendChild(vid); wrap.appendChild(cap);
+      wrap.onclick = function () { self.openMediaFocus(t.label, t.stream, t.muted); };
+      bar.appendChild(wrap);
+    });
+  };
   DiscussRoom.prototype.syncCallUi = function () {
     if (this.callBtn) {
       this.callBtn.textContent = this.voice.active ? '掛斷通話' : '群組通話';
@@ -954,12 +1149,22 @@
       this.muteBtn.textContent = this.voice.muted ? '取消靜音' : '靜音';
       this.muteBtn.style.background = this.voice.muted ? '#d9822b' : '#607d8b';
     }
+    if (this.camBtn) {
+      this.camBtn.textContent = this.voice.camOn ? '關視訊' : '視訊';
+      this.camBtn.style.background = this.voice.camOn ? '#2e9e66' : '#4878a8';
+    }
+    if (this.screenBtn) {
+      this.screenBtn.textContent = this.voice.screenOn ? '停止分享' : '分享螢幕';
+      this.screenBtn.style.background = this.voice.screenOn ? '#d97a2b' : '#2f6b8a';
+    }
+    this.renderMediaBar();
   };
   DiscussRoom.prototype.syncVoicePeers = function () {
     if (!this.voice.active) return;
     var codes = [];
     Object.keys(this.players).forEach(function (k) {
-      if (this.players[k].data && this.players[k].data.micOn) codes.push(k);
+      var d = this.players[k].data;
+      if (d && (d.micOn || d.camOn || d.screenOn)) codes.push(k);
     }, this);
     this.voice.syncPeers(codes);
   };
@@ -986,6 +1191,8 @@
       act: this.sitting ? 'study' : (this.moving ? 'walk' : 'idle'),
       micOn: !!this.voice.active,
       muted: !!this.voice.muted,
+      camOn: !!this.voice.camOn,
+      screenOn: !!this.voice.screenOn,
       ts: now
     };
     this.room.members = this.room.members || {};
@@ -1492,6 +1699,7 @@
     this.saveStudy();
     this.closeMembersModal();
     this.closeChatModal();
+    this.closeMediaFocus();
     this.voice.leave();
     this.state = 'closed';
     if (this.raf) cancelAnimationFrame(this.raf);
