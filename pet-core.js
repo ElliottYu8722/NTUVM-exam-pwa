@@ -131,6 +131,8 @@
     { id: 'gsd', name: '德國牧羊犬', sp: 'dog', tier: 'hard' },
     { id: 'twnative', name: '台灣土狗', sp: 'dog', tier: 'mid' },
     { id: 'shiba', name: '柴犬', sp: 'dog', tier: 'mid' },
+    { id: 'borderCollie', name: '邊境牧羊犬（黑白）', sp: 'dog', tier: 'mid' },
+    { id: 'borderCollieGold', name: '邊境牧羊犬（黃白）', sp: 'dog', tier: 'mid' },
     { id: 'mixdog', name: '米克斯', sp: 'dog', tier: 'mid' },
     { id: 'twdog', name: '台灣犬（高山犬）', sp: 'dog', tier: 'mid' },
     { id: 'corgi', name: '柯基', sp: 'dog', tier: 'mid' },

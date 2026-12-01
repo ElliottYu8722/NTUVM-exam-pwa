@@ -32,6 +32,8 @@
     gsd: D({ s: 1.2, leg: 1.15, snout: 0.3, es: 1.2, tail: 'fluffy', col: '#c68a45', col2: '#2c2c2c', col3: '#2f2a26', saddle: true }),
     twnative: D({ snout: 0.24, tail: 'curl', col: '#c28e4c', col2: '#e8cfa0' }),
     shiba: D({ s: 0.95, snout: 0.2, tail: 'curl', col: '#d9843f', col2: '#fff3e0', chest: true }),
+    borderCollie: D({ s: 1.08, l: 1.04, w: 0.96, leg: 1.08, head: 1.0, snout: 0.25, ear: 'collie', es: 1.08, tail: 'fluffy', col: '#1f2126', col2: '#ffffff', col3: '#d89b66', earCol: '#1b1d22', fluffy: true, chest: true, borderCollie: true }),
+    borderCollieGold: D({ s: 1.08, l: 1.04, w: 0.96, leg: 1.08, head: 1.0, snout: 0.25, ear: 'collie', es: 1.08, tail: 'fluffy', col: '#d89238', col2: '#fffaf0', col3: '#f2c780', earCol: '#c67d26', fluffy: true, chest: true, borderCollie: true }),
     mixdog: D({ ear: 'floppy', col: '#a9835a', col2: '#f1e3cf', chest: true }),
     twdog: D({ s: 1.05, leg: 1.1, snout: 0.26, tail: 'curl', col: '#3a3029', col2: '#c9a27a' }),
     corgi: D({ s: 0.85, l: 1.1, leg: 0.5, es: 1.3, tail: 'stub', col: '#e0953c', col2: '#ffffff', chest: true }),
@@ -1942,7 +1944,7 @@
       var e = mesh(sph(r), '#14100e', sd * hr * 0.43, hr * 0.12, hr * 0.86, 1, 1, 0.6);
       e.add(mesh(sph(r * 0.38), '#ffffff', r * 0.3, r * 0.36, r * 0.62, 1, 1, 0.6));
       e.add(mesh(sph(r * 0.18), '#ffffff', -r * 0.3, -r * 0.3, r * 0.65, 1, 1, 0.6));
-      if (luma(pr.col) < 80 || pr.mask) { e.scale.setScalar(0.85); e.add(mesh(sph(r * 1.3), '#8a5a32', 0, 0, -r * 0.25, 1, 1, 0.45)); }
+      if (luma(pr.col) < 80 || pr.mask || pr.borderCollie) { e.scale.setScalar(0.85); e.add(mesh(sph(r * 1.3), pr.borderCollie ? '#9a5d24' : '#8a5a32', 0, 0, -r * 0.25, 1, 1, 0.45)); }
       head.add(e); U.eyes.push(e);
       var bg = new T.Group(); bg.position.set(sd * hr * 0.43, hr * 0.42, hr * 0.8);
       var cap2 = new T.CapsuleGeometry(hr * 0.035, hr * 0.2, 4, 8); cap2.rotateZ(Math.PI / 2);
@@ -1952,7 +1954,22 @@
       ch.position.set(sd * hr * 0.62, -hr * 0.08, hr * 0.7); ch.rotation.y = sd * 0.8;
       head.add(ch); U.cheeks.push(ch);
       var eg = new T.Group(), ec = pr.earCol || (pr.pts ? pr.col2 : pr.col), kind, em;
-      if (pr.ear === 'prick' || pr.ear === 'cat') {
+      if (pr.ear === 'collie') {
+        // 邊境牧羊犬標誌半立折耳（直立耳根＋微微前折耳尖＋粉棕內耳＋耳緣飾毛）
+        em = new T.Group();
+        var eh = hr * 0.62 * pr.es, er = hr * 0.30 * pr.es;
+        em.add(mesh(new T.ConeGeometry(er, eh, 5), ec, 0, eh * 0.48, 0, 1, 1, 0.52, 0.055));
+        em.add(mesh(new T.ConeGeometry(er * 0.64, eh * 0.72, 4), '#e2a898', 0, eh * 0.42, hr * 0.085, 1, 1, 0.35));
+        var earTip = new T.Group();
+        earTip.position.set(0, eh * 0.86, 0);
+        earTip.rotation.set(0.88, 0, -sd * 0.32);
+        earTip.add(mesh(new T.ConeGeometry(er * 0.68, hr * 0.34 * pr.es, 5), ec, 0, hr * 0.15 * pr.es, 0, 1, 1, 0.48, 0.05));
+        em.add(earTip);
+        // 耳基蓬鬆飾毛
+        em.add(mesh(sph(hr * 0.14 * pr.es), pr.col2, sd * hr * 0.16, hr * 0.08, -hr * 0.02, 0.75, 1.1, 0.7));
+        eg.position.set(sd * hr * 0.60, hr * 0.68, -hr * 0.04);
+        kind = 'up';
+      } else if (pr.ear === 'prick' || pr.ear === 'cat') {
         var cone = pr.ear === 'cat' ? new T.ConeGeometry(hr * 0.3, hr * 0.55, 3) : new T.ConeGeometry(hr * 0.32 * pr.es, hr * 0.8 * pr.es, 4);
         var h2 = (pr.ear === 'cat' ? hr * 0.55 : hr * 0.8 * pr.es);
         em = mesh(cone, ec, 0, h2 / 2, 0, 1, 1, 0.6, 0.06);
@@ -1993,6 +2010,45 @@
     else if (tt === 'curl') { tail.rotation.x = -0.2; var tr = mesh(new T.TorusGeometry(0.13, 0.05, 8, 16, Math.PI * 1.5), tc, 0, 0.14, 0.02, 1, 1, 1, 0.07); tr.rotation.y = Math.PI / 2; tail.add(tr); }
     else { tail.rotation.x = -0.7; tail.add(mesh(sph(0.06), tc, 0, 0.07, 0, 1, 1.4, 1, 0.07)); }
     U.tailBase = tail.rotation.x;
+    if (pr.borderCollie) {
+      // 邊境牧羊犬專屬細緻花紋與蓬鬆層次（額頭白線、白圍脖胸毛、臉頰飾毛、四肢白襪與白尾尖）
+      var bcDetails = [];
+      // 1. 額頭到鼻樑的經典白色臉部中線（blaze）
+      var blaze = mesh(new T.CapsuleGeometry(hr * 0.145, hr * 0.72, 6, 12), pr.col2, 0, hr * 0.24, hr * 0.87, 0.92, 1.0, 0.42);
+      blaze.rotation.x = -0.34;
+      head.add(blaze); bcDetails.push(blaze);
+      var browTip = mesh(sph(hr * 0.15), pr.col2, 0, hr * 0.62, hr * 0.66, 0.85, 0.7, 0.45);
+      head.add(browTip); bcDetails.push(browTip);
+      // 2. 兩側蓬鬆白頰毛（cheek ruffs）
+      [-1, 1].forEach(function (sd) {
+        var ruff = mesh(sph(hr * 0.34), pr.col2, sd * hr * 0.66, -hr * 0.34, hr * 0.22, 0.72, 0.82, 0.82, 0.03);
+        head.add(ruff); bcDetails.push(ruff);
+      });
+      // 3. 蓬鬆白色大圍脖＋胸毛層次（Irish white collar & chest mane）
+      var neckShawl = mesh(new T.TorusGeometry(1, 0.22, 10, 26), pr.col2, 0, -hr * 0.56, -hr * 0.18, hr * 0.98, hr * 0.98, hr * 0.88);
+      neckShawl.rotation.x = 1.15;
+      head.add(neckShawl); bcDetails.push(neckShawl);
+      [[0, -th * 0.28, tl * 0.84, tw * 0.58, th * 0.52, tl * 0.36],
+       [-tw * 0.36, -th * 0.18, tl * 0.70, tw * 0.34, th * 0.42, tl * 0.34],
+       [tw * 0.36, -th * 0.18, tl * 0.70, tw * 0.34, th * 0.42, tl * 0.34],
+       [0, -th * 0.52, tl * 0.76, tw * 0.44, th * 0.34, tl * 0.32]].forEach(function (q) {
+        var mane = mesh(sph(1), pr.col2, q[0], q[1], q[2], q[3], q[4], q[5], 0.03);
+        upper.add(mane); bcDetails.push(mane);
+      });
+      // 4. 四肢白襪子＋後緣羽狀長毛（white socks & leg feathering）
+      U.legs.forEach(function (pv) {
+        var py = pv.position.y;
+        var sockH = Math.max(0.12, py * 0.48);
+        var sock = mesh(new T.CylinderGeometry(legR * 1.04, legR * 1.06, sockH, 12), pr.col2, 0, -py + legR * 0.9 + sockH * 0.5, 0);
+        pv.add(sock); bcDetails.push(sock);
+        var feather = mesh(sph(legR * 0.95), pr.col2, 0, -py * 0.55, -legR * 0.75, 0.65, 1.85, 0.72);
+        pv.add(feather); bcDetails.push(feather);
+      });
+      // 5. 經典白尾尖（plumed white tail tip）
+      var tailTip = mesh(sph(1), pr.col2, 0, 0.50, 0, 0.115, 0.20, 0.115, 0.04);
+      tail.add(tailTip); bcDetails.push(tailTip);
+      U.borderCollieDetails = bcDetails;
+    }
     if (pr.curly) {
       var CS = 0.25, CN = 18;
       var cgeo = new T.SphereGeometry(1, 6, 4), cmat = toon(pr.col), cdum = new T.Object3D();
