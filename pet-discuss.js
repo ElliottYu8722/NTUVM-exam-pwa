@@ -553,29 +553,38 @@
     var g = new T.Group(), obs = [], boxes = [], chairs = [], M = I.mesh, toon = I.toon;
     function B(w, h, d) { return new T.BoxGeometry(w, h, d); }
 
-    // 地板與四面牆（總圖明亮現代玻璃討論室風格）
+    // 地板與四面牆（總圖明亮現代玻璃討論室風格；各牆與牆面物件分組以便相機旋轉時自動隱藏遮擋牆）
     var floor = new T.Mesh(new T.PlaneGeometry(RW, RD), toon('#d8bc94'));
     floor.rotation.x = -Math.PI / 2; g.add(floor);
     var rug = M(new T.CylinderGeometry(Math.min(4.2, 2.2 + seatCount * 0.16), Math.min(4.2, 2.2 + seatCount * 0.16), 0.02, 36), toon('#dfe7e2'), 0, 0.012, 0);
     g.add(rug);
 
-    function wall(w, x, z, ry, col) {
+    var walls = {
+      back: new T.Group(),
+      front: new T.Group(),
+      left: new T.Group(),
+      right: new T.Group(),
+      ceil: new T.Group()
+    };
+    g.add(walls.back); g.add(walls.front); g.add(walls.left); g.add(walls.right); g.add(walls.ceil);
+
+    function wall(parent, w, x, z, ry, col) {
       var m = new T.Mesh(new T.PlaneGeometry(w, 3.6), toon(col));
-      m.position.set(x, 1.8, z); m.rotation.y = ry; g.add(m); return m;
+      m.position.set(x, 1.8, z); m.rotation.y = ry; parent.add(m); return m;
     }
-    wall(RW, 0, -HD, 0, '#f4efe6');
-    wall(RW, 0, HD, Math.PI, '#f2ece2');
-    wall(RD, -HW, 0, Math.PI / 2, '#eee7db');
-    wall(RD, HW, 0, -Math.PI / 2, '#eee7db');
+    wall(walls.back, RW, 0, -HD, 0, '#f4efe6');
+    wall(walls.front, RW, 0, HD, Math.PI, '#f2ece2');
+    wall(walls.left, RD, -HW, 0, Math.PI / 2, '#eee7db');
+    wall(walls.right, RD, HW, 0, -Math.PI / 2, '#eee7db');
     // 天花板與嵌燈
     var ceil = new T.Mesh(new T.PlaneGeometry(RW, RD), toon('#faf8f4'));
-    ceil.rotation.x = Math.PI / 2; ceil.position.y = 3.6; g.add(ceil);
+    ceil.rotation.x = Math.PI / 2; ceil.position.y = 3.6; walls.ceil.add(ceil);
     [[-2.2, -2.2], [2.2, -2.2], [-2.2, 2.2], [2.2, 2.2], [0, 0]].forEach(function (lp) {
-      g.add(M(B(1.1, 0.04, 0.55), new T.MeshBasicMaterial({ color: 0xfffdf2 }), lp[0], 3.57, lp[1]));
+      walls.ceil.add(M(B(1.1, 0.04, 0.55), new T.MeshBasicMaterial({ color: 0xfffdf2 }), lp[0], 3.57, lp[1]));
     });
 
     // 後牆大型白板（顯示討論室名稱與房號）
-    var wb = new T.Group(); wb.position.set(0, 1.85, -HD + 0.06); g.add(wb);
+    var wb = new T.Group(); wb.position.set(0, 1.85, -HD + 0.06); walls.back.add(wb);
     wb.add(M(B(3.2, 1.44, 0.06), '#8b6848', 0, 0, 0, 1, 1, 1, 0.03));
     var wbTex = makeBoardTex(roomName, roomCode);
     var wbMat = new T.MeshBasicMaterial(wbTex ? { map: wbTex, color: 0xffffff } : { color: 0xf9fbf8 });
@@ -587,7 +596,7 @@
     wb.add(M(new T.CylinderGeometry(0.014, 0.014, 0.14, 8), '#1971c2', -0.15, -0.70, 0.07).rotateZ(Math.PI / 2));
 
     // 左牆總圖玻璃隔間窗與窗外書架意象
-    var glFrame = new T.Group(); glFrame.position.set(-HW + 0.06, 1.75, 0); glFrame.rotation.y = Math.PI / 2; g.add(glFrame);
+    var glFrame = new T.Group(); glFrame.position.set(-HW + 0.06, 1.75, 0); glFrame.rotation.y = Math.PI / 2; walls.left.add(glFrame);
     glFrame.add(M(B(5.6, 2.1, 0.06), '#6b5340', 0, 0, -0.02));
     var glMat = new T.MeshBasicMaterial({ color: 0xdff2fa, transparent: true, opacity: 0.48, side: T.DoubleSide });
     var glPane = new T.Mesh(new T.PlaneGeometry(5.3, 1.86), glMat);
@@ -595,7 +604,7 @@
     [-1.7, 0, 1.7].forEach(function (mx) { glFrame.add(M(B(0.07, 1.9, 0.07), '#6b5340', mx, 0, 0.02)); });
 
     // 右牆總圖書櫃與角落植栽
-    var bcase = new T.Group(); bcase.position.set(HW - 0.28, 0, -2.8); bcase.rotation.y = -Math.PI / 2; g.add(bcase);
+    var bcase = new T.Group(); bcase.position.set(HW - 0.28, 0, -2.8); bcase.rotation.y = -Math.PI / 2; walls.right.add(bcase);
     bcase.add(M(B(1.8, 2.1, 0.42), '#9c6a3e', 0, 1.05, 0, 1, 1, 1, 0.03));
     [0.4, 0.95, 1.5].forEach(function (sy, idx) {
       bcase.add(M(B(1.66, 0.05, 0.36), '#b8824c', 0, sy, 0.02));
@@ -614,7 +623,7 @@
     obs.push({ x: -HW + 0.68, z: -HD + 0.68, r: 0.45 });
 
     // 正門（前牆）
-    var door = new T.Group(); door.position.set(0, 0, HD - 0.04); door.rotation.y = Math.PI; g.add(door);
+    var door = new T.Group(); door.position.set(0, 0, HD - 0.04); door.rotation.y = Math.PI; walls.front.add(door);
     door.add(M(B(1.5, 2.42, 0.09), '#7a5436', 0, 1.21, 0, 1, 1, 1, 0.03));
     door.add(M(B(1.32, 2.3, 0.06), '#c89b6e', 0, 1.16, 0.03));
     door.add(M(B(0.76, 1.05, 0.07), new T.MeshBasicMaterial({ color: 0xdff2fa, transparent: true, opacity: 0.55 }), 0, 1.56, 0.04));
@@ -679,7 +688,7 @@
     }
     for (var ci = 0; ci < seatCount; ci++) chairs.push(makeSwivelChair(ci));
 
-    return { group: g, obs: obs, boxes: boxes, table: table, chairs: chairs, whiteboard: wb, seatCount: seatCount };
+    return { group: g, obs: obs, boxes: boxes, table: table, chairs: chairs, whiteboard: wb, walls: walls, seatCount: seatCount };
   }
 
   /* ---------- WebRTC 群組語音通話管理 ---------- */
@@ -1182,6 +1191,7 @@
 
     this.camPos = new T.Vector3(0, 4.4, HD + 3.2);
     this.lookAt = new T.Vector3(0, 1.0, 0);
+    this.updateWallCutaway();
     this.hud();
     this.resize();
     this.onResize = function () { self.resize(); }; window.addEventListener('resize', this.onResize);
@@ -2156,10 +2166,21 @@
     var a = 1 - Math.exp(-dt * 5);
     this.camPos.x += (cx - this.camPos.x) * a; this.camPos.y += (cy - this.camPos.y) * a; this.camPos.z += (cz - this.camPos.z) * a;
     this.lookAt.x += (focus.x - this.lookAt.x) * a; this.lookAt.y += (1.0 - this.lookAt.y) * a; this.lookAt.z += (focus.z - this.lookAt.z) * a;
+    this.updateWallCutaway();
     this.cam.position.copy(this.camPos);
     this.cam.lookAt(this.lookAt);
 
     if (this.moving) this.pushMember(false);
+  };
+  DiscussRoom.prototype.updateWallCutaway = function () {
+    var w = this.world && this.world.walls;
+    if (!w || !this.camPos) return;
+    var p = this.camPos, m = 0.65;
+    if (w.front) w.front.visible = p.z < HD - m;
+    if (w.back) w.back.visible = p.z > -HD + m;
+    if (w.left) w.left.visible = p.x > -HW + m;
+    if (w.right) w.right.visible = p.x < HW - m;
+    if (w.ceil) w.ceil.visible = p.y < 3.15;
   };
   DiscussRoom.prototype.close = function (silent) {
     if (this.state === 'closed') return;

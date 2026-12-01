@@ -639,6 +639,23 @@ function makeNode3D(kind, geo, mat) {
   drFix.room.members.GUES2222 = { code: 'GUES2222', name: '阿花', screenOn: true, ts: Date.now() - 90000 };
   drFix.voice.syncPeers([], drFix.room.members);
   assert.strictEqual(droppedPeer, false, 'Connected WebRTC peer sharing screen in background must NOT be dropped on heartbeat lag');
+  // Wall & ceiling automatic cutaway: rotating camera around all 4 sides + above ceiling hides blocking walls/props!
+  const wCut = drFix.world.walls;
+  assert(wCut && wCut.front && wCut.back && wCut.left && wCut.right && wCut.ceil, 'DiscussRoom world must group all 4 walls + ceiling for cutaway');
+  drFix.camPos.set(0, 4.2, 5.4); drFix.updateWallCutaway();
+  assert.strictEqual(wCut.front.visible, false, 'Front wall (with door) must hide when camera is in front');
+  assert.strictEqual(wCut.ceil.visible, false, 'Ceiling (with lights) must hide when camera is above');
+  assert.strictEqual(wCut.back.visible, true, 'Back wall (with whiteboard) stays visible when viewing from front');
+  drFix.camPos.set(5.4, 2.5, 0); drFix.updateWallCutaway();
+  assert.strictEqual(wCut.right.visible, false, 'Right wall (with bookcase) must hide when camera orbits to the right');
+  assert.strictEqual(wCut.left.visible, true, 'Opposite left wall stays visible');
+  drFix.camPos.set(-5.4, 2.5, 0); drFix.updateWallCutaway();
+  assert.strictEqual(wCut.left.visible, false, 'Left wall (with glass frame) must hide when camera orbits to the left');
+  drFix.camPos.set(0, 2.5, -5.4); drFix.updateWallCutaway();
+  assert.strictEqual(wCut.back.visible, false, 'Back wall (with whiteboard) must hide when camera orbits behind');
+  drFix.camPos.set(0, 2.2, 1.5); drFix.updateWallCutaway();
+  assert(wCut.front.visible && wCut.back.visible && wCut.left.visible && wCut.right.visible && wCut.ceil.visible, 'All walls & ceiling remain visible when camera is zoomed inside the room');
+
   drFix.close();
   assert.strictEqual(drFix.cssEl, null, 'unblockUi must clean up side-panel blocker style on close');
 
