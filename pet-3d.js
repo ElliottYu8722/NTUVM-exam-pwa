@@ -1071,6 +1071,356 @@
     U.varsityHood = hood;
     U.varsityBadges = badges;
   }
+  function policeGear(U, sp) {
+    var hr = U.hr, head = U.head, k = SP_OUTFIT[sp] || SP_OUTFIT.dog, hs = k.hs, mam = sp === 'dog' || sp === 'cat';
+    var navy = toon('#162b52', { side: T.DoubleSide });
+    var darkBelt = toon('#121620', { side: T.DoubleSide });
+    var gold = toon('#ffd34a', { side: T.DoubleSide }); gold.emissive = new T.Color(0x886600);
+    var silver = toon('#dce5f2', { side: T.DoubleSide }); silver.emissive = new T.Color(0x3a4658);
+    var white = toon('#f4f7fc', { side: T.DoubleSide });
+
+    // Police uniform shirt + utility belt + reflective gold/silver trim
+    addBodyWrap(U, sp, navy, mam ? 0.1 : 0.15, mam ? 0.56 : 0.36, 1.055);
+    addBodyWrap(U, sp, darkBelt, mam ? -0.1 : 0.02, mam ? 0.11 : 0.08, 1.072);
+    addBodyWrap(U, sp, gold, mam ? 0.34 : 0.30, mam ? 0.04 : 0.04, 1.068);
+
+    // Shoulder epaulettes + golden police star shields on uniform sides
+    var badges = [];
+    if (U.upper) {
+      [-1, 1].forEach(function (sd) {
+        var ep = mesh(new T.BoxGeometry(U.tw * 0.22, U.th * 0.08, U.tl * (mam ? 0.30 : 0.22)), gold, sd * U.tw * 0.86, U.th * (sp === 'turtle' ? 0.85 : 0.56), U.tl * (mam ? 0.24 : 0.16));
+        U.upper.add(ep);
+        var bdg = new T.Mesh(sparkleStarGeo(Math.max(0.055, Math.min(U.tw, U.th) * 0.24)), gold);
+        bdg.position.set(sd * U.tw * 1.09, U.th * (sp === 'turtle' ? 0.42 : 0.06), U.tl * (mam ? 0.18 : 0.12));
+        bdg.rotation.y = sd * Math.PI / 2;
+        U.upper.add(bdg); badges.push(bdg);
+      });
+      // Gold utility belt buckle on back/flanks
+      U.upper.add(mesh(new T.BoxGeometry(U.tw * 0.32, U.th * 0.16, U.tl * 0.08), gold, 0, U.th * (sp === 'turtle' ? 1.18 : 1.05), U.tl * (mam ? -0.1 : 0.02)));
+    }
+
+    // Police collar + dark tie + golden police chest badge
+    var col = mesh(new T.TorusGeometry(1, 0.15, 8, 28), navy, 0, k.cy * hr, k.cz * hr, k.sx * hr * 1.02, k.sy * hr * 1.02, Math.min(k.sx, k.sy) * hr * 0.8);
+    col.rotation.x = k.rx; head.add(col);
+    var colTrim = mesh(new T.TorusGeometry(1, 0.045, 6, 28), gold, 0, (k.cy - 0.02) * hr, (k.cz + 0.04) * hr, k.sx * hr * 1.06, k.sy * hr * 1.06, Math.min(k.sx, k.sy) * hr * 0.78);
+    colTrim.rotation.x = k.rx; head.add(colTrim);
+    var ty = k.rx ? k.chestY * hr : (k.cy - k.sy) * hr - hr * 0.02;
+    var tz = k.rx ? k.chestZ * hr : k.cz * hr + hr * 0.07;
+    var tie = new T.Group(); tie.position.set(0, ty, tz);
+    tie.add(mesh(new T.BoxGeometry(hr * 0.28, hr * 0.16, hr * 0.05), white, 0, hr * 0.02, -hr * 0.01));
+    var blade = new T.ConeGeometry(hr * 0.11, hr * 0.38, 4); blade.rotateX(Math.PI);
+    tie.add(mesh(blade, darkBelt, 0, -hr * 0.22, hr * 0.015, 1, 1, 0.35));
+    tie.add(mesh(new T.BoxGeometry(hr * 0.12, hr * 0.03, hr * 0.07), gold, 0, -hr * 0.16, hr * 0.03));
+    var chestStar = new T.Mesh(sparkleStarGeo(hr * 0.14), gold);
+    chestStar.position.set(hr * 0.22, -hr * 0.06, hr * 0.04);
+    tie.add(chestStar); badges.push(chestStar);
+    head.add(tie);
+
+    // Police cap base + glowing rotating red/blue siren light on top of head
+    var beacon = new T.Group();
+    beacon.position.set(0, k.hat * hr, -hr * 0.03);
+    // Mini police cap brim + crown base
+    beacon.add(mesh(new T.CylinderGeometry(hr * 0.44 * hs, hr * 0.38 * hs, hr * 0.16 * hs, 18), navy, 0, hr * 0.09 * hs, 0, 1, 1, 1, 0.04));
+    beacon.add(mesh(new T.CylinderGeometry(hr * 0.39 * hs, hr * 0.39 * hs, hr * 0.055 * hs, 18), gold, 0, hr * 0.03 * hs, 0));
+    var visor = mesh(new T.CylinderGeometry(hr * 0.40 * hs, hr * 0.44 * hs, hr * 0.04 * hs, 14, 1, false, -Math.PI * 0.38, Math.PI * 0.76), darkBelt, 0, hr * 0.02 * hs, hr * 0.20 * hs, 1, 1, 0.9);
+    visor.rotation.x = 0.22; beacon.add(visor);
+    beacon.add(mesh(sparkleStarGeo(hr * 0.095 * hs), gold, 0, hr * 0.11 * hs, hr * 0.40 * hs));
+
+    // Metallic siren pedestal atop cap
+    var pedY = hr * 0.19 * hs;
+    beacon.add(mesh(new T.CylinderGeometry(hr * 0.27 * hs, hr * 0.31 * hs, hr * 0.09 * hs, 16), darkBelt, 0, pedY, 0));
+    var trimRing = mesh(new T.TorusGeometry(hr * 0.27 * hs, hr * 0.028 * hs, 6, 18), silver, 0, pedY + hr * 0.045 * hs, 0);
+    trimRing.rotation.x = Math.PI / 2; beacon.add(trimRing);
+
+    // Spinning red/blue siren rotor assembly
+    var sirenSpin = new T.Group();
+    sirenSpin.position.set(0, pedY + hr * 0.20 * hs, 0);
+    beacon.add(sirenSpin);
+
+    // Central chrome mirror baffle separating red (+x) & blue (-x) halves
+    sirenSpin.add(mesh(new T.BoxGeometry(hr * 0.04 * hs, hr * 0.28 * hs, hr * 0.42 * hs), silver, 0, 0, 0));
+
+    // Bright self-lit red & blue core bulbs + translucent outer glowing halos
+    var redCoreMat = new T.MeshBasicMaterial({ color: 0xff1e38 });
+    var blueCoreMat = new T.MeshBasicMaterial({ color: 0x1e80ff });
+    var redHaloMat = new T.MeshBasicMaterial({ color: 0xff2a48, transparent: true, opacity: 0.46, depthWrite: false });
+    var blueHaloMat = new T.MeshBasicMaterial({ color: 0x2690ff, transparent: true, opacity: 0.46, depthWrite: false });
+
+    var rOff = hr * 0.125 * hs, bulbR = hr * 0.135 * hs;
+    var redBulb = new T.Mesh(sph(bulbR), redCoreMat); redBulb.position.set(rOff, 0, 0); redBulb.scale.set(1.05, 1.15, 1.15); sirenSpin.add(redBulb);
+    var blueBulb = new T.Mesh(sph(bulbR), blueCoreMat); blueBulb.position.set(-rOff, 0, 0); blueBulb.scale.set(1.05, 1.15, 1.15); sirenSpin.add(blueBulb);
+    var redHalo = new T.Mesh(sph(bulbR * 1.72), redHaloMat); redHalo.position.set(rOff, 0, 0); sirenSpin.add(redHalo);
+    var blueHalo = new T.Mesh(sph(bulbR * 1.72), blueHaloMat); blueHalo.position.set(-rOff, 0, 0); sirenSpin.add(blueHalo);
+
+    // Translucent glass dome housing around siren
+    var domeMat = new T.MeshBasicMaterial({ color: 0xeef6ff, transparent: true, opacity: 0.22, depthWrite: false, side: T.DoubleSide });
+    var dome = new T.Mesh(new T.CylinderGeometry(hr * 0.24 * hs, hr * 0.27 * hs, hr * 0.30 * hs, 16), domeMat);
+    sirenSpin.add(dome);
+    var domeTop = new T.Mesh(sph(hr * 0.24 * hs), domeMat); domeTop.position.set(0, hr * 0.14 * hs, 0); domeTop.scale.set(1, 0.45, 1); sirenSpin.add(domeTop);
+
+    // Sweeping volumetric red & blue light cones radiating outward
+    var beamLen = hr * 1.25 * hs, beamR = hr * 0.36 * hs;
+    var redBeamMat = new T.MeshBasicMaterial({ color: 0xff2244, transparent: true, opacity: 0.34, depthWrite: false, side: T.DoubleSide });
+    var blueBeamMat = new T.MeshBasicMaterial({ color: 0x1e88ff, transparent: true, opacity: 0.34, depthWrite: false, side: T.DoubleSide });
+    var redBeam = new T.Mesh(new T.ConeGeometry(beamR, beamLen, 12, 1, true), redBeamMat);
+    redBeam.rotation.z = Math.PI / 2; redBeam.position.set(rOff + beamLen * 0.5, 0, 0); sirenSpin.add(redBeam);
+    var blueBeam = new T.Mesh(new T.ConeGeometry(beamR, beamLen, 12, 1, true), blueBeamMat);
+    blueBeam.rotation.z = -Math.PI / 2; blueBeam.position.set(-(rOff + beamLen * 0.5), 0, 0); sirenSpin.add(blueBeam);
+
+    // Real 3D PointLights orbiting inside sirenSpin to illuminate pet & surroundings
+    var redLight = null, blueLight = null;
+    if (T.PointLight) {
+      redLight = new T.PointLight(0xff1e38, 1.6, 3.8);
+      redLight.position.set(hr * 0.38 * hs, hr * 0.06 * hs, 0);
+      sirenSpin.add(redLight);
+      blueLight = new T.PointLight(0x1e80ff, 1.6, 3.8);
+      blueLight.position.set(-hr * 0.38 * hs, hr * 0.06 * hs, 0);
+      sirenSpin.add(blueLight);
+    }
+
+    head.add(beacon);
+    addSparkles(U, 8, [0xff2442, 0x1e80ff, 0xffffff], 1.38);
+
+    U.outfitTag = 'police';
+    U.policeBadges = badges;
+    U.policeSiren = {
+      group: beacon, rotor: sirenSpin,
+      redBulb: redBulb, blueBulb: blueBulb,
+      redHalo: redHalo, blueHalo: blueHalo,
+      redBeam: redBeam, blueBeam: blueBeam,
+      redLight: redLight, blueLight: blueLight
+    };
+    addOutfitAnim(U, function (t) {
+      sirenSpin.rotation.y = t * 6.5;
+      var pR = 0.55 + 0.45 * Math.sin(t * 14);
+      var pB = 0.55 + 0.45 * Math.sin(t * 14 + Math.PI);
+      redHaloMat.opacity = 0.25 + 0.45 * pR;
+      blueHaloMat.opacity = 0.25 + 0.45 * pB;
+      redHalo.scale.setScalar(0.88 + 0.32 * pR);
+      blueHalo.scale.setScalar(0.88 + 0.32 * pB);
+      redBeamMat.opacity = 0.16 + 0.34 * pR;
+      blueBeamMat.opacity = 0.16 + 0.34 * pB;
+      if (redLight) redLight.intensity = 0.8 + 1.4 * pR;
+      if (blueLight) blueLight.intensity = 0.8 + 1.4 * pB;
+    });
+  }
+  var floralShirtTex = null;
+  function makeFloralTex() {
+    if (floralShirtTex) return floralShirtTex;
+    if (!T || !T.CanvasTexture || typeof document === 'undefined' || !document.createElement) return null;
+    var c = document.createElement('canvas');
+    if (!c || typeof c.getContext !== 'function') return null;
+    c.width = 256; c.height = 256;
+    var ctx = c.getContext('2d');
+    if (!ctx) return null;
+    // Bright tropical turquoise base for Hawaiian floral shirt
+    ctx.fillStyle = '#18b6c9';
+    ctx.fillRect(0, 0, 256, 256);
+    if (ctx.beginPath && ctx.arc && ctx.fill) {
+      // Tropical palm leaf accents
+      var leaves = [[38, 46, 0.5], [148, 34, -0.4], [220, 108, 0.8], [76, 152, -0.6], [186, 198, 0.4], [28, 224, -0.3]];
+      leaves.forEach(function (lf) {
+        ctx.fillStyle = '#1f9e5a';
+        for (var k = -1; k <= 1; k++) {
+          ctx.beginPath();
+          ctx.arc(lf[0] + k * 14, lf[1] + k * 7 * Math.sin(lf[2]), 13, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      });
+      // Vibrant Hawaiian 5-petal hibiscus blossoms
+      var flowers = [
+        [44, 52, '#ff3e8a', '#ffe600', 18],
+        [136, 44, '#ffe033', '#ff5722', 17],
+        [214, 62, '#ff7043', '#fff59d', 16],
+        [88, 128, '#ff4da6', '#fff176', 20],
+        [194, 146, '#ffffff', '#ff3e8a', 17],
+        [36, 196, '#ffca28', '#ff3e8a', 18],
+        [132, 214, '#ff5c8a', '#ffe600', 19],
+        [224, 220, '#ff8a65', '#fff176', 16]
+      ];
+      flowers.forEach(function (fl) {
+        var cx = fl[0], cy = fl[1], col = fl[2], ctr = fl[3], r = fl[4];
+        ctx.fillStyle = col;
+        for (var p = 0; p < 5; p++) {
+          var a = p * Math.PI * 2 / 5;
+          ctx.beginPath();
+          ctx.arc(cx + Math.cos(a) * r * 0.62, cy + Math.sin(a) * r * 0.62, r * 0.48, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.fillStyle = ctr;
+        ctx.beginPath();
+        ctx.arc(cx, cy, r * 0.34, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    } else {
+      // Minimal canvas fallback: colorful floral squares
+      [['#ff3e8a', 24, 24], ['#ffe033', 110, 42], ['#ff7043', 190, 28], ['#35c46c', 64, 128], ['#ff4da6', 156, 148], ['#ffe033', 42, 204]].forEach(function (q) {
+        ctx.fillStyle = q[0]; ctx.fillRect(q[1], q[2], 32, 32);
+      });
+    }
+    var tex = new T.CanvasTexture(c);
+    if (T.SRGBColorSpace) tex.colorSpace = T.SRGBColorSpace;
+    tex.needsUpdate = true;
+    floralShirtTex = tex;
+    return tex;
+  }
+  function partyGear(U, sp) {
+    var hr = U.hr, head = U.head, k = SP_OUTFIT[sp] || SP_OUTFIT.dog, hs = k.hs, mam = sp === 'dog' || sp === 'cat';
+    var fTex = makeFloralTex();
+    var floralMat = fTex
+      ? new T.MeshToonMaterial({ map: fTex, color: new T.Color('#ffffff'), gradientMap: grad(), side: T.DoubleSide })
+      : toon('#18b6c9', { side: T.DoubleSide });
+    var coral = toon('#ff4d8d', { side: T.DoubleSide });
+    var sunny = toon('#ffe033', { side: T.DoubleSide });
+    var pantsMat = toon('#234ea8', { side: T.DoubleSide });
+    var trimCyan = toon('#00e5ff', { side: T.DoubleSide }); trimCyan.emissive = new T.Color(0x006688);
+    var gold = toon('#ffd43b', { side: T.DoubleSide });
+
+    // 1. Floral Hawaiian shirt on front/upper torso
+    addBodyWrap(U, sp, floralMat, mam ? 0.22 : 0.24, mam ? 0.42 : 0.24, 1.058);
+    // 3D floral blossom accents & short sleeves on upper flanks
+    if (U.upper) {
+      [-1, 1].forEach(function (sd) {
+        var slv = mesh(sph(1), floralMat, sd * U.tw * (mam ? 0.94 : 0.90), -U.th * 0.04, U.tl * (mam ? 0.28 : 0.22), U.tw * 0.22, U.th * 0.56, U.tl * (mam ? 0.28 : 0.22), 0.03);
+        U.upper.add(slv);
+        var flDot = mesh(sph(Math.max(0.03, Math.min(U.tw, U.th) * 0.13)), sd > 0 ? coral : sunny, sd * U.tw * 1.09, U.th * 0.14, U.tl * (mam ? 0.22 : 0.20), 0.45, 1, 1);
+        U.upper.add(flDot);
+      });
+    }
+    // Open Hawaiian shirt collar + white buttons at chest
+    var collar = mesh(new T.TorusGeometry(1, 0.15, 8, 28), coral, 0, k.cy * hr, k.cz * hr, k.sx * hr * 1.03, k.sy * hr * 1.03, Math.min(k.sx, k.sy) * hr * 0.78);
+    collar.rotation.x = k.rx; head.add(collar);
+    var cy = k.rx ? k.chestY * hr : (k.cy - k.sy) * hr - hr * 0.02;
+    var cz = k.rx ? k.chestZ * hr : k.cz * hr + hr * 0.07;
+    [0, -0.14, -0.28].forEach(function (dy) {
+      head.add(mesh(sph(hr * 0.042), '#fffdf5', 0, cy + dy * hr, cz + hr * 0.02));
+    });
+
+    // 2. Party pants / beach shorts on rear torso + actual pant legs on pet legs
+    var pantsParts = [];
+    var hipWrap = addBodyWrap(U, sp, pantsMat, mam ? -0.22 : -0.05, mam ? 0.40 : 0.24, 1.064);
+    if (hipWrap) pantsParts.push(hipWrap);
+    var waistBelt = addBodyWrap(U, sp, gold, mam ? -0.01 : 0.09, mam ? 0.065 : 0.055, 1.076);
+    if (waistBelt) pantsParts.push(waistBelt);
+    var stripeWrap = addBodyWrap(U, sp, trimCyan, mam ? -0.40 : -0.16, mam ? 0.045 : 0.04, 1.074);
+    if (stripeWrap) pantsParts.push(stripeWrap);
+
+    if (U.legs && U.legs.length >= 2) {
+      var legIdxs = sp === 'bird' ? [0, 1] : (U.legs.length >= 4 ? [2, 3] : []);
+      var pLen = Math.max(0.06, (U.legLen || U.leg || 0.24) * (mam ? 0.56 : 0.52));
+      var pRad = Math.max(0.038, (U.legR || 0.06) * 1.28);
+      legIdxs.forEach(function (li) {
+        var lg = U.legs[li];
+        if (!lg || !lg.children || !lg.children.length) return;
+        var sleeve = mesh(new T.CylinderGeometry(pRad * 1.12, pRad * 0.96, pLen, 14), pantsMat, 0, -pLen * 0.52, 0);
+        var cuff = mesh(new T.CylinderGeometry(pRad * 1.02, pRad * 1.02, pLen * 0.18, 14), trimCyan, 0, -pLen * 0.98, 0);
+        lg.add(sleeve); lg.add(cuff);
+        pantsParts.push(sleeve, cuff);
+      });
+    }
+
+    // 3. Party sunglasses (墨鏡) with neon hot-pink party frame + lens shine
+    var glasses = addGlasses(head, hr, k, '#111118', '#ff2a85', true);
+    var gw = hr * k.eyeW, gy = hr * k.eyeY, gz = hr * k.eyeZ;
+    [-1, 1].forEach(function (sd) {
+      var shine = mesh(new T.BoxGeometry(gw * 0.14, gw * 0.05, hr * 0.02), '#66f2ff', sd * gw * 0.44 - gw * 0.08, gy + gw * 0.05, gz + hr * 0.042);
+      shine.rotation.z = 0.55;
+      glasses.add(shine);
+    });
+
+    // 4. Colorful spinning glowing party disco light on top of head
+    var PARTY_COLS = [0xff2a85, 0x00e5ff, 0xffe600, 0x39ff14, 0xb537ff, 0xff6b00];
+    var disco = new T.Group();
+    disco.position.set(0, k.hat * hr, -hr * 0.03);
+    // Dark chrome disco pedestal + neon glowing ring
+    disco.add(mesh(new T.CylinderGeometry(hr * 0.25 * hs, hr * 0.31 * hs, hr * 0.11 * hs, 16), '#1b1f2a', 0, hr * 0.055 * hs, 0));
+    var baseNeon = mesh(new T.TorusGeometry(hr * 0.26 * hs, hr * 0.032 * hs, 6, 20), new T.MeshBasicMaterial({ color: 0x00e5ff }), 0, hr * 0.105 * hs, 0);
+    baseNeon.rotation.x = Math.PI / 2; disco.add(baseNeon);
+
+    // Rotating multi-color disco head
+    var partySpin = new T.Group();
+    partySpin.position.set(0, hr * 0.30 * hs, 0);
+    disco.add(partySpin);
+
+    var orbR = hr * 0.23 * hs;
+    partySpin.add(mesh(sph(orbR), '#25293a', 0, 0, 0, 1, 1, 1, 0.03));
+
+    // Translucent crystal dome over the disco orb
+    var crystalMat = new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.20, depthWrite: false, side: T.DoubleSide });
+    partySpin.add(new T.Mesh(sph(orbR * 1.18), crystalMat));
+
+    // 6 colorful glowing LED bulbs + 6 colorful volumetric sweeping light cones around 360 deg
+    var bulbs = [], beams = [];
+    var beamLen = hr * 1.28 * hs, beamR = hr * 0.26 * hs;
+    for (var pi = 0; pi < PARTY_COLS.length; pi++) {
+      var ang = pi * Math.PI * 2 / PARTY_COLS.length;
+      var elev = (pi % 2 === 0 ? 0.12 : 0.38);
+      var bx = Math.cos(ang) * orbR * 0.96, by = Math.sin(elev) * orbR * 0.85, bz = Math.sin(ang) * orbR * 0.96;
+      var bMat = new T.MeshBasicMaterial({ color: PARTY_COLS[pi] });
+      var bulb = new T.Mesh(sph(orbR * 0.32), bMat);
+      bulb.position.set(bx, by, bz);
+      partySpin.add(bulb);
+      bulbs.push({ m: bulb, mat: bMat, phase: pi * 1.05 });
+
+      // Volumetric rainbow light beam pointing outward along (cos(ang), elev, sin(ang))
+      var beamPivot = new T.Group();
+      beamPivot.rotation.y = -ang;
+      beamPivot.rotation.z = elev;
+      var bmMat = new T.MeshBasicMaterial({ color: PARTY_COLS[pi], transparent: true, opacity: 0.32, depthWrite: false, side: T.DoubleSide });
+      var bm = new T.Mesh(new T.ConeGeometry(beamR, beamLen, 10, 1, true), bmMat);
+      bm.rotation.z = Math.PI / 2;
+      bm.position.set(orbR + beamLen * 0.5, 0, 0);
+      beamPivot.add(bm);
+      partySpin.add(beamPivot);
+      beams.push({ m: bm, mat: bmMat, phase: pi * 1.05 });
+    }
+    // Top crown star bulb
+    var topBulbMat = new T.MeshBasicMaterial({ color: 0xffe600 });
+    var topBulb = new T.Mesh(sph(orbR * 0.34), topBulbMat);
+    topBulb.position.set(0, orbR * 1.05, 0);
+    partySpin.add(topBulb);
+
+    // 2 Real colorful rotating PointLights (cycle through rainbow palette while orbiting)
+    var partyLights = [];
+    if (T.PointLight) {
+      [-1, 1].forEach(function (sd, idx) {
+        var pl = new T.PointLight(PARTY_COLS[idx * 3], 1.5, 3.8);
+        pl.position.set(sd * hr * 0.38 * hs, hr * 0.08 * hs, 0);
+        partySpin.add(pl);
+        partyLights.push(pl);
+      });
+    }
+
+    head.add(disco);
+    addSparkles(U, 12, PARTY_COLS, 1.44);
+
+    U.outfitTag = 'party';
+    U.partyFloralTex = fTex;
+    U.partyPants = pantsParts;
+    U.partyGlasses = glasses;
+    U.partyLight = {
+      group: disco, rotor: partySpin,
+      bulbs: bulbs, beams: beams, lights: partyLights,
+      palette: PARTY_COLS, topBulb: topBulb
+    };
+    addOutfitAnim(U, function (t) {
+      partySpin.rotation.y = t * 4.5;
+      partySpin.rotation.z = Math.sin(t * 2.4) * 0.14;
+      for (var j = 0; j < beams.length; j++) {
+        var p = 0.5 + 0.5 * Math.sin(t * 7.5 + beams[j].phase);
+        beams[j].mat.opacity = 0.16 + 0.32 * p;
+        bulbs[j].m.scale.setScalar(0.85 + 0.35 * p);
+      }
+      var ci = Math.floor(t * 3.2) % PARTY_COLS.length;
+      if (topBulbMat.color && typeof topBulbMat.color.set === 'function') topBulbMat.color.set(PARTY_COLS[ci]);
+      for (var li = 0; li < partyLights.length; li++) {
+        var pl = partyLights[li];
+        var lcol = PARTY_COLS[(ci + li * 3) % PARTY_COLS.length];
+        if (pl.color && typeof pl.color.set === 'function') pl.color.set(lcol);
+        pl.intensity = 1.1 + 0.7 * (0.5 + 0.5 * Math.sin(t * 8 + li * Math.PI));
+      }
+    });
+  }
   function applyOutfit(U, sp, wear) {
     if (!wear) return;
     var mam = sp === 'dog' || sp === 'cat';
@@ -1095,6 +1445,10 @@
       wizardGear(U, sp);
     } else if (wear === 'varsity') {
       varsityGear(U, sp);
+    } else if (wear === 'police') {
+      policeGear(U, sp);
+    } else if (wear === 'party') {
+      partyGear(U, sp);
     } else if (mam && (wear === 'normal' || wear === 'trend')) {
       var cols = { normal: '#4aa3df', trend: '#ff6fae' };
       addBodyWrap(U, sp, toon(cols[wear], { side: T.DoubleSide }), 0.1, 0.5, 1.05);

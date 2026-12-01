@@ -676,7 +676,7 @@
     }
 
     addAccordion('clothes', '衣服', function (cl) {
-      var icons = { normal: '衣', trend: '潮', gold: '金', xmas: '聖', butterfly: '蝶', angel: '翼', sales: '衫', sailor: '水', rocker: '搖', vet: '醫', wizard: '魔', varsity: '棒' };
+      var icons = { normal: '衣', trend: '潮', gold: '金', xmas: '聖', butterfly: '蝶', angel: '翼', sales: '衫', sailor: '水', rocker: '搖', vet: '醫', wizard: '魔', varsity: '棒', police: '警', party: '派' };
       var icStyles = {
         gold: 'background:#fff3c4;color:#a87b00',
         xmas: 'background:#fde4e4;color:#c0392b',
@@ -687,7 +687,9 @@
         rocker: 'background:#ece6f5;color:#2b1f3a',
         vet: 'background:#e0f5f2;color:#1f7a6e',
         wizard: 'background:#ede4fb;color:#5a2d91',
-        varsity: 'background:#f7eed8;color:#2456a8'
+        varsity: 'background:#f7eed8;color:#2456a8',
+        police: 'background:#dde8fa;color:#14366b',
+        party: 'background:#ffe4f2;color:#c2185b'
       };
       Object.keys(C.CLOTHES).forEach(function (k) {
         var c = C.CLOTHES[k], on = p.wear === k, owned = p.items.clothes[k];

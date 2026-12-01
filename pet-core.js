@@ -114,7 +114,9 @@
     rocker: { name: 'Rocker 搖滾套裝（皮衣＋墨鏡＋鉚釘＋電吉他）', price: 45, bonus: 4, allSp: true },
     vet: { name: '小小獸醫白袍套裝（醫師袍＋聽診器）', price: 40, bonus: 4, allSp: true },
     wizard: { name: '星空魔法師套裝（巫師帽＋星月披風）', price: 50, bonus: 5, allSp: true },
-    varsity: { name: 'VM 連帽棒球外套（奶油藍配色）', price: 45, bonus: 4, allSp: true }
+    varsity: { name: 'VM 連帽棒球外套（奶油藍配色）', price: 45, bonus: 4, allSp: true },
+    police: { name: '警察套裝（警服＋警徽＋頭頂發光紅藍警示燈）', price: 50, bonus: 5, allSp: true },
+    party: { name: 'Party 派對套裝（花襯衫＋褲子＋墨鏡＋頭頂彩色旋轉派對燈）', price: 50, bonus: 5, allSp: true }
   };
   var BREEDS = [
     { id: 'akita', name: '大秋田', sp: 'dog', tier: 'hard' },

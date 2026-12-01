@@ -728,9 +728,87 @@
     swLed.position.set(0.06, 0.09, 0.025); lightSwitch.add(swLed);
     lightSwitch.userData = { ledMat: swLedMat };
 
+    // 房間左右兩側直立大喇叭（對稱落地式音箱，高 1.88m，含雙低音單體、高音喇叭與 LED 節奏燈）
+    function makeSpeaker(side) {
+      var spk = new T.Group();
+      spk.position.set(side * (HW - 0.36), 0, 0.45);
+      spk.rotation.y = side < 0 ? (Math.PI / 2 - 0.08) : (-Math.PI / 2 + 0.08);
+      // 底座與防震腳墊
+      [[-0.25, -0.18], [0.25, -0.18], [-0.25, 0.18], [0.25, 0.18]].forEach(function (ft) {
+        spk.add(M(new T.CylinderGeometry(0.042, 0.048, 0.04, 10), '#4a5260', ft[0], 0.02, ft[1]));
+      });
+      spk.add(M(B(0.68, 0.06, 0.54), '#14171f', 0, 0.06, 0, 1, 1, 1, 0.03));
+      // 直立音箱主體與金屬側飾板
+      spk.add(M(B(0.60, 1.74, 0.44), '#1d212b', 0, 0.96, 0, 1, 1, 1, 0.03));
+      spk.add(M(B(0.03, 1.70, 0.40), '#323745', -0.305, 0.96, 0));
+      spk.add(M(B(0.03, 1.70, 0.40), '#323745', 0.305, 0.96, 0));
+      spk.add(M(B(0.62, 0.05, 0.46), '#272c38', 0, 1.855, 0, 1, 1, 1, 0.03));
+      spk.add(M(B(0.54, 1.66, 0.03), '#13161e', 0, 0.96, 0.225)); // 正面面板
+      // 底部低音反射孔
+      spk.add(M(B(0.38, 0.095, 0.02), '#4e5768', 0, 0.19, 0.236));
+      spk.add(M(B(0.34, 0.068, 0.025), '#080a0f', 0, 0.19, 0.242));
+
+      // 雙大低音喇叭單體（會隨節奏震動 + 發光 LED 光圈）
+      var woofers = [], ringMats = [];
+      [[0.54, 0.22], [1.06, 0.20]].forEach(function (wf) {
+        var wy = wf[0], wr = wf[1];
+        var bezel = M(new T.CylinderGeometry(wr, wr, 0.024, 24), '#6c7688', 0, wy, 0.242);
+        bezel.rotation.x = Math.PI / 2; spk.add(bezel);
+        var ringMat = new T.MeshBasicMaterial({ color: 0x00e5ff });
+        var ledRing = new T.Mesh(new T.CylinderGeometry(wr * 0.93, wr * 0.93, 0.028, 24), ringMat);
+        ledRing.rotation.x = Math.PI / 2; ledRing.position.set(0, wy, 0.244); spk.add(ledRing);
+        ringMats.push(ringMat);
+        var rim = M(new T.CylinderGeometry(wr * 0.85, wr * 0.85, 0.030, 24), '#171a22', 0, wy, 0.246);
+        rim.rotation.x = Math.PI / 2; spk.add(rim);
+        var coneGrp = new T.Group(); coneGrp.position.set(0, wy, 0.252);
+        var cone = M(new T.CylinderGeometry(wr * 0.78, wr * 0.42, 0.034, 24), '#272c38', 0, 0, 0);
+        cone.rotation.x = Math.PI / 2; coneGrp.add(cone);
+        var cap = M(new T.SphereGeometry(wr * 0.30, 12, 8), '#4c5566', 0, 0, 0.012, 1, 1, 0.45);
+        coneGrp.add(cap);
+        spk.add(coneGrp);
+        woofers.push(coneGrp);
+      });
+
+      // 上方高音號角單體
+      var twBezel = M(new T.CylinderGeometry(0.115, 0.115, 0.024, 20), '#7a8496', 0, 1.50, 0.242);
+      twBezel.rotation.x = Math.PI / 2; spk.add(twBezel);
+      var twInner = M(new T.CylinderGeometry(0.092, 0.092, 0.028, 20), '#171a22', 0, 1.50, 0.245);
+      twInner.rotation.x = Math.PI / 2; spk.add(twInner);
+      spk.add(M(new T.SphereGeometry(0.044, 10, 8), '#e0be62', 0, 1.50, 0.258, 1, 1, 0.55));
+
+      // 頂部 5 格彩色 LED 等化器音量條
+      var eqCols = [0x39ff14, 0xa8ff00, 0xffe600, 0xff7700, 0xff2a85];
+      var eqBars = [];
+      for (var ei = 0; ei < eqCols.length; ei++) {
+        var em = new T.MeshBasicMaterial({ color: eqCols[ei] });
+        var eb = new T.Mesh(B(0.055, 0.042, 0.014), em);
+        eb.position.set(-0.14 + ei * 0.07, 1.71, 0.245);
+        spk.add(eb);
+        eqBars.push({ m: eb, mat: em, baseColor: eqCols[ei] });
+      }
+
+      spk.userData = {
+        type: 'tower_speaker',
+        side: side < 0 ? 'left' : 'right',
+        upright: true,
+        height: 1.88,
+        woofers: woofers,
+        ringMats: ringMats,
+        eqBars: eqBars
+      };
+      g.add(spk);
+      if (side < 0) boxes.push({ x0: -HW - 1, x1: -HW + 0.72, z0: 0.08, z1: 0.82 });
+      else boxes.push({ x0: HW - 0.72, x1: HW + 1, z0: 0.08, z1: 0.82 });
+      return spk;
+    }
+    var leftSpeaker = makeSpeaker(-1);
+    var rightSpeaker = makeSpeaker(1);
+    var speakers = [leftSpeaker, rightSpeaker];
+
     return {
       group: g, boxes: boxes, tanks: tanks, petBeds: petBeds, quiltCover: quiltCover, win: win, frame: frame, lamp: lamp, stickyBoard: stickyBoard,
       laptop: laptop, wardrobe: wardrobe, petShelf: petShelf, ac: ac, airPurifier: airPurifier, door: door, lightSwitch: lightSwitch,
+      leftSpeaker: leftSpeaker, rightSpeaker: rightSpeaker, speakers: speakers,
       decorRefs: { wallMain: wallMain, wallSide: wallSide, rugMesh: rugMesh, quiltMeshes: quiltMeshes, plants: plants },
       bed: { side: { x: -2.45, z: -2.4 }, lie: { x: -4.8, y: 0.71, z: -2.78 }, pet: { x: -3.95, y: 0.73, z: -2.2 }, edge: { x: -2.45, z: -2.2 } },
       desk: { seat: { x: 3.4, z: -2.8, ry: Math.PI }, out: { x: 3.4, z: -1.7 }, pet: { x: 2.3, z: -2.5 } }
@@ -829,7 +907,7 @@
     this.winOpen = false; this.winOpenK = 0; this.winAnimT = 0; this._testHour = null; this.sleepCoverK = 0;
     this.roomLight = this.visit ? { on: true, brightness: 1.0, warmth: 0.25 } : loadRoomLight();
     this.decor = this.visit ? Object.assign({}, DEFAULT_DECOR) : loadRoomDecor();
-    this.hearts = []; this.tkHinted = false; this.lampOn = true; this.photoModal = null; this.lightModal = null; this.editModal = null;
+    this.hearts = []; this.tkHinted = false; this.lampOn = true; this.speakerMode = 'on'; this.photoModal = null; this.lightModal = null; this.editModal = null;
     this.vis = this.visit ? { pets: {}, btns: {} } : loadRoomVis();
   }
   Room.prototype.S = function () { return root.PetUI.state(); };
@@ -2007,6 +2085,11 @@
       else this.openLightModal();
       return;
     }
+    if (this.world.speakers && this.world.speakers.some(function (sp) { return rc.intersectObject(sp, true).length; })) {
+      this.speakerMode = this.speakerMode === 'on' ? 'party' : (this.speakerMode === 'party' ? 'off' : 'on');
+      this.toast(this.speakerMode === 'party' ? '大喇叭：派對模式 🎶' : (this.speakerMode === 'off' ? '大喇叭：待機模式' : '大喇叭：立體聲開啟 🔊'));
+      return;
+    }
     if (this.mode !== 'free') return;
     if (this.visit) {
       for (var pi = 0; pi < this.pets.length; pi++) {
@@ -2317,6 +2400,39 @@
 
     this.dim += ((sleeping ? 0.55 : 1) - this.dim) * Math.min(1, dt * 3);
     this.applyRoomLight();
+
+    // 左右直立大喇叭重低音律動與 LED 節奏燈效
+    if (this.world && this.world.speakers) {
+      var hasPartyPet = this.pets.some(function (pe) { return pe.g && pe.g.userData && pe.g.userData.outfitTag === 'party'; });
+      var spkMode = this.speakerMode === 'off' ? 'off' : ((this.speakerMode === 'party' || hasPartyPet) ? 'party' : 'on');
+      var spkCols = [0xff2a85, 0x00e5ff, 0xffe600, 0x39ff14, 0xb537ff, 0xff6b00];
+      var beat = spkMode === 'off' ? 0 : Math.pow(0.5 + 0.5 * Math.sin(this.tt * (spkMode === 'party' ? 11.5 : 6.2)), 2);
+      var colIdx = Math.floor(this.tt * 3.5) % spkCols.length;
+      for (var ski = 0; ski < this.world.speakers.length; ski++) {
+        var su = this.world.speakers[ski].userData;
+        if (!su) continue;
+        var wfs = su.woofers || [];
+        for (var wi = 0; wi < wfs.length; wi++) {
+          var amp = spkMode === 'party' ? 0.024 : 0.011;
+          var p = beat * (wi === 0 ? 1 : 0.72);
+          wfs[wi].position.z = 0.252 + p * amp;
+          wfs[wi].scale.set(1 + p * 0.04, 1 + p * 0.04, 1);
+        }
+        var rms = su.ringMats || [];
+        for (var ri = 0; ri < rms.length; ri++) {
+          var rHex = spkMode === 'off' ? 0x2a303c : (spkMode === 'party' ? spkCols[(colIdx + ski * 2 + ri) % spkCols.length] : (ri === 0 ? 0x00e5ff : 0x5c8eff));
+          if (rms[ri].color && typeof rms[ri].color.set === 'function') rms[ri].color.set(rHex);
+          else rms[ri].color = rHex;
+        }
+        var eqs = su.eqBars || [];
+        var lit = spkMode === 'off' ? 0 : Math.min(eqs.length, Math.max(1, Math.round((0.35 + 0.65 * beat) * eqs.length)));
+        for (var ei = 0; ei < eqs.length; ei++) {
+          var eHex = ei < lit ? eqs[ei].baseColor : 0x222630;
+          if (eqs[ei].mat.color && typeof eqs[ei].mat.color.set === 'function') eqs[ei].mat.color.set(eHex);
+          else eqs[ei].mat.color = eHex;
+        }
+      }
+    }
 
     // 睡覺時棉被覆蓋在人身上（人在被子底下），起床時收平
     if (this.world && this.world.quiltCover) {
