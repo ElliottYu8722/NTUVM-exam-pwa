@@ -385,7 +385,7 @@
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     if (ctx.fillText) {
-      ctx.fillText('NTU 總圖討論室', 256, 48);
+      ctx.fillText('總圖討論室', 256, 48);
       ctx.fillStyle = '#1f2933';
       ctx.font = '800 36px -apple-system,"PingFang TC",sans-serif';
       ctx.fillText(String(title || '討論室').slice(0, 14), 256, 114);

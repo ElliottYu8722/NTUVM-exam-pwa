@@ -109,6 +109,7 @@ function makeNode3D(kind, geo, mat) {
     MeshBasicMaterial: Mat, MeshToonMaterial: Mat, DoubleSide: 2, SRGBColorSpace: 'srgb'
   };
 
+  const boardTexts = [];
   const document = {
     head: makeEl('head'), body: makeEl('body'),
     createElement: (tag) => {
@@ -116,7 +117,7 @@ function makeNode3D(kind, geo, mat) {
       if (tag === 'canvas') {
         el.getContext = () => ({
           fillStyle: '', strokeStyle: '', lineWidth: 1, font: '', textAlign: '', textBaseline: '',
-          fillRect() {}, strokeRect() {}, fillText() {}
+          fillRect() {}, strokeRect() {}, fillText(t) { boardTexts.push(String(t)); }
         });
       }
       return el;
@@ -351,6 +352,8 @@ function makeNode3D(kind, geo, mat) {
   assert.strictEqual(stillThere.length, 0, 'Deleted room must disappear from UI immediately even under permission-denied');
   D.closeMenu();
 
+  assert(boardTexts.includes('總圖討論室'), 'Whiteboard must display 總圖討論室');
+  assert(!boardTexts.some((t) => /ntu/i.test(t)), 'Whiteboard must NOT contain NTU text');
   console.log('PASS: Main Library discussion room buttons, lobby menu, 3D round table & rolling swivel chairs (default 5 / custom), study, group voice call, password copy/parse, permanent save, host-only delete & host kick tests passed');
   process.exit(0);
 })().catch((e) => {
