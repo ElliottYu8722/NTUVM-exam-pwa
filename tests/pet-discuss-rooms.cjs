@@ -584,6 +584,64 @@ function makeNode3D(kind, geo, mat) {
   assert(cloudDocs.petMsg.some((m) => m.pair === 'DISCUSS_MSG_' + rCross.room.id && m.text === '我成功進來了！'), 'Group chat must sync via petMsg fallback');
   D.current().close();
 
+  // 10. Regression tests:
+  // (a) Side panels (.left.panel/.right.panel) blocked inside DiscussRoom & touch events stopped so swipe cannot pull drawers out
+  // (b) Turning off camera / receiving media_stop or camOn:false immediately removes black video tile & closes mediaFocus
+  // (c) Screen share stays alive across swipe on mediaFocus & background heartbeat lag (>55s) without dropping connected WebRTC peer
+  state.owner = hostOwner;
+  const rFix = await D.createRoom({ name: '手勢與視訊測試', seatCount: 5, permanent: true });
+  document.body.classList.add('show-left-panel');
+  document.body.classList.add('show-right-panel');
+  await D.enterRoom(rFix.room.id, '');
+  await new Promise((r) => setImmediate(r));
+  await new Promise((r) => setImmediate(r));
+  const drFix = D.current();
+  assert(drFix && drFix.cssEl && drFix.cssEl.textContent.includes('.left.panel,.right.panel{display:none !important}'), 'DiscussRoom must block side panels via blockUi');
+  assert.strictEqual(document.body.classList.contains('show-left-panel'), false, 'show-left-panel must be cleared on DiscussRoom open');
+  assert.strictEqual(document.body.classList.contains('show-right-panel'), false, 'show-right-panel must be cleared on DiscussRoom open');
+  assert.strictEqual(typeof drFix.stopTouch, 'function', 'DiscussRoom must bind capture-phase touch stopper');
+
+  // Simulate remote peer video tile + enlarged mediaFocus, then peer turns off camera (media_stop + camOn:false)
+  const fakeRemoteTrack = { id: 'tk_cam_1', kind: 'video', readyState: 'live', muted: false };
+  const fakeRemoteStream = { id: 'st_cam_1', getVideoTracks: () => [fakeRemoteTrack] };
+  drFix.players.GUES2222 = { code: 'GUES2222', name: '阿花', c: { root: makeNode3D('Av'), A: {}, pets: [] }, data: { code: 'GUES2222', name: '阿花', camOn: true, screenOn: false, micOn: true, ts: Date.now() } };
+  drFix.voice.remoteVideos['GUES2222_st_cam_1'] = { code: 'GUES2222', stream: fakeRemoteStream, streamId: 'st_cam_1', track: fakeRemoteTrack };
+  drFix.syncCallUi();
+  const rTilesBefore = findAll(drFix.mediaBar, (n) => n.getAttribute && n.getAttribute('data-media-tile') === 'GUES2222_st_cam_1');
+  assert.strictEqual(rTilesBefore.length, 1, 'Remote video tile should render when peer cam is ON');
+  rTilesBefore[0].onclick();
+  assert(drFix.mediaFocus && drFix.mediaFocus.id === 'petDiscussMediaFocus', 'Clicking remote tile opens enlarged view');
+
+  // Swiping (>8px drag) on mediaFocus backdrop must NOT dismiss screen share / enlarged view!
+  const pDownFns = drFix.mediaFocus.listeners.pointerdown || [];
+  const clickFns = drFix.mediaFocus.listeners.click || [];
+  pDownFns.forEach((fn) => fn({ target: drFix.mediaFocus, clientX: 100, clientY: 100, stopPropagation() {} }));
+  clickFns.forEach((fn) => fn({ target: drFix.mediaFocus, clientX: 220, clientY: 110, stopPropagation() {} }));
+  assert(drFix.mediaFocus, 'Swiping/dragging on enlarged media view must NOT dismiss it');
+
+  // Remote peer turns off camera -> media_stop signal immediately removes tile AND closes enlarged black view!
+  drFix.voice.handleSignal('GUES2222', 'media_stop', { kind: 'cam', streamId: 'st_cam_1' });
+  const rTilesAfterStop = findAll(drFix.mediaBar, (n) => n.getAttribute && n.getAttribute('data-media-tile') === 'GUES2222_st_cam_1');
+  assert.strictEqual(rTilesAfterStop.length, 0, 'media_stop must remove remote video tile immediately (no stuck black box)');
+  assert.strictEqual(drFix.mediaFocus, null, 'Closing remote video must auto-close enlarged mediaFocus view');
+
+  // Even without media_stop signal, Firestore syncMembers with camOn:false & screenOn:false MUST prune remote video tile!
+  drFix.voice.remoteVideos['GUES2222_st_cam_2'] = { code: 'GUES2222', stream: { id: 'st_cam_2', getVideoTracks: () => [{ kind: 'video', readyState: 'live' }] }, streamId: 'st_cam_2', track: null };
+  drFix.syncCallUi();
+  assert.strictEqual(Object.keys(drFix.voice.remoteVideos).length, 1);
+  drFix.syncMembers([{ code: 'GUES2222', name: '阿花', camOn: false, screenOn: false, micOn: true, ts: Date.now() }]);
+  assert.strictEqual(Object.keys(drFix.voice.remoteVideos).length, 0, 'syncMembers with camOn:false/screenOn:false must prune stale remote video tiles');
+
+  // Screen-sharing peer with active WebRTC connection must NOT be dropped during background heartbeat lag (>55s)
+  drFix.voice.active = true;
+  let droppedPeer = false;
+  drFix.voice.peers.GUES2222 = { connectionState: 'connected', iceConnectionState: 'connected', close() { droppedPeer = true; } };
+  drFix.room.members.GUES2222 = { code: 'GUES2222', name: '阿花', screenOn: true, ts: Date.now() - 90000 };
+  drFix.voice.syncPeers([], drFix.room.members);
+  assert.strictEqual(droppedPeer, false, 'Connected WebRTC peer sharing screen in background must NOT be dropped on heartbeat lag');
+  drFix.close();
+  assert.strictEqual(drFix.cssEl, null, 'unblockUi must clean up side-panel blocker style on close');
+
   assert(boardTexts.includes('總圖討論室'), 'Whiteboard must display 總圖討論室');
   assert(!boardTexts.some((t) => /ntu/i.test(t)), 'Whiteboard must NOT contain NTU text');
   console.log('PASS: Main Library discussion room buttons, lobby menu, 3D round table & rolling swivel chairs (default 5 / custom), study, group voice call, password copy/parse, permanent save, host-only delete, host kick & cross-device petLobby/petMsg fallback tests passed');

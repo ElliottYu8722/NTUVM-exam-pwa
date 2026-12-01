@@ -10,7 +10,8 @@
   var FB_SIG_PREFIX = 'DISCUSS_SIG_';
   var LS_KEY = 'vetpet_discuss_rooms_v1';
   var WALK = 2.4, RUN = 4.4, RW = 10, RD = 10, HW = RW / 2, HD = RD / 2;
-  var MEMBER_TTL = 55000, TEMP_ROOM_TTL = 2 * 3600 * 1000, STUDY_COINS = 2;
+  var MEMBER_TTL = 55000, MEDIA_MEMBER_TTL = 10 * 60 * 1000, TEMP_ROOM_TTL = 2 * 3600 * 1000, STUDY_COINS = 2;
+  var TOUCH_EVS = ['touchstart', 'touchmove', 'touchend', 'touchcancel'];
   var ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   var ICE_CFG = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }] };
 
@@ -217,7 +218,8 @@
     Object.keys(m).forEach(function (k) {
       var v = m[k];
       if (!v) return;
-      if (now - (v.ts || 0) < MEMBER_TTL) out.push(v);
+      var ttl = (v.micOn || v.camOn || v.screenOn) ? MEDIA_MEMBER_TTL : MEMBER_TTL;
+      if (now - (v.ts || 0) < ttl) out.push(v);
     });
     return out;
   }
@@ -686,6 +688,7 @@
     this.myCode = myCode;
     this.onUpdate = onUpdate || function () {};
     this.active = false;
+    this.passive = false;
     this.muted = false;
     this.camOn = false;
     this.screenOn = false;
@@ -747,6 +750,7 @@
     var key = kind === 'screen' ? 'screenStream' : 'camStream';
     var flag = kind === 'screen' ? 'screenOn' : 'camOn';
     var st = this[key];
+    var streamId = (st && st.id) || '';
     this[flag] = false;
     this[key] = null;
     Object.keys(this.peers).forEach(function (code) {
@@ -755,6 +759,7 @@
         try { pc.removeTrack(sd[kind]); } catch (e) {}
         delete sd[kind];
       }
+      this.sendSignal(code, 'media_stop', { kind: kind, streamId: streamId });
     }, this);
     if (st && st.getTracks) {
       st.getTracks().forEach(function (tr) { try { tr.stop(); } catch (e) {} });
@@ -815,7 +820,7 @@
   };
   GroupVoice.prototype.sendSignal = function (toCode, kind, data) {
     var d = db();
-    if (!d || !this.active) return;
+    if (!d || (!this.active && !this.passive)) return;
     var self = this, fb = isRoomFb(this.roomId), raw = JSON.stringify(data), now = Date.now();
     function sendFb() {
       return d.collection(FB_MSG_COL).add({
@@ -832,11 +837,12 @@
       });
     } catch (e) {}
   };
-  GroupVoice.prototype.listenSignals = function () {
+  GroupVoice.prototype.listenSignals = function (asPassive) {
     var self = this, d = db();
+    if (asPassive) this.passive = true;
     if (!d || this.sigUnsub) return;
     function watch(fb) {
-      if (!self.active) return;
+      if (!self.active && !self.passive) return;
       if (self.sigUnsub) { try { self.sigUnsub(); } catch (e) {} self.sigUnsub = null; }
       try {
         var q = fb
@@ -865,6 +871,33 @@
     }
     watch(isRoomFb(this.roomId));
   };
+  GroupVoice.prototype.removeRemoteVideo = function (vidKey) {
+    if (!this.remoteVideos[vidKey]) return false;
+    delete this.remoteVideos[vidKey];
+    this.onUpdate();
+    return true;
+  };
+  GroupVoice.prototype.prunePeerVideos = function (peerCode, camOn, screenOn) {
+    var self = this, changed = false;
+    var keys = Object.keys(this.remoteVideos).filter(function (k) {
+      return self.remoteVideos[k] && self.remoteVideos[k].code === peerCode;
+    });
+    if (!keys.length) return false;
+    var expected = (camOn ? 1 : 0) + (screenOn ? 1 : 0);
+    if (expected === 0) {
+      keys.forEach(function (k) { delete self.remoteVideos[k]; });
+      changed = true;
+    } else {
+      keys.forEach(function (k) {
+        var rv = self.remoteVideos[k];
+        var vts = rv && rv.stream && rv.stream.getVideoTracks ? rv.stream.getVideoTracks() : [];
+        var dead = (rv && rv.track && rv.track.readyState === 'ended') || (vts.length > 0 && vts.every(function (t) { return t.readyState === 'ended' || t.muted; }));
+        if (dead) { delete self.remoteVideos[k]; changed = true; }
+      });
+    }
+    if (changed) this.onUpdate();
+    return changed;
+  };
   GroupVoice.prototype.ensurePeer = function (peerCode) {
     var self = this;
     if (this.peers[peerCode]) return this.peers[peerCode];
@@ -883,10 +916,25 @@
       if (!stream || typeof document === 'undefined') return;
       var isVid = (ev.track && ev.track.kind === 'video') || (stream.getVideoTracks && stream.getVideoTracks().length > 0);
       if (isVid) {
-        var vidKey = peerCode + '_' + (stream.id || 'v');
-        self.remoteVideos[vidKey] = { code: peerCode, stream: stream };
+        var vidKey = peerCode + '_' + (stream.id || (ev.track && ev.track.id) || 'v');
+        self.remoteVideos[vidKey] = { code: peerCode, stream: stream, streamId: stream.id || '', track: ev.track || null };
         if (ev.track) {
-          ev.track.onended = function () { delete self.remoteVideos[vidKey]; self.onUpdate(); };
+          ev.track.onended = function () { self.removeRemoteVideo(vidKey); };
+          ev.track.onmute = function () {
+            setTimeout(function () {
+              var rv = self.remoteVideos[vidKey];
+              if (!rv) return;
+              if (ev.track.readyState === 'ended' || ev.track.muted) self.removeRemoteVideo(vidKey);
+            }, 600);
+          };
+        }
+        if (stream.addEventListener) {
+          stream.addEventListener('removetrack', function () {
+            var vts = stream.getVideoTracks ? stream.getVideoTracks() : [];
+            if (!vts.length || vts.every(function (t) { return t.readyState === 'ended'; })) {
+              self.removeRemoteVideo(vidKey);
+            }
+          });
         }
         self.onUpdate();
         return;
@@ -905,14 +953,14 @@
     };
     return pc;
   };
-  GroupVoice.prototype.syncPeers = function (callMemberCodes) {
+  GroupVoice.prototype.syncPeers = function (callMemberCodes, roomMemberMap) {
     var self = this;
-    if (!this.active) return;
+    if (!this.active && !this.passive) return;
     var keep = {};
     (callMemberCodes || []).forEach(function (code) {
       if (!code || code === self.myCode) return;
       keep[code] = 1;
-      if (!self.peers[code] && self.myCode < code) {
+      if (!self.peers[code] && self.active && self.myCode < code) {
         var pc = self.ensurePeer(code);
         if (pc && pc.createOffer) {
           pc.createOffer().then(function (off) {
@@ -922,14 +970,65 @@
       }
     });
     Object.keys(this.peers).forEach(function (code) {
-      if (!keep[code]) self.dropPeer(code);
-    });
+      if (keep[code]) return;
+      // 對方若因切到背景／分享螢幕而心跳稍慢，只要 WebRTC 仍連線且未離開討論室，就不要主動斷開！
+      var pc = this.peers[code];
+      var liveConn = pc && (pc.connectionState === 'connected' || pc.iceConnectionState === 'connected' || pc.iceConnectionState === 'completed');
+      var stillInRoom = !roomMemberMap || !!roomMemberMap[code];
+      if (liveConn && stillInRoom) return;
+      self.dropPeer(code);
+    }, this);
   };
   GroupVoice.prototype.handleSignal = function (fromCode, kind, data) {
-    var self = this, pc = this.ensurePeer(fromCode);
+    var self = this;
+    if (kind === 'media_stop') {
+      var sid = data && data.streamId ? String(data.streamId) : '';
+      var matched = false;
+      Object.keys(this.remoteVideos).forEach(function (k) {
+        var rv = self.remoteVideos[k];
+        if (!rv || rv.code !== fromCode) return;
+        if (sid && (rv.streamId === sid || k === fromCode + '_' + sid)) {
+          delete self.remoteVideos[k];
+          matched = true;
+        }
+      });
+      if (!matched) {
+        var peerKeys = Object.keys(this.remoteVideos).filter(function (k) { return self.remoteVideos[k] && self.remoteVideos[k].code === fromCode; });
+        peerKeys.forEach(function (k) {
+          var rv = self.remoteVideos[k];
+          var dead = (rv.track && (rv.track.readyState === 'ended' || rv.track.muted)) || peerKeys.length === 1;
+          if (dead) { delete self.remoteVideos[k]; matched = true; }
+        });
+      }
+      if (matched) this.onUpdate();
+      return;
+    }
+    var pc = this.ensurePeer(fromCode);
     if (!pc) return;
     if (kind === 'offer') {
-      pc.setRemoteDescription(data).then(function () { return pc.createAnswer(); }).then(function (ans) {
+      pc.setRemoteDescription(data).then(function () {
+        // 移除遠端已透過 renegotiation 停用的視訊軌道，避免卡黑畫面
+        if (typeof pc.getTransceivers === 'function') {
+          var liveTrackIds = {};
+          pc.getTransceivers().forEach(function (tr) {
+            var dir = tr.currentDirection || tr.direction || '';
+            var tk = tr.receiver && tr.receiver.track;
+            if (tk && tk.kind === 'video' && tk.readyState !== 'ended' && (dir === 'recvonly' || dir === 'sendrecv')) {
+              liveTrackIds[tk.id] = 1;
+            }
+          });
+          var pruned = false;
+          Object.keys(self.remoteVideos).forEach(function (k) {
+            var rv = self.remoteVideos[k];
+            if (rv && rv.code === fromCode && rv.track && rv.track.id && !liveTrackIds[rv.track.id]) {
+              delete self.remoteVideos[k];
+              pruned = true;
+            }
+          });
+          if (pruned) self.onUpdate();
+        }
+        return pc.createAnswer();
+      }).then(function (ans) {
         return pc.setLocalDescription(ans).then(function () { self.sendSignal(fromCode, 'answer', ans); });
       }).catch(function () {});
     } else if (kind === 'answer') {
@@ -948,6 +1047,7 @@
   };
   GroupVoice.prototype.leave = function () {
     this.active = false;
+    this.passive = false;
     this.muted = false;
     this.camOn = false;
     this.screenOn = false;
@@ -979,6 +1079,40 @@
     this.voice = new GroupVoice(this.room.id, o ? o.friendCode : '', this.syncCallUi.bind(this));
   }
   DiscussRoom.prototype.isHost = function () { return isHost(this.room); };
+  DiscussRoom.prototype.blockUi = function () {
+    var self = this;
+    this.unblockUi();
+    this.cssEl = document.createElement('style');
+    this.cssEl.textContent = '.left.panel,.right.panel{display:none !important}';
+    if (document.head && document.head.appendChild) document.head.appendChild(this.cssEl);
+    if (document.body && document.body.classList) {
+      document.body.classList.remove('show-left-panel');
+      document.body.classList.remove('show-right-panel');
+    }
+    this.stopTouch = function (e) { if (self.el && e.target && self.el.contains(e.target)) e.stopPropagation(); };
+    TOUCH_EVS.forEach(function (n) { window.addEventListener(n, self.stopTouch, true); });
+  };
+  DiscussRoom.prototype.unblockUi = function () {
+    var self = this;
+    if (this.cssEl) { this.cssEl.remove(); this.cssEl = null; }
+    if (this.stopTouch) {
+      TOUCH_EVS.forEach(function (n) { window.removeEventListener(n, self.stopTouch, true); });
+      this.stopTouch = null;
+    }
+    if (document.body && document.body.classList) {
+      document.body.classList.remove('show-left-panel');
+      document.body.classList.remove('show-right-panel');
+    }
+  };
+  DiscussRoom.prototype.replayVideos = function () {
+    [this.mediaBar, this.mediaFocus].forEach(function (box) {
+      if (!box || typeof box.querySelectorAll !== 'function') return;
+      var vids = box.querySelectorAll('video');
+      for (var i = 0; i < vids.length; i++) {
+        if (vids[i] && vids[i].play) try { vids[i].play().catch(function () {}); } catch (e) {}
+      }
+    });
+  };
   DiscussRoom.prototype.open = function () {
     var self = this;
     if (this.returnToLobby && root.PetLobby && root.PetLobby.current) {
@@ -990,10 +1124,18 @@
     var ld = el('div', 'position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#3d352d;font-size:16px;font-weight:700;background:#f4efe6', '走進討論室「' + this.room.name + '」…');
     wrap.appendChild(ld); this.ld = ld; this.el = wrap;
     document.body.appendChild(wrap);
+    this.blockUi();
     this.prevOverflow = document.body.style.overflow; document.body.style.overflow = 'hidden';
-    this.kd = function (e) { if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return; self.keys[e.key.toLowerCase()] = true; };
+    this.kd = function (e) { if (self.minimized || (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA'))) return; self.keys[e.key.toLowerCase()] = true; };
     this.ku = function (e) { self.keys[e.key.toLowerCase()] = false; };
     this.onBlur = function () { self.keys = {}; };
+    this.onVisibility = function () {
+      if (self.state === 'closed') return;
+      self.pushMember(true);
+      if (typeof document !== 'undefined' && !document.hidden) {
+        self.replayVideos();
+      }
+    };
     this.onUnload = function () {
       if (self.room && !self.room.permanent && self.isHost()) {
         removeLocalRoom(self.room.id);
@@ -1002,6 +1144,7 @@
       }
     };
     window.addEventListener('keydown', this.kd); window.addEventListener('keyup', this.ku); window.addEventListener('blur', this.onBlur); window.addEventListener('beforeunload', this.onUnload);
+    if (document.addEventListener) document.addEventListener('visibilitychange', this.onVisibility);
     root.Pet3D.loadThree().then(function () {
       I = root.Pet3D._i(); T = I.T; AV = root.PetAvatar;
       SH = (root.PetLobby && root.PetLobby.shared) || { clamp: clamp, angDiff: angDiff, petPose: function () {} };
@@ -1228,6 +1371,7 @@
     this.keys = {}; this.jx = 0; this.jy = 0;
     if (this.raf) { cancelAnimationFrame(this.raf); this.raf = 0; }
     if (this.el) this.el.style.display = 'none';
+    this.unblockUi();
     document.body.style.overflow = '';
     if (root.PetStudyBridge && root.PetStudyBridge.enterExam) {
       root.PetStudyBridge.enterExam({
@@ -1250,8 +1394,10 @@
       root.PetStudyBridge.clear();
     }
     if (root.PetUI && root.PetUI.close) root.PetUI.close();
+    this.blockUi();
     document.body.style.overflow = 'hidden';
     if (this.el) this.el.style.display = '';
+    this.replayVideos();
     this.tickStudyCoins();
     if (this.state === 'play' && !this.raf && this.onFrame) {
       this.last = 0;
@@ -1326,25 +1472,50 @@
     });
   };
   DiscussRoom.prototype.closeMediaFocus = function () {
+    this._focusKey = '';
     if (this.mediaFocus) { this.mediaFocus.remove(); this.mediaFocus = null; }
   };
-  DiscussRoom.prototype.openMediaFocus = function (label, stream, muted) {
+  DiscussRoom.prototype.openMediaFocus = function (label, stream, muted, key) {
     var self = this;
     this.closeMediaFocus();
-    var ov = el('div', 'position:fixed;inset:0;z-index:10023;background:rgba(10,12,16,.86);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;gap:10px');
+    this._focusKey = key || '';
+    var ov = el('div', 'position:fixed;inset:0;z-index:10023;background:rgba(10,12,16,.88);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;gap:10px;touch-action:none');
     ov.id = 'petDiscussMediaFocus';
-    ov.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
-    ov.addEventListener('click', function (e) { if (e.target === ov) self.closeMediaFocus(); });
-    var bar = el('div', 'display:flex;align-items:center;gap:10px;width:min(920px,100%)');
-    bar.appendChild(el('b', 'flex:1;color:#fff;font-size:15px', label));
-    var cb = el('button', 'border:0;border-radius:10px;padding:7px 14px;background:#fff;color:#1e2228;font-weight:700;cursor:pointer', '縮小');
-    cb.onclick = function () { self.closeMediaFocus(); };
-    bar.appendChild(cb);
+    var downPt = null;
+    ov.addEventListener('pointerdown', function (e) {
+      e.stopPropagation();
+      downPt = { x: e.clientX || 0, y: e.clientY || 0 };
+    });
+    TOUCH_EVS.forEach(function (evName) {
+      ov.addEventListener(evName, function (e) { e.stopPropagation(); });
+    });
+    ov.addEventListener('click', function (e) {
+      if (e.target !== ov) return;
+      if (downPt) {
+        var dx = (e.clientX || 0) - downPt.x, dy = (e.clientY || 0) - downPt.y;
+        if (Math.hypot(dx, dy) > 8) return; // 滑動／拖曳時不誤關畫面
+      }
+      self.closeMediaFocus();
+    });
+    var bar = el('div', 'display:flex;align-items:center;gap:8px;width:min(920px,100%)');
+    bar.appendChild(el('b', 'flex:1;min-width:0;color:#fff;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap', label));
     var vid = el('video', 'max-width:min(920px,100%);max-height:78vh;border-radius:14px;background:#000;object-fit:contain');
     vid.autoplay = true; vid.muted = !!muted;
     if (vid.setAttribute) { vid.setAttribute('playsinline', ''); vid.setAttribute('autoplay', ''); }
     vid.srcObject = stream;
     if (vid.play) try { vid.play().catch(function () {}); } catch (e) {}
+    if (typeof vid.requestPictureInPicture === 'function') {
+      var pipBtn = el('button', 'border:0;border-radius:10px;padding:7px 12px;background:#2f6b8a;color:#fff;font-weight:700;cursor:pointer;font-size:13px;white-space:nowrap', '子母畫面');
+      if (pipBtn.setAttribute) pipBtn.setAttribute('data-media-pip', '1');
+      pipBtn.onclick = function (e) {
+        if (e && e.stopPropagation) e.stopPropagation();
+        try { vid.requestPictureInPicture().catch(function () { toast('此瀏覽器暫不支援子母畫面'); }); } catch (err) { toast('此瀏覽器暫不支援子母畫面'); }
+      };
+      bar.appendChild(pipBtn);
+    }
+    var cb = el('button', 'border:0;border-radius:10px;padding:7px 14px;background:#fff;color:#1e2228;font-weight:700;cursor:pointer;white-space:nowrap', '縮小');
+    cb.onclick = function () { self.closeMediaFocus(); };
+    bar.appendChild(cb);
     ov.appendChild(bar); ov.appendChild(vid);
     this.mediaFocus = ov;
     this.el.appendChild(ov);
@@ -1363,10 +1534,18 @@
     Object.keys(this.voice.remoteVideos || {}).forEach(function (k) {
       var rv = self.voice.remoteVideos[k];
       if (!rv || !rv.stream) return;
+      var vts = rv.stream.getVideoTracks ? rv.stream.getVideoTracks() : [];
+      if ((rv.track && rv.track.readyState === 'ended') || (vts.length > 0 && vts.every(function (t) { return t.readyState === 'ended'; }))) {
+        delete self.voice.remoteVideos[k];
+        return;
+      }
       var pl = self.players[rv.code];
       var nm = (pl && pl.name) || rv.code;
       tiles.push({ key: k, label: nm + '・畫面', stream: rv.stream, muted: false });
     });
+    if (this.mediaFocus && this._focusKey && !tiles.some(function (t) { return t.key === self._focusKey; })) {
+      this.closeMediaFocus();
+    }
     bar.style.display = tiles.length ? 'flex' : 'none';
     tiles.forEach(function (t) {
       var wrap = el('div', 'position:relative;width:148px;height:96px;border-radius:12px;overflow:hidden;background:#12151c;border:2px solid rgba(255,255,255,.35);box-shadow:0 6px 18px rgba(0,0,0,.35);cursor:pointer');
@@ -1378,7 +1557,7 @@
       if (vid.play) try { vid.play().catch(function () {}); } catch (e) {}
       var cap = el('div', 'position:absolute;left:4px;bottom:4px;right:4px;font-size:11px;font-weight:700;background:rgba(16,18,24,.72);color:#fff;padding:2px 6px;border-radius:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis', t.label + ' ⤢');
       wrap.appendChild(vid); wrap.appendChild(cap);
-      wrap.onclick = function () { self.openMediaFocus(t.label, t.stream, t.muted); };
+      wrap.onclick = function () { self.openMediaFocus(t.label, t.stream, t.muted, t.key); };
       bar.appendChild(wrap);
     });
   };
@@ -1403,13 +1582,19 @@
     this.renderMediaBar();
   };
   DiscussRoom.prototype.syncVoicePeers = function () {
-    if (!this.voice.active) return;
-    var codes = [];
+    var codes = [], hasRemoteVideo = false;
     Object.keys(this.players).forEach(function (k) {
       var d = this.players[k].data;
-      if (d && (d.micOn || d.camOn || d.screenOn)) codes.push(k);
+      if (d && (d.micOn || d.camOn || d.screenOn)) {
+        codes.push(k);
+        if (d.camOn || d.screenOn) hasRemoteVideo = true;
+      }
     }, this);
-    this.voice.syncPeers(codes);
+    if (!this.voice.active && hasRemoteVideo) {
+      this.voice.listenSignals(true);
+    }
+    if (!this.voice.active && !this.voice.passive) return;
+    this.voice.syncPeers(codes, this.room && this.room.members);
   };
 
   /* ---------- 討論室 Firestore 同步（成員、踢人、刪房） ---------- */
@@ -1507,6 +1692,7 @@
         pl.data = v;
         pl.name = v.name;
       }
+      self.voice.prunePeerVideos(v.code, !!v.camOn, !!v.screenOn);
     });
     Object.keys(this.players).forEach(function (k) {
       if (seen[k]) return;
@@ -1514,6 +1700,7 @@
       self.scene.remove(pl.c.root);
       (pl.c.pets || []).forEach(function (mp) { self.scene.remove(mp.pet); });
       delete self.players[k];
+      self.voice.prunePeerVideos(k, false, false);
     });
     this.syncVoicePeers();
   };
@@ -2016,8 +2203,10 @@
     window.removeEventListener('keydown', this.kd);
     window.removeEventListener('keyup', this.ku);
     window.removeEventListener('blur', this.onBlur);
+    if (this.onVisibility && document.removeEventListener) document.removeEventListener('visibilitychange', this.onVisibility);
     if (this.onUnload) window.removeEventListener('beforeunload', this.onUnload);
     if (this.onResize) window.removeEventListener('resize', this.onResize);
+    this.unblockUi();
     if (this.ren) { this.ren.dispose(); if (this.ren.forceContextLoss) this.ren.forceContextLoss(); }
     if (this.el) this.el.remove();
     document.body.style.overflow = this.prevOverflow || '';
