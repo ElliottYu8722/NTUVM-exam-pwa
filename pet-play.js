@@ -716,6 +716,8 @@
     this.ps = { t: 0, phase: 0, leg: [0, 0, 0, 0], lean: 0, blink: 3 }; this.tt = 0; this.sceneId = null;
     this.seatedBench = null; this.restSec = 0; this.firstPerson = false; this.fpPitch = 0;
     this.birdsHidden = false;
+    this.peers = {}; this.walkUnsub = null; this._walkHb = 0; this._walkLastSent = 0; this._walkTimer = 0;
+    this._walkLastPos = null; this._myWalkWave = null; this.nearPeer = null; this.meBub = null; this.meBubT = 0;
   }
   Game.prototype.setZoom = function (z) { this.zoomScale = clamp(z, 0.45, 1.8); };
   Game.prototype.petData = function () { return root.PetCore.findPet(root.PetUI.state(), this.petId); };
@@ -748,7 +750,7 @@
     var self = this, p = this.petData(), box = document.createElement('div');
     box.style.cssText = 'position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#fbf7f1;color:#2b2620;text-align:center;padding:20px;box-sizing:border-box';
     var h = document.createElement('div'); h.style.cssText = 'font-size:24px;font-weight:800;margin-bottom:6px'; h.textContent = '帶 ' + (p ? p.name : '') + ' 去哪裡玩？';
-    var d = document.createElement('div'); d.style.cssText = 'color:#8a7f72;font-size:14px;margin-bottom:18px;line-height:1.5'; d.textContent = '玩滿 10 分鐘 +50 開心，提早結束按時間比例計算。';
+    var d = document.createElement('div'); d.style.cssText = 'color:#8a7f72;font-size:14px;margin-bottom:18px;line-height:1.5'; d.textContent = '大家共用的多人散步地圖，可以看到彼此與寵物！玩滿 10 分鐘 +50 開心。';
     box.appendChild(h); box.appendChild(d);
     var list = document.createElement('div'); list.style.cssText = 'display:flex;flex-direction:column;gap:10px;width:min(360px,100%)';
     SCENES.forEach(function (sc) {
@@ -842,11 +844,13 @@
     this.onLbTitle = function (ev) {
       var t = (ev && ev.detail && typeof ev.detail.title === 'string') ? ev.detail.title : undefined;
       self.syncMyGoldTitle(t);
+      self.pushWalkPresence(true);
     };
     window.addEventListener('petleaderboard:title', this.onLbTitle);
     this.camPos = new T.Vector3(this.rig.position.x, 4.5, this.rig.position.z + 8.5);
     this.cam.position.copy(this.camPos);
     this.hud(); this.resize(); this.mapInit();
+    this.startWalkPresence();
     this.onResize = function () { self.resize(); }; window.addEventListener('resize', this.onResize);
     this.state = 'play'; this.last = 0;
     this.onFrame = function (ts) { self.frame(ts); }; this.raf = requestAnimationFrame(this.onFrame);
@@ -859,9 +863,12 @@
     var self = this, el = this.el, top = document.createElement('div');
     top.style.cssText = 'position:absolute;left:10px;right:10px;top:max(10px,env(safe-area-inset-top));padding:8px 8px 8px 14px;display:flex;align-items:center;gap:12px;background:rgba(30,26,22,.55);border-radius:18px;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)';
     this.timeEl = document.createElement('div'); this.timeEl.style.cssText = 'font-size:15px;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums';
+    this.onlineEl = document.createElement('div'); this.onlineEl.style.cssText = 'font-size:12px;font-weight:700;white-space:nowrap;background:rgba(78,154,120,.88);padding:4px 10px;border-radius:999px';
+    this.onlineEl.textContent = '線上 1 人';
+    if (this.onlineEl.setAttribute) this.onlineEl.setAttribute('data-walk-online', '1');
     var bar = document.createElement('div'); bar.style.cssText = 'flex:1;height:8px;background:rgba(255,255,255,.25);border-radius:8px;overflow:hidden';
     this.barEl = document.createElement('i'); this.barEl.style.cssText = 'display:block;height:100%;width:0;background:#ffcf5a;border-radius:8px'; bar.appendChild(this.barEl);
-    top.appendChild(this.timeEl); top.appendChild(bar);
+    top.appendChild(this.timeEl); top.appendChild(this.onlineEl); top.appendChild(bar);
     var eb = btn('結束', 'rgba(255,255,255,.18)', function () { self.endEarly(); }); eb.style.margin = '0'; eb.style.padding = '8px 14px'; top.appendChild(eb);
     el.appendChild(top);
     var trBar = document.createElement('div');
@@ -903,6 +910,25 @@
     if (bb.setAttribute) bb.setAttribute('data-bench-rest-btn', '1');
     bb.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
     el.appendChild(bb); this.benchBtn = bb;
+    var pBar = document.createElement('div');
+    pBar.style.cssText = 'position:absolute;left:50%;transform:translateX(-50%);bottom:calc(100px + env(safe-area-inset-bottom));display:none;align-items:center;gap:6px;background:rgba(24,20,16,.78);padding:8px 10px;border-radius:16px;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);z-index:3';
+    if (pBar.setAttribute) pBar.setAttribute('data-walk-peer-bar', '1');
+    pBar.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+    this.peerNameEl = document.createElement('span');
+    this.peerNameEl.style.cssText = 'font-size:13px;font-weight:700;padding:0 6px;white-space:nowrap';
+    this.peerWaveBtn = btn('打招呼', '#f07aa0', function () { self.wavePeer('hi'); });
+    this.peerWaveBtn.style.cssText += ';margin:0;padding:7px 12px;font-size:13px;border-radius:10px';
+    this.peerChatBtn = btn('聊天', '#4aa3df', function () { if (self.nearPeer && root.PetSocial && root.PetSocial.openChat) root.PetSocial.openChat(self.nearPeer.code, self.nearPeer.name); });
+    this.peerChatBtn.style.cssText += ';margin:0;padding:7px 12px;font-size:13px;border-radius:10px';
+    this.peerFriendBtn = btn('加好友', '#58b368', function () {
+      if (!self.nearPeer || !root.PetSocial || !root.PetSocial.addFriend) return;
+      root.PetSocial.addFriend(self.nearPeer.code, self.nearPeer.name).then(function (r) {
+        if (r && r.msg && root.PetUI && root.PetUI.toast) root.PetUI.toast(r.msg);
+      });
+    });
+    this.peerFriendBtn.style.cssText += ';margin:0;padding:7px 12px;font-size:13px;border-radius:10px';
+    pBar.appendChild(this.peerNameEl); pBar.appendChild(this.peerWaveBtn); pBar.appendChild(this.peerChatBtn); pBar.appendChild(this.peerFriendBtn);
+    el.appendChild(pBar); this.peerBar = pBar;
     this.hint = document.createElement('div'); this.hint.style.cssText = 'position:absolute;left:10px;top:calc(max(10px,env(safe-area-inset-top)) + 64px);text-align:center;font-size:13px;background:rgba(30,26,22,.55);padding:8px 14px;border-radius:999px;pointer-events:none;white-space:nowrap;max-width:calc(100vw - 180px);overflow:hidden;text-overflow:ellipsis';
     this.hint.textContent = ('ontouchstart' in window) ? '左下圓盤移動，推到底快跑，右邊滑動轉視角' : 'WASD 移動，Shift 快跑，拖曳轉視角，V 切換視角';
     el.appendChild(this.hint);
@@ -1209,6 +1235,7 @@
       this.benchBtn.textContent = this.seatedBench ? '起身' : '坐下休息';
     }
     this.world.update(this.tt, dt);
+    this.stepWalkPeers(dt, act);
     if (this.firstPerson) {
       this.syncFirstPersonVis();
       var ex, ey, ez;
@@ -1338,6 +1365,291 @@
     arrow(this.ctl, '#ff4d6d', 15);
     var cx = N / 2 + this.camPos.x * k, cz = N / 2 + this.camPos.z * k;
     x.fillStyle = 'rgba(255,255,255,.85)'; x.beginPath(); x.arc(cx, cz, 4, 0, Math.PI * 2); x.fill();
+    // Draw other online players walking on this map
+    var pKeys = Object.keys(this.peers || {});
+    for (var mpk = 0; mpk < pKeys.length; mpk++) {
+      var pr = this.peers[pKeys[mpk]];
+      if (!pr || !pr.root) continue;
+      var rx = N / 2 + pr.root.position.x * k, rz = N / 2 + pr.root.position.z * k;
+      x.fillStyle = '#4fc3f7'; x.strokeStyle = '#fff'; x.lineWidth = 2;
+      x.beginPath(); x.arc(rx, rz, 6, 0, Math.PI * 2); x.fill(); x.stroke();
+    }
+  };
+  var WALK_COL = 'petLobby', WALK_PREFIX = '__walk_', WALK_TTL = 45000;
+  function walkDb() { return root.db && typeof root.db.collection === 'function' ? root.db : null; }
+  function walkFieldDelete() {
+    return root.firebase && root.firebase.firestore && root.firebase.firestore.FieldValue && typeof root.firebase.firestore.FieldValue.delete === 'function'
+      ? root.firebase.firestore.FieldValue.delete() : null;
+  }
+  function round2(n) { return Math.round((Number(n) || 0) * 100) / 100; }
+  function walkPetSummary(p) {
+    if (!p) return null;
+    if (root.PetSocial && root.PetSocial.petSummary) return root.PetSocial.petSummary(p);
+    return { id: p.id || '', name: p.name || '', breedId: p.breedId || 'shiba', bcs: p.bcs || 5, muscle: p.muscle || 0, wear: p.wear || '', harness: !!(p.items && p.items.harness && p.equip && p.equip.harness) };
+  }
+  Game.prototype.startWalkPresence = function () {
+    var self = this, d = walkDb();
+    var S = root.PetUI && root.PetUI.state ? root.PetUI.state() : null;
+    var o = S && S.owner;
+    if (!d || !o || !o.friendCode || !this.sceneId) return;
+    var docRef = d.collection(WALK_COL).doc(WALK_PREFIX + this.sceneId);
+    try {
+      this.walkUnsub = docRef.onSnapshot(function (snap) {
+        if (self.state === 'closed' || self.state === 'done') return;
+        var data = snap && snap.exists ? snap.data() : null;
+        self.syncWalkPeers((data && data.members) || {});
+      }, function () {});
+    } catch (e) {}
+    this.pushWalkPresence(true);
+    this._walkHb = setInterval(function () {
+      if (self.state !== 'play') return;
+      self.pruneWalkPeers();
+      self.pushWalkPresence(true);
+    }, 12000);
+  };
+  Game.prototype.pushWalkPresence = function (force) {
+    var self = this, d = walkDb();
+    var S = root.PetUI && root.PetUI.state ? root.PetUI.state() : null;
+    var o = S && S.owner, p = this.petData ? this.petData() : null;
+    if (!d || !o || !o.friendCode || !this.sceneId || this.state === 'closed' || this.state === 'done' || !this.rig) return;
+    var now = Date.now();
+    if (!force && now - this._walkLastSent < 700) {
+      if (!this._walkTimer) {
+        this._walkTimer = setTimeout(function () {
+          self._walkTimer = 0;
+          if (self.state === 'play') self.pushWalkPresence(true);
+        }, 700 - (now - this._walkLastSent));
+      }
+      return;
+    }
+    this._walkLastSent = now;
+    var rx = this.rig.position.x, rz = this.rig.position.z, rry = this.rig.rotation.y;
+    var px = this.pet ? this.pet.position.x : rx, py = this.pet ? this.pet.position.y : 0, pz = this.pet ? this.pet.position.z : rz, pry = this.pet ? this.pet.rotation.y : rry;
+    if (this.inCart && this.pet) { px = rx; py = this.seatY || 0.6; pz = rz; pry = rry; }
+    var act = this.seatedBench ? 'sit' : (this._lastWalkAct || 'idle');
+    var goldTitle = (root.PetLeaderboard && root.PetLeaderboard.getActiveTitle) ? root.PetLeaderboard.getActiveTitle() : '';
+    var entry = {
+      code: o.friendCode,
+      name: o.name || '玩家',
+      look: o.look || null,
+      pet: walkPetSummary(p),
+      x: round2(rx), z: round2(rz), ry: round2(rry),
+      px: round2(px), py: round2(py), pz: round2(pz), pry: round2(pry),
+      act: act,
+      inCart: !!this.inCart,
+      goldTitle: goldTitle,
+      wave: (this._myWalkWave && now - this._myWalkWave.ts < 4000) ? this._myWalkWave : null,
+      ts: now
+    };
+    this._walkLastPos = { x: entry.x, z: entry.z, px: entry.px, pz: entry.pz, act: entry.act };
+    var members = {}; members[o.friendCode] = entry;
+    var docRef = d.collection(WALK_COL).doc(WALK_PREFIX + this.sceneId);
+    try {
+      docRef.set({ kind: 'walk_shared', sceneId: this.sceneId, updatedAt: now, members: members }, { merge: true }).catch(function () {});
+    } catch (e) {}
+  };
+  Game.prototype.stopWalkPresence = function () {
+    if (this._walkTimer) { clearTimeout(this._walkTimer); this._walkTimer = 0; }
+    if (this._walkHb) { clearInterval(this._walkHb); this._walkHb = 0; }
+    if (this.walkUnsub) { try { this.walkUnsub(); } catch (e) {} this.walkUnsub = null; }
+    var d = walkDb();
+    var S = root.PetUI && root.PetUI.state ? root.PetUI.state() : null;
+    var o = S && S.owner;
+    if (!d || !o || !o.friendCode || !this.sceneId) return;
+    var docRef = d.collection(WALK_COL).doc(WALK_PREFIX + this.sceneId);
+    var delVal = walkFieldDelete();
+    try {
+      if (delVal && typeof docRef.update === 'function') {
+        var patch = { updatedAt: Date.now() };
+        patch['members.' + o.friendCode] = delVal;
+        docRef.update(patch).catch(function () {
+          var m = {}; m[o.friendCode] = { code: o.friendCode, left: true, ts: 0 };
+          docRef.set({ members: m, updatedAt: Date.now() }, { merge: true }).catch(function () {});
+        });
+      } else {
+        var m2 = {}; m2[o.friendCode] = { code: o.friendCode, left: true, ts: 0 };
+        docRef.set({ members: m2, updatedAt: Date.now() }, { merge: true }).catch(function () {});
+      }
+    } catch (e) {}
+  };
+  Game.prototype.updateWalkOnlineCount = function () {
+    if (this.onlineEl) this.onlineEl.textContent = '線上 ' + (Object.keys(this.peers || {}).length + 1) + ' 人';
+  };
+  Game.prototype.showWalkPeerBubble = function (pr, text) {
+    if (!pr || !pr.root || !root.PetAvatar || !root.PetAvatar.label) return;
+    if (pr.bub && pr.root.remove) pr.root.remove(pr.bub);
+    var b = root.PetAvatar.label(text, { bg: 'rgba(255,255,255,.95)', fg: '#2b2620', h: 0.32 });
+    if (b && b.position) b.position.y = pr.data && pr.data.goldTitle ? 2.66 : 2.35;
+    if (b && pr.root.add) pr.root.add(b);
+    pr.bub = b; pr.bubT = 2.5;
+  };
+  Game.prototype.wavePeer = function (kind) {
+    if (!this.nearPeer) return;
+    this._myWalkWave = { to: this.nearPeer.code, kind: kind || 'hi', ts: Date.now() };
+    this.pushWalkPresence(true);
+    if (root.PetUI && root.PetUI.toast) root.PetUI.toast('已向 ' + this.nearPeer.name + ' 打招呼！');
+    var hostObj = this.owner || this.pet;
+    if (hostObj && root.PetAvatar && root.PetAvatar.label) {
+      if (this.meBub && hostObj.remove) hostObj.remove(this.meBub);
+      var b = root.PetAvatar.label('嗨！', { bg: 'rgba(255,255,255,.95)', fg: '#2b2620', h: 0.32 });
+      if (b && b.position) b.position.y = this.owner ? 2.55 : 1.4;
+      if (b && hostObj.add) hostObj.add(b);
+      this.meBub = b; this.meBubT = 2.2;
+    }
+  };
+  Game.prototype.pruneWalkPeers = function () {
+    var now = Date.now(), keys = Object.keys(this.peers || {}), changed = false;
+    for (var i = 0; i < keys.length; i++) {
+      var k = keys[i], pr = this.peers[k];
+      if (!pr || !pr.data || now - (pr.data.ts || 0) >= WALK_TTL) {
+        if (pr && pr.root && this.scene) this.scene.remove(pr.root);
+        if (pr && pr.pet && this.scene) this.scene.remove(pr.pet);
+        delete this.peers[k];
+        changed = true;
+      }
+    }
+    if (changed) this.updateWalkOnlineCount();
+  };
+  Game.prototype.syncWalkPeers = function (membersMap) {
+    if (!this.scene || !root.PetAvatar || !I) return;
+    var self = this, S = root.PetUI && root.PetUI.state ? root.PetUI.state() : null;
+    var myCode = S && S.owner ? S.owner.friendCode : '';
+    var now = Date.now(), seen = {};
+    Object.keys(membersMap || {}).forEach(function (k) {
+      var m = membersMap[k];
+      if (!m || typeof m !== 'object') return;
+      var code = m.code || k;
+      if (!code || code === myCode || m.left) return;
+      if (!m.ts || now - m.ts >= WALK_TTL) return;
+      seen[code] = 1;
+      var pr = self.peers[code];
+      var petSig = m.pet ? [m.pet.breedId, m.pet.name, m.pet.bcs, m.pet.wear, m.pet.harness ? 1 : 0].join('|') : '';
+      if (!pr) {
+        var rG = root.PetAvatar.build(m.look || null);
+        rG.position.set(m.x || 0, 0, m.z || 0); rG.rotation.y = m.ry || 0;
+        var lb = root.PetAvatar.label(m.name || '玩家', { bg: 'rgba(30,26,22,.76)' });
+        if (lb && lb.position) lb.position.y = 1.95;
+        if (lb && rG.add) rG.add(lb);
+        var sh = new T.Mesh(new T.CircleGeometry(0.42, 18), new T.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.22 }));
+        sh.rotation.x = -Math.PI / 2; sh.position.y = 0.04; rG.add(sh);
+        self.scene.add(rG);
+        pr = {
+          code: code, name: m.name || '玩家', root: rG, A: root.PetAvatar.newAnim(), label: lb,
+          pet: null, petSig: '', ps: { t: 0, phase: 0, leg: [0, 0, 0, 0], lean: 0, blink: 3 },
+          data: m, waveSeen: m.wave ? m.wave.ts : 0, waveT: 0, bub: null, bubT: 0
+        };
+        self.peers[code] = pr;
+      }
+      if (root.PetLeaderboard && root.PetLeaderboard.syncGoldSprite) {
+        root.PetLeaderboard.syncGoldSprite(pr.root, m.goldTitle || '', 2.30);
+      }
+      if (petSig !== pr.petSig) {
+        if (pr.pet) { self.scene.remove(pr.pet); pr.pet = null; }
+        pr.petSig = petSig;
+        if (m.pet) {
+          var allCl = { normal: true, trend: true, gold: true, xmas: true };
+          if (root.PetCore && root.PetCore.CLOTHES) Object.keys(root.PetCore.CLOTHES).forEach(function (ck) { allCl[ck] = true; });
+          if (m.pet.wear) allCl[m.pet.wear] = true;
+          var fakeP = { breedId: m.pet.breedId || 'shiba', bcs: m.pet.bcs || 5, muscle: m.pet.muscle || 0, wear: m.pet.wear || '', items: { harness: !!m.pet.harness, clothes: allCl }, equip: { harness: !!m.pet.harness } };
+          var pg = I.buildPet(fakeP, 0.9), pU = pg.userData || {}, psc = pU.scale || 1;
+          pg.position.set(m.px != null ? m.px : (m.x || 0) + 0.9, m.py || 0, m.pz != null ? m.pz : (m.z || 0) + 0.9);
+          pg.rotation.y = m.pry || 0;
+          var psh = new T.Mesh(new T.CircleGeometry(0.45, 16), new T.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.2 }));
+          psh.rotation.x = -Math.PI / 2; psh.position.y = 0.03; psh.scale.set(1 / psc, 1.4 / psc, 1); pg.add(psh);
+          if (m.pet.name && root.PetAvatar.label) {
+            var plb = root.PetAvatar.label(m.pet.name, { h: 0.16 });
+            if (plb && plb.position) plb.position.set(0, (pU.upperBase || 0.45) + (pU.headBase || 0.25) + (pU.hr || 0.2) + 0.35 / psc, 0);
+            if (plb && plb.scale) plb.scale.set(plb.scale.x / psc, plb.scale.y / psc, 1);
+            pg.add(plb);
+          }
+          self.scene.add(pg);
+          pr.pet = pg;
+        }
+      }
+      pr.data = m; pr.name = m.name || pr.name;
+      if (m.wave && m.wave.ts > pr.waveSeen) {
+        pr.waveSeen = m.wave.ts; pr.waveT = 2.0;
+        self.showWalkPeerBubble(pr, '嗨！');
+        if (m.wave.to === myCode && root.PetUI && root.PetUI.toast) root.PetUI.toast(pr.name + ' 在散步地圖向你打招呼！');
+      }
+    });
+    Object.keys(this.peers).forEach(function (k) {
+      if (seen[k]) return;
+      var pr = self.peers[k];
+      if (pr && pr.root) self.scene.remove(pr.root);
+      if (pr && pr.pet) self.scene.remove(pr.pet);
+      delete self.peers[k];
+    });
+    this.updateWalkOnlineCount();
+  };
+  Game.prototype.stepWalkPeers = function (dt, myAct) {
+    this._lastWalkAct = myAct || 'idle';
+    if (this.meBubT > 0) {
+      this.meBubT -= dt;
+      if (this.meBubT <= 0 && this.meBub) {
+        var hostObj = this.owner || this.pet;
+        if (hostObj && hostObj.remove) hostObj.remove(this.meBub);
+        this.meBub = null;
+      }
+    }
+    var lp = this._walkLastPos, rg = this.rig, pt = this.pet;
+    if (rg && (!lp || Math.abs(rg.position.x - lp.x) > 0.18 || Math.abs(rg.position.z - lp.z) > 0.18 || (pt && (Math.abs(pt.position.x - lp.px) > 0.18 || Math.abs(pt.position.z - lp.pz) > 0.18)) || lp.act !== this._lastWalkAct)) {
+      this.pushWalkPresence(false);
+    }
+    var keys = Object.keys(this.peers || {}), nearest = null, bestD = 5.2;
+    var myRef = (this.ctl && this.ctl.position) || (this.rig && this.rig.position) || { x: 0, z: 0 };
+    for (var i = 0; i < keys.length; i++) {
+      var pr = this.peers[keys[i]];
+      if (!pr || !pr.root || !pr.data) continue;
+      var m = pr.data, r = pr.root;
+      var dx = (m.x || 0) - r.position.x, dz = (m.z || 0) - r.position.z, d = Math.hypot(dx, dz);
+      var ract = pr.waveT > 0 ? 'wave' : (m.act === 'sit' ? 'sit' : 'idle');
+      if (pr.waveT > 0) pr.waveT = Math.max(0, pr.waveT - dt);
+      if (d > 8) { r.position.x = m.x || 0; r.position.z = m.z || 0; }
+      else if (d > 0.05) {
+        var sp = Math.min(d * 4.5, RUN * 1.1);
+        r.position.x += dx / d * sp * dt; r.position.z += dz / d * sp * dt;
+        if (d > 0.15 && ract !== 'sit' && ract !== 'wave') ract = d > 2.2 ? 'run' : 'walk';
+      }
+      var rdiff = (m.ry || 0) - r.rotation.y;
+      while (rdiff > Math.PI) rdiff -= Math.PI * 2; while (rdiff < -Math.PI) rdiff += Math.PI * 2;
+      r.rotation.y += rdiff * Math.min(1, dt * 8);
+      if (root.PetAvatar && root.PetAvatar.animate) root.PetAvatar.animate(r, pr.A, dt, ract);
+      if (pr.bubT > 0) {
+        pr.bubT -= dt;
+        if (pr.bubT <= 0 && pr.bub) { r.remove(pr.bub); pr.bub = null; }
+      }
+      if (pr.pet) {
+        var tpx = m.px != null ? m.px : r.position.x + 0.9, tpy = m.py || 0, tpz = m.pz != null ? m.pz : r.position.z + 0.9;
+        var pdx = tpx - pr.pet.position.x, pdz = tpz - pr.pet.position.z, pd = Math.hypot(pdx, pdz);
+        var pact = 'idle';
+        if (pd > 8) { pr.pet.position.set(tpx, tpy, tpz); }
+        else if (pd > 0.05) {
+          var psp = Math.min(pd * 4.8, RUN * 1.2);
+          pr.pet.position.x += pdx / pd * psp * dt; pr.pet.position.z += pdz / pd * psp * dt;
+          if (pd > 0.15) pact = pd > 2.2 ? 'run' : 'walk';
+        }
+        pr.pet.position.y += (tpy - pr.pet.position.y) * Math.min(1, dt * 8);
+        var pdiff = (m.pry || 0) - pr.pet.rotation.y;
+        while (pdiff > Math.PI) pdiff -= Math.PI * 2; while (pdiff < -Math.PI) pdiff += Math.PI * 2;
+        pr.pet.rotation.y += pdiff * Math.min(1, dt * 8);
+        animatePet(pr.pet, pr.ps, dt, pact);
+      }
+      var distMe = Math.hypot(r.position.x - myRef.x, r.position.z - myRef.z);
+      if (distMe < bestD) { bestD = distMe; nearest = pr; }
+    }
+    this.nearPeer = nearest;
+    if (this.peerBar) {
+      if (nearest) {
+        this.peerBar.style.display = 'flex';
+        if (this.peerNameEl) this.peerNameEl.textContent = nearest.name;
+        if (this.peerFriendBtn && root.PetSocial && root.PetSocial.hasFriend) {
+          this.peerFriendBtn.style.display = root.PetSocial.hasFriend(nearest.code) ? 'none' : '';
+        }
+      } else {
+        this.peerBar.style.display = 'none';
+      }
+    }
   };
   Game.prototype.endEarly = function () {
     var self = this, pts = Math.floor(50 * Math.min(this.sec, 600) / 600);
@@ -1347,6 +1659,7 @@
   };
   Game.prototype.finish = function () {
     if (this.state !== 'play') return;
+    this.stopWalkPresence();
     this.state = 'done'; if (this.raf) cancelAnimationFrame(this.raf);
     var S = root.PetUI.state(), sec = Math.floor(this.sec), msg = '時間太短，沒有獲得開心。';
     if (sec >= 1) {
@@ -1365,6 +1678,7 @@
     this.el.appendChild(box);
   };
   Game.prototype.close = function (reopen) {
+    this.stopWalkPresence();
     if (this.raf) cancelAnimationFrame(this.raf); this.state = 'closed';
     window.removeEventListener('keydown', this.kd); window.removeEventListener('keyup', this.ku);
     if (this.onLbTitle) window.removeEventListener('petleaderboard:title', this.onLbTitle);
