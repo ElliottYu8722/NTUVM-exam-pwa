@@ -3915,6 +3915,7 @@
     this.camP = new T.Vector3(0, 3.1, 6.6); this.camL = new T.Vector3(0, 0.95, 0); this.camGoal = null; this.camK = 2.5; this.zoomScale = 1; this.panX = 0;
     this.firstPerson = false; this.fpYaw = 0; this.fpPitch = -0.05;
     this.parts = []; this.heartG = heartGeo(); this.tr = null; this.food = 'kibble';
+    this._feedTimers = []; this._feedToken = 0;
     var bl = new T.Mesh(new T.CircleGeometry(1, 24), new T.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.22 }));
     bl.rotation.x = -Math.PI / 2; bl.position.y = 0.045; this.scene.add(bl); this.blob = bl;
     this.pet = null; this.sig = '';
@@ -4008,11 +4009,46 @@
     this.ren.setSize(w, hh, false); this.cam.aspect = w / hh; this.cam.updateProjectionMatrix();
     this.cam.fov = w / hh < 1.2 ? 52 : 40; this.cam.updateProjectionMatrix();
   };
+  Stage.prototype.cancelAction = function () {
+    this._feedToken = (this._feedToken || 0) + 1;
+    if (this._feedTimers && this._feedTimers.length) {
+      for (var ti = 0; ti < this._feedTimers.length; ti++) clearTimeout(this._feedTimers[ti]);
+      this._feedTimers.length = 0;
+    }
+    if (this.parts && this.parts.length) {
+      for (var pi = this.parts.length - 1; pi >= 0; pi--) {
+        if (this.parts[pi] && this.parts[pi].m) this.scene.remove(this.parts[pi].m);
+      }
+      this.parts.length = 0;
+    }
+    this.clearProp();
+    if (this.clip) this.clip.visible = false;
+    if (this.hand) this.hand.visible = false;
+    this.mode = 'wander';
+    this.act = 'idle';
+    this.wait = 1.5;
+    this.eatT = 0;
+    this.eatTot = 0;
+    this.crumbT = 0;
+    this.fill = null;
+    this.food = null;
+    this.feedStyle = null;
+    this.tr = null;
+    this.camGoal = null;
+    this.boost = 0;
+    this.eatK = 0;
+    this.openAmt = 0;
+    var R = this.room && this.room.userData;
+    if (R && R.food) { R.food.visible = false; R.food.scale.set(1, 0.05, 1); }
+  };
   Stage.prototype.setPet = function (p, force) {
+    var prevId = this.petData ? this.petData.id : null;
+    var switched = !!(prevId && p && prevId !== p.id);
     var sig = [p.id, p.breedId, p.bcs, p.muscle, p.wear, p.items && p.items.harness && (!p.equip || p.equip.harness) ? 1 : 0, p.items && p.items.toy ? 1 : 0, p.items && p.items.stroller ? 1 : 0, p.equip && p.equip.stroller ? 1 : 0, p.items && p.items.scratcher ? 1 : 0, p.items && p.items.uvb ? 1 : 0, p.items && p.items.bubble ? 1 : 0, p._previewStroller ? 1 : 0, Math.floor(root.PetCore ? root.PetCore.ageDays(p, Date.now()) / 30 : 0)].join('|');
     if (!force && sig === this.sig) { this.petData = p; this.syncProps(p); return; }
+    if (switched) this.cancelAction();
     this.sig = sig; this.petData = p;
-    var old = this.pet, pos = old ? old.position.clone() : null, yaw = old ? old.rotation.y : 0.35;
+    var old = this.pet, pos = (!switched && old) ? old.position.clone() : null, yaw = (!switched && old) ? old.rotation.y : 0.35;
     if (old) this.scene.remove(old);
     var ageF = 1;
     if (root.PetCore) ageF = clamp(0.65 + 0.35 * (root.PetCore.ageDays(p, Date.now()) / 365), 0.65, 1);
@@ -4049,6 +4085,9 @@
   Stage.prototype.style = function () { return root.PetCore && this.petData ? root.PetCore.feedStyle(this.petData) : 'bowl'; };
   Stage.prototype.eat = function (food) {
     if (!this.pet) return;
+    this.cancelAction();
+    var tok = ++this._feedToken;
+    var petId = this.petData ? this.petData.id : null;
     var st = this.style(); this.feedStyle = st;
     if (st === 'flake') return this.feedFish(food, null);
     if (st === 'tongs') return this.feedTongs(food, null);
@@ -4056,14 +4095,16 @@
     var U = this.pet.userData, R = this.room.userData, bw = R.bowl.position, reach = (U.tl * 0.85 + U.hr * 0.75) * U.scale;
     this.food = food || 'kibble'; this.tr = null;
     this.mode = 'toBowl'; this.tx = bw.x - reach - 0.05; this.tz = bw.z; this.act = 'walk';
-    R.food.material = toon(this.food === 'canned' ? '#d98a7a' : '#8b5a2b'); R.food.scale.set(1, 0.05, 1); this.fill = 0;
+    R.food.material = toon(this.food === 'canned' ? '#d98a7a' : '#8b5a2b'); R.food.scale.set(1, 0.05, 1); R.food.visible = false; this.fill = 0;
     var S = U.scale, self = this;
     this.camGoal = { p: new T.Vector3(bw.x + 1.2, 0.55 + 0.35 * S, bw.z + 0.95), l: new T.Vector3(bw.x - 0.35 * S, 0.22 + 0.22 * S, bw.z) }; this.camK = 2.2;
     for (var i = 0; i < 16; i++) (function (i) {
-      setTimeout(function () {
+      var tid = setTimeout(function () {
+        if (self._feedToken !== tok || !self.petData || self.petData.id !== petId) return;
         var m = mesh(sph(0.032), self.food === 'canned' ? '#c97a6a' : (i % 3 ? '#8b5a2b' : '#a0703a'), bw.x + (Math.random() - 0.5) * 0.08, 0.95, bw.z + (Math.random() - 0.5) * 0.08);
-        self.spawn(m, { vx: (Math.random() - 0.5) * 0.4, vy: -0.5, vz: (Math.random() - 0.5) * 0.4, life: 1.4, floor: 0.13, onLand: function () { self.fill = Math.min(1, self.fill + 1 / 16); }, kill: true });
+        self.spawn(m, { vx: (Math.random() - 0.5) * 0.4, vy: -0.5, vz: (Math.random() - 0.5) * 0.4, life: 1.4, floor: 0.13, onLand: function () { if (self._feedToken !== tok) return; self.fill = Math.min(1, (self.fill || 0) + 1 / 16); }, kill: true });
       }, i * 45);
+      self._feedTimers.push(tid);
     })(i);
   };
   Stage.prototype.spawn = function (m, o) { this.scene.add(m); o.m = m; o.age = 0; if (o.vx == null) o.vx = 0; if (o.vy == null) o.vy = 0; if (o.vz == null) o.vz = 0; this.parts.push(o); return o; };
@@ -4211,6 +4252,7 @@
   };
   Stage.prototype.toggleFirstPerson = function () { return this.setFirstPerson(!this.firstPerson); };
   Stage.prototype.dispose = function () {
+    this.cancelAction();
     this.setActive(false); if (this.ro) this.ro.disconnect();
     if (this.onKey && typeof root.removeEventListener === 'function') root.removeEventListener('keydown', this.onKey);
     if (this.zoomBar && this.zoomBar.parentNode) this.zoomBar.parentNode.removeChild(this.zoomBar);
@@ -4334,7 +4376,9 @@
       if (this.eatT <= 0) {
         this.mode = 'wander'; this.act = 'idle'; this.wait = 2.2; this.boost = 2.5; this.fill = 0; this.clearProp();
         this.hearts(4, this.headPos().add(new T.Vector3(0, 0.25, 0)));
-        var self = this; setTimeout(function () { if (!self.busy()) self.camGoal = null; }, 1300);
+        var self = this, doneTok = this._feedToken;
+        var doneTid = setTimeout(function () { if (self._feedToken === doneTok && !self.busy()) self.camGoal = null; }, 1300);
+        this._feedTimers.push(doneTid);
       }
     } else if (mode === 'trick') {
       var tr = this.tr;
@@ -4581,6 +4625,7 @@
     root.addEventListener('petui:action', function (e) {
       if (!stage || !e.detail) return;
       var d = e.detail;
+      if (d.petId && stage.petData && stage.petData.id && d.petId !== stage.petData.id) return;
       if (d.type === 'feed') stage.eat(d.food);
       else if (d.type === 'snack') stage.snack(d.snack);
       else if (d.type === 'trick') stage.trick(d.trick);
