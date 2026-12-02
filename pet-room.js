@@ -1089,6 +1089,13 @@
     this._myWaveTs = 0; this._myWaveKind = ''; this._myWaveTo = ''; this._myPetId = ''; this._myPetTs = 0;
     this.pets = []; this.keys = {}; this.jx = 0; this.jy = 0; this.yaw = 0; this.pitch = 0.7; this.camDist = 5.2; this.tt = 0; this.state = 'load';
     this.firstPerson = false; this.fpPitch = 0;
+    this.petMoveMode = 'follow';
+    if (!this.visit) {
+      try {
+        var savedPm = root.localStorage && root.localStorage.getItem('ntuvm_room_pet_mode');
+        if (savedPm === 'roam' || savedPm === 'follow') this.petMoveMode = savedPm;
+      } catch (e) {}
+    }
     this.mode = 'free'; this.dim = 1; this.sess = null; this.want = ''; this.statusKey = '';
     this.feed = null; this.fx = null; this.dOpen = false; this.dTab = this.visit ? 'visit' : 'feed';
     this.tk = null; this.near = null; this.isNearDesk = false; this.isNearBed = false; this.isNearWin = false; this.isNearSwitch = false;
@@ -1314,6 +1321,13 @@
     this.camModeBtn.title = '切換第一人稱 / 第三人稱視角 (V)';
     if (this.camModeBtn.setAttribute) { this.camModeBtn.setAttribute('data-cam-mode-btn', '1'); this.camModeBtn.setAttribute('data-cam-mode', '3p'); }
     this.el.appendChild(this.camModeBtn);
+    if (!this.visit) {
+      this.petModeBtn = SH.mkBtn('🐾 跟隨主人', 'position:absolute;right:12px;top:calc(max(10px,env(safe-area-inset-top)) + 112px);z-index:3;padding:8px 12px;font-size:13px;border-radius:12px;background:rgba(232,131,58,.9);box-shadow:none;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)', function () { self.togglePetMoveMode(); });
+      this.petModeBtn.title = '切換房間動物自由活動 / 跟隨主人';
+      if (this.petModeBtn.setAttribute) this.petModeBtn.setAttribute('data-pet-move-btn', '1');
+      this.el.appendChild(this.petModeBtn);
+      this.syncPetModeBtn();
+    }
     this.buildDrawer();
     this.applyVis(); this.updCoins();
   };
@@ -1825,6 +1839,7 @@
     this.dTab = this.visit ? 'visit' : 'feed'; this.near = null;
     this.me.root.visible = false; if (this.hostChar) this.hostChar.root.visible = false; this.pets.forEach(function (e) { e.g.visible = false; });
     Object.keys(this.peers || {}).forEach(function (c) { if (self.peers[c] && self.peers[c].root) self.peers[c].root.visible = false; });
+    if (this.petModeBtn) this.petModeBtn.style.display = 'none';
     this.setMode('tank'); this.renderDrawer();
     if (!this.tkHinted) { this.tkHinted = true; this.toast('點魚逗牠・拖曳轉視角・兩指縮放・推搖桿離開'); }
   };
@@ -1834,6 +1849,7 @@
     this.world.tanks.forEach(function (o) { o.tb.visible = !o.hidden; });
     this.me.root.visible = !this.firstPerson; if (this.hostChar) this.hostChar.root.visible = true; this.pets.forEach(function (e) { e.g.visible = !e.hidden; });
     Object.keys(this.peers || {}).forEach(function (c) { if (self.peers[c] && self.peers[c].root) self.peers[c].root.visible = true; });
+    if (this.petModeBtn) this.petModeBtn.style.display = '';
     this.tk = null; this.setMode('free'); this.setStatus(''); this.renderDrawer();
   };
   Room.prototype.nextTank = function () {
@@ -3244,8 +3260,19 @@
           if (myFx.kind === 'spin') pet.rotation.y += dt * 4;
         } else {
           var ptx, ptz, anchor = (this.visit && this.hostChar) ? this.hostChar.root : r;
+          var roaming = !this.visit && this.petMoveMode === 'roam' && !deskRest;
           if (deskRest) {
             ptx = deskRest.t.x - Math.floor(pi / 2) * 0.8; ptz = deskRest.t.z + (pi % 2) * 0.85;
+          } else if (roaming) {
+            if (!entry._roam) entry._roam = this.pickRoamTarget(entry, pfd);
+            var rm = entry._roam;
+            if (rm.wait > 0) {
+              rm.wait -= dt;
+              arrived = true;
+              pact = 'idle';
+              if (rm.wait <= 0) { entry._roam = this.pickRoamTarget(entry, pfd); rm = entry._roam; }
+            }
+            ptx = rm.x; ptz = rm.z;
           } else {
             var ring = Math.floor(pi / 4), inRing = Math.min(4, n - ring * 4), posInRing = (pi % 4) - (inRing - 1) / 2;
             var bk = (this.visit ? 0 : anchor.rotation.y + 2.4) + posInRing * 0.72, fdist = 1.15 + ring * 0.85;
@@ -3259,11 +3286,28 @@
               var bnz = bdd > 1e-4 ? bdz / bdd : Math.sin(pi * 1.7 + 0.5);
               ptx = pfd.bowlX + bnx * 1.45;
               ptz = pfd.bowlZ + bnz * 1.45;
+              if (roaming && entry._roam) { entry._roam.x = ptx; entry._roam.z = ptz; }
             }
           }
           var dx = ptx - pet.position.x, dz = ptz - pet.position.z, dd = Math.sqrt(dx * dx + dz * dz);
           arrived = dd <= 0.25;
-          if (!arrived) {
+          if (roaming && entry._roam) {
+            if (arrived) {
+              if (entry._roam.wait <= 0) entry._roam.wait = 2.0 + Math.random() * 3.2;
+              entry._roam.moveT = 0;
+            } else if (entry._roam.wait <= 0) {
+              entry._roam.moveT = (entry._roam.moveT || 0) + dt;
+              if (entry._roam.moveT > 4.5) {
+                entry._roam = this.pickRoamTarget(entry, pfd);
+              } else {
+                pact = entry._roam.run ? 'run' : 'walk';
+                var rsp2 = entry._roam.run ? RUN * 0.72 : WALK * 0.68;
+                var psp2 = Math.min(dd * 2.0, rsp2);
+                pet.position.x += dx / dd * psp2 * dt; pet.position.z += dz / dd * psp2 * dt;
+                pet.rotation.y += SH.angDiff(Math.atan2(dx, dz), pet.rotation.y) * Math.min(1, dt * 7);
+              }
+            }
+          } else if (!arrived) {
             pact = dd > 3 ? 'run' : 'walk';
             var psp = Math.min(dd * 2.2, pact === 'run' ? RUN : WALK * 1.05);
             pet.position.x += dx / dd * psp * dt; pet.position.z += dz / dd * psp * dt;
@@ -3273,7 +3317,7 @@
             pet.rotation.y += SH.angDiff(Math.atan2(lookTgt.x - pet.position.x, lookTgt.z - pet.position.z), pet.rotation.y) * Math.min(1, dt * 3);
           }
         }
-        down = (!!deskRest && arrived) || (!!myFx && myFx.kind === 'down');
+        down = (!!deskRest && arrived) || (!!myFx && myFx.kind === 'down') || (!this.visit && this.petMoveMode === 'roam' && arrived && !!(entry._roam && entry._roam.restDown));
         pet.position.y = myFx && myFx.kind === 'jump' ? Math.abs(Math.sin(this.tt * 9)) * 0.25 : 0;
       }
       entry._pact = pact; entry._arr = arrived; entry._down = down;
@@ -3417,6 +3461,49 @@
   Room.prototype.toggleFirstPerson = function () {
     var next = this.setFirstPerson(!this.firstPerson);
     this.toast(next ? '已切換為第一人稱視角' : '已切換為第三人稱視角');
+    return next;
+  };
+  Room.prototype.syncPetModeBtn = function () {
+    if (!this.petModeBtn) return;
+    var roam = this.petMoveMode === 'roam';
+    this.petModeBtn.textContent = roam ? '🐾 自由活動' : '🐾 跟隨主人';
+    this.petModeBtn.style.background = roam ? 'rgba(63,143,99,.9)' : 'rgba(232,131,58,.9)';
+    if (this.petModeBtn.setAttribute) this.petModeBtn.setAttribute('data-pet-move-mode', roam ? 'roam' : 'follow');
+  };
+  Room.prototype.pickRoamTarget = function (entry, pfd) {
+    var boxes = (this.world && this.world.boxes) || [];
+    var x = 0, z = 0.5, tries, ok, candX, candZ, bi, b;
+    var px = entry && entry.g ? entry.g.position.x : 0;
+    var pz = entry && entry.g ? entry.g.position.z : 0;
+    for (tries = 0; tries < 16; tries++) {
+      candX = (Math.random() * 2 - 1) * (HW - 0.9);
+      candZ = (Math.random() * 2 - 1) * (HD - 0.9);
+      if (Math.hypot(candX - px, candZ - pz) < 1.1 && tries < 10) continue;
+      ok = true;
+      for (bi = 0; bi < boxes.length; bi++) {
+        b = boxes[bi];
+        if (candX >= b.x0 - 0.45 && candX <= b.x1 + 0.45 && candZ >= b.z0 - 0.45 && candZ <= b.z1 + 0.45) { ok = false; break; }
+      }
+      if (ok && pfd && pfd.bowlX != null && pfd.bowlZ != null && Math.hypot(candX - pfd.bowlX, candZ - pfd.bowlZ) < 1.45) ok = false;
+      if (ok) { x = candX; z = candZ; break; }
+    }
+    return { x: x, z: z, wait: 0, moveT: 0, run: Math.random() < 0.22, restDown: Math.random() < 0.25 };
+  };
+  Room.prototype.setPetMoveMode = function (mode) {
+    var next = mode === 'roam' ? 'roam' : 'follow';
+    this.petMoveMode = next;
+    if (!this.visit) {
+      try { if (root.localStorage) root.localStorage.setItem('ntuvm_room_pet_mode', next); } catch (e) {}
+    }
+    for (var i = 0; i < this.pets.length; i++) {
+      this.pets[i]._roam = next === 'roam' ? this.pickRoamTarget(this.pets[i], this.feed && !this.feed.tank ? this.feed : null) : null;
+    }
+    this.syncPetModeBtn();
+    return next;
+  };
+  Room.prototype.togglePetMoveMode = function () {
+    var next = this.setPetMoveMode(this.petMoveMode === 'roam' ? 'follow' : 'roam');
+    this.toast(next === 'roam' ? '動物已切換為：自由活動' : '動物已切換為：跟隨主人');
     return next;
   };
   Room.prototype.updateWallCutaway = function () {
