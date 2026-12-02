@@ -951,9 +951,12 @@ function resolveImage(src){
   // 已經帶 data/ 前綴就直接回傳
   if (s.startsWith("data/")) return s;
 
-  // "圖片/xxx.png" 或 "./圖片/xxx.png"
+  // "圖片/xxx.png"、"新的圖片/xxx.png" 或 "./圖片/xxx.png"
   if (s.startsWith("圖片/")) {
     return pathJoin(CONFIG.basePath, s); // -> data/圖片/xxx.png
+  }
+  if (s.startsWith("新的圖片/")) {
+    return pathJoin(CONFIG.basePath, CONFIG.dirs.images, s.slice("新的圖片/".length));
   }
 
   // 否則視為單純檔名：補成 data/圖片/檔名

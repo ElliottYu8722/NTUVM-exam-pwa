@@ -8,7 +8,7 @@
             "C": "可能造成遠端趾骨發炎",
             "D": "遠端趾骨旋轉"
         },
-        "image": "./新的圖片/d115_1_img1.jpg",
+        "image": "./圖片/d115_1_img1.jpg",
         "explanation": "<p><b>答案：(B) 舟狀骨發炎</b></p><p>依題意與答案推斷，圖中馬蹄底部箭號處所示應為嚴重慢性蹄葉炎（chronic laminitis）併發之蹄底穿孔病變。重度蹄葉炎因蹄壁真皮與角質層分離、遠端趾骨（third phalanx, P3）受深趾屈肌腱牽拉發生旋轉（D）並向下沉降穿出蹄底（A），進而繼發細菌感染造成遠端趾骨骨炎／發炎（septic pedal osteitis, C）；而<b>舟狀骨發炎（navicular disease / podotrochleosis）</b>病灶位於蹄後部掌側的舟狀骨與舟狀骨滑液囊，與蹄底前緣遠端趾骨穿出病灶最不相關。</p><p>(A) 對：重度慢性蹄葉炎導致遠端趾骨下沉並穿破蹄底角質層（solar prolapse / penetration），為圖示典型嚴重併發症。</p><p>(C) 對：遠端趾骨穿出或蹄底變薄受壓極易使細菌侵入骨組織，引發化膿性遠端趾骨發炎（pedal osteitis）。</p><p>(D) 對：遠端趾骨相對於背側蹄壁發生掌側旋轉（palmar rotation）是造成蹄尖後方蹄底受壓穿出的直接機械原因。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
     },
     {
@@ -212,7 +212,7 @@
             "C": "乳突狀瘤（papillomatosis）",
             "D": "下顎血腫（hematoma）"
         },
-        "image": "./新的圖片/d115_1_img6.jpg",
+        "image": "./圖片/d115_1_img6.jpg",
         "explanation": "<p><b>答案：(B) 放線菌病（actinomycosis）</b></p><p>依題意與答案推斷，牧場飼草混有尖銳樹枝刺傷口腔黏膜，使常在菌<b>牛放線菌（<i>Actinomyces bovis</i>）</b>侵入下顎骨引起慢性化膿性肉芽腫性骨髓炎，臨床上形成不可移動、無痛且<b>硬質如骨樣團塊的下顎腫脹（俗稱「顎腫」lumpy jaw）</b>，且不侵犯舌部軟組織，故最可能診斷為<b>放線菌病（actinomycosis）</b>。</p><p>(A) 錯：牛白血病（enzootic bovine leukosis）由牛白血病病毒引起，表現為多處體表及內臟淋巴結無痛性腫大，呈軟至中等硬度，非骨質樣硬塊。</p><p>(C) 錯：乳突狀瘤（papillomatosis）由牛乳突狀瘤病毒引起，表現為皮膚或黏膜表面的菜花狀疣狀增生，非下顎骨硬質團塊。</p><p>(D) 錯：下顎血腫（hematoma）觸診呈波動感或彈性軟腫，不會呈現硬質如骨樣團塊。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
     },
     {
@@ -320,7 +320,7 @@
             "C": "continuous horizontal mattress suture",
             "D": "near-far-far-near suture"
         },
-        "image": "./新的圖片/d115_1_img10.jpg",
+        "image": "./圖片/d115_1_img10.jpg",
         "explanation": "<p><b>答案：(A) Ford interlocking suture</b></p><p>依題意與答案推斷，母牛腹脇部剖腹產後，皮膚切口因張力較大且需快速牢固閉合，臨床上最標準採用的連續連鎖縫合法即為<b>福特連鎖縫合法（Ford interlocking suture）</b>，其每一針均穿過前一針的線環形成連鎖結構，即使其中一處縫線斷裂亦不會導致整條傷口完全裂開。</p><p>(B) 錯：cross mattress suture（十字褥式縫合法）為單針間斷縫合法，常用於張力較大的小切口或引流管固定，非剖腹產長切口連續縫合。</p><p>(C) 錯：continuous horizontal mattress suture（連續水平褥式縫合法）易造成創緣外翻及影響切口邊緣微血管血流，較少用於牛剖腹產皮膚常規閉合。</p><p>(D) 錯：near-far-far-near suture（遠近近遠縫合法）為單針間斷張力減張縫合法，操作耗時，非連續性皮膚閉合縫法。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
     },
     {
@@ -392,7 +392,7 @@
             "C": "感染的母羊流產多發生於懷孕末期",
             "D": "本病多為人畜共通傳染病"
         },
-        "image": "./新的圖片/d115_1_img14.jpg",
+        "image": "./圖片/d115_1_img14.jpg",
         "explanation": "<p><b>答案：(A) 感染而流產的母羊，下一次的懷孕不會再流產</b></p><p>母羊感染流產披衣菌（<i>Chlamydia abortus</i>，引起地方性流產 enzootic abortion of ewes, EAE）後，病原會潛伏於母羊生殖道與淋巴組織中成為持續帶原者；雖然多數母羊在初次流產後可產生一定程度的免疫力，但<b>部分帶原母羊在後續發情或下一次懷孕時仍可能再次排菌、產下虛弱死胎或再次發生流產</b>，並非絕對不會再流產，故 (A) 敘述最不適當。</p><p>(B) 對：除引起流產的 <i>Chlamydia abortus</i> 外，<i>Chlamydia pecorum</i> 亦可引起羊隻多發性關節炎、結膜炎及間質性肺炎等呼吸道感染。</p><p>(C) 對：披衣菌侵入胎盤絨毛膜引起壞死性胎盤炎，受感染母羊的流產特徵性發生於<b>懷孕末期（最後 2～3 週）</b>。</p><p>(D) 對：<i>Chlamydia abortus</i> 為重要人畜共通傳染病病原，孕婦若接觸感染羊隻的流產胎盤或分泌物，可能引發嚴重敗血症及孕婦流產。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
     },
     {
@@ -440,7 +440,7 @@
             "C": "食道異物（esophageal foreign body）",
             "D": "氣管支氣管淋巴結腫大（tracheobronchial lymphadenomegaly）"
         },
-        "image": "./新的圖片/d115_1_img21.jpg",
+        "image": "./圖片/d115_1_img21.jpg",
         "explanation": "<p><b>答案：(D) 氣管支氣管淋巴結腫大（tracheobronchial lymphadenomegaly）</b></p><p>依題意與答案推斷，胸腔側照 X 光片中位於氣管分叉處（carina）背側的軟組織團塊影像，壓迫主支氣管向腹側移位，符合<b>氣管支氣管淋巴結腫大（tracheobronchial lymphadenomegaly）</b>之典型放射學徵象（常見於淋巴瘤、原發性肺腫瘤轉移或全身性黴菌感染）。</p><p>(A) 錯：左心房變大（enlargement of left atrium）位於氣管分叉處的<b>腹側</b>，會將氣管與左主支氣管向背側推擠抬高。</p><p>(B) 錯：肺動脈幹變大（enlargement of main pulmonary artery）在腹背照（VD）約 1～2 點鐘方向呈現凸出，側照則位於心基部前背側，非氣管分叉處局部團塊。</p><p>(C) 錯：食道異物（esophageal foreign body）多呈現不透射線物質（如骨塊）或伴隨食道內氣體擴張，位於氣管背側的食道路徑內。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
     },
     {
@@ -740,7 +740,7 @@
             "C": "先鬆開綁線，再緩慢結紮動脈導管",
             "D": "靜脈注射epinephrine 0.05 mg/kg"
         },
-        "image": "./新的圖片/d115_1_img28.jpg",
+        "image": "./圖片/d115_1_img28.jpg",
         "explanation": "<p><b>答案：(C) 先鬆開綁線，再緩慢結紮動脈導管</b></p><p>結紮阻斷永存性動脈導管（PDA）瞬間，左向右分流突然消失導致主動脈系統血管阻力與血壓急劇升高，透過主動脈弓與頸動脈竇壓力感受器引發強烈的迷走神經反射性心搏過緩（即 <b>Branham's sign / Nicoladoni-Branham 反射</b>，心跳由 140 bpm 驟降至 58 bpm）。此時最安全適當的處置為<b>立即先鬆開綁線使血壓回穩，再以較緩慢漸進的方式重新結紮動脈導管</b>（必要時可併用抗膽鹼藥物 atropine 或 glycopyrrolate 阻斷迷走神經反射）。</p><p>(A) 錯：dobutamine 為 β1 致效劑，此時心搏過緩是由於血壓驟升引發的壓力感受器反射，給予強心升壓藥會使主動脈血壓更加飆升，極易導致脆弱的動脈導管破裂大出血。</p><p>(B) 錯：快速靜脈注射膠體溶液增加前負荷與血壓只會進一步加劇壓力感受器反射性心搏過緩。</p><p>(D) 錯：epinephrine 0.05 mg/kg 為心肺復甦（CPR）高劑量，用於心跳仍有 58 bpm 的患犬會引發致命性高血壓危象、心室纖維顫動與動脈導管破裂。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
     },
     {
@@ -932,7 +932,7 @@
             "C": "18",
             "D": "32"
         },
-        "image": "./新的圖片/d115_1_img30.jpg",
+        "image": "./圖片/d115_1_img30.jpg",
         "explanation": "<p><b>答案：(C) 18</b></p><p>依題意與答案推斷，利用子宮內膜細胞刷（cytobrush）或低量灌洗抹片計算多形核白血球（polymorphonuclear leucocytes, <b>PMNs</b>）比例診斷乳牛次臨床性子宮內膜炎（subclinical endometritis）時，在<b>產後 21～33 天（約產後 30 天）的標準判定切點為 PMNs 比例須超過 18%</b>（產後 34～47 天則降至＞10%，產後 40～60 天則為＞5%）。</p><p>(A) 錯：5% 為產後較晚期（約產後 40～60 天後）評估次臨床性子宮內膜炎的參考標準。</p><p>(B) 錯：10% 約為產後 34～47 天使用的判定標準，非產後 30 天的經典標準（18%）。</p><p>(D) 錯：32% 高於標準判定閾值（18%）。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
     },
     {

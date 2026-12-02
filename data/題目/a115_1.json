@@ -200,7 +200,7 @@
             "C": "腎小管上皮細胞纖毛功能異常及分泌增加",
             "D": "急性免疫複合體堆積"
         },
-        "image": "./新的圖片/a115_1_img1.jpg",
+        "image": "./圖片/a115_1_img1.jpg",
         "explanation": "<p><b>答案：(D) 急性免疫複合體堆積</b></p><p>急性免疫複合體堆積於腎絲球微血管壁主要引發免疫媒介性絲球體腎炎（immune-mediated glomerulonephritis），導致基底膜增厚、補體活化與嚴重蛋白尿，與囊腎（cystic kidney / polycystic kidney）的腎小管囊狀擴張病灶形成無關。</p><p>(A) 對：先天發育畸形或後天間質纖維化壓迫造成腎元阻塞，使腎小管內原尿積聚與管腔內靜水壓增加，促使近端或遠端腎小管擴張成囊。</p><p>(B) 對：遺傳性（如波斯貓多囊腎 PKD1 基因突變）或化學物質引起腎小管基底膜結構脆弱，在正常管腔液壓下即容易向外膨出形成囊泡。</p><p>(C) 對：腎小管上皮細胞初級纖毛（primary cilia，如 polycystin-1/2 蛋白）功能異常會干擾細胞極性與增殖調控，並使上皮細胞異常分泌液體進入管腔，促使囊腫持續擴大。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
     },
     {
@@ -236,7 +236,7 @@
             "C": "多發性骨髓瘤",
             "D": "妊娠毒血症（pregnant toxemia）"
         },
-        "image": "./新的圖片/a115_1_img6.jpg",
+        "image": "./圖片/a115_1_img6.jpg",
         "explanation": "<p><b>答案：(B) 異體免疫性（isoimmune）疾病</b></p><p>分娩舍同欄 1 週齡仔豬呈現黏膜蒼白與猝死，剖檢可見全身皮下、心外膜及其他內臟廣泛性出血斑（purpura），為<b>新生仔豬同種／異體免疫性血小板減少症（neonatal isoimmune thrombocytopenia, NIT，有時合併溶血性貧血）</b>的典型表現。經產母豬在懷孕或施打某些疫苗後產生針對公豬血小板表面抗原的母源抗體，仔豬出生吸食初乳並吸收該抗體後，造成自身血小板大規模破壞與嚴重出血傾向。</p><p>(A) 錯：黴菌性胎盤炎（mycotic placentitis）主要發生於牛、馬妊娠母畜，引起胎盤壞死與流產，不會造成同欄 1 週齡仔豬集體血小板減少性出血。</p><p>(C) 錯：多發性骨髓瘤（multiple myeloma）為老年動物漿細胞的惡性腫瘤，絕不會發生於同欄 1 週齡哺乳仔豬。</p><p>(D) 錯：妊娠毒血症（pregnancy toxemia）發生於懷孕末期懷有多胎的母羊或母豬，因嚴重能量負平衡引發脂肪肝與酮酸中毒，與 1 週齡仔豬無關。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
     },
     {
@@ -428,7 +428,7 @@
             "C": "皮下出血與血管炎",
             "D": "毛囊蟲合併疥癬蟲感染"
         },
-        "image": "./新的圖片/a115_1_img12.jpg",
+        "image": "./圖片/a115_1_img12.jpg",
         "explanation": "<p><b>答案：(A) 血管瘤</b></p><p>依題意與答案推斷，本題犬皮膚肉眼或組織病理切片顯示真皮或皮下組織中出現境界清晰、呈暗紅至紫紅色的結節團塊，鏡下由許多大小不一、相互吻合且管腔內充滿紅血球的血管腔所組成，管壁襯覆單層分化良好、無異型性的成熟血管內皮細胞，最適當的診斷為良性血管內皮腫瘤——<b>血管瘤（hemangioma）</b>。</p><p>(B) 錯：淋巴管擴張（lymphangiectasia）之擴張管腔內充滿淡粉紅色無細胞淋巴液而非大量紅血球。</p><p>(C) 錯：皮下出血與血管炎（subcutaneous hemorrhage and vasculitis）可見紅血球外滲至膠原纖維間質中及血管壁纖維素樣壞死與嗜中性球浸潤，而非形成內襯分化良好內皮細胞的腫瘤性血管腔。</p><p>(D) 錯：毛囊蟲合併疥癬蟲感染主要引起毛囊擴張、蟲體寄生、角化過度與化膿性肉芽腫性毛囊炎，不會形成血管增生性團塊。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
     },
     {
@@ -452,7 +452,7 @@
             "C": "aneurysm",
             "D": "fibrinoid necrosis"
         },
-        "image": "./新的圖片/a115_1_img17.jpg",
+        "image": "./圖片/a115_1_img17.jpg",
         "explanation": "<p><b>答案：(D) fibrinoid necrosis</b></p><p>依題意與答案推斷，本題動脈血管組織切片顯示血管中膜（tunica media）平滑肌細胞發生壞死，且因血管內皮受損使血漿中的纖維素原等血漿蛋白滲入血管壁並聚合成纖維素，在 H&E 染色下呈現均質、無結構、強嗜酸性（鮮粉紅色）的環狀或節段性沉積，並常伴隨白血球浸潤（壞死性血管炎），此典型動脈病變為<b>纖維素樣壞死（fibrinoid necrosis）</b>。</p><p>(A) 錯：中膜鈣化（medial calcification）在 H&E 染色下呈現深嗜鹼性（藍紫色）顆粒狀或板塊狀礦物質沉積，而非均質強嗜酸性改變。</p><p>(B) 錯：中膜肥大（medial hypertrophy）表現為血管中膜平滑肌細胞層明顯增厚但細胞核完整無壞死，不會出現無結構嗜酸性纖維素沉積。</p><p>(C) 錯：動脈瘤（aneurysm）是指動脈壁局部變薄並向外異常囊狀膨出擴張，非血管壁壞死性沉積病變。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
     },
     {
@@ -476,7 +476,7 @@
             "C": "鏡下應可見病灶周圍有殘留的支氣管壁包圍",
             "D": "鏡下支氣管上皮可能發生鱗狀化生（squamous metaplasia）"
         },
-        "image": "./新的圖片/a115_1_img22.jpg",
+        "image": "./圖片/a115_1_img22.jpg",
         "explanation": "<p><b>答案：(A) 此病灶主要發生在急性感染期</b></p><p>依題意與答案推斷，本題 A、B 圖呈現牛隻呼吸道慢性感染後，因支氣管壁平滑肌、彈性纖維與軟骨板受慢性化膿性炎症破壞而發生永久性不可逆擴張的<b>支氣管擴張症（bronchiectasis，切面可見擴張的支氣管腔內充滿黏液膿性滲出物）</b>。此病變是長期慢性反覆呼吸道感染的不可逆結構性後遺症，主要發生在<b>慢性感染期</b>，而非急性感染期，故 (A) 錯誤。</p><p>(B) 對：擴張的支氣管腔內蓄積大量濃稠膿性分泌物阻塞遠端氣道，使下游肺泡內空氣被吸收而發生鄰近肺實質塌陷（atelectasis）。</p><p>(C) 對：組織病理鏡檢下，可見擴張充滿膿汁的病灶周圍仍包圍著殘留的支氣管壁結構（如殘存支氣管上皮、平滑肌或軟骨），藉此與實質性肺膿瘍鑑別。</p><p>(D) 對：支氣管黏膜纖毛柱狀上皮在長期慢性炎症與膿性滲出物刺激下，常發生適應性的<b>鱗狀化生（squamous metaplasia）</b>。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
     },
     {
@@ -560,7 +560,7 @@
             "C": "糞石（bezoar）",
             "D": "肉樣瘤（sarcoid）"
         },
-        "image": "./新的圖片/a115_1_img30.jpg",
+        "image": "./圖片/a115_1_img30.jpg",
         "explanation": "<p><b>答案：(A) 脂肪瘤（lipoma）</b></p><p>有腹痛病史的成年至老年馬，剖檢可見扭轉絞窄的腸道圍繞著一顆懸垂於腸繫膜上的圓球形帶蒂團塊，此團塊最可能為<b>有蒂腸繫膜脂肪瘤（pedunculated mesenteric lipoma）</b>。老年馬的腸繫膜脂肪組織常發生良性腫瘤增生並因重力拉長形成長蒂，隨腸道蠕動纏繞小腸或小結腸腸袢，造成絞窄性腸阻塞與腸扭轉（strangulating obstruction / volvulus）。</p><p>(B) 錯：異位性脾臟（ectopic spleen / accessory spleen）為附著於網膜或脾胃韌帶的無蒂暗紅色小結節，極少形成長蒂纏繞絞窄腸道。</p><p>(C) 錯：糞石（bezoar / enterolith）位於大結腸或橫結腸<b>腸腔內部</b>造成管腔內阻塞，而非位於腸繫膜外部纏繞扭轉腸道。</p><p>(D) 錯：肉樣瘤（equine sarcoid）為馬匹最常見的局部浸潤性皮膚纖維母細胞腫瘤，發生於皮膚而非腹腔腸繫膜。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
     },
     {
@@ -584,7 +584,7 @@
             "C": "勞森氏菌（Lawsonia intracellularis）",
             "D": "赤痢螺旋菌（Brachyspira hyodysenteriae）"
         },
-        "image": "./新的圖片/a115_1_img41.jpg",
+        "image": "./圖片/a115_1_img41.jpg",
         "explanation": "<p><b>答案：(A) C型產氣莢膜梭菌（Clostridium perfringens type C）</b></p><p><b>C 型產氣莢膜梭菌（<i>Clostridium perfringens</i> type C）</b>主要感染出生後 1～7 日齡（特別是 1～3 日齡）尚未建立穩定腸道正常菌叢的新生仔豬（且初乳中的胰蛋白酶抑制劑會保護毒素不被分解）。細菌分泌強效 <b>β 毒素（beta toxin）</b>破壞小腸絨毛上皮與黏膜微血管內皮，引起空腸與迴腸劇烈<b>急性出血性壞死性腸炎</b>，腸壁呈暗紅紫黑色並伴隨氣腫與血痢，致死率極高。</p><p>(B) 錯：腸毒素型大腸桿菌（enterotoxigenic <i>E. coli</i>, ETEC）引起新生仔豬無出血、無壞死的急性水樣分泌性下痢（黃痢／白痢）。</p><p>(C) 錯：勞森氏菌（<i>Lawsonia intracellularis</i>）主要感染離乳後保育豬與肥育豬，引起迴腸腺瘤病／增生性腸病（proliferative enteropathy），非新生小豬急性出血壞死性腸炎。</p><p>(D) 錯：赤痢螺旋菌（<i>Brachyspira hyodysenteriae</i>）主要感染離乳至肥育期豬隻，引起大腸（盲腸與結腸）黏液出血性結腸炎（豬赤痢），小腸不受侵犯。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
     },
     {
@@ -704,7 +704,7 @@
             "C": "脊髓空洞病（syringomyelia）",
             "D": "平腦（lissencephaly）"
         },
-        "image": "./新的圖片/a115_1_img44.jpg",
+        "image": "./圖片/a115_1_img44.jpg",
         "explanation": "<p><b>答案：(A) 水腦（hydrocephalus）</b></p><p>依題意與答案推斷，本題新生仔羊腦部橫切面可見雙側側腦室（lateral ventricles）顯著對稱性擴張膨大、腦室腔充滿過量腦脊髓液（CSF），並壓迫周圍大腦皮質與白質實質明顯變薄萎縮，正確診斷為<b>水腦（hydrocephalus）</b>（常見於母羊懷孕期間缺乏維生素 A 或子宮內感染布魯氏菌／藍舌病病毒所致）。</p><p>(B) 錯：腦發育不全（hypoplasia，如小腦發育不全 cerebellar hypoplasia）表現為腦部特定結構體積明顯縮小但腦室並未因高壓而擴張膨大。</p><p>(C) 錯：脊髓空洞病（syringomyelia）為脊髓實質內形成異常液體充填的管狀空洞，非大腦腦室擴張病變。</p><p>(D) 錯：平腦（lissencephaly）為先天性大腦皮質腦迴（gyri）與腦溝（sulci）發育缺失而呈現表面完全光滑的畸形，非腦室擴張病變。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
     },
     {
@@ -752,7 +752,7 @@
             "C": "callus",
             "D": "hamartoma"
         },
-        "image": "./新的圖片/a115_1_img49.jpg",
+        "image": "./圖片/a115_1_img49.jpg",
         "explanation": "<p><b>答案：(A) furunculosis</b></p><p>依題意與答案推斷，本題皮膚組織病理切片顯示毛囊壁因嚴重化膿性或化膿性肉芽腫性炎症而破裂（follicular rupture），毛囊腔內的角蛋白碎屑、毛幹、皮脂與細菌外溢至周圍真皮層，誘發真皮層劇烈的嗜中性球、巨噬細胞及多核巨細胞異物性肉芽腫反應，正確診斷為<b>癤病（furunculosis，即穿孔性毛囊炎）</b>。</p><p>(B) 錯：脂層炎（panniculitis）是指皮下脂肪組織（panniculus / subcutis）的發炎反應，病變集中於皮下脂肪小葉與中隔而非真皮毛囊破裂。</p><p>(C) 錯：胼胝（callus）是大型犬骨突處（如肘部、飛節）因長期受壓摩擦引起的局部無毛、表皮顯著角化過度（hyperkeratosis）與棘皮症（acanthosis），無毛囊破裂化膿病變。</p><p>(D) 錯：錯構瘤（hamartoma，如膠原痣 collagenous nevus）是指局部組織中成熟正常成分（如膠原纖維、毛囊或皮脂腺）呈瘤樣過度增生的發育異常，並非發炎性毛囊破裂病變。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
     },
     {
@@ -788,7 +788,7 @@
             "C": "histoplasmosis",
             "D": "protothecosis"
         },
-        "image": "./新的圖片/a115_1_img59.jpg",
+        "image": "./圖片/a115_1_img59.jpg",
         "explanation": "<p><b>答案：(B) cryptococcosis</b></p><p><b>隱球菌症（cryptococcosis，病原為 <i>Cryptococcus neoformans</i> 或 <i>C. gattii</i>）</b>為具有狹頸出芽生殖特徵的酵母菌型真菌，其菌體外圍包覆一層厚實的酸性黏多醣莢膜（polysaccharide capsule），在常規 H&E 染色下因脫水收縮形成透明空白暈圈，使組織呈現特徵性<b>「肥皂泡樣（soap-bubble appearance）」</b>空隙；該莢膜可被 <b>Mayer's mucicarmine 染成鮮紅色</b>、被 <b>Alcian blue 染成亮藍色</b>，為隱球菌最具特異性的病理診斷特徵。</p><p>(A) 錯：球黴菌症（coccidioidomycosis，<i>Coccidioides immitis</i>）在組織中形成體積巨大（20～200 μm）、具雙層折光性厚壁且內含無數內孢子（endospores）的球體（spherules），不具黏多醣厚莢膜。</p><p>(C) 錯：組織胞漿菌症（histoplasmosis，<i>Histoplasma capsulatum</i>）為體積微小（2～4 μm）的胞內寄生酵母菌，成群聚集於巨噬細胞胞質內，無厚黏多醣莢膜，mucicarmine 染色呈陰性。</p><p>(D) 錯：無綠藻病（protothecosis，<i>Prototheca</i> spp.）為無葉綠素之單細胞藻類，在組織中呈現內含 2～20 個子孢子（sporangiospores）的桑葚狀孢子囊（sporangia），不具肥皂泡樣黏多醣莢膜。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
     },
     {
@@ -896,7 +896,7 @@
             "C": "Aspergillus spp.",
             "D": "Ureaplasma diversum"
         },
-        "image": "./新的圖片/a115_1_img64.jpg",
+        "image": "./圖片/a115_1_img64.jpg",
         "explanation": "<p><b>答案：(C) Aspergillus spp.</b></p><p>依題意與答案推斷，流產胎牛皮膚（特別是頭頸部、眼瞼、背部與四肢）出現境界清晰、隆起、灰白色至黃褐色乾燥厚實的圓形「癬樣（ringworm-like）」結痂斑塊，組織切片可見表皮角化過度並有大量分枝有隔菌絲浸潤（同時伴隨嚴重壞死性胎盤炎），為牛隻黴菌性流產最常見病原——<b>麴菌屬（<i>Aspergillus</i> spp.，特別是 <i>Aspergillus fumigatus</i>）</b>的經典特徵性皮膚病變。</p><p>(A) 錯：牛布魯氏菌（<i>Brucella abortus</i>）主要引起纖維素性化膿性胎盤炎及胎兒支氣管性肺炎，不會在流產胎牛皮膚形成典型黴菌性癬樣厚痂斑塊。</p><p>(B) 錯：第一型牛疱疹病毒（bovine herpesvirus 1, IBR）引起胎兒肝臟、腎上腺及脾臟多發性細小凝固壞死灶（伴隨核內包涵體），不引起胎牛皮膚黴菌樣結痂病灶。</p><p>(D) 錯：多樣性脲原體（<i>Ureaplasma diversum</i>）引起壞死性胎盤炎、羊膜炎及胎兒非化膿性間質性肺炎，無胎牛皮膚特徵性癬樣病灶。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
     },
     {
