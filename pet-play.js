@@ -920,6 +920,8 @@
     this.peerWaveBtn.style.cssText += ';margin:0;padding:7px 12px;font-size:13px;border-radius:10px';
     this.peerChatBtn = btn('聊天', '#4aa3df', function () { if (self.nearPeer && root.PetSocial && root.PetSocial.openChat) root.PetSocial.openChat(self.nearPeer.code, self.nearPeer.name); });
     this.peerChatBtn.style.cssText += ';margin:0;padding:7px 12px;font-size:13px;border-radius:10px';
+    this.peerBattleBtn = btn('對戰', '#e04868', function () { if (self.nearPeer && root.PetBattle && root.PetBattle.openCreate) root.PetBattle.openCreate({ targetCode: self.nearPeer.code, targetName: self.nearPeer.name }); });
+    this.peerBattleBtn.style.cssText += ';margin:0;padding:7px 12px;font-size:13px;border-radius:10px';
     this.peerFriendBtn = btn('加好友', '#58b368', function () {
       if (!self.nearPeer || !root.PetSocial || !root.PetSocial.addFriend) return;
       root.PetSocial.addFriend(self.nearPeer.code, self.nearPeer.name).then(function (r) {
@@ -927,7 +929,7 @@
       });
     });
     this.peerFriendBtn.style.cssText += ';margin:0;padding:7px 12px;font-size:13px;border-radius:10px';
-    pBar.appendChild(this.peerNameEl); pBar.appendChild(this.peerWaveBtn); pBar.appendChild(this.peerChatBtn); pBar.appendChild(this.peerFriendBtn);
+    pBar.appendChild(this.peerNameEl); pBar.appendChild(this.peerWaveBtn); pBar.appendChild(this.peerChatBtn); pBar.appendChild(this.peerBattleBtn); pBar.appendChild(this.peerFriendBtn);
     el.appendChild(pBar); this.peerBar = pBar;
     this.hint = document.createElement('div'); this.hint.style.cssText = 'position:absolute;left:10px;top:calc(max(10px,env(safe-area-inset-top)) + 64px);text-align:center;font-size:13px;background:rgba(30,26,22,.55);padding:8px 14px;border-radius:999px;pointer-events:none;white-space:nowrap;max-width:calc(100vw - 180px);overflow:hidden;text-overflow:ellipsis';
     this.hint.textContent = ('ontouchstart' in window) ? '左下圓盤移動，推到底快跑，右邊滑動轉視角' : 'WASD 移動，Shift 快跑，拖曳轉視角，V 切換視角';

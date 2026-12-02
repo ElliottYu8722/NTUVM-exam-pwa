@@ -620,6 +620,7 @@
     if (byeBtn.setAttribute) byeBtn.setAttribute('data-lobby-bye-btn', '1');
     row.appendChild(byeBtn);
     row.appendChild(mkBtn('交流', 'background:#4aa3df', function () { if (self.nearP && root.PetSocial) root.PetSocial.openChat(self.nearP.code, self.nearP.name); }));
+    row.appendChild(mkBtn('對戰', 'background:#e04868', function () { if (self.nearP && root.PetBattle && root.PetBattle.openCreate) root.PetBattle.openCreate({ targetCode: self.nearP.code, targetName: self.nearP.name }); }));
     this.near.appendChild(this.nearName); this.near.appendChild(row); el.appendChild(this.near);
     this.updCoins();
   };

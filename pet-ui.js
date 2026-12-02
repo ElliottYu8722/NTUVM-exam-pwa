@@ -890,6 +890,49 @@
       ]);
       body.appendChild(lbCard);
     })();
+    // 對戰記錄欄位（放在飼主裡頭，排行榜的下一個）
+    (function () {
+      var BT = root.PetBattle;
+      var recs = BT && BT.getRecords ? BT.getRecords() : [];
+      var st = BT && BT.getStats ? BT.getStats() : { total: 0, wins: 0, losses: 0, draws: 0 };
+      body.appendChild(h('div', { class: 'sec', 'data-owner-battle-sec': '1', text: '對戰記錄' }));
+      var kids = [
+        h('div', { style: 'display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap' }, [
+          h('div', {}, [
+            h('b', { text: '⚔️ 測驗對戰與戰績', style: 'font-size:16px;display:block' }),
+            h('div', { class: 'muted', style: 'font-size:12px;margin-top:2px', text: '總計 ' + st.total + ' 場・' + st.wins + ' 勝 ' + st.losses + ' 敗 ' + st.draws + ' 平' })
+          ])
+        ]),
+        h('div', { class: 'grid2', style: 'margin-top:10px' }, [
+          h('button', { class: 'btn', 'data-open-battle': '1', style: 'background:linear-gradient(135deg,#ff8040,#e04868)', text: '⚔️ 發起對戰', onclick: function () { if (BT && BT.openCreate) BT.openCreate(); else toast('對戰模組載入中'); } }),
+          h('button', { class: 'btn soft', 'data-join-battle': '1', text: '🔑 房號加入', onclick: function () { if (BT && BT.openJoin) BT.openJoin(); else toast('對戰模組載入中'); } })
+        ])
+      ];
+      if (!recs.length) {
+        kids.push(h('div', { class: 'muted', style: 'font-size:13px;margin-top:12px;text-align:center;padding:10px 0', text: '還沒有對戰記錄，按「發起對戰」挑戰朋友或 AI 吧！' }));
+      } else {
+        var listBox = h('div', { style: 'display:flex;flex-direction:column;gap:8px;margin-top:12px' });
+        recs.slice(0, 15).forEach(function (r) {
+          var badgeBg = r.result === 'win' ? '#e7f9ee' : (r.result === 'lose' ? '#fdecec' : '#f1ebff');
+          var badgeFg = r.result === 'win' ? '#137333' : (r.result === 'lose' ? '#c5221f' : '#5e35b1');
+          var badgeTxt = r.result === 'win' ? '勝' : (r.result === 'lose' ? '敗' : '平');
+          var dt = r.ts ? new Date(r.ts) : null;
+          var dtTxt = dt ? ((dt.getMonth() + 1) + '/' + dt.getDate() + ' ' + String(dt.getHours()).padStart(2, '0') + ':' + String(dt.getMinutes()).padStart(2, '0')) : '';
+          var rdTxt = Array.isArray(r.myRoundScores) && r.myRoundScores.length
+            ? r.myRoundScores.map(function (sc, idx) { return 'R' + (idx + 1) + ' ' + sc + ':' + ((r.oppRoundScores && r.oppRoundScores[idx]) || 0); }).join('・')
+            : '';
+          listBox.appendChild(h('div', { style: 'display:flex;align-items:center;gap:10px;padding:9px 10px;background:#fbf7f1;border-radius:12px;border:1px solid #ece4d8' }, [
+            h('span', { style: 'flex:none;width:30px;height:30px;border-radius:999px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:13px;background:' + badgeBg + ';color:' + badgeFg, text: badgeTxt }),
+            h('div', { style: 'flex:1;min-width:0' }, [
+              h('div', { style: 'font-size:14px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap', text: 'VS ' + (r.oppName || '對手') + '  (' + r.myScore + ' : ' + r.oppScore + ')' }),
+              h('div', { class: 'muted', style: 'font-size:11px;margin-top:2px', text: (r.rounds || 1) + '輪・每題' + (r.secPerQ || 20) + '秒' + (rdTxt ? '・' + rdTxt : '') + (dtTxt ? '・' + dtTxt : '') })
+            ])
+          ]));
+        });
+        kids.push(listBox);
+      }
+      body.appendChild(h('div', { class: 'card', 'data-owner-battle-card': '1' }, kids));
+    })();
     body.appendChild(h('div', { class: 'sec', text: '飼主形象' }));
     body.appendChild(avatarEditor());
     body.appendChild(h('div', { class: 'sec', text: '成就' }));
@@ -1048,6 +1091,7 @@
           h('span', { class: 'on-dot' + (live ? ' live' : '') }),
           h('div', { class: 'tx' }, [h('b', { text: fname }), h('span', { text: subTxt })]),
           h('button', { class: 'btn soft', 'data-visit-friend': f.code, style: 'background:#efe8fb;color:#6b4bb8', text: '拜訪', onclick: function () { if (SO && SO.visitFriend) SO.visitFriend(f.code, fname); } }),
+          h('button', { class: 'btn soft', 'data-battle-friend': f.code, style: 'background:#ffeae5;color:#c93b55', text: '對戰', onclick: function () { if (root.PetBattle && root.PetBattle.openCreate) root.PetBattle.openCreate({ targetCode: f.code, targetName: fname }); } }),
           h('button', { class: 'btn ' + (unread ? '' : 'ghost'), text: unread ? '新訊息' : '聊天', onclick: function () { if (SO) SO.openChat(f.code, fname); } }),
           h('button', { class: 'btn ghost', style: 'color:#c0392b', text: '刪除', onclick: function () {
             ask('刪除好友？', '要把 ' + fname + ' 從好友名單移除嗎？之後可以再用好友碼加回來。', '刪除', true).then(function (ok) { if (ok && SO && SO.removeFriend) { SO.removeFriend(f.code); toast('已刪除好友'); render(); } });
