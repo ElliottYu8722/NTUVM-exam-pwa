@@ -270,6 +270,24 @@
       trees(lone, '#8b5a2b', ['#5fb85a', '#6fc868', '#4fa84e', '#7fd476'], 1.15);
       rocks(58, 8);
       flowers(920, 3, MAPR - 3);
+      if (I && I.createWildSquirrels) {
+        g._squirrelSys = I.createWildSquirrels({
+          seed: 4109,
+          count: 7,
+          avoid: obs,
+          area: { shape: 'circle', radius: 58 },
+          zones: [
+            { x: 0, z: 10, r: 10 },
+            { x: -16, z: 24, r: 9 },
+            { x: 22, z: -18, r: 10 },
+            { x: 38, z: 22, r: 10 },
+            { x: -24, z: -14, r: 10 }
+          ],
+          trees: lone.map(function (q) { return { x: q.x, z: q.z, r: 0.45, h: 3.1 }; })
+        });
+        g.add(g._squirrelSys.group);
+        upd.push(function (t, dt) { g._squirrelSys.update(t, dt); });
+      }
     } else if (id === 'forest') {
       // 1. Forest Log Cabin with warm glowing windows & animated chimney smoke
       var cab = new T.Group(); cab.position.set(34, 0, -34); cab.rotation.y = -0.65;
@@ -389,6 +407,26 @@
           f.m.scale.setScalar(0.75 + Math.sin(t * 5 + f.ph) * 0.35);
         });
       });
+      if (I && I.createWildSquirrels) {
+        var forestClimbTrees = tl.filter(function (q) { return Math.hypot(q.x, q.z) <= 62; }).slice(0, 140)
+          .map(function (q) { return { x: q.x, z: q.z, r: 0.48, h: 3.4 }; });
+        g._squirrelSys = I.createWildSquirrels({
+          seed: 5213,
+          count: 12,
+          avoid: obs,
+          area: { shape: 'circle', radius: 62 },
+          zones: [
+            { x: 0, z: 6, r: 11 },
+            { x: -24, z: 22, r: 12 },
+            { x: 26, z: -26, r: 12 },
+            { x: 28, z: 26, r: 12 },
+            { x: -22, z: -22, r: 12 }
+          ],
+          trees: forestClimbTrees
+        });
+        g.add(g._squirrelSys.group);
+        upd.push(function (t, dt) { g._squirrelSys.update(t, dt); });
+      }
     } else {
       // PARK: 3 concentric boulevards + wide cross paths
       [11.5, 37.5, 67.5].forEach(function (rr) {
@@ -576,6 +614,24 @@
         upd.push(function (t, dt) { birdSys.update(t, dt); });
       }
       g._birdSys = birdSys;
+      if (I && I.createWildSquirrels) {
+        g._squirrelSys = I.createWildSquirrels({
+          seed: 3329,
+          count: 10,
+          avoid: obs,
+          area: { shape: 'circle', radius: 58 },
+          zones: [
+            { x: 0, z: 12, r: 8.5 },
+            { x: 18, z: 14, r: 10 },
+            { x: -18, z: 12, r: 10 },
+            { x: 16, z: -16, r: 10 },
+            { x: -18, z: -16, r: 10 }
+          ],
+          trees: ring.map(function (q) { return { x: q.x, z: q.z, r: 0.44, h: 3.1 }; })
+        });
+        g.add(g._squirrelSys.group);
+        upd.push(function (t, dt) { g._squirrelSys.update(t, dt); });
+      }
     }
 
     var bush = []; for (i = 0; i < 144; i++) { var ba2 = i / 144 * Math.PI * 2; bush.push({ x: Math.cos(ba2) * (MAPR - 1.5), z: Math.sin(ba2) * (MAPR - 1.5), y: 1.1, sx: 2.5, sy: 1.8, sz: 2.5, c: pick(r, cfg.greens) }); }
@@ -609,6 +665,7 @@
       });
     }
     var bs = g._birdSys || null;
+    var sqs = g._squirrelSys || null;
     var hasBirdNpcs = !!((bs && bs.birds && bs.birds.length) || allDucks.length);
     var birdsVisible = true;
     function setBirdsVisible(v) {
@@ -621,6 +678,7 @@
     return {
       id: id, group: g, obstacles: obs, landmarks: landmarks, benches: benches,
       birdSys: bs, birds: bs ? bs.birds : [], ducks: allDucks, ducksGroup: ducksGroup,
+      squirrelSys: sqs, squirrels: sqs ? sqs.squirrels : [],
       dustPatches: bs ? bs.dustPatches : [],
       hasBirdNpcs: hasBirdNpcs, setBirdsVisible: setBirdsVisible,
       isBirdsVisible: function () { return birdsVisible; },

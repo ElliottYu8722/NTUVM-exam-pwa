@@ -36,7 +36,7 @@
     });
     var plaza = new T.Mesh(new T.CircleGeometry(9, 40), toon('#e6d3ae')); plaza.rotation.x = -Math.PI / 2; plaza.position.set(0, 0.024, -27); g.add(plaza);
 
-    var trunks = [], rings = [], fronds = [], nuts = [];
+    var trunks = [], rings = [], fronds = [], nuts = [], lobbyTrees = [];
     for (z = -22; z <= 38; z += 5) {
       [-1, 1].forEach(function (sd) {
         var x = sd * 7.6, h = 6.2 + r() * 0.8;
@@ -48,6 +48,7 @@
         }
         for (k = 0; k < 3; k++) nuts.push({ x: x + Math.cos(k * 2.1) * 0.22, z: z + Math.sin(k * 2.1) * 0.22, y: h - 0.2, s: 1, c: '#7a5a2a' });
         obs.push({ x: x, z: z, r: 0.5 });
+        lobbyTrees.push({ x: x, z: z, r: 0.32, h: Math.min(4.2, h - 1.5) });
       });
     }
     g.add(inst(new T.CylinderGeometry(0.2, 0.28, 1, 8), toon(W), trunks));
@@ -164,6 +165,7 @@
       tr.push({ x: p[0], z: p[1], y: 1.2 * s, sx: s, sy: s, sz: s, c: '#7a5230' });
       lv.push({ x: p[0], z: p[1], y: 3.3 * s, sx: 2.4 * s, sy: 1.8 * s, sz: 2.4 * s, c: ['#4f9a45', '#5fae52'][Math.floor(r() * 2)] });
       obs.push({ x: p[0], z: p[1], r: 0.7 * s });
+      lobbyTrees.push({ x: p[0], z: p[1], r: 0.42 * s, h: 2.4 * s });
     });
     g.add(inst(new T.CylinderGeometry(0.3, 0.4, 2.4, 8), toon(W), tr));
     g.add(inst(new T.SphereGeometry(1, 12, 10), toon(W), lv));
@@ -204,6 +206,27 @@
       g.add(birdSys.group);
     }
 
+    // 椰林大廳野生赤腹松鼠 NPC（在椰子樹幹與草地間穿梭、啃橡實、警戒甩尾）
+    var squirrelSys = null;
+    if (I && I.createWildSquirrels) {
+      squirrelSys = I.createWildSquirrels({
+        seed: 7723,
+        count: 8,
+        avoid: obs,
+        boxes: boxes,
+        area: { shape: 'rect', x0: -28, x1: 28, z0: -28, z1: 35 },
+        zones: [
+          { x: 9.8, z: 16, r: 5.5 },
+          { x: -9.8, z: 10, r: 5.5 },
+          { x: 9.8, z: -6, r: 5.5 },
+          { x: -9.8, z: -14, r: 5.5 },
+          { x: 0, z: 22, r: 6.0 }
+        ],
+        trees: lobbyTrees
+      });
+      g.add(squirrelSys.group);
+    }
+
     var clouds = [];
     for (var ci = 0; ci < 7; ci++) {
       var cg = new T.Group(); cg.position.set(-60 + r() * 120, 26 + r() * 8, -60 + r() * 80);
@@ -214,6 +237,7 @@
     return {
       group: g, obs: obs, boxes: boxes, tables: tables, benches: benches, discussDoors: discussDoors,
       birdSys: birdSys, birds: birdSys ? birdSys.birds : [], dustPatches: birdSys ? birdSys.dustPatches : [],
+      squirrelSys: squirrelSys, squirrels: squirrelSys ? squirrelSys.squirrels : [],
       hasBirdNpcs: hasBirdNpcs,
       setBirdsVisible: function (v) { return birdSys && birdSys.setVisible ? birdSys.setVisible(v) : !!v; },
       isBirdsVisible: function () { return birdSys && birdSys.isVisible ? birdSys.isVisible() : true; },
@@ -221,6 +245,7 @@
         clouds.forEach(function (c) { c.position.x += dt * 0.8; if (c.position.x > 80) c.position.x = -80; });
         bell.rotation.z = Math.sin(t * 0.8) * 0.04;
         if (birdSys) birdSys.update(t, dt);
+        if (squirrelSys) squirrelSys.update(t, dt);
       }
     };
   }

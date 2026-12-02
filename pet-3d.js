@@ -3490,6 +3490,414 @@
     };
   }
 
+  /* ---------- 椰林大廳 / 公園 / 草地 / 森林 野生松鼠 NPC 族群（台灣赤腹松鼠） ---------- */
+  var WILD_SQUIRREL_PALETTES = [
+    { name: '赤腹松鼠', back: '#7b5836', head: '#87623d', belly: '#c66235', cheek: '#b6895b', tail: '#69492c', tailFluff: '#a88055', ear: '#634429' },
+    { name: '紅褐赤腹松鼠', back: '#8a5632', head: '#966039', belly: '#d16a38', cheek: '#c4915e', tail: '#744526', tailFluff: '#ba8958', ear: '#6d4022' },
+    { name: '淺棕赤腹松鼠', back: '#8e6b46', head: '#9a7650', belly: '#c97142', cheek: '#ccb085', tail: '#765637', tailFluff: '#c29e70', ear: '#6f5133' }
+  ];
+
+  function buildWildSquirrelMesh(variant) {
+    var pal = WILD_SQUIRREL_PALETTES[(variant || 0) % WILD_SQUIRREL_PALETTES.length];
+    var rootG = new T.Group();
+    var bodyPivot = new T.Group();
+    bodyPivot.position.set(0, 0.14, 0);
+    rootG.add(bodyPivot);
+
+    // 圓潤身軀＋招牌赤紅腹部
+    var torso = mesh(sph(0.115), pal.back, 0, 0.01, 0, 0.88, 0.86, 1.38, 0.04);
+    bodyPivot.add(torso);
+    bodyPivot.add(mesh(sph(0.095), pal.belly, 0, -0.025, 0.015, 0.78, 0.72, 1.18));
+    // 圓滾滾後臀
+    bodyPivot.add(mesh(sph(0.095), pal.back, 0, 0.005, -0.105, 0.94, 0.92, 0.92, 0.035));
+
+    // 頭部＋鼓鼓頰囊＋圓耳朵＋閃亮黑眼＋小鼻頭
+    var head = new T.Group();
+    head.position.set(0, 0.075, 0.145);
+    bodyPivot.add(head);
+    head.add(mesh(sph(0.088), pal.head, 0, 0, 0, 0.96, 0.92, 1.05, 0.04));
+    // 吻部與小鼻頭
+    head.add(mesh(sph(0.042), pal.cheek, 0, -0.018, 0.076, 1.0, 0.82, 0.96));
+    head.add(mesh(sph(0.018), '#261a16', 0, -0.004, 0.112, 1.15, 0.85, 0.85));
+    // 兩側臉頰與眼睛
+    [-1, 1].forEach(function (sd) {
+      head.add(mesh(sph(0.034), pal.cheek, sd * 0.056, -0.022, 0.042, 0.95, 0.82, 0.9));
+      var eye = mesh(sph(0.021), '#14100e', sd * 0.062, 0.024, 0.056, 0.9, 1.05, 0.85);
+      eye.add(mesh(sph(0.008), '#ffffff', sd * 0.005, 0.008, 0.014));
+      head.add(eye);
+      // 豎起圓耳＋耳內淡粉棕
+      var ear = new T.Group();
+      ear.position.set(sd * 0.054, 0.074, -0.01);
+      ear.rotation.z = -sd * 0.22;
+      ear.add(mesh(sph(0.03), pal.ear, 0, 0.018, 0, 0.72, 1.18, 0.56, 0.04));
+      ear.add(mesh(sph(0.018), pal.cheek, 0, 0.014, 0.008, 0.65, 0.98, 0.4));
+      head.add(ear);
+    });
+
+    // 可愛小橡實（啃果實狀態顯示在前爪間）
+    var acorn = new T.Group();
+    acorn.position.set(0, -0.032, 0.135);
+    acorn.add(mesh(sph(0.032), '#c4863c', 0, -0.008, 0, 0.85, 1.05, 0.85, 0.04));
+    acorn.add(mesh(new T.SphereGeometry(0.034, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.52), '#6d4724', 0, 0.006, 0));
+    acorn.add(mesh(new T.CylinderGeometry(0.005, 0.006, 0.022, 6), '#52341a', 0, 0.042, 0));
+    acorn.visible = false;
+    bodyPivot.add(acorn);
+
+    // 四肢
+    function makeLimb(x, y, z, isFront) {
+      var lg = new T.Group();
+      lg.position.set(x, y, z);
+      lg.add(mesh(new T.CapsuleGeometry(isFront ? 0.022 : 0.032, isFront ? 0.048 : 0.052, 4, 8), pal.back, 0, -0.036, 0, 1, 1, isFront ? 1 : 1.15, 0.035));
+      lg.add(mesh(sph(isFront ? 0.022 : 0.028), pal.cheek, 0, -0.074, isFront ? 0.016 : 0.028, 0.9, 0.6, 1.35));
+      bodyPivot.add(lg);
+      return lg;
+    }
+    var pawFL = makeLimb(-0.068, -0.045, 0.095, true);
+    var pawFR = makeLimb(0.068, -0.045, 0.095, true);
+    var legBL = makeLimb(-0.078, -0.045, -0.09, false);
+    var legBR = makeLimb(0.078, -0.045, -0.09, false);
+
+    // 招牌澎湃 S 型大尾巴（多層蓬鬆毛球向上捲起）
+    var tailPivot = new T.Group();
+    tailPivot.position.set(0, 0.035, -0.155);
+    bodyPivot.add(tailPivot);
+    var tSegs = [
+      { y: 0.04, z: -0.055, r: 0.062, sx: 0.9, sy: 1.05, sz: 1.05, c: pal.tail },
+      { y: 0.12, z: -0.095, r: 0.076, sx: 0.96, sy: 1.12, sz: 1.08, c: pal.tail },
+      { y: 0.21, z: -0.085, r: 0.084, sx: 1.0, sy: 1.16, sz: 1.1, c: pal.tailFluff },
+      { y: 0.295, z: -0.035, r: 0.076, sx: 0.96, sy: 1.08, sz: 1.14, c: pal.tailFluff },
+      { y: 0.345, z: 0.032, r: 0.056, sx: 0.88, sy: 0.92, sz: 1.08, c: pal.tail }
+    ];
+    tSegs.forEach(function (ts) {
+      tailPivot.add(mesh(sph(ts.r), ts.c, 0, ts.y, ts.z, ts.sx, ts.sy, ts.sz, 0.035));
+    });
+
+    var sc = 0.86 + ((variant || 0) % 3) * 0.06;
+    rootG.scale.setScalar(sc);
+    rootG.userData = {
+      species: 'squirrel',
+      name: pal.name,
+      scale: sc,
+      body: bodyPivot,
+      bodyBaseY: bodyPivot.position.y,
+      head: head,
+      headBaseY: head.position.y,
+      headBaseZ: head.position.z,
+      acorn: acorn,
+      pawFL: pawFL,
+      pawFR: pawFR,
+      legBL: legBL,
+      legBR: legBR,
+      tail: tailPivot
+    };
+    return rootG;
+  }
+
+  function createWildSquirrels(opts) {
+    opts = opts || {};
+    var r = wbRng(opts.seed || 9127);
+    var group = new T.Group();
+    var squirrelsGroup = new T.Group();
+    group.add(squirrelsGroup);
+    var squirrels = [];
+    var visible = true;
+    var avoid = opts.avoid || [];
+    var boxes = opts.boxes || [];
+    var area = opts.area || { shape: 'circle', radius: 48 };
+    var zones = opts.zones || [];
+    var trees = (opts.trees || []).filter(function (tr) { return tr && typeof tr.x === 'number' && typeof tr.z === 'number'; });
+    var count = opts.count != null ? opts.count : 8;
+
+    function inArea(x, z) {
+      if (area.shape === 'rect') {
+        return x >= area.x0 && x <= area.x1 && z >= area.z0 && z <= area.z1;
+      }
+      var rad = area.radius || 48;
+      return x * x + z * z <= rad * rad;
+    }
+    function clearPoint(x, z, pad) {
+      pad = pad || 0.6;
+      if (!inArea(x, z)) return false;
+      for (var i = 0; i < avoid.length; i++) {
+        var o = avoid[i], dx = x - o.x, dz = z - o.z, mr = (o.r || 1) + pad;
+        if (dx * dx + dz * dz < mr * mr) return false;
+      }
+      for (var j = 0; j < boxes.length; j++) {
+        var b = boxes[j];
+        if (x > b.x0 - pad && x < b.x1 + pad && z > b.z0 - pad && z < b.z1 + pad) return false;
+      }
+      return true;
+    }
+    function pickSpot(near, spread) {
+      for (var k = 0; k < 28; k++) {
+        var x, z;
+        if (near) {
+          var a = r() * Math.PI * 2, d = 0.9 + Math.sqrt(r()) * (spread || 6);
+          x = near.x + Math.cos(a) * d; z = near.z + Math.sin(a) * d;
+        } else if (zones.length && r() < 0.72) {
+          var zc = zones[Math.floor(r() * zones.length)];
+          var za = r() * Math.PI * 2, zd = 0.8 + Math.sqrt(r()) * (zc.r || 7);
+          x = zc.x + Math.cos(za) * zd; z = zc.z + Math.sin(za) * zd;
+        } else if (area.shape === 'rect') {
+          x = area.x0 + r() * (area.x1 - area.x0);
+          z = area.z0 + r() * (area.z1 - area.z0);
+        } else {
+          var a2 = r() * Math.PI * 2, d2 = 4 + Math.sqrt(r()) * ((area.radius || 48) - 5);
+          x = Math.cos(a2) * d2; z = Math.sin(a2) * d2;
+        }
+        if (clearPoint(x, z, 0.7)) return { x: x, z: z };
+      }
+      return near ? { x: near.x, z: near.z } : { x: 2, z: 6 };
+    }
+    function pickNearbyTree(x, z) {
+      if (!trees.length) return null;
+      var cands = [];
+      for (var ti = 0; ti < trees.length; ti++) {
+        var tr = trees[ti];
+        if (!inArea(tr.x, tr.z)) continue;
+        var dd = Math.hypot(tr.x - x, tr.z - z);
+        if (dd <= 16) cands.push(tr);
+      }
+      if (!cands.length) cands = trees;
+      return cands[Math.floor(r() * cands.length)] || null;
+    }
+
+    function startTreeClimb(sq, immediate) {
+      var tr = pickNearbyTree(sq.group.position.x, sq.group.position.z);
+      if (!tr) return false;
+      var ang = r() * Math.PI * 2;
+      var rad = (tr.r || 0.45) + 0.18;
+      sq.tree = {
+        x: tr.x, z: tr.z, r: rad,
+        ang: ang,
+        topY: Math.min(tr.h || 3.4, 2.2 + r() * 1.4),
+        sideSign: r() < 0.5 ? 1 : -1
+      };
+      sq.tx = tr.x + Math.cos(ang) * rad;
+      sq.tz = tr.z + Math.sin(ang) * rad;
+      if (immediate) {
+        sq.group.position.set(sq.tx, 0.8 + r() * 1.0, sq.tz);
+        sq.climbY = sq.group.position.y;
+        sq.state = 'climb_up';
+        sq.timer = 2.2 + r() * 1.5;
+      } else {
+        sq.state = 'to_tree';
+        sq.timer = 5.5;
+      }
+      return true;
+    }
+
+    for (var i = 0; i < count; i++) {
+      var pos = pickSpot(null, 8);
+      var meshG = buildWildSquirrelMesh(i);
+      meshG.position.set(pos.x, 0, pos.z);
+      meshG.rotation.y = r() * Math.PI * 2;
+      squirrelsGroup.add(meshG);
+      var sq = {
+        species: 'squirrel',
+        name: meshG.userData.name || '赤腹松鼠',
+        group: meshG,
+        state: 'scamper',
+        timer: 2.0 + r() * 2.5,
+        phase: r() * 12,
+        tx: pos.x, tz: pos.z,
+        tree: null,
+        climbY: 0
+      };
+      // 起始狀態錯開：立刻看到奔跑、啃橡實、豎起尾巴警戒與爬樹！
+      if (i % 4 === 0 && trees.length) {
+        startTreeClimb(sq, true);
+      } else if (i % 4 === 1) {
+        sq.state = 'nibble';
+        sq.timer = 3.2 + r() * 3.0;
+      } else if (i % 4 === 2) {
+        sq.state = 'alert';
+        sq.timer = 2.0 + r() * 2.0;
+      } else {
+        sq.state = 'scamper';
+        var wp = pickSpot({ x: pos.x, z: pos.z }, 7.5);
+        sq.tx = wp.x; sq.tz = wp.z;
+        sq.timer = 3.0 + r() * 2.8;
+      }
+      squirrels.push(sq);
+    }
+
+    function pickNextState(sq) {
+      var g = sq.group, roll = r();
+      if (sq.state === 'to_tree') {
+        sq.climbY = 0.08;
+        sq.state = 'climb_up';
+        sq.timer = 3.5;
+        return;
+      }
+      if (sq.state === 'climb_up') {
+        sq.state = 'perch_tree';
+        sq.timer = 2.0 + r() * 2.4;
+        return;
+      }
+      if (sq.state === 'perch_tree') {
+        sq.state = 'climb_down';
+        sq.timer = 3.5;
+        return;
+      }
+      if (sq.state === 'climb_down') {
+        sq.climbY = 0;
+        g.position.y = 0;
+        sq.tree = null;
+        var out = pickSpot({ x: g.position.x, z: g.position.z }, 6.5);
+        sq.tx = out.x; sq.tz = out.z;
+        sq.state = 'scamper';
+        sq.timer = 2.8 + r() * 2.4;
+        return;
+      }
+      if (trees.length && roll < 0.24 && startTreeClimb(sq, false)) return;
+      if (roll < 0.56) {
+        var np = pickSpot({ x: g.position.x, z: g.position.z }, 8.0);
+        sq.tx = np.x; sq.tz = np.z;
+        sq.state = 'scamper';
+        sq.timer = 2.6 + r() * 3.2;
+      } else if (roll < 0.80) {
+        sq.state = 'nibble';
+        sq.timer = 2.8 + r() * 3.4;
+      } else {
+        sq.state = 'alert';
+        sq.timer = 1.6 + r() * 2.2;
+      }
+    }
+
+    function animateSquirrel(sq, t) {
+      var g = sq.group, U = g.userData, ph = sq.phase, st = sq.state;
+      var body = U.body, head = U.head, tail = U.tail, acorn = U.acorn;
+      var pFL = U.pawFL, pFR = U.pawFR, lBL = U.legBL, lBR = U.legBR;
+      body.position.y = U.bodyBaseY;
+      body.rotation.set(0, 0, 0);
+      head.position.set(0, U.headBaseY, U.headBaseZ);
+      head.rotation.set(0, 0, 0);
+      tail.rotation.set(0, 0, 0);
+      pFL.rotation.set(0, 0, 0); pFR.rotation.set(0, 0, 0);
+      lBL.rotation.set(0, 0, 0); lBR.rotation.set(0, 0, 0);
+      if (acorn) acorn.visible = false;
+
+      if (st === 'scamper' || st === 'to_tree') {
+        var bnd = Math.sin(t * 16 + ph);
+        var hop = Math.abs(bnd);
+        body.position.y = U.bodyBaseY + hop * 0.085;
+        body.rotation.x = bnd * 0.22;
+        pFL.rotation.x = -0.65 * bnd;
+        pFR.rotation.x = -0.65 * bnd;
+        lBL.rotation.x = 0.72 * bnd;
+        lBR.rotation.x = 0.72 * bnd;
+        tail.rotation.x = -0.58 + bnd * 0.28;
+        tail.rotation.z = Math.sin(t * 9 + ph) * 0.14;
+      } else if (st === 'nibble') {
+        body.position.y = U.bodyBaseY + 0.055;
+        body.rotation.x = -0.78;
+        head.rotation.x = 0.68 + Math.sin(t * 15 + ph) * 0.14;
+        head.rotation.y = Math.sin(t * 3.5 + ph) * 0.12;
+        pFL.rotation.x = -1.15 + Math.sin(t * 15 + ph) * 0.12;
+        pFR.rotation.x = -1.15 - Math.sin(t * 15 + ph) * 0.12;
+        pFL.rotation.z = 0.28;
+        pFR.rotation.z = -0.28;
+        lBL.rotation.x = 0.72;
+        lBR.rotation.x = 0.72;
+        tail.rotation.x = 0.45 + Math.sin(t * 4.5 + ph) * 0.08;
+        tail.rotation.z = Math.sin(t * 3.2 + ph) * 0.1;
+        if (acorn) {
+          acorn.visible = true;
+          acorn.position.set(0, -0.02 + Math.sin(t * 15 + ph) * 0.008, 0.155);
+          acorn.rotation.x = 0.78;
+        }
+      } else if (st === 'alert') {
+        body.position.y = U.bodyBaseY + 0.05;
+        body.rotation.x = -0.66;
+        head.rotation.x = 0.56;
+        head.rotation.y = Math.sin(t * 4.2 + ph) * 0.48;
+        pFL.rotation.x = -0.7; pFR.rotation.x = -0.7;
+        lBL.rotation.x = 0.62; lBR.rotation.x = 0.62;
+        // 招牌警戒甩尾
+        tail.rotation.x = 0.32 + Math.sin(t * 14 + ph) * 0.34;
+        tail.rotation.z = Math.sin(t * 11 + ph) * 0.24;
+      } else if (st === 'climb_up' || st === 'climb_down' || st === 'perch_tree') {
+        var dirUp = st !== 'climb_down';
+        body.rotation.x = dirUp ? -1.42 : 1.32;
+        head.rotation.x = dirUp ? 0.45 : -0.35;
+        var cl = st === 'perch_tree' ? 0 : Math.sin(t * 18 + ph);
+        pFL.rotation.x = cl * 0.55; pFR.rotation.x = -cl * 0.55;
+        lBL.rotation.x = -cl * 0.55; lBR.rotation.x = cl * 0.55;
+        tail.rotation.x = st === 'perch_tree' ? (0.15 + Math.sin(t * 10 + ph) * 0.25) : -0.35;
+        tail.rotation.z = Math.sin(t * 8 + ph) * 0.18;
+      }
+    }
+
+    function setVisible(v) {
+      visible = !!v;
+      squirrelsGroup.visible = visible;
+      for (var i = 0; i < squirrels.length; i++) squirrels[i].group.visible = visible;
+      return visible;
+    }
+
+    function update(t, dt) {
+      if (!visible) return;
+      dt = Math.min(0.1, dt || 0.016);
+      for (var i = 0; i < squirrels.length; i++) {
+        var sq = squirrels[i], g = sq.group;
+        sq.timer -= dt;
+        if (sq.state === 'scamper' || sq.state === 'to_tree') {
+          g.position.y = 0;
+          var mx = sq.tx - g.position.x, mz = sq.tz - g.position.z, md = Math.hypot(mx, mz);
+          var stopD = sq.state === 'to_tree' ? 0.26 : 0.22;
+          if (md > stopD) {
+            var spd = sq.state === 'to_tree' ? 3.2 : 2.75;
+            var step = Math.min(md - stopD * 0.4, spd * dt);
+            var nx = g.position.x + mx / md * step, nz = g.position.z + mz / md * step;
+            if (sq.state === 'to_tree' || clearPoint(nx, nz, 0.42)) {
+              g.position.x = nx; g.position.z = nz;
+            } else {
+              sq.timer = 0;
+            }
+            g.rotation.y += wbAngDiff(Math.atan2(mx, mz), g.rotation.y) * Math.min(1, dt * 11);
+          } else {
+            sq.timer = 0;
+          }
+        } else if (sq.state === 'climb_up' && sq.tree) {
+          sq.climbY += dt * 1.45;
+          sq.tree.ang += dt * 0.55 * sq.tree.sideSign;
+          g.position.x = sq.tree.x + Math.cos(sq.tree.ang) * sq.tree.r;
+          g.position.z = sq.tree.z + Math.sin(sq.tree.ang) * sq.tree.r;
+          g.position.y = Math.min(sq.tree.topY, sq.climbY);
+          g.rotation.y = Math.atan2(sq.tree.x - g.position.x, sq.tree.z - g.position.z);
+          if (sq.climbY >= sq.tree.topY) sq.timer = 0;
+        } else if (sq.state === 'perch_tree' && sq.tree) {
+          g.position.x = sq.tree.x + Math.cos(sq.tree.ang) * sq.tree.r;
+          g.position.z = sq.tree.z + Math.sin(sq.tree.ang) * sq.tree.r;
+          g.position.y = sq.climbY;
+          g.rotation.y = Math.atan2(g.position.x - sq.tree.x, g.position.z - sq.tree.z);
+        } else if (sq.state === 'climb_down' && sq.tree) {
+          sq.climbY -= dt * 1.65;
+          sq.tree.ang -= dt * 0.45 * sq.tree.sideSign;
+          g.position.x = sq.tree.x + Math.cos(sq.tree.ang) * sq.tree.r;
+          g.position.z = sq.tree.z + Math.sin(sq.tree.ang) * sq.tree.r;
+          g.position.y = Math.max(0, sq.climbY);
+          g.rotation.y = Math.atan2(sq.tree.x - g.position.x, sq.tree.z - g.position.z);
+          if (sq.climbY <= 0.04) { sq.climbY = 0; g.position.y = 0; sq.timer = 0; }
+        } else {
+          g.position.y = 0;
+        }
+        if (sq.timer <= 0) pickNextState(sq);
+        animateSquirrel(sq, t);
+      }
+    }
+
+    return {
+      group: group,
+      squirrelsGroup: squirrelsGroup,
+      squirrels: squirrels,
+      update: update,
+      setVisible: setVisible,
+      isVisible: function () { return visible; }
+    };
+  }
+
   var MOOD_KEYS = EK;
   function Stage(container, opts) {
     var self = this; opts = opts || {};
@@ -4192,8 +4600,8 @@
     }, 250);
   }
 
-  root.Pet3D = { mount: mount, autoMood: autoMood, loadThree: loadThree, PARAMS: PARAMS, createWildBirds: createWildBirds, _setThree: function (m) { T = m; },
-    _i: function () { return { T: T, container: container, buildPet: buildPet, toon: toon, mesh: mesh, sph: sph, snackMesh: snackMesh, heartGeo: heartGeo, feedProp: feedProp, createWildBirds: createWildBirds }; } };
+  root.Pet3D = { mount: mount, autoMood: autoMood, loadThree: loadThree, PARAMS: PARAMS, createWildBirds: createWildBirds, createWildSquirrels: createWildSquirrels, _setThree: function (m) { T = m; },
+    _i: function () { return { T: T, container: container, buildPet: buildPet, toon: toon, mesh: mesh, sph: sph, snackMesh: snackMesh, heartGeo: heartGeo, feedProp: feedProp, createWildBirds: createWildBirds, createWildSquirrels: createWildSquirrels }; } };
   if (typeof document !== 'undefined') {
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
   }
