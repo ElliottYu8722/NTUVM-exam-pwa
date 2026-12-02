@@ -1209,12 +1209,27 @@
     this.me = { root: AV.build(o.look), A: AV.newAnim() };
     this.me.root.position.set(0, 0, 2.6); this.me.root.rotation.y = Math.PI;
     var lb = AV.label(o.name || '玩家', { bg: 'rgba(232,131,58,.9)' }); lb.position.y = 1.95; this.me.root.add(lb);
+    var myGoldTitle = (root.PetLeaderboard && root.PetLeaderboard.getActiveTitle) ? root.PetLeaderboard.getActiveTitle() : '';
+    if (myGoldTitle && root.PetLeaderboard && root.PetLeaderboard.syncGoldSprite) {
+      root.PetLeaderboard.syncGoldSprite(this.me.root, myGoldTitle, 2.30);
+    }
+    this.onLbTitle = function (ev) {
+      var t = (ev && ev.detail && typeof ev.detail.title === 'string') ? ev.detail.title : ((root.PetLeaderboard && root.PetLeaderboard.getActiveTitle) ? root.PetLeaderboard.getActiveTitle() : '');
+      if (self.me && self.me.root && root.PetLeaderboard && root.PetLeaderboard.syncGoldSprite) {
+        root.PetLeaderboard.syncGoldSprite(self.me.root, t, 2.30);
+      }
+      self.pushRoomPresence(true);
+    };
+    window.addEventListener('petleaderboard:title', this.onLbTitle);
     this.me.shadow = shadow(0.42, 0.22); this.me.root.add(this.me.shadow); this.scene.add(this.me.root);
     if (this.visit) {
       this.hostChar = { root: AV.build(this.visit.look || null), A: AV.newAnim() };
       this.hostChar.root.position.set(0.4, 0, -0.7); this.hostChar.root.rotation.y = 0;
       var hlb = AV.label((this.visit.name || '朋友') + '（屋主）', { bg: 'rgba(141,107,209,.92)' }); hlb.position.y = 1.95; this.hostChar.root.add(hlb);
       this.hostChar.label = hlb;
+      if (this.visit.goldTitle && root.PetLeaderboard && root.PetLeaderboard.syncGoldSprite) {
+        root.PetLeaderboard.syncGoldSprite(this.hostChar.root, this.visit.goldTitle, 2.30);
+      }
       this.hostChar.shadow = shadow(0.42, 0.22); this.hostChar.root.add(this.hostChar.shadow); this.scene.add(this.hostChar.root);
     }
     var baseX = this.visit ? 0.4 : 0, baseZ = this.visit ? -0.7 : 2.6;
@@ -2614,6 +2629,7 @@
       waveTo: this._myWaveTo || '',
       petId: this._myPetId || '',
       petTs: this._myPetTs || 0,
+      goldTitle: (root.PetLeaderboard && root.PetLeaderboard.getActiveTitle) ? root.PetLeaderboard.getActiveTitle() : '',
       ts: now
     };
     this._lastSentPos = { x: entry.x, y: entry.y, z: entry.z, ry: entry.ry, act: entry.act };
@@ -2680,6 +2696,9 @@
         var wasOnline = self.hostOnline;
         self.hostOnline = true;
         self.hostLive = m;
+        if (self.hostChar && self.hostChar.root && root.PetLeaderboard && root.PetLeaderboard.syncGoldSprite) {
+          root.PetLeaderboard.syncGoldSprite(self.hostChar.root, m.goldTitle || '', 2.30);
+        }
         if (!wasOnline) {
           self._hostLastWaveTs = m.waveTs || 0;
           if (self.hostChar && self.hostChar.root) {
@@ -2712,6 +2731,9 @@
         var plb = AV.label(pnm + '（訪客）', { bg: 'rgba(74,163,223,.94)' });
         if (plb && plb.position) plb.position.y = 1.95;
         if (plb && rootG.add) rootG.add(plb);
+        if (m.goldTitle && root.PetLeaderboard && root.PetLeaderboard.syncGoldSprite) {
+          root.PetLeaderboard.syncGoldSprite(rootG, m.goldTitle, 2.30);
+        }
         var psh = shadow(0.42, 0.22);
         rootG.add(psh);
         rootG.visible = self.mode !== 'tank';
@@ -2727,6 +2749,9 @@
       } else {
         pr.data = m;
         if (m.name) pr.name = m.name;
+        if (pr.root && root.PetLeaderboard && root.PetLeaderboard.syncGoldSprite) {
+          root.PetLeaderboard.syncGoldSprite(pr.root, m.goldTitle || '', 2.30);
+        }
         if (m.waveTs && m.waveTs > pr.lastWaveTs) {
           pr.lastWaveTs = m.waveTs;
           var pBye = m.waveKind === 'bye';
@@ -3537,6 +3562,7 @@
     this.endSession(); this.state = 'closed';
     if (this.raf) cancelAnimationFrame(this.raf);
     window.removeEventListener('keydown', this.kd); window.removeEventListener('keyup', this.ku); window.removeEventListener('blur', this.onBlur);
+    if (this.onLbTitle) window.removeEventListener('petleaderboard:title', this.onLbTitle);
     if (this.onResize) window.removeEventListener('resize', this.onResize);
     this.unblockUi();
     if (this.ren) { this.ren.dispose(); if (this.ren.forceContextLoss) this.ren.forceContextLoss(); }

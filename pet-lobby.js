@@ -339,7 +339,16 @@
     this.scene.add(new T.HemisphereLight(0xffffff, 0xb8d89a, 1.15));
     var dl = new T.DirectionalLight(0xffffff, 1.3); dl.position.set(20, 40, 15); this.scene.add(dl);
     this.world = buildCampus(); this.scene.add(this.world.group);
-    this.me = this.makeChar(o.name, o.look, pets, true);
+    var myGoldTitle = (root.PetLeaderboard && root.PetLeaderboard.getActiveTitle) ? root.PetLeaderboard.getActiveTitle() : '';
+    this.me = this.makeChar(o.name, o.look, pets, true, myGoldTitle);
+    this.onLbTitle = function (ev) {
+      var t = (ev && ev.detail && typeof ev.detail.title === 'string') ? ev.detail.title : ((root.PetLeaderboard && root.PetLeaderboard.getActiveTitle) ? root.PetLeaderboard.getActiveTitle() : '');
+      if (self.me && self.me.root && root.PetLeaderboard && root.PetLeaderboard.syncGoldSprite) {
+        root.PetLeaderboard.syncGoldSprite(self.me.root, t, 2.30);
+      }
+      if (root.PetSocial) self.sendPresence(true);
+    };
+    window.addEventListener('petleaderboard:title', this.onLbTitle);
     var sx = (Math.random() < 0.5 ? -1 : 1) * (1 + Math.random() * 1.8), sz = 16 + Math.random() * 4;
     this.me.root.position.set(sx, 0, sz); this.me.root.rotation.y = Math.PI;
     var n = this.me.pets.length;
@@ -361,10 +370,13 @@
     this.state = 'play'; this.last = 0;
     this.onFrame = function (ts) { self.frame(ts); }; this.raf = requestAnimationFrame(this.onFrame);
   };
-  Lobby.prototype.makeChar = function (name, look, petList, mine) {
+  Lobby.prototype.makeChar = function (name, look, petList, mine, goldTitle) {
     var c = { root: AV.build(look), A: AV.newAnim(), lookSig: JSON.stringify(look || {}), petsSig: '', pets: [], pet: null };
     this.scene.add(c.root);
     c.label = AV.label(name || '玩家', { bg: mine ? 'rgba(232,131,58,.9)' : 'rgba(30,26,22,.72)' }); c.label.position.y = 1.95; c.root.add(c.label);
+    if (goldTitle && root.PetLeaderboard && root.PetLeaderboard.syncGoldSprite) {
+      root.PetLeaderboard.syncGoldSprite(c.root, goldTitle, 2.30);
+    }
     var sh = new T.Mesh(new T.CircleGeometry(0.42, 20), new T.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.22 }));
     sh.rotation.x = -Math.PI / 2; sh.position.y = 0.03; c.root.add(sh);
     this.setCharPets(c, petList);
@@ -906,7 +918,7 @@
       var pl = self.players[v.code];
       var pList = v.pets && v.pets.length ? v.pets : (v.pet ? [v.pet] : []);
       if (!pl) {
-        var c = self.makeChar(v.name, v.look, pList, false);
+        var c = self.makeChar(v.name, v.look, pList, false, v.goldTitle || '');
         c.root.position.set(v.x || 0, 0, v.z || 0); c.root.rotation.y = v.ry || 0;
         pl = self.players[v.code] = { code: v.code, name: v.name, c: c, cur: c.root.position, data: v, waveSeen: v.wave ? v.wave.ts : 0, wv: 0 };
       }
@@ -915,6 +927,9 @@
         var pos = pl.c.root.position.clone(), ry = pl.c.root.rotation.y;
         self.scene.remove(pl.c.root); var nc = AV.build(v.look); nc.position.copy(pos); nc.rotation.y = ry; self.scene.add(nc);
         nc.add(pl.c.label); pl.c.root.children.forEach(function () {}); pl.c.root = nc; pl.c.lookSig = lk; pl.cur = nc.position;
+      }
+      if (root.PetLeaderboard && root.PetLeaderboard.syncGoldSprite) {
+        root.PetLeaderboard.syncGoldSprite(pl.c.root, v.goldTitle || '', 2.30);
       }
       self.setCharPets(pl.c, pList);
       pl.data = v; pl.name = v.name;
@@ -1185,6 +1200,7 @@
     if (root.PetDiscuss && root.PetDiscuss.closeMenu) root.PetDiscuss.closeMenu();
     if (root.PetSocial) { root.PetSocial.leaveLobby(); root.PetSocial.closeChat(); }
     window.removeEventListener('keydown', this.kd); window.removeEventListener('keyup', this.ku);
+    if (this.onLbTitle) window.removeEventListener('petleaderboard:title', this.onLbTitle);
     if (this.onResize) window.removeEventListener('resize', this.onResize);
     if (this.ren) { this.ren.dispose(); if (this.ren.forceContextLoss) this.ren.forceContextLoss(); }
     this.el.remove(); document.body.style.overflow = this.prevOverflow || ''; current = null;

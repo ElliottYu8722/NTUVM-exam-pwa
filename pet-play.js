@@ -815,6 +815,35 @@
     }
     this.rig.position.set(0, 0, sceneId === 'park' ? 8 : (sceneId === 'forest' ? 0 : 3)); this.scene.add(this.rig);
     if (this.ctl === this.pet) { this.pet.position.set(this.rig.position.x + 0.8, 0, this.rig.position.z + 1.2); }
+    this.syncMyGoldTitle = function (forcedTitle) {
+      var hostObj = self.owner || self.pet;
+      if (!hostObj || !root.PetAvatar) return;
+      var oState = root.PetUI && root.PetUI.state ? root.PetUI.state().owner : null;
+      var myName = (oState && oState.name) || (p && p.name) || '玩家';
+      var baseY = self.owner ? 1.95 : (((U.upperBase || 0.45) + (U.headBase || 0.25) + (U.hr || 0.2)) + 0.35 / (U.scale || 1));
+      if (!hostObj._walkNameSp && root.PetAvatar.label) {
+        var nlb = root.PetAvatar.label(myName, { bg: 'rgba(232,131,58,.9)' });
+        if (nlb && nlb.position) nlb.position.set(0, baseY, 0);
+        if (!self.owner && nlb && nlb.scale && U.scale) nlb.scale.set(nlb.scale.x / U.scale, nlb.scale.y / U.scale, 1);
+        if (nlb && hostObj.add) hostObj.add(nlb);
+        hostObj._walkNameSp = nlb;
+      }
+      if (root.PetLeaderboard && root.PetLeaderboard.syncGoldSprite) {
+        var gt = typeof forcedTitle === 'string' ? forcedTitle : (root.PetLeaderboard.getActiveTitle ? root.PetLeaderboard.getActiveTitle() : '');
+        var ty = self.owner ? 2.30 : (baseY + 0.34 / (U.scale || 1));
+        var sp = root.PetLeaderboard.syncGoldSprite(hostObj, gt, ty);
+        if (!self.owner && sp && sp.scale && U.scale && !sp._walkScaled) {
+          sp.scale.set(sp.scale.x / U.scale, sp.scale.y / U.scale, 1);
+          sp._walkScaled = true;
+        }
+      }
+    };
+    this.syncMyGoldTitle();
+    this.onLbTitle = function (ev) {
+      var t = (ev && ev.detail && typeof ev.detail.title === 'string') ? ev.detail.title : undefined;
+      self.syncMyGoldTitle(t);
+    };
+    window.addEventListener('petleaderboard:title', this.onLbTitle);
     this.camPos = new T.Vector3(this.rig.position.x, 4.5, this.rig.position.z + 8.5);
     this.cam.position.copy(this.camPos);
     this.hud(); this.resize(); this.mapInit();
@@ -1338,6 +1367,7 @@
   Game.prototype.close = function (reopen) {
     if (this.raf) cancelAnimationFrame(this.raf); this.state = 'closed';
     window.removeEventListener('keydown', this.kd); window.removeEventListener('keyup', this.ku);
+    if (this.onLbTitle) window.removeEventListener('petleaderboard:title', this.onLbTitle);
     if (this.onResize) window.removeEventListener('resize', this.onResize);
     if (this.ren) { this.ren.dispose(); if (this.ren.forceContextLoss) this.ren.forceContextLoss(); }
     this.el.remove(); document.body.style.overflow = this.prevOverflow || ''; current = null;

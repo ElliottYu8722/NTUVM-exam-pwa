@@ -51,14 +51,15 @@
     if (rd && !Object.keys(rd).length) rd = null;
     var rl = s.roomLight || lsGet('vetpet_room_light');
     if (rl && !Object.keys(rl).length) rl = null;
-    var doc = { name: o.name, look: o.look || null, pet: petSummary(p), pets: pets, roomPhoto: rp, roomDecor: rd || null, roomLight: rl || null, ts: Date.now() };
+    var goldTitle = (root.PetLeaderboard && root.PetLeaderboard.getActiveTitle) ? root.PetLeaderboard.getActiveTitle() : '';
+    var doc = { name: o.name, look: o.look || null, pet: petSummary(p), pets: pets, roomPhoto: rp, roomDecor: rd || null, roomLight: rl || null, goldTitle: goldTitle, ts: Date.now() };
     if (extra) for (var k in extra) doc[k] = extra[k];
     return d.collection('petUsers').doc(o.friendCode).set(doc, { merge: true }).then(function () { if (st !== 'ok') { st = 'ok'; rer(); } return true; }, function (e) { fail(e); return false; });
   }
   function buildRoomInfo(code, v, fallbackName) {
     v = v || {};
     var list = Array.isArray(v.pets) && v.pets.length ? v.pets : (v.pet ? [v.pet] : []);
-    return { code: code, name: clean(v.name, 20) || clean(fallbackName, 20) || code, look: v.look || null, pets: list, roomPhoto: v.roomPhoto || '', roomDecor: v.roomDecor || null, roomLight: v.roomLight || null };
+    return { code: code, name: clean(v.name, 20) || clean(fallbackName, 20) || code, look: v.look || null, pets: list, roomPhoto: v.roomPhoto || '', roomDecor: v.roomDecor || null, roomLight: v.roomLight || null, goldTitle: clean(v.goldTitle, 30) || '' };
   }
   function fetchFriendRoom(code, fallbackName) {
     var d = db(), cached = profiles[code];
@@ -335,7 +336,13 @@
     lob = { last: 0, pend: null, t: 0 };
     var u = d.collection('petLobby').where('ts', '>', Date.now() - LOBBY_TTL).onSnapshot(function (qs) {
       var arr = [], now = Date.now();
-      qs.forEach(function (doc) { var v = doc.data(); v.code = doc.id; if (doc.id !== o.friendCode && now - (v.ts || 0) < LOBBY_TTL) arr.push(v); });
+      qs.forEach(function (doc) {
+        if (doc.id && doc.id.indexOf('__') === 0) return;
+        var v = doc.data();
+        if (!v || v.kind) return;
+        v.code = doc.id;
+        if (doc.id !== o.friendCode && now - (v.ts || 0) < LOBBY_TTL) arr.push(v);
+      });
       if (st !== 'ok') { st = 'ok'; }
       onList(arr);
     }, function (e) { fail(e); onList([]); });
@@ -350,7 +357,8 @@
       return;
     }
     lob.last = now; var v = lob.pend; lob.pend = null;
-    var s = S(), doc = { name: o.name, look: o.look || null, ts: now };
+    var goldTitle = (root.PetLeaderboard && root.PetLeaderboard.getActiveTitle) ? root.PetLeaderboard.getActiveTitle() : '';
+    var s = S(), doc = { name: o.name, look: o.look || null, goldTitle: goldTitle, ts: now };
     for (var k in v) doc[k] = v[k];
     if (doc.petId) { var p = root.PetCore.findPet(s, doc.petId); doc.pet = petSummary(p); delete doc.petId; }
     d.collection('petLobby').doc(o.friendCode).set(doc).then(function () { if (st !== 'ok') { st = 'ok'; } }, fail);

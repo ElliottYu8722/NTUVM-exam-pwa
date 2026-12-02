@@ -184,6 +184,51 @@
     return sp;
   }
 
+  function goldTitle(text, opts) {
+    need(); opts = opts || {};
+    var labelTxt = '✦ ' + String(text || '').trim() + ' ✦';
+    var c = document.createElement('canvas'), x = c.getContext('2d'), fs = 40;
+    x.font = '800 ' + fs + 'px -apple-system,"PingFang TC","Noto Sans TC",sans-serif';
+    var tw = Math.ceil(x.measureText(labelTxt).width);
+    var padX = 48, padY = 24, pillH = 64, w = tw + padX * 2, h = pillH + padY * 2;
+    c.width = w; c.height = h;
+    x.font = '800 ' + fs + 'px -apple-system,"PingFang TC","Noto Sans TC",sans-serif';
+    var rx = padY, ry = padY, rw = w - padY * 2, r = pillH / 2;
+    x.save();
+    x.shadowColor = 'rgba(255, 215, 64, 0.98)';
+    x.shadowBlur = 22;
+    var grad = x.createLinearGradient(rx, ry, rx, ry + pillH);
+    grad.addColorStop(0, '#fff7c2');
+    grad.addColorStop(0.45, '#ffd447');
+    grad.addColorStop(1, '#d88c12');
+    x.fillStyle = grad;
+    x.beginPath();
+    x.moveTo(rx + r, ry);
+    x.lineTo(rx + rw - r, ry);
+    x.arc(rx + rw - r, ry + r, r, -Math.PI / 2, Math.PI / 2);
+    x.lineTo(rx + r, ry + pillH);
+    x.arc(rx + r, ry + r, r, Math.PI / 2, -Math.PI / 2);
+    x.closePath();
+    x.fill();
+    x.lineWidth = 3.5;
+    x.strokeStyle = '#fff9d6';
+    x.stroke();
+    x.restore();
+    x.save();
+    x.shadowColor = 'rgba(255, 245, 190, 0.85)';
+    x.shadowBlur = 8;
+    x.fillStyle = '#3d2200';
+    x.textAlign = 'center';
+    x.textBaseline = 'middle';
+    x.fillText(labelTxt, w / 2, ry + pillH / 2 + 1);
+    x.restore();
+    var tex = new T.CanvasTexture(c); if (T.SRGBColorSpace) tex.colorSpace = T.SRGBColorSpace;
+    var sp = new T.Sprite(new T.SpriteMaterial({ map: tex, depthTest: false, transparent: true }));
+    var hgt = opts.h || 0.34; sp.scale.set(hgt * w / h, hgt, 1); sp.renderOrder = 11;
+    sp.userData = { isGoldTitle: true, titleText: String(text || '').trim() };
+    return sp;
+  }
+
   function preview(container, look) {
     return root.Pet3D.loadThree().then(function () {
       need();
@@ -348,5 +393,5 @@
     return g;
   }
 
-  root.PetAvatar = { build: build, stroller: stroller, animate: animate, newAnim: newAnim, label: label, preview: preview, previewPet: previewPet };
+  root.PetAvatar = { build: build, stroller: stroller, animate: animate, newAnim: newAnim, label: label, goldTitle: goldTitle, preview: preview, previewPet: previewPet };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -869,6 +869,27 @@
       stat('等級', lv + ' / ' + max, bar(lv / max * 100, 'var(--pri)')),
       up
     ]));
+    // 排行榜入口（飼主頁面）
+    (function () {
+      var LB = root.PetLeaderboard;
+      var wk = LB && LB.getWeekInfo ? LB.getWeekInfo() : { weekLabel: '本週' };
+      var comp = LB && LB.calcMyCompletion ? LB.calcMyCompletion() : { rate: 0, answered: 0 };
+      var joined = LB && LB.isJoined ? LB.isJoined(wk.weekKey) : false;
+      var award = LB && LB.getMyAward ? LB.getMyAward() : null;
+      var showT = LB && LB.isTitleVisible ? LB.isTitleVisible() : true;
+      body.appendChild(h('div', { class: 'sec', text: '排行榜' }));
+      var lbCard = h('div', { class: 'card', 'data-owner-leaderboard-card': '1', style: 'background:linear-gradient(135deg,#0f2342 0%,#1a3a6b 100%);color:#fff;border:1.5px solid #e5b32a' }, [
+        h('div', { style: 'display:flex;align-items:center;justify-content:space-between;gap:10px' }, [
+          h('div', {}, [
+            h('b', { text: '🏆 每週作答完成率排行榜', style: 'font-size:16px;color:#ffe68a;display:block' }),
+            h('div', { style: 'font-size:12px;color:#cfe0ff;margin-top:3px', text: wk.weekLabel + '・' + (joined ? '已參加本週比賽' : '觀戰模式（點進入可參加）') + '・完成率 ' + comp.rate.toFixed(2) + '%' })
+          ])
+        ]),
+        award ? h('div', { style: 'margin-top:8px;display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:999px;background:linear-gradient(135deg,#fff5b8,#ffd043,#d4890d);color:#3a2000;font-weight:900;font-size:12px;box-shadow:0 0 12px rgba(255,208,67,.8)' }, ['✦ ' + award.title + ' ✦' + (showT ? '（顯示中）' : '（已隱藏）')]) : false,
+        h('button', { class: 'btn block', 'data-open-leaderboard': '1', style: 'margin-top:12px;background:linear-gradient(135deg,#f5c542,#d99012);color:#261600;font-weight:800', text: '進入排行榜', onclick: function () { if (root.PetLeaderboard && root.PetLeaderboard.open) root.PetLeaderboard.open(); else toast('排行榜載入中'); } })
+      ]);
+      body.appendChild(lbCard);
+    })();
     body.appendChild(h('div', { class: 'sec', text: '飼主形象' }));
     body.appendChild(avatarEditor());
     body.appendChild(h('div', { class: 'sec', text: '成就' }));
