@@ -1,0 +1,962 @@
+[
+    {
+        "id": 1,
+        "text": "1.關於鈣化，何者正確？",
+        "options": {
+            "A": "細胞壞死鈣離子進入粒線體內可導致metastatic calcification",
+            "B": "淋巴瘤引起骨溶解可導致dystrophic calcification",
+            "C": "慢性腎病引起血磷過低及高血鈣可導致metastatic calcification",
+            "D": "犬貓誤食含有cholecalciferol殺鼠藥可導致metastatic calcification"
+        },
+        "image": null,
+        "explanation": "<p><b>答案：(D) 犬貓誤食含有cholecalciferol殺鼠藥可導致metastatic calcification</b></p><p>膽鈣化醇（cholecalciferol，即維生素 D3）殺鼠藥會大幅促進腸道對鈣與磷的吸收並增強破骨細胞骨質溶解，導致嚴重高血鈣症（hypercalcemia）與高血磷症。當血中鈣磷乘積超過臨界值時，鈣鹽會沉積於全身原本正常無損傷的軟組織（如主動脈壁、腎小管基底膜、胃黏膜及心肌），此機轉稱為<b>轉移性鈣化（metastatic calcification）</b>。</p><p>(A) 錯：細胞壞死（necrosis）時細胞膜通透性增加，鈣離子進入粒線體並與磷脂結合沉積，發生於血鈣正常之局部壞死組織，屬於<b>營養不良性鈣化（dystrophic calcification）</b>，而非 metastatic calcification。</p><p>(B) 錯：淋巴瘤引起骨溶解會釋出大量鈣離子導致高血鈣症，進而引發正常軟組織的<b>轉移性鈣化（metastatic calcification）</b>，而非 dystrophic calcification。</p><p>(C) 錯：慢性腎病（chronic kidney disease）因腎絲球濾過率下降導致<b>血磷過高（hyperphosphatemia）</b>及繼發性副甲狀腺功能亢進，進而引起 metastatic calcification，而非血磷過低。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+    },
+    {
+        "id": 2,
+        "text": "2.下列何者具抗氧化作用？①超氧歧化酶（superoxide dismutase） ②氧化酶（oxidase） ③穀胱甘肽過氧 化酶（glutathione peroxidase） ④觸酶（catalase）",
+        "options": {
+            "A": "①②③",
+            "B": "①②④",
+            "C": "①③④",
+            "D": "②③④"
+        },
+        "image": null,
+        "explanation": "<p><b>答案：(C) ①③④</b></p><p>逐一判斷各酵素之作用：① <b>超氧歧化酶（superoxide dismutase, SOD）</b>可催化超氧自由基（O₂⁻•）歧化轉變為過氧化氫（H₂O₂）與氧氣，為細胞內第一道抗氧化防線，正確。② <b>氧化酶（oxidase）</b>在催化受質氧化還原反應的過程中，常將電子轉移給氧分子而產生超氧自由基或過氧化氫等活性氧物質（ROS），並不具抗氧化作用，錯誤。③ <b>穀胱甘肽過氧化酶（glutathione peroxidase, GPx）</b>利用還原型穀胱甘肽（GSH）將 H₂O₂ 與脂質過氧化物還原為無害的水與醇類，具重要抗氧化作用，正確。④ <b>觸酶（catalase）</b>主要分布於過氧化體（peroxisome），可快速將 H₂O₂ 分解為水與氧氣，具抗氧化作用，正確。</p><p>(A) 錯：包含不具抗氧化作用的②（氧化酶），且漏選正確的④（觸酶）。</p><p>(B) 錯：包含不具抗氧化作用的②（氧化酶），且漏選正確的③（穀胱甘肽過氧化酶）。</p><p>(D) 錯：包含不具抗氧化作用的②（氧化酶），且漏選正確的①（超氧歧化酶）。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+    },
+    {
+        "id": 3,
+        "text": "3.關於細胞水腫變性，何者正確？①水及鈉離子進入細胞 ②鉀離子離開細胞 ③內質網擴張、破裂及形成空泡 ④細胞內的胞器數量增加",
+        "options": {
+            "A": "①②③",
+            "B": "②③④",
+            "C": "①②④",
+            "D": "①③④"
+        },
+        "image": null,
+        "explanation": "<p><b>答案：(A) ①②③</b></p><p>逐一判斷細胞水腫變性（cellular swelling / hydropic degeneration）的病理變化：① 細胞缺氧或毒素導致粒線體氧化磷酸化受阻、ATP 耗竭，細胞膜 Na⁺/K⁺-ATPase 離子幫浦失效，使水及鈉離子大量進入細胞內，正確。② 伴隨鈉離子內流與細胞膜去極化，細胞內鉀離子（K⁺）離開細胞外流，正確。③ 水分持續進入細胞內使內質網（endoplasmic reticulum）擴張、斷裂並形成大小不一的透明空泡（空泡變性 vacuolar degeneration），正確。④ 細胞水腫時粒線體與內質網發生腫脹破裂，細胞內的胞器數量並不會增加，錯誤。</p><p>(B) 錯：包含錯誤敘述④（細胞內胞器數量不會增加），且漏選正確敘述①。</p><p>(C) 錯：包含錯誤敘述④，且漏選正確敘述③。</p><p>(D) 錯：包含錯誤敘述④，且漏選正確敘述②。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+    },
+    {
+        "id": 4,
+        "text": "4.關於中樞神經液化壞死（liquefactive necrosis），何者正確？①常發生於腦或脊髓組織 ②可能與組織缺 血或缺氧有關 ③山羊缺乏維生素B 會造成大腦白質液化壞死 ④病灶區有時可見格子細胞（gitter 1 cells）出現",
+        "options": {
+            "A": "①②③",
+            "B": "①②④",
+            "C": "①③④",
+            "D": "②③④"
+        },
+        "image": null,
+        "explanation": "<p><b>答案：(B) ①②④</b></p><p>逐一判斷中樞神經液化壞死（liquefactive necrosis）的敘述：① 腦與脊髓組織富含脂質與水分且缺乏結締組織支架，壞死後迅速酵素性溶解呈半液態，常發生於腦或脊髓組織，正確。② 中樞神經對缺血（ischemia）與缺氧（hypoxia）極度敏感，血管栓塞或循環障礙引起的局部缺血性壞死即呈現液化壞死，正確。③ 山羊缺乏維生素 B1（thiamine）會造成<b>大腦皮質灰質層狀壞死（cerebrocortical necrosis / polioencephalomalacia）</b>，而非大腦白質液化壞死，錯誤。④ 病灶區的小膠質細胞（microglia）與血源性巨噬細胞吞噬大量富含脂質的髓鞘碎片後，會形成胞質充滿脂質泡沫的<b>格子細胞（gitter cells）</b>，正確。</p><p>(A) 錯：包含錯誤敘述③（維生素 B1 缺乏主要引起大腦皮質灰質壞死），且漏選正確敘述④。</p><p>(C) 錯：包含錯誤敘述③，且漏選正確敘述②。</p><p>(D) 錯：包含錯誤敘述③，且漏選正確敘述①。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+    },
+    {
+        "id": 5,
+        "text": "5.關於類胡蘿蔔素（carotenoid pigment）的敘述，何者錯誤？",
+        "options": {
+            "A": "為外生性色素",
+            "B": "廣存於有葉子的綠色植物",
+            "C": "為一種抗氧化劑的來源",
+            "D": "屬非脂溶性色素"
+        },
+        "image": null,
+        "explanation": "<p><b>答案：(D) 屬非脂溶性色素</b></p><p>類胡蘿蔔素（carotenoid pigment，如 β-carotene、xanthophylls）為高度疏水性的碳氫化合物，屬於典型的<b>脂溶性色素（lipochrome / lipid-soluble pigment）</b>，因此可溶於脂質並沉積於草食動物（如馬與牛）的脂肪組織、肝臟、腎上腺皮質及禽類卵黃中使其呈黃橘色，故 (D) 敘述「屬非脂溶性色素」錯誤。</p><p>(A) 對：哺乳動物與鳥類體內無法自行從頭合成類胡蘿蔔素，必須經由攝食植物性飼料獲得，屬於外生性色素（exogenous pigment）。</p><p>(B) 對：類胡蘿蔔素廣泛存在於有葉子的綠色植物（平時被大量綠色葉綠素遮蓋，秋季葉綠素分解後即顯現黃紅色）及胡蘿蔔、玉米中。</p><p>(C) 對：類胡蘿蔔素可清除單線態氧與脂質過氧自由基，為天然抗氧化劑及維生素 A 的前驅物質。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+    },
+    {
+        "id": 6,
+        "text": "6.健康袋鼠被一群蜜蜂螫傷後，陸續死亡，與下列何者最有關？",
+        "options": {
+            "A": "anaphylactic shock",
+            "B": "neurogenic shock",
+            "C": "septic shock",
+            "D": "heat shock"
+        },
+        "image": null,
+        "explanation": "<p><b>答案：(A) anaphylactic shock</b></p><p>健康袋鼠遭一群蜜蜂螫傷後迅速陸續死亡，與蜂毒中的異種蛋白（如磷脂酶 A₂、玻尿酸酶）誘發全身性第一型過敏反應（IgE 媒介肥大細胞與嗜鹼性球大規模去顆粒，釋放大量組織胺、白三烯素及血小板活化因子）最有關。這些血管活性介質造成全身微血管劇烈擴張、通透性暴增、有效循環血量驟降及呼吸道平滑肌痙攣，引發致命性<b>過敏性休克（anaphylactic shock）</b>（同時亦伴隨蜂毒直接溶血與橫紋肌溶解毒性）。</p><p>(B) 錯：神經性休克（neurogenic shock）是由嚴重腦幹或高位脊髓創傷、深度麻醉導致交感神經血管張力喪失與血管擴張所致。</p><p>(C) 錯：敗血性休克（septic shock）是由嚴重細菌感染與內毒素血症引發全身性發炎反應症候群（SIRS）所致。</p><p>(D) 錯：熱休克（heat shock / 中暑）是由環境高溫高濕或劇烈運動導致體溫調節失衡與高體溫蛋白變性所致。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+    },
+    {
+        "id": 7,
+        "text": "7.巨噬細胞具有下列何種功能？",
+        "options": {
+            "A": "為化膿炎症反應的主要組成細胞",
+            "B": "調節骨髓中單核球及顆粒球的生成",
+            "C": "分泌IL-2",
+            "D": "參與滲透壓的改變"
+        },
+        "image": null,
+        "explanation": "<p><b>答案：(B) 調節骨髓中單核球及顆粒球的生成</b></p><p>巨噬細胞（macrophages）受到病原體或組織損傷刺激活化後，可分泌多種群落刺激因子（colony-stimulating factors，如 M-CSF、GM-CSF、G-CSF）以及 IL-1、TNF 等細胞激素，透過血液循環作用於骨髓造血微環境，刺激並<b>調節骨髓中單核球及顆粒球的生成（myelopoiesis）</b>以補充發炎部位所需的白血球。</p><p>(A) 錯：化膿性炎症反應（suppurative / purulent inflammation）的主要組成細胞為<b>嗜中性球（neutrophils）</b>，巨噬細胞主要為慢性發炎與肉芽腫性發炎的核心細胞。</p><p>(C) 錯：IL-2 主要由活化的輔助型 T 淋巴球（CD4⁺ Th1 cells）分泌，負責促進 T 細胞自身增殖分化，並非巨噬細胞的主要分泌產物。</p><p>(D) 錯：維持血液膠體滲透壓主要由肝臟合成的白蛋白（albumin）負責，巨噬細胞不直接參與滲透壓調節。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+    },
+    {
+        "id": 8,
+        "text": "8.關於淋巴結受刺激後活化（reactive lymph node）的敘述，何者正確？",
+        "options": {
+            "A": "在全身性感染時，淋巴結可能會全面性腫大",
+            "B": "單核球－巨噬細胞系統主要分布於副皮質部（paracortex）",
+            "C": "受抗原刺激活化產生的漿細胞主要聚集於皮質區（cortex）",
+            "D": "髓索（medullary cord）在受到病原刺激時，會形成淋巴濾泡增生"
+        },
+        "image": null,
+        "explanation": "<p><b>答案：(A) 在全身性感染時，淋巴結可能會全面性腫大</b></p><p>當動物發生全身性感染（如病毒血症、菌血症、血液寄生蟲或全身性免疫媒介疾病）時，病原抗原與循環細胞激素隨血液與淋巴液進入全身各處淋巴結，刺激 B 淋巴球與 T 淋巴球克隆增生及巨噬細胞活化，導致全身多處淋巴結出現<b>全面性腫大（generalized lymphadenomegaly）</b>。</p><p>(B) 錯：單核球－巨噬細胞系統主要分布於淋巴結的<b>被膜下竇（subcapsular sinuses）及髓質竇（medullary sinuses）</b>以過濾淋巴液；副皮質部（paracortex）則為 T 淋巴球與樹突細胞分布區。</p><p>(C) 錯：受抗原刺激活化後分化產生的漿細胞（plasma cells）主要遷移並聚集於<b>髓索（medullary cords）</b>進行抗體分泌，皮質區（cortex）主要為含 B 淋巴球的淋巴濾泡。</p><p>(D) 錯：淋巴濾泡增生（follicular hyperplasia）發生於<b>皮質區（cortex）</b>的生發中心，髓索主要發生漿細胞增生（plasmacytosis）。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+    },
+    {
+        "id": 9,
+        "text": "9.關於弓蟲感染之敘述，何者錯誤？",
+        "options": {
+            "A": "病原Toxoplasma gondii為絕對胞內寄生性原蟲",
+            "B": "最終宿主為貓科動物",
+            "C": "須與Neospora caninum感染鑑別",
+            "D": "主要感染中樞神經系統的灰質部"
+        },
+        "image": null,
+        "explanation": "<p><b>答案：(D) 主要感染中樞神經系統的灰質部</b></p><p>弓蟲（<i>Toxoplasma gondii</i>）經血源性散播侵犯中樞神經系統時，可同時感染<b>大腦與脊髓的灰質及白質</b>內之神經元、星狀膠質細胞、小膠質細胞與血管內皮細胞，引起多發性非化膿性壞死性腦脊髓炎與血管周圍淋巴球圍管現象，並非局限於灰質部（嗜好灰質神經元為狂犬病等親神經性病毒之特徵），故 (D) 敘述錯誤。</p><p>(A) 對：<i>Toxoplasma gondii</i> 為專性（絕對）胞內寄生性原蟲，必須進入宿主有核細胞內形成寄生空泡（parasitophorous vacuole）才能複製增殖。</p><p>(B) 對：貓科動物（如家貓）為唯一可讓弓蟲於小腸上皮完成有性生殖並隨糞便排出卵囊的最終宿主（definitive host）。</p><p>(C) 對：在犬隻與反芻動物流產診斷中，弓蟲的組織囊腫與速殖子形態與犬新孢子蟲（<i>Neospora caninum</i>）極為相似，必須藉由免疫組織化學染色（IHC）或 PCR 鑑別。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+    },
+    {
+        "id": 10,
+        "text": "10.母畜懷孕期間缺乏何種營養素，會引起仔豬及犢牛的水腦症？",
+        "options": {
+            "A": "鋅",
+            "B": "維生素A",
+            "C": "維生素B",
+            "D": "銅"
+        },
+        "image": null,
+        "explanation": "<p><b>答案：(B) 維生素A</b></p><p>維生素 A 負責調控胚胎時期腦膜蛛網膜絨毛（arachnoid villi）的正常分化與硬腦膜骨化發育。若母畜在懷孕期間嚴重缺乏<b>維生素 A</b>，會導致胎兒蛛網膜絨毛纖維化增厚、腦脊髓液（CSF）回流入靜脈竇受阻，進而引發仔豬及犢牛的先天性<b>水腦症（hydrocephalus）</b>（同時常伴隨視神經管狹窄壓迫導致先天性失明與無眼畸形）。</p><p>(A) 錯：鋅（zinc）缺乏主要引起生長豬皮膚角化不全症（parakeratosis）及免疫功能下降，非胎兒先天性水腦症主因。</p><p>(C) 錯：維生素 B 群（如維生素 B1 缺乏）主要引起反芻動物大腦皮質軟化症（polioencephalomalacia），與胎兒水腦症無關。</p><p>(D) 錯：銅（copper）缺乏在懷孕母羊會引起新生羔羊腦白質脫髓鞘與空洞化，稱為地方性共濟失調（enzootic ataxia / swayback），而非豬牛水腦症。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+    },
+    {
+        "id": 11,
+        "text": "11.下列何種動物於胎衣排出時子宮內膜部分組織亦會一併排出？",
+        "options": {
+            "A": "牛",
+            "B": "狗",
+            "C": "馬",
+            "D": "豬"
+        },
+        "image": null,
+        "explanation": "<p><b>答案：(B) 狗</b></p><p><b>狗（dog）</b>與貓在胎盤解剖分類上屬於帶狀胎盤（zonary placenta），在組織學上屬於內皮絨毛膜胎盤（endotheliochorial placenta），胎兒絨毛膜滋養層細胞直接侵蝕母體子宮內膜上皮與結締組織並與母體微血管內皮緊密交錯融合，屬於<b>脫落性胎盤（deciduate placenta）</b>，因此分娩排出胎衣時母體子宮內膜部分組織亦會隨之剝離排出。</p><p>(A) 錯：牛屬於子葉型胎盤（cotyledonary）與上皮絨毛膜胎盤，屬於非脫落性胎盤（non-deciduate / adeciduate），胎衣排出時母體子宮阜內膜保留完整。</p><p>(C) 錯：馬屬於瀰漫型胎盤（diffuse）與上皮絨毛膜胎盤，屬於非脫落性胎盤，分娩後子宮內膜不會隨胎衣剝落排出。</p><p>(D) 錯：豬屬於瀰漫型胎盤（diffuse）與上皮絨毛膜胎盤，屬於非脫落性胎盤。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+    },
+    {
+        "id": 12,
+        "text": "12.Funiculitis是指公畜何種組織之炎症反應？",
+        "options": {
+            "A": "包皮",
+            "B": "儲精囊",
+            "C": "副睪",
+            "D": "精索"
+        },
+        "image": null,
+        "explanation": "<p><b>答案：(D) 精索</b></p><p><b>Funiculitis</b> 是指公畜<b>精索（spermatic cord，包含輸精管、蔓狀靜脈叢、睪丸動脈、神經及總鞘膜）</b>的炎症反應，臨床上最常見於公馬、公牛或公豬去勢手術後因細菌污染或不可吸收結紮線異物反應所致，慢性化時會形成堅硬肉芽腫團塊，稱為去勢後精索硬腫（scirrhous cord）。</p><p>(A) 錯：包皮（prepuce）的炎症稱為包皮炎（posthitis），若同時波及陰莖頭則稱為陰莖包皮炎（balanoposthitis）。</p><p>(B) 錯：儲精囊（seminal vesicle / vesicular gland）的炎症稱為儲精囊炎（seminal vesiculitis / adenitis vesicularis）。</p><p>(C) 錯：副睪（epididymis）的炎症稱為副睪炎（epididymitis）。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+    },
+    {
+        "id": 13,
+        "text": "13.尿崩症（diabetes insipidus）給與抗利尿激素（ADH）即可回復尿濃縮能力，與下列何者異常有關？",
+        "options": {
+            "A": "腎上腺皮質",
+            "B": "甲狀腺",
+            "C": "腦下垂體後葉",
+            "D": "腦下垂體前葉"
+        },
+        "image": null,
+        "explanation": "<p><b>答案：(C) 腦下垂體後葉</b></p><p>抗利尿激素（antidiuretic hormone, ADH / vasopressin）由下視丘視上核與室旁核神經元合成後，經下視丘－腦垂體徑軸突運送至<b>腦下垂體後葉（neurohypophysis / posterior pituitary gland）</b>儲存並釋放入血。中樞性尿崩症（central diabetes insipidus）是由於下視丘或腦下垂體後葉受損（如創傷、腫瘤或特發性萎縮）導致 ADH 分泌不足，因此給予外源性 ADH（如 desmopressin）即可使腎臟集尿管恢復水通道蛋白-2（aquaporin-2）表現並回復尿液濃縮能力。</p><p>(A) 錯：腎上腺皮質分泌過量皮質醇（庫欣氏症）會抑制腎小管對 ADH 的反應並引起繼發性腎性尿崩症，給予 ADH 無法有效回復濃縮能力。</p><p>(B) 錯：甲狀腺分泌甲狀腺素（T3/T4），與 ADH 的合成釋放無直接關聯。</p><p>(D) 錯：腦下垂體前葉（adenohypophysis）分泌 ACTH、TSH、GH、FSH、LH 與泌乳素，並不儲存或分泌 ADH。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+    },
+    {
+        "id": 14,
+        "text": "14.關於尿液或腎臟顏色，何者正確？①急性血管內溶血導致尿液呈暗紅色至黑紅色 ②大量肌肉纖維的破壞導 致肌紅素尿，尿液呈暗紅色至黑紅色 ③羊慢性銅中毒導致急性溶血，腎臟呈深藍色而尿液呈暗紅色",
+        "options": {
+            "A": "僅①②",
+            "B": "僅①③",
+            "C": "僅②③",
+            "D": "①②③"
+        },
+        "image": null,
+        "explanation": "<p><b>答案：(D) ①②③</b></p><p>逐一判斷各敘述之正確性：① <b>急性血管內溶血</b>（如鉤端螺旋體症、焦蟲症或輸血反應）時，紅血球在血管內大量破裂釋出游離血紅素，超過血漿結合球蛋白（haptoglobin）結合能力後經腎絲球濾過排出形成血紅素尿（hemoglobinuria），使尿液呈暗紅色至黑紅色（葡萄酒色），正確。② <b>大量骨骼肌纖維破壞</b>（橫紋肌溶解 rhabdomyolysis，如馬氮尿症或捕獲性肌病）釋出肌紅素並快速經腎絲球濾出形成肌紅素尿（myoglobinuria），同樣使尿液呈暗紅色至黑紅色，正確。③ <b>羊慢性銅中毒</b>在溶血危象期肝細胞壞死並瞬間釋出大量銅離子引發劇烈急性血管內溶血，大量血紅素與變性血紅素沉積於腎小管上皮細胞內，使腎臟腫大呈深藍黑色（槍鐵色 gunmetal-colored kidneys）且尿液呈暗紅色，正確。</p><p>(A) 錯：漏選正確敘述③（羊慢性銅中毒急性溶血期之深藍色腎臟與暗紅色尿液）。</p><p>(B) 錯：漏選正確敘述②（大量肌肉纖維破壞引起之肌紅素尿顏色變化）。</p><p>(C) 錯：漏選正確敘述①（急性血管內溶血引起之血紅素尿顏色變化）。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+    },
+    {
+        "id": 15,
+        "text": "15.白化病是患畜缺乏下列何種物質所致？",
+        "options": {
+            "A": "離胺酸酶",
+            "B": "精胺酸酶",
+            "C": "酪胺酸酶",
+            "D": "胱胺酸酶"
+        },
+        "image": null,
+        "explanation": "<p><b>答案：(C) 酪胺酸酶</b></p><p>黑色素細胞（melanocytes）在黑色素小體（melanosomes）內將胺基酸酪胺酸（tyrosine）氧化轉化為多巴（DOPA）及多巴醌，進而聚合生成黑色素（melanin）的關鍵限速酵素為<b>酪胺酸酶（tyrosinase）</b>。白化病（albinism）患畜體內雖具有正常數量的黑色素細胞，但因體染色體隱性基因突變缺乏<b>酪胺酸酶</b>活性，完全無法合成黑色素而呈現全身皮膚、被毛與虹膜色素缺失。</p><p>(A) 錯：離胺酸酶（lysinase）與胺基酸降解有關，不參與黑色素生合成路徑。</p><p>(B) 錯：精胺酸酶（arginase）參與肝臟尿素循環將精胺酸水解為鳥胺酸與尿素，與白化病無關。</p><p>(D) 錯：胱胺酸酶（cystathionase / cystinase）參與含硫胺基酸代謝，與黑色素合成無關。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+    },
+    {
+        "id": 16,
+        "text": "16.關於下圖先天畸形疾病之敘述，何者錯誤？",
+        "options": {
+            "A": "因血管發育過程左側第四動脈弓殘留所致",
+            "B": "此結構會與動脈韌帶及肺動脈形成血管環",
+            "C": "臨床可見病畜進食後易發生反流或呼吸困難",
+            "D": "病畜最終可能會出現巨食道症，或是容易發生吸入性肺炎"
+        },
+        "image": null,
+        "explanation": "<p><b>答案：(A) 因血管發育過程左側第四動脈弓殘留所致</b></p><p>依題意與答案推斷，本題先天畸形為犬隻最常見的血管環異常——<b>永存性右動脈弓（persistent right aortic arch, PRAA）</b>。正常胚胎發育時，主動脈弓應由左側第四動脈弓發育而成，而右側第四動脈弓則退化消失；PRAA 是因胚胎發育過程<b>右側第四動脈弓異常殘留</b>（而左側第四動脈弓退化）所致，故 (A) 敘述「左側第四動脈弓殘留」錯誤。</p><p>(B) 對：異常殘留的右側主動脈弓位於食道右側，會與左側的動脈韌帶（ligamentum arteriosum）及腹側的肺動脈幹、心基部形成封閉血管環，將食道與氣管環繞壓迫狹窄。</p><p>(C) 對：幼犬斷奶開始攝取固體食物後，食物受阻於心基部前方的食道狹窄處，臨床可見進食後不久即發生未消化食物反流（regurgitation）或因擴張食道壓迫氣管而呼吸困難。</p><p>(D) 對：狹窄處前段的食道因長期積食而顯著擴張形成繼發性巨食道症（megaesophagus），反流食物極易誤吸入氣管引發致命性吸入性肺炎（aspiration pneumonia）。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+    },
+    {
+        "id": 17,
+        "text": "17.囊腎（cystic kidney）病灶形成，與下列何者無關？",
+        "options": {
+            "A": "腎元阻塞導致腎小管內壓力增加",
+            "B": "腎小管基底膜結構脆弱",
+            "C": "腎小管上皮細胞纖毛功能異常及分泌增加",
+            "D": "急性免疫複合體堆積"
+        },
+        "image": "./新的圖片/a115_1_img1.jpg",
+        "explanation": "<p><b>答案：(D) 急性免疫複合體堆積</b></p><p>急性免疫複合體堆積於腎絲球微血管壁主要引發免疫媒介性絲球體腎炎（immune-mediated glomerulonephritis），導致基底膜增厚、補體活化與嚴重蛋白尿，與囊腎（cystic kidney / polycystic kidney）的腎小管囊狀擴張病灶形成無關。</p><p>(A) 對：先天發育畸形或後天間質纖維化壓迫造成腎元阻塞，使腎小管內原尿積聚與管腔內靜水壓增加，促使近端或遠端腎小管擴張成囊。</p><p>(B) 對：遺傳性（如波斯貓多囊腎 PKD1 基因突變）或化學物質引起腎小管基底膜結構脆弱，在正常管腔液壓下即容易向外膨出形成囊泡。</p><p>(C) 對：腎小管上皮細胞初級纖毛（primary cilia，如 polycystin-1/2 蛋白）功能異常會干擾細胞極性與增殖調控，並使上皮細胞異常分泌液體進入管腔，促使囊腫持續擴大。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+    },
+    {
+        "id": 18,
+        "text": "18.動物失去一側腎臟，另一側腎臟變大，此病變稱為：",
+        "options": {
+            "A": "代償性回變",
+            "B": "代償性異生",
+            "C": "代償性化生",
+            "D": "代償性肥大"
+        },
+        "image": null,
+        "explanation": "<p><b>答案：(D) 代償性肥大</b></p><p>當動物因先天單側腎發育不全、手術腎切除或嚴重單側腎病變而失去一側腎臟功能時，對側健康腎臟為代償雙倍的血液過濾與排泄負荷，現存腎元的腎小管上皮細胞體積明顯增大（肥大 hypertrophy）並伴隨部分細胞增生（hyperplasia），使整顆腎臟體積顯著變大，此適應性變化稱為<b>代償性肥大（compensatory hypertrophy）</b>。</p><p>(A) 錯：代償性回變（involution / atrophy，萎縮）是指組織或器官體積縮小退化，與腎臟變大完全相反。</p><p>(B) 錯：異生（dysplasia）是指細胞發育成熟與組織排列結構紊亂異常（常見於腫瘤前驅病變或先天發育不良）。</p><p>(C) 錯：化生（metaplasia）是指一種成熟分化細胞轉變為另一種成熟分化細胞的可逆性適應變化（如呼吸道柱狀上皮轉變為鱗狀上皮）。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+    },
+    {
+        "id": 19,
+        "text": "19.下圖肺臟組織病變，何者正確？",
+        "options": {
+            "A": "fatty infiltration",
+            "B": "fatty degeneration",
+            "C": "fat embolism",
+            "D": "gas thrombosis"
+        },
+        "image": null,
+        "explanation": "<p><b>答案：(C) fat embolism</b></p><p>依題意與答案推斷，本題肺臟組織切片中可見肺泡壁微血管或小肺動脈管腔內出現圓形至卵圓形、邊界清晰且在常規石蠟包埋過程中因有機溶劑溶解脂質而呈透明空泡狀的脂質滴栓子（或經冷凍切片 Oil Red O / Sudan 染色呈橘紅色），診斷為<b>脂肪栓塞（fat embolism）</b>，常見於長骨粉碎性骨折、嚴重軟組織創傷或嚴重脂肪肝破裂後游離脂肪滴進入靜脈循環並滯留於肺微血管網。</p><p>(A) 錯：fatty infiltration（脂肪浸潤）是指成熟脂肪細胞浸潤堆積於實質器官間質中（如肥胖動物的心肌或胰臟間質），並非血管管腔內的栓子。</p><p>(B) 錯：fatty degeneration（脂肪變性 / 脂肪肝）是指肝細胞或腎小管上皮細胞等實質細胞的細胞質內異常蓄積三酸甘油酯空泡，非肺血管腔內病變。</p><p>(D) 錯：gas thrombosis（氣體栓塞 gas embolism）為血管腔內出現氣泡，但依題意與標準答案推斷本圖呈現之肺微血管內病變為脂肪栓塞（fat embolism）。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+    },
+    {
+        "id": 20,
+        "text": "20.分娩舍同欄1週齡仔豬呈現蒼白、猝死，解剖後發現全身皮下、心臟及其他臟器出血斑，最可能的診斷為 何？",
+        "options": {
+            "A": "黴菌性胎盤炎",
+            "B": "異體免疫性（isoimmune）疾病",
+            "C": "多發性骨髓瘤",
+            "D": "妊娠毒血症（pregnant toxemia）"
+        },
+        "image": "./新的圖片/a115_1_img6.jpg",
+        "explanation": "<p><b>答案：(B) 異體免疫性（isoimmune）疾病</b></p><p>分娩舍同欄 1 週齡仔豬呈現黏膜蒼白與猝死，剖檢可見全身皮下、心外膜及其他內臟廣泛性出血斑（purpura），為<b>新生仔豬同種／異體免疫性血小板減少症（neonatal isoimmune thrombocytopenia, NIT，有時合併溶血性貧血）</b>的典型表現。經產母豬在懷孕或施打某些疫苗後產生針對公豬血小板表面抗原的母源抗體，仔豬出生吸食初乳並吸收該抗體後，造成自身血小板大規模破壞與嚴重出血傾向。</p><p>(A) 錯：黴菌性胎盤炎（mycotic placentitis）主要發生於牛、馬妊娠母畜，引起胎盤壞死與流產，不會造成同欄 1 週齡仔豬集體血小板減少性出血。</p><p>(C) 錯：多發性骨髓瘤（multiple myeloma）為老年動物漿細胞的惡性腫瘤，絕不會發生於同欄 1 週齡哺乳仔豬。</p><p>(D) 錯：妊娠毒血症（pregnancy toxemia）發生於懷孕末期懷有多胎的母羊或母豬，因嚴重能量負平衡引發脂肪肝與酮酸中毒，與 1 週齡仔豬無關。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+    },
+    {
+        "id": 21,
+        "text": "21.急性炎症反應時，下列何者不參與血管內皮細胞間隙的擴張？",
+        "options": {
+            "A": "細胞質內myosin收縮作用",
+            "B": "細胞質內actin鬆弛作用",
+            "C": "細胞質內cytoskeletal microtubule重組作用",
+            "D": "IL-1刺激"
+        },
+        "image": null,
+        "explanation": "<p><b>答案：(B) 細胞質內actin鬆弛作用</b></p><p>急性炎症反應發生時，組織胺、緩激肽（bradykinin）與白三烯素等介質與微靜脈內皮細胞受體結合後，會提高細胞內鈣離子濃度並活化肌球蛋白輕鏈激酶，引發細胞質內 <b>actin 與 myosin 發生主動收縮（contraction）</b>及細胞骨架微管重組，將相鄰內皮細胞的邊緣向內拉扯並使連接蛋白（如 VE-cadherin）內化，從而擴張內皮細胞間隙；因此「actin 鬆弛作用」並不參與此過程。</p><p>(A) 對：細胞質內 myosin 磷酸化後與 actin 交互作用產生收縮力，拉開內皮細胞間連接形成間隙。</p><p>(C) 對：細胞質內 cytoskeletal microtubule 與微絲發生重組，協助內皮細胞變形收縮以增加血管通透性。</p><p>(D) 對：IL-1（interleukin-1）與 TNF 等發炎細胞激素可刺激內皮細胞進行細胞骨架重組與連接蛋白下調，誘發延遲持續性的內皮間隙擴張。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+    },
+    {
+        "id": 22,
+        "text": "22.炎症反應過程中，血栓素A（thromboxane, TXA）與前列腺素（prostaglandin）是經由下列何種轉化酶所 2 2 產生？",
+        "options": {
+            "A": "TXA－cyclooxygenase；prostaglandin－lipoxygenase 2",
+            "B": "TXA－lipoxygenase；prostaglandin－cyclooxygenase 2",
+            "C": "均為cyclooxygenase",
+            "D": "均為lipoxygenase"
+        },
+        "image": null,
+        "explanation": "<p><b>答案：(C) 均為cyclooxygenase</b></p><p>在炎症反應的二十碳烯酸（eicosanoid）代謝路徑中，細胞膜磷脂質經磷脂酶 A₂ 釋出花生四烯酸（arachidonic acid）後，<b>血栓素 A₂（thromboxane A₂, TXA₂）</b>與各種<b>前列腺素（prostaglandins，如 PGE₂、PGI₂、PGD₂）</b>均是先經由<b>環氧合酶（cyclooxygenase, COX-1 與 COX-2）</b>轉化為不穩定的環內過氧化物中間產物（PGG₂ 與 PGH₂），再分別由血栓素合成酶與前列腺素合成酶產生。</p><p>(A) 錯：lipoxygenase（脂氧合酶）路徑產生的是白三烯素（leukotrienes）與脂氧素（lipoxins），並不產生前列腺素。</p><p>(B) 錯：TXA₂ 亦是由 cyclooxygenase 路徑產生，而非 lipoxygenase。</p><p>(D) 錯：兩者皆由 cyclooxygenase 路徑合成，而非 lipoxygenase。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+    },
+    {
+        "id": 23,
+        "text": "23.在急性炎症反應中，下列何者不屬於二十碳烯酸（arachidonic acid）之代謝產物？",
+        "options": {
+            "A": "prostaglandins",
+            "B": "leukotrienes",
+            "C": "lipoxins",
+            "D": "platelet activating factors"
+        },
+        "image": null,
+        "explanation": "<p><b>答案：(D) platelet activating factors</b></p><p><b>血小板活化因子（platelet activating factors, PAF）</b>是由細胞膜磷脂醯膽鹼（phosphatidylcholine）經磷脂酶 A₂ 移除脂肪酸後，再由乙醯轉移酶接上乙醯基所生成的<b>乙醯化甘油醚磷脂質（phospholipid-derived inflammatory mediator）</b>，並不屬於花生四烯酸（arachidonic acid，二十碳四烯酸）的代謝產物。</p><p>(A) 對：prostaglandins（前列腺素）為花生四烯酸經環氧合酶（COX）代謝產生之二十碳烯酸產物。</p><p>(B) 對：leukotrienes（白三烯素）為花生四烯酸經 5-脂氧合酶（5-LOX）代謝產生之二十碳烯酸產物。</p><p>(C) 對：lipoxins（脂氧素）為花生四烯酸經脂氧合酶（LOX）跨細胞代謝產生之具消炎作用二十碳烯酸產物。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+    },
+    {
+        "id": 24,
+        "text": "24.關於complement cascade，何者正確？",
+        "options": {
+            "A": "membrane attack complex結構由C1～C9九種補體蛋白所構成",
+            "B": "C3的活化可直接藉由替代路徑誘發",
+            "C": "傳統路徑係由IgG或IgA與病原的表面抗原結合，再與C1+C2形成聚合體",
+            "D": "mannose-binding lectin pathway啟動時，lectins會與C3a形成聚合體辨識病原表面mannose結構"
+        },
+        "image": null,
+        "explanation": "<p><b>答案：(B) C3的活化可直接藉由替代路徑誘發</b></p><p>在補體級聯反應（complement cascade）的三條活化路徑中，<b>補體替代路徑（alternative pathway）</b>不需要抗體參與，血液中微量自發水解產生的 C3b 可直接結合至細菌內毒素或黴菌細胞壁多醣表面，在 B 因子（Factor B）、D 因子與備解素（properdin）穩定作用下形成替代路徑 C3 轉化酶（C3bBb），直接誘發 C3 大量裂解活化。</p><p>(A) 錯：膜攻擊複合體（membrane attack complex, MAC）是由補體終端蛋白 <b>C5b、C6、C7、C8 與多個 C9（C5b-9）</b>共同嵌入靶細胞膜形成穿膜孔道所構成，不包含 C1～C4。</p><p>(C) 錯：傳統路徑（classical pathway）係由 <b>IgG 或 IgM</b>（IgA 無法活化傳統路徑）與病原抗原結合後，先與 <b>C1（C1qrs）</b>結合，再依序裂解 <b>C4 與 C2</b> 形成 C3 轉化酶（C4b2a），而非直接與 C1+C2 形成聚合體。</p><p>(D) 錯：甘露糖結合凝集素路徑（mannose-binding lectin pathway）啟動時，MBL 與病原表面甘露糖結合後會活化 <b>MASP-1 與 MASP-2</b>（而非與 C3a 形成聚合體），進而裂解 C4 與 C2。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+    },
+    {
+        "id": 25,
+        "text": "25.第二型過敏反應是藉由何種機制導致組織的傷害？①需藉由補體協同進行調理作用（opsonization） ②利 用補體替代路徑促使過敏反應生成 ③藉由吞噬細胞表面的C3b受器強化吞噬作用 ④藉由antibody- dependent cellular cytotoxicity機制",
+        "options": {
+            "A": "①②③",
+            "B": "①②④",
+            "C": "①③④",
+            "D": "②③④"
+        },
+        "image": null,
+        "explanation": "<p><b>答案：(C) ①③④</b></p><p>逐一判斷第二型過敏反應（Type II hypersensitivity，抗體媒介性細胞毒性反應）導致組織傷害的機制：① 抗體（IgG 或 IgM）結合至靶細胞表面抗原後，活化補體產生 C3b 覆蓋於靶細胞表面，協同進行調理作用（opsonization），正確。② 第二型過敏反應由抗體啟動，活化的是補體<b>傳統路徑（classical pathway）</b>，而非替代路徑，錯誤。③ 巨噬細胞與嗜中性球透過細胞表面的 C3b 受器（CR1）及 Fc 受器辨識被調理的靶細胞，強化吞噬作用，正確。④ 自然殺手細胞（NK cells）或巨噬細胞透過 Fc 受器結合附著於靶細胞表面的 IgG，直接釋放穿孔素與顆粒酶毒殺靶細胞，即<b>抗體依賴性細胞媒介細胞毒性（antibody-dependent cellular cytotoxicity, ADCC）</b>，正確。</p><p>(A) 錯：包含錯誤敘述②（第二型過敏反應活化傳統路徑而非替代路徑），且漏選正確敘述④。</p><p>(B) 錯：包含錯誤敘述②，且漏選正確敘述③。</p><p>(D) 錯：包含錯誤敘述②，且漏選正確敘述①。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+    },
+    {
+        "id": 26,
+        "text": "26.關於免疫反應中之helper T lymphocyte（T）與cytotoxic T lymphocyte（T）的特性與功能，何者正確？ H C",
+        "options": {
+            "A": "T 帶有CD4+分子，同時表現TCR-CD3 complex，只能辨認與MHC class Ⅰ分子結合的抗原 H",
+            "B": "T 帶有CD8+分子，但無表現TCR-CD3 complex，只能辨認與MHC class Ⅱ分子結合的抗原 C",
+            "C": "T 帶有CD8+分子，同時表現TCR-CD3 complex，只能辨認與MHC class Ⅰ分子結合的抗原 C",
+            "D": "T 帶有CD4+分子，但無表現TCR-CD3 complex，只能辨認與MHC class Ⅱ分子結合的抗原 H"
+        },
+        "image": null,
+        "explanation": "<p><b>答案：(C) TC帶有CD8+分子，同時表現TCR-CD3 complex，只能辨認與MHC class Ⅰ分子結合的抗原</b></p><p>毒殺型 T 淋巴球（cytotoxic T lymphocyte, TC）表面帶有 <b>CD8⁺</b> 輔助受體分子，並同時表現完整的 <b>TCR-CD3 complex</b>（TCR 負責辨識抗原、CD3 負責傳遞細胞內活化訊號），其抗原辨識具有 MHC 限制性，只能辨認由全身有核細胞表面 <b>MHC class I</b> 分子所呈現的內源性抗原胜肽（如病毒蛋白或腫瘤突變蛋白），進而毒殺受感染或變異細胞。</p><p>(A) 錯：輔助型 T 淋巴球（TH）帶有 CD4⁺ 分子與 TCR-CD3 complex，只能辨認由抗原呈現細胞（APC）表面 <b>MHC class II</b> 分子結合的外源性抗原，而非 MHC class I。</p><p>(B) 錯：TC 細胞表面<b>必須表現</b> TCR-CD3 complex 才能完成抗原辨識與訊號傳導，且只能辨認 <b>MHC class I</b> 分子，而非 MHC class II。</p><p>(D) 錯：TH 細胞表面<b>必須表現</b> TCR-CD3 complex 才能辨識與 MHC class II 結合的抗原。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+    },
+    {
+        "id": 27,
+        "text": "27.由病原感染所導致的自體免疫性疾病致害機制，何者正確？",
+        "options": {
+            "A": "不需活化self-reactive T lymphocyte，即可誘發antigen presenting cell呈現自體性抗原",
+            "B": "抗原與antigen presenting cell表面的自體抗原結構分子不同，進而活化self-reactive T lymphocyte",
+            "C": "產生之自體性抗原，不需經由MHC-Ⅰ或MHC-Ⅱ呈現過程，即可誘發過敏反應造成傷害",
+            "D": "藉由self-reactive T lymphocyte與antigen presenting cell結合，活化並誘發後續的免疫反應造成傷 害"
+        },
+        "image": null,
+        "explanation": "<p><b>答案：(D) 藉由self-reactive T lymphocyte與antigen presenting cell結合，活化並誘發後續的免疫反應造成傷害</b></p><p>病原感染誘發自體免疫性疾病（常見機轉包含分子模擬 molecular mimicry 與旁觀者活化 bystander activation）時，抗原呈現細胞（APC）將與病原結構相似的自體抗原胜肽結合於 MHC 分子呈現於細胞表面，並提供共刺激分子（如 B7/CD80-86）；藉由逃脫中樞耐受性的<b>自體反應性 T 細胞（self-reactive T lymphocyte）與 APC 結合</b>，打破周邊免疫耐受並活化增殖，進而誘發細胞毒殺 T 細胞攻擊或輔助 B 細胞產生自體抗體造成組織傷害。</p><p>(A) 錯：自體免疫致害必須活化原本處於無反應狀態（anergy）的 self-reactive T lymphocyte 才能啟動適應性免疫攻擊。</p><p>(B) 錯：病原誘發交叉反應（分子模擬）的原理在於病原抗原與宿主自體抗原的分子結構<b>高度相似</b>，而非不同。</p><p>(C) 錯：T 細胞辨識自體抗原必須經由 APC 或靶細胞表面的 MHC-I 或 MHC-II 分子呈現過程。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+    },
+    {
+        "id": 28,
+        "text": "28.關於腫瘤細胞來源的配對，何者錯誤？",
+        "options": {
+            "A": "Leydig cell tumor－testicular interstitial cell",
+            "B": "leiomyoma－smooth muscle cell",
+            "C": "trichoblastoma－stromal cell",
+            "D": "dysgerminoma－germ cell"
+        },
+        "image": null,
+        "explanation": "<p><b>答案：(C) trichoblastoma－stromal cell</b></p><p><b>毛母細胞瘤（trichoblastoma）</b>是犬貓常見的良性皮膚附屬器腫瘤，起源於胚胎期毛囊生殖上皮的<b>毛囊上皮細胞（follicular epithelial / hair germ cells）</b>，瘤細胞呈條索狀或柵欄狀排列並模擬原始毛胚結構，並不屬於間質細胞（stromal cell）來源，故 (C) 配對錯誤。</p><p>(A) 對：萊氏細胞瘤（Leydig cell tumor）起源於睪丸曲細精管之間的睪丸間質細胞（testicular interstitial cell，負責分泌睪固酮）。</p><p>(B) 對：平滑肌瘤（leiomyoma）起源於平滑肌細胞（smooth muscle cell，常見於胃腸道、陰道及子宮壁）。</p><p>(D) 對：無性細胞瘤（dysgerminoma，相當於公畜的精原細胞瘤 seminoma）起源於卵巢未分化原始生殖細胞（germ cell）。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+    },
+    {
+        "id": 29,
+        "text": "29.下列何者屬於表觀遺傳學（epigenetics）的致腫瘤機制？",
+        "options": {
+            "A": "移碼突變（frame shift mutation）",
+            "B": "DNA的hypermethylation和hypomethylation",
+            "C": "DNA修補缺陷",
+            "D": "外源性oncogene的表現"
+        },
+        "image": null,
+        "explanation": "<p><b>答案：(B) DNA的hypermethylation和hypomethylation</b></p><p>表觀遺傳學（epigenetics）是指<b>不改變 DNA 核苷酸序列</b>，但透過可遺傳的化學修飾改變基因轉錄表現的調控機制。在腫瘤發生過程中，抑癌基因（tumor suppressor genes）啟動子區域 CpG 島的<b>過度甲基化（DNA hypermethylation）</b>會使抑癌基因沉默關閉，而原致癌基因區域的<b>低度甲基化（DNA hypomethylation）</b>則會導致致癌基因異常活化與基因組不穩定，屬於典型的表觀遺傳學致腫瘤機制。</p><p>(A) 錯：移碼突變（frame shift mutation）是因鹼基插入或缺失直接改變 DNA 鹼基序列與讀碼框，屬於傳統遺傳學基因突變。</p><p>(C) 錯：DNA 修補缺陷（如錯配修補基因突變）導致基因組不穩定與點突變累積，屬於直接基因序列突變機制。</p><p>(D) 錯：外源性致癌基因（oncogene，如反轉錄病毒帶入的 v-onc）的表現屬於外來遺傳序列嵌入，非表觀遺傳修飾。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+    },
+    {
+        "id": 30,
+        "text": "30.下列何種腫瘤主要由血管途徑轉移？",
+        "options": {
+            "A": "mammary adenocarcinoma",
+            "B": "sarcoma",
+            "C": "melanocytoma",
+            "D": "urothelial carcinoma"
+        },
+        "image": null,
+        "explanation": "<p><b>答案：(B) sarcoma</b></p><p><b>肉瘤（sarcoma，起源於間葉組織的惡性腫瘤，如血管肉瘤、骨肉瘤、纖維肉瘤）</b>因腫瘤組織內富含管壁薄弱的新生微血管且較缺乏淋巴管網絡，瘤細胞極易直接侵入血管腔並隨靜脈血液循環（hematogenous spread）轉移至肺臟與肝臟等遠端器官，因此主要由血管途徑轉移。</p><p>(A) 錯：乳腺腺癌（mammary adenocarcinoma）屬於上皮性惡性腫瘤（carcinoma），主要優先經由<b>淋巴管途徑（lymphatic spread）</b>轉移至區域淋巴結。</p><p>(C) 錯：黑色素細胞瘤（melanocytoma）為<b>良性</b>黑色素細胞腫瘤，不具轉移能力（惡性黑色素瘤 malignant melanoma 才會轉移）。</p><p>(D) 錯：泌尿上皮癌（urothelial carcinoma / 移行上皮癌）屬於上皮性惡性腫瘤，主要經由淋巴管途徑或體腔種植轉移。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+    },
+    {
+        "id": 31,
+        "text": "31.關於牛約尼氏病（Johne's disease），何者正確？①由Mycobacterium avium ssp. paratuberculosis感染 所致 ②引起肉芽腫性腸炎 ③可造成慢性淋巴結炎 ④淋巴結常呈現乾酪樣壞死",
+        "options": {
+            "A": "①②③",
+            "B": "①②④",
+            "C": "①③④",
+            "D": "②③④"
+        },
+        "image": null,
+        "explanation": "<p><b>答案：(A) ①②③</b></p><p>逐一判斷牛約尼氏病（Johne's disease / paratuberculosis）的敘述：① 病原為副結核分枝桿菌（<i>Mycobacterium avium</i> ssp. <i>paratuberculosis</i>, MAP），經糞口途徑感染幼牛，正確。② 細菌在迴腸與結腸黏膜固有層巨噬細胞內大量增殖，引起典型瀰漫性<b>肉芽腫性腸炎（granulomatous enteritis）</b>，使腸黏膜嚴重增厚呈腦迴狀皺褶，正確。③ 細菌沿腸壁淋巴管蔓延至腸繫膜淋巴結，引起慢性肉芽腫性淋巴結炎（lymphadenitis）及淋巴管炎，正確。④ 牛約尼氏病的腸繫膜淋巴結呈瀰漫性肉芽腫性增生腫大，<b>不會出現乾酪樣壞死（caseous necrosis）與鈣化</b>（乾酪樣壞死與鈣化為牛結核病 <i>Mycobacterium bovis</i> 的典型特徵），錯誤。</p><p>(B) 錯：包含錯誤敘述④（牛約尼氏病淋巴結不呈乾酪樣壞死），且漏選正確敘述③。</p><p>(C) 錯：包含錯誤敘述④，且漏選正確敘述②。</p><p>(D) 錯：包含錯誤敘述④，且漏選正確敘述①。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+    },
+    {
+        "id": 32,
+        "text": "32.下列何者與牛不發育性貧血（aplastic anemia）的發生有關？①有機磷（organic phosphate）中毒 ②蕨 類（bracken fern）中毒 ③三氯乙烯（trichloroethylene）中毒 ④黃麴毒素（aflatoxin）B 中毒 1",
+        "options": {
+            "A": "①②③",
+            "B": "①②④",
+            "C": "①③④",
+            "D": "②③④"
+        },
+        "image": null,
+        "explanation": "<p><b>答案：(D) ②③④</b></p><p>逐一判斷與牛不發育性貧血（aplastic anemia / 全骨髓發育不全 pancytopenia）相關之毒物：① 有機磷（organic phosphate）中毒主要抑制乙醯膽鹼酯酶造成副交感神經過度興奮與肌肉震顫，不會破壞骨髓造血幹細胞引起不發育性貧血，錯誤。② 蕨類（bracken fern，<i>Pteridium aquilinum</i>）含有原蕨苷（ptaquiloside），長期採食會嚴重破壞牛骨髓造血前驅細胞，引起致命性不發育性貧血與全血球減少性出血，正確。③ 三氯乙烯（trichloroethylene）萃取的大豆粕會產生毒性物質 S-(dichlorovinyl)-L-cysteine（DCVC），造成牛隻嚴重骨髓抑制與不發育性貧血，正確。④ 黃麴毒素 B₁（aflatoxin B₁）除引起嚴重肝細胞壞死外，亦具骨髓毒性，可抑制骨髓造血功能並引發不發育性貧血，正確。</p><p>(A) 錯：包含錯誤敘述①（有機磷中毒不引起不發育性貧血），且漏選正確敘述④。</p><p>(B) 錯：包含錯誤敘述①，且漏選正確敘述③。</p><p>(C) 錯：包含錯誤敘述①，且漏選正確敘述②。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+    },
+    {
+        "id": 33,
+        "text": "33.下列何者不是脾腫大之可能病因？",
+        "options": {
+            "A": "敗血症",
+            "B": "血液寄生蟲感染",
+            "C": "投與水楊酸類藥物",
+            "D": "類澱粉沉著症"
+        },
+        "image": null,
+        "explanation": "<p><b>答案：(C) 投與水楊酸類藥物</b></p><p>投與水楊酸類藥物（salicylates，如 aspirin）主要抑制環氧合酶（COX），引起胃腸道黏膜糜爛潰瘍出血或血小板聚集功能下降，並不會造成脾臟充血或淋巴網狀內皮細胞增生性<b>脾腫大（splenomegaly）</b>（相反地，巴比妥類麻醉劑 barbiturates 或 acepromazine 才會因鬆弛脾臟被膜與小樑平滑肌而引起充血性脾腫大）。</p><p>(A) 對：敗血症（septicemia）引發脾臟急性充血及紅髓巨噬細胞與白髓淋巴濾泡反應性增生，造成急性炎性脾腫大。</p><p>(B) 對：血液寄生蟲感染（如焦蟲 <i>Babesia</i>、邊蟲 <i>Anaplasma</i>、錐蟲）導致大量受損紅血球在脾臟被巨噬細胞吞噬清除（血管外溶血）及淋巴增生，引起顯著脾腫大。</p><p>(D) 對：類澱粉沉著症（amyloidosis）使類澱粉蛋白大量沉積於脾臟白髓濾泡（西米脾 sago spleen）或紅髓竇狀隙（火腿脾 lardaceous spleen），導致脾臟腫大質硬。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+    },
+    {
+        "id": 34,
+        "text": "34.下列何種先天心臟畸形，末梢動脈血氧濃度仍屬正常？",
+        "options": {
+            "A": "法洛氏四重畸形",
+            "B": "三尖瓣狹窄／右心室發育不全",
+            "C": "動脈幹（truncus arteriosus）轉位",
+            "D": "永存性右動脈弓（PRAA）"
+        },
+        "image": null,
+        "explanation": "<p><b>答案：(D) 永存性右動脈弓（PRAA）</b></p><p><b>永存性右動脈弓（persistent right aortic arch, PRAA）</b>是胚胎時期右側第四動脈弓異常殘留而形成的<b>心外大血管環畸形</b>，其心房中膈、心室中膈及心臟瓣膜結構完全正常，並無右向左分流（right-to-left shunt），去氧靜脈血不會混入體循環動脈中，因此患畜末梢動脈血氧濃度仍屬正常，不會出現發紺（cyanosis），主要臨床表現為血管環壓迫食道引起的進食後反流與巨食道症。</p><p>(A) 錯：法洛氏四重畸形（Tetralogy of Fallot）因肺動脈口狹窄使右心室壓力高於左心室，去氧血經心室中膈缺損直接分流進入主動脈（右向左分流），造成嚴重低血氧與發紺。</p><p>(B) 錯：三尖瓣狹窄／右心室發育不全使右心房血液無法順利流入右心室，迫使去氧血經卵圓孔或心房中膈缺損向右向左分流至左心房，導致末梢動脈血氧濃度下降。</p><p>(C) 錯：動脈幹（truncus arteriosus）轉位或永存使全身體循環與肺循環去氧血與充氧血異常混合或直接由右心室泵入主動脈，造成嚴重動脈低血氧症。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+    },
+    {
+        "id": 35,
+        "text": "35.混種犬遭車禍數天後死亡，解剖時可見左心室出現大量散發到融合之白色斑塊。有關病變之發生，何者正 確？①因急性氣胸導致心肌缺氧 ②與自律神經過度興奮及全身性catecholamines過度分泌有關 ③又稱為 brain-heart syndrome ④死前有明顯心囊填塞 ⑤為急性腎衰竭所誘發",
+        "options": {
+            "A": "①②",
+            "B": "②③",
+            "C": "③④",
+            "D": "④⑤"
+        },
+        "image": null,
+        "explanation": "<p><b>答案：(B) ②③</b></p><p>逐一判斷車禍創傷後左心室心肌出現散發至融合白色斑塊（多發性心肌壞死與營養不良性鈣化）之成因：① 車禍鈍性創傷後數天出現的左心室心肌壞死斑塊（traumatic myocarditis），並非單純因急性氣胸缺氧所致，錯誤。② 嚴重創傷（特別是頭部創傷或胸部撞擊）刺激交感神經與自律神經過度興奮，導致全身性<b>兒茶酚胺（catecholamines，腎上腺素與正腎上腺素）過度分泌</b>，引起冠狀動脈小血管痙攣與心肌細胞鈣離子超載壞死，正確。③ 此種由中樞神經創傷或嚴重應激引發交感神經風暴導致心肌多發性壞死的病理機制，又稱為<b>腦心症候群（brain-heart syndrome）</b>，正確。④ 左心室白色斑塊為心肌實質多發性凝固壞死與礦物質化，並非心囊腔積血引起的心囊填塞，錯誤。⑤ 本病變由創傷後交感神經過度興奮與兒茶酚胺毒性誘發，與急性腎衰竭無關，錯誤。</p><p>(A) 錯：包含錯誤敘述①，且漏選正確敘述③。</p><p>(C) 錯：包含錯誤敘述④，且漏選正確敘述②。</p><p>(D) 錯：包含錯誤敘述④與⑤。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+    },
+    {
+        "id": 36,
+        "text": "36.犬皮膚出現如圖病變，最適當的診斷為：",
+        "options": {
+            "A": "血管瘤",
+            "B": "淋巴管擴張",
+            "C": "皮下出血與血管炎",
+            "D": "毛囊蟲合併疥癬蟲感染"
+        },
+        "image": "./新的圖片/a115_1_img12.jpg",
+        "explanation": "<p><b>答案：(A) 血管瘤</b></p><p>依題意與答案推斷，本題犬皮膚肉眼或組織病理切片顯示真皮或皮下組織中出現境界清晰、呈暗紅至紫紅色的結節團塊，鏡下由許多大小不一、相互吻合且管腔內充滿紅血球的血管腔所組成，管壁襯覆單層分化良好、無異型性的成熟血管內皮細胞，最適當的診斷為良性血管內皮腫瘤——<b>血管瘤（hemangioma）</b>。</p><p>(B) 錯：淋巴管擴張（lymphangiectasia）之擴張管腔內充滿淡粉紅色無細胞淋巴液而非大量紅血球。</p><p>(C) 錯：皮下出血與血管炎（subcutaneous hemorrhage and vasculitis）可見紅血球外滲至膠原纖維間質中及血管壁纖維素樣壞死與嗜中性球浸潤，而非形成內襯分化良好內皮細胞的腫瘤性血管腔。</p><p>(D) 錯：毛囊蟲合併疥癬蟲感染主要引起毛囊擴張、蟲體寄生、角化過度與化膿性肉芽腫性毛囊炎，不會形成血管增生性團塊。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+    },
+    {
+        "id": 37,
+        "text": "37.嚴重心絲蟲症患犬，解剖時常見成蟲出現位置為何？①肺動脈 ②右心房 ③主動脈 ④左心室 ⑤肺靜脈",
+        "options": {
+            "A": "①②",
+            "B": "②⑤",
+            "C": "③④",
+            "D": "④⑤"
+        },
+        "image": null,
+        "explanation": "<p><b>答案：(A) ①②</b></p><p>逐一判斷嚴重心絲蟲症（dirofilariasis，由 <i>Dirofilaria immitis</i> 感染引起）患犬剖檢時成蟲的常見寄生位置：① <b>肺動脈（pulmonary arteries，特別是肺後葉動脈）</b>為犬心絲蟲成蟲最主要的正常寄生部位，正確。② 當蟲體負荷量極高造成嚴重感染（或誘發腔靜脈症候群 caval syndrome）時，成蟲會逆流進入右心室、<b>右心房（right atrium）</b>及後大靜脈，正確。③ 主動脈（aorta）屬於左心體循環系統，正常情況下成蟲不會進入（僅極罕見異位移行），錯誤。④ 左心室（left ventricle）非心絲蟲成蟲常規寄生部位，錯誤。⑤ 肺靜脈（pulmonary veins）將肺部充氧血送回左心房，不含心絲蟲成蟲，錯誤。</p><p>(B) 錯：包含錯誤敘述⑤（肺靜脈），且漏選正確敘述①（肺動脈）。</p><p>(C) 錯：主動脈與左心室皆非心絲蟲成蟲寄生位置。</p><p>(D) 錯：左心室與肺靜脈皆非心絲蟲成蟲寄生位置。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+    },
+    {
+        "id": 38,
+        "text": "38.下圖動脈病變描述，何者正確？",
+        "options": {
+            "A": "medial calcification",
+            "B": "medial hypertrophy",
+            "C": "aneurysm",
+            "D": "fibrinoid necrosis"
+        },
+        "image": "./新的圖片/a115_1_img17.jpg",
+        "explanation": "<p><b>答案：(D) fibrinoid necrosis</b></p><p>依題意與答案推斷，本題動脈血管組織切片顯示血管中膜（tunica media）平滑肌細胞發生壞死，且因血管內皮受損使血漿中的纖維素原等血漿蛋白滲入血管壁並聚合成纖維素，在 H&E 染色下呈現均質、無結構、強嗜酸性（鮮粉紅色）的環狀或節段性沉積，並常伴隨白血球浸潤（壞死性血管炎），此典型動脈病變為<b>纖維素樣壞死（fibrinoid necrosis）</b>。</p><p>(A) 錯：中膜鈣化（medial calcification）在 H&E 染色下呈現深嗜鹼性（藍紫色）顆粒狀或板塊狀礦物質沉積，而非均質強嗜酸性改變。</p><p>(B) 錯：中膜肥大（medial hypertrophy）表現為血管中膜平滑肌細胞層明顯增厚但細胞核完整無壞死，不會出現無結構嗜酸性纖維素沉積。</p><p>(C) 錯：動脈瘤（aneurysm）是指動脈壁局部變薄並向外異常囊狀膨出擴張，非血管壁壞死性沉積病變。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+    },
+    {
+        "id": 39,
+        "text": "39.先天性肺不張（congenital atelectasis）之形成原因，與下列何者功能異常有關？",
+        "options": {
+            "A": "肺泡巨噬細胞",
+            "B": "第一型肺泡上皮細胞",
+            "C": "第二型肺泡上皮細胞",
+            "D": "肺臟血管內巨噬細胞"
+        },
+        "image": null,
+        "explanation": "<p><b>答案：(C) 第二型肺泡上皮細胞</b></p><p><b>第二型肺泡上皮細胞（type II pneumocytes）</b>負責合成、儲存並分泌<b>肺泡表面張力素（pulmonary surfactant，主要成分為二棕櫚醯磷脂醯膽鹼 DPPC）</b>，以降低肺泡內氣液界面的表面張力並防止肺泡在呼氣末塌陷。早產胎兒或新生動物若第二型肺泡上皮細胞發育未成熟或功能異常，缺乏表面張力素會使出生後肺泡無法順利擴張，引發先天性肺不張（congenital atelectasis / 新生兒呼吸窘迫症候群）。</p><p>(A) 錯：肺泡巨噬細胞（alveolar macrophages）負責吞噬清除吸入肺泡的粉塵與病原，與肺泡表面張力素合成無關。</p><p>(B) 錯：第一型肺泡上皮細胞（type I pneumocytes）為極薄的鱗狀上皮細胞，覆蓋 95% 肺泡表面積並負責氣體交換，不分泌表面張力素。</p><p>(D) 錯：肺臟血管內巨噬細胞（pulmonary intravascular macrophages, PIMs，常見於反芻動物、豬、馬與貓）位於肺微血管內皮表面清除血源性細菌與內毒素，與肺泡擴張無關。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+    },
+    {
+        "id": 40,
+        "text": "40.A、B圖所呈現的牛隻肺臟病灶，何者錯誤？",
+        "options": {
+            "A": "此病灶主要發生在急性感染期",
+            "B": "鄰近肺臟可能發生肺塌陷（atelectasis）",
+            "C": "鏡下應可見病灶周圍有殘留的支氣管壁包圍",
+            "D": "鏡下支氣管上皮可能發生鱗狀化生（squamous metaplasia）"
+        },
+        "image": "./新的圖片/a115_1_img22.jpg",
+        "explanation": "<p><b>答案：(A) 此病灶主要發生在急性感染期</b></p><p>依題意與答案推斷，本題 A、B 圖呈現牛隻呼吸道慢性感染後，因支氣管壁平滑肌、彈性纖維與軟骨板受慢性化膿性炎症破壞而發生永久性不可逆擴張的<b>支氣管擴張症（bronchiectasis，切面可見擴張的支氣管腔內充滿黏液膿性滲出物）</b>。此病變是長期慢性反覆呼吸道感染的不可逆結構性後遺症，主要發生在<b>慢性感染期</b>，而非急性感染期，故 (A) 錯誤。</p><p>(B) 對：擴張的支氣管腔內蓄積大量濃稠膿性分泌物阻塞遠端氣道，使下游肺泡內空氣被吸收而發生鄰近肺實質塌陷（atelectasis）。</p><p>(C) 對：組織病理鏡檢下，可見擴張充滿膿汁的病灶周圍仍包圍著殘留的支氣管壁結構（如殘存支氣管上皮、平滑肌或軟骨），藉此與實質性肺膿瘍鑑別。</p><p>(D) 對：支氣管黏膜纖毛柱狀上皮在長期慢性炎症與膿性滲出物刺激下，常發生適應性的<b>鱗狀化生（squamous metaplasia）</b>。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+    },
+    {
+        "id": 41,
+        "text": "41.後天性支氣管擴張的形成常因：",
+        "options": {
+            "A": "支氣管壁平滑肌痙攣性放鬆",
+            "B": "肺氣腫間接導致支氣管擴張",
+            "C": "支氣管蓄積大量膿性滲出物，破壞管壁使其脆弱導致擴大",
+            "D": "支氣管平滑肌調控神經受損"
+        },
+        "image": null,
+        "explanation": "<p><b>答案：(C) 支氣管蓄積大量膿性滲出物，破壞管壁使其脆弱導致擴大</b></p><p>後天性支氣管擴張（acquired bronchiectasis）最常見於慢性化膿性支氣管炎或慢性支氣管肺炎，當<b>支氣管管腔內長期蓄積大量膿性滲出物（壞死性分泌物）與阻塞</b>時，浸潤的嗜中性球釋出大量彈性蛋白酶與膠原酶等水解酵素，逐漸破壞支氣管壁的彈性纖維、平滑肌與軟骨支持結構使其脆弱，加上吸氣負壓牽拉與管腔內分泌物壓力，導致支氣管發生永久性異常擴大。</p><p>(A) 錯：支氣管壁平滑肌痙攣性收縮（bronchospasm）會引起氣道狹窄，單純平滑肌放鬆並不會造成支氣管壁結構破壞性擴張。</p><p>(B) 錯：肺氣腫（emphysema）是指終末細支氣管遠端的肺泡壁破壞與肺泡腔永久性擴大，並非支氣管擴張的直接成因。</p><p>(D) 錯：支氣管平滑肌調控神經受損不會造成支氣管壁彈性與軟骨層的破壞性擴張。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+    },
+    {
+        "id": 42,
+        "text": "42.下列何者不是acute respiratory distress syndrome（shock lung）的主要特徵？",
+        "options": {
+            "A": "肺高壓",
+            "B": "肺臟血管周圍淋巴球聚集",
+            "C": "玻璃樣膜的形成",
+            "D": "瀰漫性肺泡傷害"
+        },
+        "image": null,
+        "explanation": "<p><b>答案：(B) 肺臟血管周圍淋巴球聚集</b></p><p><b>肺臟血管周圍淋巴球聚集（perivascular lymphocytic cuffing）</b>屬於慢性間質性肺炎或特定慢性病毒、黴漿菌感染（如豬地方性肺炎、反芻動物慢病毒感染）的免疫病理反應特徵，並不是<b>急性呼吸窘迫症候群（acute respiratory distress syndrome, ARDS / shock lung）</b>的主要病理特徵。</p><p>(A) 對：ARDS 時廣泛性肺微血管內皮損傷、微血栓形成及缺氧性肺血管收縮會引起急性<b>肺高壓（pulmonary hypertension）</b>。</p><p>(C) 對：第一型肺泡上皮細胞與微血管內皮細胞壞死後，富含纖維素原的血漿蛋白滲入肺泡腔並貼附於肺泡壁表面，形成典型的嗜酸性<b>玻璃樣膜（hyaline membranes）</b>。</p><p>(D) 對：<b>瀰漫性肺泡傷害（diffuse alveolar damage, DAD）</b>是 ARDS 最核心的組織病理學特徵。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+    },
+    {
+        "id": 43,
+        "text": "43.下列何者較少引發豬間質性肺炎？",
+        "options": {
+            "A": "porcine circovirus type 2",
+            "B": "porcine reproductive and respiratory syndrome virus",
+            "C": "Salmonella Choleraesuis",
+            "D": "Bordetella bronchiseptica"
+        },
+        "image": null,
+        "explanation": "<p><b>答案：(D) Bordetella bronchiseptica</b></p><p><b>支氣管敗血性波氏桿菌（<i>Bordetella bronchiseptica</i>）</b>主要定殖於豬隻上呼吸道黏膜纖毛上皮，分泌皮膚壞死毒素引起鼻甲骨萎縮（萎縮性鼻炎），在仔豬下呼吸道主要引起化膿性或出血性<b>支氣管性肺炎（bronchopneumonia，病變集中於肺前腹側葉）</b>，較少引發間質性肺炎。</p><p>(A) 對：第二型豬環狀病毒（porcine circovirus type 2, PCV2）感染引發離乳仔豬多系統消耗症候群（PMWS），典型肺部病變為瀰漫性肉芽腫性或淋巴組織細胞性<b>間質性肺炎（interstitial pneumonia）</b>。</p><p>(B) 對：豬生殖與呼吸綜合症病毒（PRRSV）破壞肺泡巨噬細胞與肺泡壁，引發典型增生性及壞死性<b>間質性肺炎</b>（伴隨第二型肺泡上皮細胞顯著增生）。</p><p>(C) 對：豬霍亂沙門氏菌（<i>Salmonella</i> Choleraesuis）經敗血症散播至肺微血管，造成內皮損傷、微血栓與瀰漫性<b>間質性肺炎</b>（肺臟全面腫大不塌陷且呈暗紅色斑駁狀）。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+    },
+    {
+        "id": 44,
+        "text": "44.下列何者不是慢性尿毒所引發的肺臟病變？",
+        "options": {
+            "A": "打開胸腔後肺臟不易塌陷",
+            "B": "肺水腫",
+            "C": "胸膜粗糙不平滑",
+            "D": "血管平滑肌增生"
+        },
+        "image": null,
+        "explanation": "<p><b>答案：(D) 血管平滑肌增生</b></p><p><b>血管平滑肌增生（vascular smooth muscle hypertrophy / hyperplasia）</b>主要見於慢性肺動脈高壓（如牛高原病、犬心絲蟲症或貓肺弓蟲感染），並不是慢性尿毒症（chronic uremia）所引發的肺臟病變（尿毒症引起的血管病變主要為內皮損傷與中膜纖維素樣壞死或鈣化）。</p><p>(A) 對：尿毒毒素損傷肺泡微血管內皮與第一型肺泡上皮細胞，造成瀰漫性肺泡壁水腫、纖維蛋白沉積及肺泡壁礦物質化（uremic pneumonitis），使肺臟失去正常回縮彈性，打開胸腔後不易塌陷。</p><p>(B) 對：肺泡微血管通透性增加與尿毒症併發低白蛋白血症共同導致明顯的尿毒性<b>肺水腫（uremic pulmonary edema）</b>。</p><p>(C) 對：尿毒症引起肋間血管內皮損傷、纖維素性胸膜炎（fibrinous pleuritis）及壁層胸膜下（特別是前幾對肋間）礦物質化，使胸膜表面變得粗糙不平滑。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+    },
+    {
+        "id": 45,
+        "text": "45.關於wooden tongue及lumpy jaw之敘述，何者錯誤？",
+        "options": {
+            "A": "兩者的病原皆為口腔常在菌",
+            "B": "致病原無法於切片中用組織化學染色區別",
+            "C": "兩者病原皆會於病變中產生Splendore-Hoeppli phenomenon及化膿性肉芽腫性炎症反應",
+            "D": "lumpy jaw病原為Actinomyces bovis"
+        },
+        "image": null,
+        "explanation": "<p><b>答案：(B) 致病原無法於切片中用組織化學染色區別</b></p><p>木舌病（wooden tongue，病原為 <i>Actinobacillus lignieresii</i>）與顎腫病（lumpy jaw，病原為 <i>Actinomyces bovis</i>）在一般 H&E 染色切片中雖皆呈現化膿性肉芽腫與放射狀嗜酸性棒狀體，但<b>可以透過組織化學染色（如革蘭氏染色 Gram stain）明確區別</b>：木舌病病原為<b>革蘭氏陰性短桿菌（Gram-negative bacilli）</b>，而顎腫病病原為<b>革蘭氏陽性絲狀分枝桿菌（Gram-positive filamentous bacteria）</b>，故 (B) 敘述「無法區別」錯誤。</p><p>(A) 對：<i>Actinobacillus lignieresii</i> 與 <i>Actinomyces bovis</i> 皆為反芻動物口腔與消化道黏膜的常在菌，常經由粗硬牧草刺傷口腔黏膜而入侵感染。</p><p>(C) 對：兩者皆會在病灶中心形成含菌落與嗜酸性抗原抗體複合物放射狀邊緣的硫磺顆粒（Splendore-Hoeppli phenomenon），周圍包圍嗜中性球、類上皮巨噬細胞與纖維結締組織（化膿性肉芽腫性炎症）。</p><p>(D) 對：牛顎腫病（lumpy jaw）主要侵犯下顎骨或上顎骨引起慢性化膿性肉芽腫性骨髓炎，其致病原為 <i>Actinomyces bovis</i>。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+    },
+    {
+        "id": 46,
+        "text": "46.下列何者最可能導致圖示豬隻病變？",
+        "options": {
+            "A": "Clostridioides difficile",
+            "B": "Erysipelothrix rhusiopathiae",
+            "C": "enterotoxigenic E. coli（ETEC）",
+            "D": "Glaesserella parasuis"
+        },
+        "image": null,
+        "explanation": "<p><b>答案：(D) Glaesserella parasuis</b></p><p>依題意與答案推斷，本題圖片應顯示豬隻體腔漿膜面（心包膜、胸膜、腹膜）或關節腔覆蓋大量黃白色纖維素性滲出物（纖維素性多發性漿膜炎 fibrinous polyserositis 與關節炎，又稱格拉瑟氏病 Glässer's disease），最可能的致病原為<b>副豬格拉瑟氏菌（<i>Glaesserella parasuis</i>，舊稱 <i>Haemophilus parasuis</i>）</b>。</p><p>(A) 錯：<i>Clostridioides difficile</i> 主要引起新生仔豬大腸（盲腸與結腸）腸繫膜水腫及纖維素性壞死性結腸炎（volcano ulcers），非多發性漿膜炎。</p><p>(B) 錯：<i>Erysipelothrix rhusiopathiae</i>（豬丹毒桿菌）急性型主要引起皮膚菱形紅斑、脾腫大、增殖性心內膜炎及非化膿性關節炎。</p><p>(C) 錯：enterotoxigenic <i>E. coli</i>（ETEC）僅分泌腸毒素誘發小腸上皮過度分泌水分與電解質，引起水樣下痢與脫水，幾乎不造成肉眼可見的發炎或纖維素性病變。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+    },
+    {
+        "id": 47,
+        "text": "47.有腹痛病史之成年馬，扭轉腸道圍著圖中箭頭所指團塊，此團塊最可能為：",
+        "options": {
+            "A": "脂肪瘤（lipoma）",
+            "B": "異位性脾臟（ectopic spleen）",
+            "C": "糞石（bezoar）",
+            "D": "肉樣瘤（sarcoid）"
+        },
+        "image": "./新的圖片/a115_1_img30.jpg",
+        "explanation": "<p><b>答案：(A) 脂肪瘤（lipoma）</b></p><p>有腹痛病史的成年至老年馬，剖檢可見扭轉絞窄的腸道圍繞著一顆懸垂於腸繫膜上的圓球形帶蒂團塊，此團塊最可能為<b>有蒂腸繫膜脂肪瘤（pedunculated mesenteric lipoma）</b>。老年馬的腸繫膜脂肪組織常發生良性腫瘤增生並因重力拉長形成長蒂，隨腸道蠕動纏繞小腸或小結腸腸袢，造成絞窄性腸阻塞與腸扭轉（strangulating obstruction / volvulus）。</p><p>(B) 錯：異位性脾臟（ectopic spleen / accessory spleen）為附著於網膜或脾胃韌帶的無蒂暗紅色小結節，極少形成長蒂纏繞絞窄腸道。</p><p>(C) 錯：糞石（bezoar / enterolith）位於大結腸或橫結腸<b>腸腔內部</b>造成管腔內阻塞，而非位於腸繫膜外部纏繞扭轉腸道。</p><p>(D) 錯：肉樣瘤（equine sarcoid）為馬匹最常見的局部浸潤性皮膚纖維母細胞腫瘤，發生於皮膚而非腹腔腸繫膜。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+    },
+    {
+        "id": 48,
+        "text": "48.下圖小羊腸道病灶，最可能的疾病為：",
+        "options": {
+            "A": "球蟲症（coccidiosis）",
+            "B": "沙門氏菌症（salmonellosis）",
+            "C": "奧斯達胃蟲病（ostertagiasis）",
+            "D": "小反芻獸疫（peste des petits ruminants）"
+        },
+        "image": null,
+        "explanation": "<p><b>答案：(A) 球蟲症（coccidiosis）</b></p><p>依題意與答案推斷，本題小羊小腸或大腸黏膜面可見多發散在至融合的白色至黃白色圓形隆起結節或息肉樣增生病灶（由 <i>Eimeria</i> 屬球蟲的無性裂殖體與有性配子體在腸隱窩上皮細胞內大量增殖並誘發黏膜上皮乳突狀增生所致），最可能的疾病為<b>球蟲症（coccidiosis）</b>。</p><p>(B) 錯：沙門氏菌症（salmonellosis）主要引起急性出血性纖維素性壞死性腸炎及偽膜形成，而非多發白色增生性結節。</p><p>(C) 錯：奧斯達胃蟲病（ostertagiasis）主要寄生於反芻動物<b>第四胃（皺胃 abomasum）</b>黏膜腺體內，形成特徵性的「摩洛哥皮革樣（Moroccan leather）」外觀，而非腸道病灶。</p><p>(D) 錯：小反芻獸疫（peste des petits ruminants, PPR）引起口腔糜爛壞死、間質性肺炎及盲腸結腸交界處線狀充出血（斑馬紋 zebra striping），非黏膜白色增生性結節。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+    },
+    {
+        "id": 49,
+        "text": "49.新生小豬急性出血性壞死腸炎，最可能病原為：",
+        "options": {
+            "A": "C型產氣莢膜梭菌（Clostridium perfringens type C）",
+            "B": "腸毒素型大腸桿菌（enterotoxigenic E. coli）",
+            "C": "勞森氏菌（Lawsonia intracellularis）",
+            "D": "赤痢螺旋菌（Brachyspira hyodysenteriae）"
+        },
+        "image": "./新的圖片/a115_1_img41.jpg",
+        "explanation": "<p><b>答案：(A) C型產氣莢膜梭菌（Clostridium perfringens type C）</b></p><p><b>C 型產氣莢膜梭菌（<i>Clostridium perfringens</i> type C）</b>主要感染出生後 1～7 日齡（特別是 1～3 日齡）尚未建立穩定腸道正常菌叢的新生仔豬（且初乳中的胰蛋白酶抑制劑會保護毒素不被分解）。細菌分泌強效 <b>β 毒素（beta toxin）</b>破壞小腸絨毛上皮與黏膜微血管內皮，引起空腸與迴腸劇烈<b>急性出血性壞死性腸炎</b>，腸壁呈暗紅紫黑色並伴隨氣腫與血痢，致死率極高。</p><p>(B) 錯：腸毒素型大腸桿菌（enterotoxigenic <i>E. coli</i>, ETEC）引起新生仔豬無出血、無壞死的急性水樣分泌性下痢（黃痢／白痢）。</p><p>(C) 錯：勞森氏菌（<i>Lawsonia intracellularis</i>）主要感染離乳後保育豬與肥育豬，引起迴腸腺瘤病／增生性腸病（proliferative enteropathy），非新生小豬急性出血壞死性腸炎。</p><p>(D) 錯：赤痢螺旋菌（<i>Brachyspira hyodysenteriae</i>）主要感染離乳至肥育期豬隻，引起大腸（盲腸與結腸）黏液出血性結腸炎（豬赤痢），小腸不受侵犯。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+    },
+    {
+        "id": 50,
+        "text": "50.關於牛第四胃異位，何者錯誤？",
+        "options": {
+            "A": "可能與過食精料或產後6週內泌乳期低血鈣有關",
+            "B": "常會導致繼發性代謝性酸血症",
+            "C": "臨床上可能會出現酮尿症",
+            "D": "異位發生機率左側較右側多"
+        },
+        "image": null,
+        "explanation": "<p><b>答案：(B) 常會導致繼發性代謝性酸血症</b></p><p>牛第四胃異位（無論左側異位 LDA 或右側異位 RDA）會阻礙第四胃內富含鹽酸（HCl）的胃液排入十二指腸，使大量氫離子（H⁺）與氯離子（Cl⁻）滯留於第四胃腔內並由黏膜滲出，導致血液低血氯、低血鉀及<b>繼發性代謝性鹼血症（metabolic alkalosis）</b>（僅在右側異位併發嚴重扭轉缺血休克末期才可能轉為乳酸性酸中毒），故 (B) 敘述「代謝性酸血症」錯誤。</p><p>(A) 對：高產乳牛在產後 6 週內若過食精料（產生過量揮發性脂肪酸抑制第四胃蠕動）或發生產褥期低血鈣（平滑肌收縮力下降），極易導致第四胃積氣膨脹並向上異位。</p><p>(C) 對：病牛因採食量劇減、處於嚴重能量負平衡並大量動員體脂分解，臨床上常繼發酮病而出現酮尿症（ketonuria）。</p><p>(D) 對：在所有牛第四胃異位病例中，<b>左側異位（LDA，約占 80～90%）</b>的發生機率遠較右側異位（RDA）多。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+    },
+    {
+        "id": 51,
+        "text": "51.肥育豬肝臟可見急性多發肝小葉出血與中心小葉性壞死，與下列何者最有關？",
+        "options": {
+            "A": "Salmonella enterica infection",
+            "B": "lead poisoning",
+            "C": "hypovitaminosis E",
+            "D": "pseudorabies virus infection"
+        },
+        "image": null,
+        "explanation": "<p><b>答案：(C) hypovitaminosis E</b></p><p>肥育豬缺乏抗氧化劑<b>維生素 E（hypovitaminosis E，常合併硒缺乏）</b>時，肝細胞膜不飽和脂肪酸遭受自由基脂質過氧化破壞，引發肝小葉內微血管內皮損傷、<b>急性多發肝小葉嚴重出血與中心小葉性壞死（centrilobular necrosis）</b>，使肝臟表面呈現紅白相間斑駁腫大，稱為<b>營養性肝病（hepatosis dietetica）</b>，常與桑葚心病（mulberry heart disease）併發。</p><p>(A) 錯：沙門氏菌感染（<i>Salmonella enterica</i>）在豬肝臟主要引起多發隨機分布的細小灰白色壞死灶與副傷寒肉芽腫結節（paratyphoid nodules），而非大片肝小葉出血。</p><p>(B) 錯：鉛中毒（lead poisoning）主要引起腦水腫、大腦皮質神經元壞死及腎近端小管上皮細胞核內嗜酸性包涵體，非急性肝小葉出血壞死。</p><p>(D) 錯：假性狂犬病病毒（pseudorabies virus）感染主要在新生仔豬肝臟引起多發針尖狀白色凝固壞死灶（伴隨核內包涵體），肥育豬以呼吸道與神經症狀為主，不引起營養性肝小葉出血壞死。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+    },
+    {
+        "id": 52,
+        "text": "52.致死性犬急性胰臟炎成因為何？①inflammatory mediators的釋放或酵素活化所致 ②全身性血管傷害導致 出血、休克及瀰漫性血管內凝血所致 ③脂肪壞死或皂化所致",
+        "options": {
+            "A": "僅①②",
+            "B": "僅②③",
+            "C": "僅①③",
+            "D": "①②③"
+        },
+        "image": null,
+        "explanation": "<p><b>答案：(A) 僅①②</b></p><p>逐一判斷致死性犬急性胰臟炎的成因：① 胰臟腺泡細胞受損使胰蛋白酶原（trypsinogen）在胰臟內提前活化為胰蛋白酶，進而連鎖活化彈性蛋白酶、磷脂酶 A₂ 等消化酵素並釋放大量<b>發炎介質（inflammatory mediators）</b>，造成胰臟自身消化與全身性發炎反應，正確。② 活化的彈性蛋白酶與發炎介質引起<b>全身性血管內皮傷害，導致廣泛性出血、低血容積性與血管擴張性休克及瀰漫性血管內凝血（DIC）</b>，是致死性急性胰臟炎最主要的直接死因，正確。③ 胰脂酶外溢分解胰臟周圍腹膜脂肪並與鈣離子結合形成白堊狀<b>脂肪壞死或皂化（fat necrosis / saponification）</b>，屬於急性胰臟炎的局部典型病理表現，並非引起全身致死性休克的核心機轉，錯誤。</p><p>(B) 錯：包含敘述③（脂肪壞死或皂化為局部病變特徵而非致死成因），且漏選正確敘述①。</p><p>(C) 錯：包含敘述③，且漏選正確敘述②。</p><p>(D) 錯：包含敘述③。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+    },
+    {
+        "id": 53,
+        "text": "53.關於腎臟功能的敘述，何者正確？①製造尿液 ②保留水分 ③維持體溫 ④維持酸鹼平衡",
+        "options": {
+            "A": "①②③",
+            "B": "②③④",
+            "C": "①②④",
+            "D": "①③④"
+        },
+        "image": null,
+        "explanation": "<p><b>答案：(C) ①②④</b></p><p>逐一判斷腎臟的主要生理功能：① 腎臟透過腎絲球過濾、腎小管重吸收與分泌作用<b>製造尿液</b>以排除尿素、肌酸酐等含氮代謝廢物，正確。② 腎小管（特別是集尿管在 ADH 調控下）重吸收絕大部分濾過水分，精密<b>保留水分</b>與維持體液滲透壓恆定，正確。③ <b>維持體溫</b>主要由下視丘體溫調節中樞、皮膚血管收縮舒張、骨骼肌顫抖及棕色脂肪產熱負責，並非腎臟的生理功能，錯誤。④ 腎小管透過重吸收碳酸氫根離子（HCO₃⁻）與排泄氫離子（H⁺）及銨離子（NH₄⁺），長期精密<b>維持體液酸鹼平衡</b>，正確。</p><p>(A) 錯：包含錯誤敘述③（維持體溫非腎臟功能），且漏選正確敘述④。</p><p>(B) 錯：包含錯誤敘述③，且漏選正確敘述①。</p><p>(D) 錯：包含錯誤敘述③，且漏選正確敘述②。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+    },
+    {
+        "id": 54,
+        "text": "54.關於急性腎毒性腎小管壞死，何者正確？①是急性腎衰竭的原因 ②主要因腎小管基底膜破壞所致 ③誤食 ethylene glycol會產生此病灶 ④近端腎小管的傷害無法避免",
+        "options": {
+            "A": "①②③",
+            "B": "②③④",
+            "C": "①②④",
+            "D": "①③④"
+        },
+        "image": null,
+        "explanation": "<p><b>答案：(D) ①③④</b></p><p>逐一判斷急性腎毒性腎小管壞死（acute nephrotoxic tubular necrosis）的敘述：① 急性腎小管壞死導致腎小管管腔被壞死上皮細胞圓柱體阻塞及原尿逆漏，使腎絲球濾過率（GFR）驟降，是<b>急性腎衰竭（acute renal failure）最常見的腎性原因</b>，正確。② 腎毒性物質造成的急性腎小管壞死，主要選擇性破壞腎小管上皮細胞，而<b>腎小管基底膜（tubular basement membrane, TBM）通常保持完整無損</b>（基底膜破裂 tubulorrhexis 主要見於嚴重缺血性壞死），錯誤。③ 犬貓誤食防凍劑<b>乙二醇（ethylene glycol）</b>，經肝臟代謝產生乙醇酸與草酸，對近端腎小管上皮產生劇烈細胞毒性並形成草酸鈣結晶，產生典型急性腎毒性腎小管壞死，正確。④ 近端腎小管上皮細胞具有高度刷狀緣重吸收表面積、豐富有機離子轉運蛋白及高耗氧粒線體，在接觸血源性腎毒素時首當其衝，<b>近端腎小管的傷害幾乎無法避免</b>，正確。</p><p>(A) 錯：包含錯誤敘述②（腎毒性壞死通常不破壞腎小管基底膜），且漏選正確敘述④。</p><p>(B) 錯：包含錯誤敘述②，且漏選正確敘述①。</p><p>(C) 錯：包含錯誤敘述②，且漏選正確敘述③。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+    },
+    {
+        "id": 55,
+        "text": "55.腎臟絲球體濾過障壁（filtration barrier）的組成為：①微血管內皮細胞的空窗（fenestration） ②基 底固有層（basal laminae） ③足細胞的間隙（filtration slit） ④絲球體上的mesangial cell",
+        "options": {
+            "A": "①②③",
+            "B": "②③④",
+            "C": "①②④",
+            "D": "①③④"
+        },
+        "image": null,
+        "explanation": "<p><b>答案：(A) ①②③</b></p><p>逐一判斷腎臟絲球體濾過障壁（glomerular filtration barrier）的組成結構：① 絲球體<b>微血管內皮細胞的空窗（fenestration，孔徑約 70～100 nm）</b>，阻擋血球通過並具負電荷糖萼，正確。② 夾於內皮細胞與足細胞之間的<b>基底固有層（glomerular basal laminae / GBM，含第四型膠原與硫酸乙醯肝素負電荷屏障）</b>，是阻擋白蛋白等血漿蛋白漏出的最關鍵屏障，正確。③ 臟層上皮細胞<b>足細胞足突之間的濾過間隙（filtration slit，覆蓋腎病蛋白 nephrin 構成的裂孔膜 slit diaphragm）</b>，為濾過液進入鮑氏囊前的最後一道分子篩屏障，正確。④ 絲球體上的間質細胞（mesangial cell）位於微血管袢之間的軸心支持區，負責吞噬清除大分子沉積物、分泌基質及收縮調節微血管表面積，<b>不構成</b>絲球體濾過障壁的三層結構，錯誤。</p><p>(B) 錯：包含錯誤敘述④（mesangial cell 不屬於濾過障壁結構），且漏選正確敘述①。</p><p>(C) 錯：包含錯誤敘述④，且漏選正確敘述③。</p><p>(D) 錯：包含錯誤敘述④，且漏選正確敘述②。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+    },
+    {
+        "id": 56,
+        "text": "56.對monensin中毒最具感受性的動物為何？",
+        "options": {
+            "A": "家禽",
+            "B": "牛",
+            "C": "馬",
+            "D": "狗"
+        },
+        "image": null,
+        "explanation": "<p><b>答案：(C) 馬</b></p><p><b>馬（horse，以及驢、騾等馬科動物）</b>對離子載體類抗球蟲藥（ionophore antibiotics，如 monensin、lasalocid、salinomycin）<b>最具感受性（極度敏感）</b>，其半數致死劑量（LD₅₀）僅約 2～3 mg/kg（遠低於牛與家禽）。馬匹誤食混有 monensin 的牛用或禽用飼料後，藥物破壞心肌與骨骼肌細胞膜鈉鈣離子恆定導致細胞內鈣離子超載，引發嚴重急性心肌壞死、心衰竭及橫紋肌溶解而迅速死亡。</p><p>(A) 錯：家禽對 monensin 的耐受度最高（LD₅₀ 約 200 mg/kg），monensin 本身即為家禽飼料常規使用的抗球蟲添加劑。</p><p>(B) 錯：牛對 monensin 的耐受度遠高於馬（LD₅₀ 約 20～80 mg/kg），適量添加於牛飼料中可改善瘤胃發酵效率（僅在混料嚴重過量時才中毒）。</p><p>(D) 錯：狗對 monensin 的敏感度低於馬科動物（犬 LD₅₀ 約 10～20 mg/kg）。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+    },
+    {
+        "id": 57,
+        "text": "57.關於水腎（hydronephrosis），何者正確？①是一種阻塞性疾病 ②絲球體的過濾功能通常不受影響 ③鏡 下常見腎小管變性萎縮及間質纖維化 ④雌性動物有較高的發生率",
+        "options": {
+            "A": "①②③",
+            "B": "②③④",
+            "C": "①②④",
+            "D": "①③④"
+        },
+        "image": null,
+        "explanation": "<p><b>答案：(A) ①②③</b></p><p>逐一判斷水腎（hydronephrosis）的敘述：① 水腎是由於輸尿管、膀胱頸或尿道發生先天畸形或後天阻塞（如尿結石、腫瘤壓迫、手術誤紮輸尿管），導致尿液無法排出而回流積聚於腎盂與腎盞的一種<b>阻塞性疾病</b>，正確。② 在尿路阻塞初期，<b>絲球體的過濾功能通常不受影響</b>（持續產生原尿），正因原尿不斷生成卻無法向下排出，才使腎盂內靜水壓持續升高並壓迫破壞腎實質，正確。③ 持續升高的腎盂壓力壓迫腎髓質與皮質血管造成缺血性萎縮，鏡下常見腎髓質變薄消失、<b>腎小管變性萎縮及間質纖維化</b>，正確。④ 水腎的發生並無雌性動物有較高發生率的性別傾向（公畜因尿道細長彎曲反而更常見尿結石阻塞性水腎），錯誤。</p><p>(B) 錯：包含錯誤敘述④（雌性動物無較高發生率），且漏選正確敘述①。</p><p>(C) 錯：包含錯誤敘述④，且漏選正確敘述③。</p><p>(D) 錯：包含錯誤敘述④，且漏選正確敘述②。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+    },
+    {
+        "id": 58,
+        "text": "58.關於尿結石（urolithiasis）的敘述，何者正確？",
+        "options": {
+            "A": "為馬與豬的重要泌尿道疾病",
+            "B": "與基因、飲食及病理生理學因素無關",
+            "C": "公羊之結石常見於陰莖前端尿道突起",
+            "D": "公犬之結石常見於陰莖骨基部的遠端"
+        },
+        "image": null,
+        "explanation": "<p><b>答案：(C) 公羊之結石常見於陰莖前端尿道突起</b></p><p><b>公羊（以及公山羊）</b>尿道末端延伸出一段細長彎曲的遊離管狀結構，稱為<b>陰莖前端尿道突起（urethral process / vermiform appendage）</b>，由於該處管腔極為狹窄，因此公羊之尿結石最常卡塞於陰莖前端尿道突起（其次為乙狀彎曲 sigmoid flexure）。</p><p>(A) 錯：尿結石在犬、貓與反芻動物（公牛、公羊）為重要泌尿道疾病，在馬與豬則發生率極低。</p><p>(B) 錯：尿結石的形成與<b>遺傳基因</b>（如大麥町犬尿酸鹽結石）、<b>飲食營養</b>（高鎂、高磷、高精料）及<b>尿液酸鹼度與病理生理學因素</b>密切相關。</p><p>(D) 錯：公犬尿道進入陰莖骨（os penis）腹側的尿道溝後管徑突然變窄，因此公犬尿結石最常阻塞於<b>陰莖骨的基部（base of the os penis，即近端入口處）</b>，而非遠端。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+    },
+    {
+        "id": 59,
+        "text": "59.下圖為新生仔羊腦部病變，正確診斷為：",
+        "options": {
+            "A": "水腦（hydrocephalus）",
+            "B": "腦發育不全（hypoplasia）",
+            "C": "脊髓空洞病（syringomyelia）",
+            "D": "平腦（lissencephaly）"
+        },
+        "image": "./新的圖片/a115_1_img44.jpg",
+        "explanation": "<p><b>答案：(A) 水腦（hydrocephalus）</b></p><p>依題意與答案推斷，本題新生仔羊腦部橫切面可見雙側側腦室（lateral ventricles）顯著對稱性擴張膨大、腦室腔充滿過量腦脊髓液（CSF），並壓迫周圍大腦皮質與白質實質明顯變薄萎縮，正確診斷為<b>水腦（hydrocephalus）</b>（常見於母羊懷孕期間缺乏維生素 A 或子宮內感染布魯氏菌／藍舌病病毒所致）。</p><p>(B) 錯：腦發育不全（hypoplasia，如小腦發育不全 cerebellar hypoplasia）表現為腦部特定結構體積明顯縮小但腦室並未因高壓而擴張膨大。</p><p>(C) 錯：脊髓空洞病（syringomyelia）為脊髓實質內形成異常液體充填的管狀空洞，非大腦腦室擴張病變。</p><p>(D) 錯：平腦（lissencephaly）為先天性大腦皮質腦迴（gyri）與腦溝（sulci）發育缺失而呈現表面完全光滑的畸形，非腦室擴張病變。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+    },
+    {
+        "id": 60,
+        "text": "60.關於中樞神經組織受損及修復的敘述，何者正確？",
+        "options": {
+            "A": "astrocyte會合成collagen將壞死處填補",
+            "B": "astrocyte和microglia大量增生，促進axon生長",
+            "C": "由Schwann cell進行remyelinization",
+            "D": "慢性腦膜炎，發炎區可見fibroblast增生"
+        },
+        "image": null,
+        "explanation": "<p><b>答案：(D) 慢性腦膜炎，發炎區可見fibroblast增生</b></p><p>腦膜（硬腦膜、蛛網膜與軟腦膜）及血管周圍軟腦膜鞘含有結締組織與<b>纖維母細胞（fibroblasts）</b>，因此在<b>慢性腦膜炎（chronic meningitis）</b>或穿透性腦創傷波及腦膜血管時，發炎區可見 <b>fibroblast 增生</b>並合成膠原蛋白，導致腦膜增厚與纖維化沾黏。</p><p>(A) 錯：星狀膠質細胞（astrocytes）不具合成膠原蛋白（collagen）的能力；中樞神經實質壞死區主要藉由星狀膠質細胞增生延伸突起（含 GFAP 中間絲）形成<b>膠質瘢痕（glial scar / astrogliosis）</b>，若壞死範圍大則液化吸收後遺留液體空腔。</p><p>(B) 錯：星狀膠質細胞與小膠質細胞大量增生所形成的緻密膠質瘢痕會分泌硫酸軟骨素蛋白聚醣等抑制因子，反而<b>阻礙軸突（axon）再生延伸</b>。</p><p>(C) 錯：中樞神經系統（CNS）的髓鞘是由<b>寡樹突膠質細胞（oligodendrocytes）</b>所形成與進行再髓鞘化（remyelination）；許旺氏細胞（Schwann cells）僅負責周邊神經系統（PNS）的髓鞘形成。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+    },
+    {
+        "id": 61,
+        "text": "61.下列何者與眼睛葡萄膜炎（uveitis）有關？①惡性卡他熱 ②貓傳染性腹膜炎 ③貓泛白血球缺乏症 ④牛 病毒性下痢－黏膜病",
+        "options": {
+            "A": "①③",
+            "B": "①②",
+            "C": "②④",
+            "D": "③④"
+        },
+        "image": null,
+        "explanation": "<p><b>答案：(B) ①②</b></p><p>逐一判斷各疾病與眼睛葡萄膜炎（uveitis）的關聯性：① <b>惡性卡他熱（malignant catarrhal fever, MCF）</b>由皰疹病毒誘發全身性免疫媒介性壞死性血管炎，在牛隻典型引起雙側嚴重角膜水腫（由周邊向中央擴散）、前房蓄膿及淋巴漿細胞性<b>前葡萄膜炎（anterior uveitis）</b>，正確。② <b>貓傳染性腹膜炎（feline infectious peritonitis, FIP）</b>乾式（非滲出型）病例常在眼部引發免疫複合體性血管炎與化膿性肉芽腫性<b>葡萄膜炎（uveitis）</b>，表現為角膜後沉着物（keratic precipitates）、前房積膿／出血及脈絡膜視網膜炎，正確。③ <b>貓泛白血球缺乏症（feline panleukopenia, FPL）</b>由貓小病毒（FPV）感染快速分裂細胞引起全白血球減少、腸炎及胎貓小腦發育不全，與葡萄膜炎無關，錯誤。④ <b>牛病毒性下痢－黏膜病（BVD-MD）</b>主要引起消化道黏膜糜爛潰瘍、免疫抑制及胎牛小腦發育不全與白內障，非葡萄膜炎的典型病因，錯誤。</p><p>(A) 錯：包含無關的③（貓泛白血球缺乏症），且漏選正確的②（貓傳染性腹膜炎）。</p><p>(C) 錯：包含無關的④（牛病毒性下痢－黏膜病），且漏選正確的①（惡性卡他熱）。</p><p>(D) 錯：③與④皆非葡萄膜炎的典型病因。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+    },
+    {
+        "id": 62,
+        "text": "62.犬、貓出現狂躁或沉鬱之症狀後致死率達100％，並出現下列切片之病變，最可能罹患：",
+        "options": {
+            "A": "假性狂犬病",
+            "B": "弓蟲症",
+            "C": "狂犬病",
+            "D": "犬瘟熱"
+        },
+        "image": null,
+        "explanation": "<p><b>答案：(C) 狂犬病</b></p><p>依題意與答案推斷，犬貓感染彈狀病毒科（Rhabdoviridae）狂犬病病毒（Rabies virus）後，呈現行為改變、狂躁型（furious form）或沉鬱麻痺型（dumb/paralytic form）神經症狀，且一旦出現臨床症狀後致死率達 100%；組織病理切片下可見典型非化膿性腦脊髓炎（淋巴球性血管圍管、巴氏小結節 Babes' nodules），且於大腦海馬迴錐體神經元或小腦浦金氏細胞（Purkinje cells）細胞質內可見邊界清晰的嗜酸性<b>內基氏小體（Negri bodies）</b>，確診為<b>狂犬病（rabies）</b>。</p><p>(A) 錯：假性狂犬病（pseudorabies / Aujeszky's disease）在犬貓常表現劇烈局部搔癢（mad itch）且於 24～48 小時內迅速死亡，切片特徵為神經元與膠質細胞的<b>核內嗜酸性包涵體</b>，而非胞質內內基氏小體。</p><p>(B) 錯：弓蟲症（toxoplasmosis）切片可見多發壞死灶及細胞內外弓蟲速殖子（tachyzoites）或組織囊腫（tissue cysts），且部分病例經治療可存活，非發病後 100% 致死。</p><p>(D) 錯：犬瘟熱（canine distemper）常伴隨呼吸道與消化道症狀及腳墊角化過度，腦部病變以白質脫髓鞘及星狀膠質細胞核內／胞質內嗜酸性包涵體為特徵，並非狂犬病特異性內基氏小體。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+    },
+    {
+        "id": 63,
+        "text": "63.下圖皮膚病變的診斷，何者正確？",
+        "options": {
+            "A": "furunculosis",
+            "B": "panniculitis",
+            "C": "callus",
+            "D": "hamartoma"
+        },
+        "image": "./新的圖片/a115_1_img49.jpg",
+        "explanation": "<p><b>答案：(A) furunculosis</b></p><p>依題意與答案推斷，本題皮膚組織病理切片顯示毛囊壁因嚴重化膿性或化膿性肉芽腫性炎症而破裂（follicular rupture），毛囊腔內的角蛋白碎屑、毛幹、皮脂與細菌外溢至周圍真皮層，誘發真皮層劇烈的嗜中性球、巨噬細胞及多核巨細胞異物性肉芽腫反應，正確診斷為<b>癤病（furunculosis，即穿孔性毛囊炎）</b>。</p><p>(B) 錯：脂層炎（panniculitis）是指皮下脂肪組織（panniculus / subcutis）的發炎反應，病變集中於皮下脂肪小葉與中隔而非真皮毛囊破裂。</p><p>(C) 錯：胼胝（callus）是大型犬骨突處（如肘部、飛節）因長期受壓摩擦引起的局部無毛、表皮顯著角化過度（hyperkeratosis）與棘皮症（acanthosis），無毛囊破裂化膿病變。</p><p>(D) 錯：錯構瘤（hamartoma，如膠原痣 collagenous nevus）是指局部組織中成熟正常成分（如膠原纖維、毛囊或皮脂腺）呈瘤樣過度增生的發育異常，並非發炎性毛囊破裂病變。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+    },
+    {
+        "id": 64,
+        "text": "64.關於皮癬菌症（dermatophytosis），何者錯誤？",
+        "options": {
+            "A": "為人畜共通疾病",
+            "B": "感染部位可見圓形至不規則脫毛，周圍呈紅色環狀病變",
+            "C": "病原常侵犯至真皮組織，造成肉芽腫性皮膚炎",
+            "D": "Microsporum spp.及Trichophyton spp.為常見病原"
+        },
+        "image": null,
+        "explanation": "<p><b>答案：(C) 病原常侵犯至真皮組織，造成肉芽腫性皮膚炎</b></p><p>皮癬菌（dermatophytes）屬於角質親和性黴菌（keratinophilic fungi），主要分泌角質酶分解並寄生於<b>表皮角質層、毛幹及爪甲等已角化的無生命角質組織</b>，引發淺表性毛囊周圍炎與表皮角化過度，<b>極少侵犯至活體真皮組織</b>（僅在極罕見的免疫抑制個體毛囊破裂後偶見偽足菌腫 pseudomycetoma），故 (C) 敘述「常侵犯至真皮組織，造成肉芽腫性皮膚炎」錯誤。</p><p>(A) 對：犬貓常見的犬小芽胞菌（<i>Microsporum canis</i>）等皮癬菌可經直接或間接接觸傳染給人類，屬於重要人畜共通疾病。</p><p>(B) 對：典型肉眼病變為圓形至不規則狀脫毛、鱗屑結痂，因菌絲向外放射狀擴散而使病灶邊緣呈現特徵性紅色發炎環狀（ringworm）。</p><p>(D) 對：獸醫臨床最常見的皮癬菌病原屬為小芽胞菌屬（<i>Microsporum</i> spp.）及毛癬菌屬（<i>Trichophyton</i> spp.）。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+    },
+    {
+        "id": 65,
+        "text": "65.關於利什曼原蟲病（leishmaniasis），何者錯誤？",
+        "options": {
+            "A": "本病可藉由昆蟲叮咬、輸血或垂直傳播",
+            "B": "貓易感染本病，病變主要在中樞神經與內臟",
+            "C": "在小鼠及犬，主要藉由Th-1免疫反應機制清除病原",
+            "D": "皮膚型病變常見於馬科動物，組織內可見病原及大量巨噬細胞與淋巴球浸潤"
+        },
+        "image": null,
+        "explanation": "<p><b>答案：(B) 貓易感染本病，病變主要在中樞神經與內臟</b></p><p>利什曼原蟲病（leishmaniasis，主要病原為 <i>Leishmania infantum</i>）在獸醫臨床上最主要且具高感受性的自然保毒宿主為<b>犬（dog）</b>，<b>貓對本病的感受性遠低於犬（貓感染相對罕見且多與 FIV/FeLV 免疫抑制有關）</b>；此外犬利什曼原蟲病主要侵犯單核吞噬系統的<b>皮膚、淋巴結、脾臟、肝臟、骨髓及腎臟（引發免疫複合體性絲球體腎炎）</b>，極少以中樞神經系統為主要病變部位，故 (B) 敘述錯誤。</p><p>(A) 對：本病主要經由白蛉（sandflies，<i>Phlebotomus</i> 或 <i>Lutzomyia</i> 屬）叮咬傳播，亦可經輸血、交配或經胎盤垂直傳播。</p><p>(C) 對：在小鼠及犬隻，宿主若能啟動強效的 <b>Th-1 細胞媒介免疫反應</b>（分泌 IFN-γ 活化巨噬細胞產生一氧化氮殺滅胞內無鞭毛體 amastigotes），即可有效清除病原並維持無症狀；反之若偏向 Th-2 體液免疫則會產生大量無效抗體並進展為嚴重臨床疾病。</p><p>(D) 對：馬科動物（如馬、騾）偶可感染 <i>Leishmania</i> spp.，主要表現為頭頸部與耳廓的局限性皮膚結節潰瘍病變，組織切片可見大量巨噬細胞胞質內充滿無鞭毛體及淋巴球浸潤。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+    },
+    {
+        "id": 66,
+        "text": "66.下圖犬皮膚病灶中的病原外覆肥皂泡樣黏多醣莢膜，呈mucicarmine與Alcian blue染色陽性，最適當的診 斷為：",
+        "options": {
+            "A": "coccidioidomycosis",
+            "B": "cryptococcosis",
+            "C": "histoplasmosis",
+            "D": "protothecosis"
+        },
+        "image": "./新的圖片/a115_1_img59.jpg",
+        "explanation": "<p><b>答案：(B) cryptococcosis</b></p><p><b>隱球菌症（cryptococcosis，病原為 <i>Cryptococcus neoformans</i> 或 <i>C. gattii</i>）</b>為具有狹頸出芽生殖特徵的酵母菌型真菌，其菌體外圍包覆一層厚實的酸性黏多醣莢膜（polysaccharide capsule），在常規 H&E 染色下因脫水收縮形成透明空白暈圈，使組織呈現特徵性<b>「肥皂泡樣（soap-bubble appearance）」</b>空隙；該莢膜可被 <b>Mayer's mucicarmine 染成鮮紅色</b>、被 <b>Alcian blue 染成亮藍色</b>，為隱球菌最具特異性的病理診斷特徵。</p><p>(A) 錯：球黴菌症（coccidioidomycosis，<i>Coccidioides immitis</i>）在組織中形成體積巨大（20～200 μm）、具雙層折光性厚壁且內含無數內孢子（endospores）的球體（spherules），不具黏多醣厚莢膜。</p><p>(C) 錯：組織胞漿菌症（histoplasmosis，<i>Histoplasma capsulatum</i>）為體積微小（2～4 μm）的胞內寄生酵母菌，成群聚集於巨噬細胞胞質內，無厚黏多醣莢膜，mucicarmine 染色呈陰性。</p><p>(D) 錯：無綠藻病（protothecosis，<i>Prototheca</i> spp.）為無葉綠素之單細胞藻類，在組織中呈現內含 2～20 個子孢子（sporangiospores）的桑葚狀孢子囊（sporangia），不具肥皂泡樣黏多醣莢膜。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+    },
+    {
+        "id": 67,
+        "text": "67.下列何者較少在皮膚引發paraneoplastic syndrome？",
+        "options": {
+            "A": "犬組織細胞瘤（canine histiocytoma）",
+            "B": "腎上腺皮質腫瘤",
+            "C": "賽托利氏細胞瘤（Sertoli cell tumor）",
+            "D": "胰腺癌"
+        },
+        "image": null,
+        "explanation": "<p><b>答案：(A) 犬組織細胞瘤（canine histiocytoma）</b></p><p><b>犬組織細胞瘤（canine histiocytoma）</b>為發生於年輕犬隻的常見<b>良性</b>皮膚圓形細胞瘤（源自表皮蘭格漢氏細胞），通常在數週至數月內由 CD8⁺ 毒殺型 T 細胞浸潤而自行消退（spontaneous regression），不分泌異位荷爾蒙或系統性細胞激素，因此<b>極少在皮膚引發副腫瘤症候群（paraneoplastic syndrome）</b>。</p><p>(B) 對：腎上腺皮質腫瘤（adrenocortical tumor）分泌過量皮質醇（庫欣氏症），常引發皮膚副腫瘤症候群，包括雙側對稱性內分泌性脫毛、皮膚變薄萎縮、粉刺及皮膚鈣鹽沉積病（calcinosis cutis）。</p><p>(C) 對：賽托利氏細胞瘤（Sertoli cell tumor，特別是隱睪腫瘤）分泌過量雌激素（hyperestrogenism），常引起雙側對稱性脫毛、皮膚色素沉著、包皮下垂及乳頭腫大等雌性化皮膚副腫瘤症候群。</p><p>(D) 對：胰腺癌（pancreatic carcinoma）及升糖素瘤（glucagonoma）在犬貓可引發著名的皮膚副腫瘤症候群——<b>表皮溶解性壞死（superficial necrolytic dermatitis / 肝皮症候群 hepatocutaneous syndrome）</b>或貓副腫瘤性脫毛（feline paraneoplastic alopecia）。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+    },
+    {
+        "id": 68,
+        "text": "68.下列因母畜感染Akabane virus及bluetongue virus，產下犢牛或羔羊關節強硬（arthrogryposis），其缺 陷主要源自於：",
+        "options": {
+            "A": "關節軟骨",
+            "B": "韌帶",
+            "C": "神經與肌肉",
+            "D": "肌腱"
+        },
+        "image": null,
+        "explanation": "<p><b>答案：(C) 神經與肌肉</b></p><p>母畜懷孕早期至中期感染赤羽病病毒（Akabane virus）及藍舌病病毒（bluetongue virus）時，病毒經胎盤侵入胎兒並具高度神經親和性，直接破壞胎兒脊髓腹角運動神經元（ventral horn motor neurons）及大腦實質；由於下運動神經元喪失，所支配的胎兒骨骼肌發生<b>神經性肌萎縮（neurogenic muscular atrophy）並被纖維與脂肪組織取代</b>，使胎兒在子宮內長期缺乏胎動、肌肉纖維化攣縮而固定關節於異常角度（關節強硬 arthrogryposis），故其缺陷主要源自於<b>神經與肌肉</b>。</p><p>(A) 錯：胎兒關節軟骨本身在早期發育結構正常，關節固定不動是因周圍支配神經喪失與肌肉攣縮所致（僅在長期不動後期才出現繼發性軟骨退化）。</p><p>(B) 錯：原發缺陷不在韌帶發育異常，而是中樞神經運動神經元壞死引發的繼發性肌肉攣縮。</p><p>(D) 錯：肌腱無原發性結構缺損，其短縮是由於神經性肌萎縮與纖維化牽拉所致。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+    },
+    {
+        "id": 69,
+        "text": "69.關於破傷風梭狀芽孢桿菌毒素所導致的症狀機制，何者正確？",
+        "options": {
+            "A": "肌肉呈鬆弛性麻痺，乃因抑制acetylcholine釋放",
+            "B": "肌肉呈鬆弛性麻痺，乃因抑制glycine/GABA釋放，刺激大量acetylcholine釋放",
+            "C": "肌肉強直收縮，後弓反張，乃因促進glycine/GABA釋放，刺激大量acetylcholine釋放",
+            "D": "肌肉強直收縮，後弓反張，乃因抑制glycine/GABA釋放，刺激大量acetylcholine釋放"
+        },
+        "image": null,
+        "explanation": "<p><b>答案：(D) 肌肉強直收縮，後弓反張，乃因抑制glycine/GABA釋放，刺激大量acetylcholine釋放</b></p><p>破傷風梭狀芽孢桿菌（<i>Clostridium tetani</i>）在厭氧傷口增殖並分泌破傷風痙攣毒素（tetanospasmin），該毒素經周邊運動神經軸突逆行運送至脊髓與腦幹，專一性切割突觸小泡膜蛋白（synaptobrevin / VAMP），<b>抑制抑制性中間神經元（Renshaw cells）釋放抑制性神經傳導物質甘胺酸（glycine）與 γ-胺基丁酸（GABA）</b>；失去抑制煞車訊號後，α 運動神經元持續過度放電並<b>刺激神經肌肉接合處釋放大量乙醯膽鹼（acetylcholine）</b>，造成全身骨骼肌持續性強直收縮、牙關緊閉、第三眼瞼突出及角弓反張（opisthotonos）。</p><p>(A) 錯：抑制神經肌肉接合處乙醯膽鹼釋放並導致肌肉鬆弛性麻痺（flaccid paralysis）的是<b>肉毒桿菌毒素（botulinum toxin）</b>，而非破傷風毒素。</p><p>(B) 錯：抑制 glycine/GABA 釋放會造成興奮失控與<b>強直性痙攣（spastic paralysis）</b>，而非鬆弛性麻痺。</p><p>(C) 錯：破傷風毒素是<b>抑制</b> glycine 與 GABA 的釋放，而非促進其釋放。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+    },
+    {
+        "id": 70,
+        "text": "70.犬隻胸腔內臟器發炎或發生腫瘤，會導致下列何種骨頭病變？",
+        "options": {
+            "A": "骨肉瘤（osteosarcoma）",
+            "B": "肥大性骨關節病（hypertrophic osteopathy）",
+            "C": "骨質石化症（osteopetrosis）",
+            "D": "骨軟骨病（osteochondrosis）"
+        },
+        "image": null,
+        "explanation": "<p><b>答案：(B) 肥大性骨關節病（hypertrophic osteopathy）</b></p><p>犬隻胸腔內臟器發生佔位性腫瘤（如原發或轉移性肺腫瘤、食道肉瘤）或慢性肉芽腫性炎症（如肺膿瘍、心絲蟲症、細菌性心內膜炎）時，透過迷走神經反射與血管內皮生長因子（VEGF）增加四肢遠端血流量與骨膜血管增生，刺激<b>四肢長骨（橈骨、尺骨、脛骨、掌骨與蹠骨）骨幹骨膜下方形成對稱性、結節狀或柵欄狀新骨增生（periosteal hyperostosis）</b>，造成四肢遠端對稱性腫脹疼痛，稱為<b>肥大性骨關節病（hypertrophic osteopathy, HO）</b>。</p><p>(A) 錯：骨肉瘤（osteosarcoma）為原發性惡性成骨腫瘤（好發於大型犬長骨幹骺端），並非由胸腔內發炎或腫瘤繼發引起。</p><p>(C) 錯：骨質石化症（osteopetrosis）是由破骨細胞（osteoclasts）骨吸收功能缺陷導致髓腔無法打通、骨密度異常增高的遺傳或病毒性疾病，與胸腔病變無關。</p><p>(D) 錯：骨軟骨病（osteochondrosis, OCD）是快速生長大型幼犬關節軟骨內骨化受阻導致軟骨增厚壞死剝離的發育性疾病，與胸腔腫瘤無關。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+    },
+    {
+        "id": 71,
+        "text": "71.骨稀鬆病的發生與下列何者最為相關？",
+        "options": {
+            "A": "過度運動",
+            "B": "雌激素缺乏",
+            "C": "雄激素缺乏",
+            "D": "維生素D過多"
+        },
+        "image": null,
+        "explanation": "<p><b>答案：(B) 雌激素缺乏</b></p><p><b>骨稀鬆病（osteoporosis）</b>是指骨基質與礦物質等比例減少導致骨量降低、骨小梁變細斷裂及皮質骨變薄的代謝性骨病。<b>雌激素缺乏（estrogen deficiency）</b>會解除雌激素對破骨細胞（osteoclasts）生成的抑制作用並縮短成骨細胞壽命，使破骨細胞骨吸收作用遠超過新骨形成作用，是骨稀鬆病最相關的內分泌病因。</p><p>(A) 錯：適度負重運動可刺激成骨細胞活性並增加骨密度；相反地，<b>長期缺乏運動或廢用（disuse）</b>才會引發廢用性骨稀鬆病。</p><p>(C) 錯：雄激素（testosterone）缺乏雖亦會減少骨量，但在病理學與內分泌學上與骨稀鬆病關聯最經典且顯著的性荷爾蒙因子為雌激素缺乏。</p><p>(D) 錯：維生素 D 過多（hypervitaminosis D）會導致高血鈣、高血磷及全身軟組織轉移性鈣化（血管、腎臟鈣化），而非單純骨稀鬆病。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+    },
+    {
+        "id": 72,
+        "text": "72.黑腿病與惡性水腫或氣性壞疽的患畜，在病灶區比較準確的區別特徵為：",
+        "options": {
+            "A": "有氣泡產生",
+            "B": "有奶油酸敗的氣味",
+            "C": "有出血、水腫",
+            "D": "有壞死、壞疽"
+        },
+        "image": null,
+        "explanation": "<p><b>答案：(B) 有奶油酸敗的氣味</b></p><p><b>黑腿病（blackleg，由氣腫疽梭菌 <i>Clostridium chauvoei</i> 感染引起）</b>的細菌在深部骨骼肌內發酵肌肉肝醣產生大量丁酸（butyric acid），使受侵犯的暗黑褐色壞死乾燥肌肉病灶散發出特徵性的<b>奶油酸敗氣味（rancid butter odor）</b>；而惡性水腫（malignant edema，主要由 <i>Clostridium septicum</i> 等引起）主要侵犯皮下與肌間結締組織，病灶呈廣泛膠樣出血水腫且帶有腐敗惡臭味（putrid odor），無奶油酸敗氣味，因此奶油酸敗氣味為兩者較準確的區別特徵。</p><p>(A) 錯：黑腿病與由產氣莢膜梭菌等引起的氣性壞疽在病灶區皆會產生大量氣泡（皮下捻髮音 crepitation），無法單憑氣泡區分。</p><p>(C) 錯：兩者病灶周圍皆可見明顯出血與水腫（尤其惡性水腫的皮下水腫更為廣泛），不具鑑別特異性。</p><p>(D) 錯：兩者皆會造成嚴重肌肉組織壞死與壞疽，無法作為準確區別特徵。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+    },
+    {
+        "id": 73,
+        "text": "73.關於軟骨病（osteomalacia），何者正確？",
+        "options": {
+            "A": "發生在幼畜",
+            "B": "X射線照射時不容易穿透骨頭",
+            "C": "骨頭有大量類骨質蓄積",
+            "D": "與維生素A缺乏有關"
+        },
+        "image": null,
+        "explanation": "<p><b>答案：(C) 骨頭有大量類骨質蓄積</b></p><p><b>軟骨病（osteomalacia）</b>是發生於<b>成年動物</b>（生長板已閉合）的代謝性骨病，因長期缺乏維生素 D、磷或鈣（如反芻動物長期採食缺磷牧草），使成骨細胞所分泌的有機骨基質（類骨質 osteoid）<b>無法正常進行礦物質化（mineralization）</b>，導致骨小梁與哈氏管周圍堆積大量未鈣化的寬厚類骨質邊緣（wide osteoid seams），使骨質變軟易彎曲骨折。</p><p>(A) 錯：發生在生長板尚未閉合之<b>幼畜</b>的同類礦物質化缺陷疾病稱為<b>佝僂病（rickets）</b>；發生在<b>成畜</b>者才稱為軟骨病（osteomalacia）。</p><p>(B) 錯：由於骨組織嚴重缺乏鈣鹽礦物質化，X 射線極易穿透骨頭，影像上呈現明顯骨密度降低（放射線透射度增加 radiolucency），而非不易穿透。</p><p>(D) 錯：軟骨病主要與<b>維生素 D、磷或鈣缺乏</b>有關，與維生素 A 缺乏無關。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+    },
+    {
+        "id": 74,
+        "text": "74.下圖係牛乳房炎病變，大量浸潤於乳腺腺泡內之主要炎症細胞為：",
+        "options": {
+            "A": "plasma cells",
+            "B": "neutrophils",
+            "C": "mast cells",
+            "D": "fibroblasts"
+        },
+        "image": null,
+        "explanation": "<p><b>答案：(B) neutrophils</b></p><p>依題意與答案推斷，急性細菌性牛乳房炎（如大腸桿菌 <i>E. coli</i> 或金黃色葡萄球菌 <i>Staphylococcus aureus</i> 感染）在組織病理切片下可見乳腺腺泡（mammary alveoli）與乳導管管腔內充滿大量乳汁凝固物、纖維素及密集浸潤的<b>嗜中性球（neutrophils）</b>，構成典型的急性化膿性乳房炎（suppurative mastitis）。</p><p>(A) 錯：漿細胞（plasma cells）主要見於慢性乳腺炎的間質組織中，而非大量浸潤於急性乳房炎的腺泡管腔內。</p><p>(C) 錯：肥大細胞（mast cells）正常散在分布於乳腺結締組織間質中，不會大量浸潤進入乳腺腺泡管腔。</p><p>(D) 錯：纖維母細胞（fibroblasts）為慢性乳房炎晚期導致乳腺間質纖維化硬結的間質細胞，非腺泡腔內浸潤的炎症細胞。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+    },
+    {
+        "id": 75,
+        "text": "75.流產胎牛皮膚病灶，最可能的病因為何？",
+        "options": {
+            "A": "Brucella abortus",
+            "B": "bovine herpesvirus 1",
+            "C": "Aspergillus spp.",
+            "D": "Ureaplasma diversum"
+        },
+        "image": "./新的圖片/a115_1_img64.jpg",
+        "explanation": "<p><b>答案：(C) Aspergillus spp.</b></p><p>依題意與答案推斷，流產胎牛皮膚（特別是頭頸部、眼瞼、背部與四肢）出現境界清晰、隆起、灰白色至黃褐色乾燥厚實的圓形「癬樣（ringworm-like）」結痂斑塊，組織切片可見表皮角化過度並有大量分枝有隔菌絲浸潤（同時伴隨嚴重壞死性胎盤炎），為牛隻黴菌性流產最常見病原——<b>麴菌屬（<i>Aspergillus</i> spp.，特別是 <i>Aspergillus fumigatus</i>）</b>的經典特徵性皮膚病變。</p><p>(A) 錯：牛布魯氏菌（<i>Brucella abortus</i>）主要引起纖維素性化膿性胎盤炎及胎兒支氣管性肺炎，不會在流產胎牛皮膚形成典型黴菌性癬樣厚痂斑塊。</p><p>(B) 錯：第一型牛疱疹病毒（bovine herpesvirus 1, IBR）引起胎兒肝臟、腎上腺及脾臟多發性細小凝固壞死灶（伴隨核內包涵體），不引起胎牛皮膚黴菌樣結痂病灶。</p><p>(D) 錯：多樣性脲原體（<i>Ureaplasma diversum</i>）引起壞死性胎盤炎、羊膜炎及胎兒非化膿性間質性肺炎，無胎牛皮膚特徵性癬樣病灶。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+    },
+    {
+        "id": 76,
+        "text": "76.關於Q fever，何者正確？①病原為Coxiella burnetii ②常造成山羊的流、死產及弱死 ③病原常經由傷 口或糞便、尿液傳染 ④胎盤肉眼病變具診斷特異性",
+        "options": {
+            "A": "①②",
+            "B": "②③",
+            "C": "①③",
+            "D": "②④"
+        },
+        "image": null,
+        "explanation": "<p><b>答案：(A) ①②</b></p><p>逐一判斷 Q fever（Q 熱）的敘述：① 病原為貝氏考克斯菌（<i>Coxiella burnetii</i>），為專性胞內寄生立克次體樣細菌，可形成高度耐環境的小細胞變異體（SCV），正確。② 感染懷孕反芻動物（特別是山羊與綿羊）時，細菌在胎盤滋養層細胞內大量增殖引起嚴重壞死性胎盤炎，常造成<b>山羊的流產、死產及新生仔畜衰弱死亡（弱死）</b>，正確。③ Q fever 最主要的傳染途徑為<b>呼吸道吸入含菌氣溶膠（aerosol，如分娩胎盤、羊水或乾燥排泄物揚起的粉塵）及經口食入未滅菌生乳</b>，雖胎盤、乳汁與糞尿皆會排菌，但最經典主要途徑並非經傷口傳染，錯誤。④ Q fever 的壞死性化膿性胎盤炎在肉眼上與布魯氏菌或披衣菌流產極為相似，<b>胎盤肉眼病變並不具診斷特異性</b>，必須依賴 Stamp 氏改良抗酸染色、PCR 或免疫組織化學染色確診，錯誤。</p><p>(B) 錯：包含錯誤敘述③（主要傳染途徑為吸入與食入，非傷口），且漏選正確敘述①。</p><p>(C) 錯：包含錯誤敘述③，且漏選正確敘述②。</p><p>(D) 錯：包含錯誤敘述④（胎盤肉眼病變不具診斷特異性），且漏選正確敘述①。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+    },
+    {
+        "id": 77,
+        "text": "77.下列何者與犬皮膚鈣鹽沉積病（calcinosis cutis）的發生有關？",
+        "options": {
+            "A": "維生素B 中毒 1",
+            "B": "腎上腺皮質功能亢進",
+            "C": "甲狀腺功能亢進",
+            "D": "銅缺乏"
+        },
+        "image": null,
+        "explanation": "<p><b>答案：(B) 腎上腺皮質功能亢進</b></p><p>犬隻罹患<b>腎上腺皮質功能亢進（hyperadrenocorticism / 庫欣氏症，或長期醫源性給予高劑量糖皮質素）</b>時，過量糖皮質素促進真皮層膠原蛋白與彈性纖維分解變性，使鈣鹽與磷鹽沿著變性的真皮膠原纖維大量沉積（屬於營養不良性鈣化 dystrophic calcification），在頸背側、腋下與腹股溝形成硬質、粉紅白色至黃白色隆起結節或潰瘍性斑塊，稱為<b>皮膚鈣鹽沉積病（calcinosis cutis）</b>。</p><p>(A) 錯：維生素 B₁（thiamine）為水溶性維生素，過量可迅速由尿液排出，不會引起中毒或皮膚鈣鹽沉積。</p><p>(C) 錯：甲狀腺功能亢進（常見於老年貓）引起被毛粗亂、皮脂漏或過度理毛脫毛，與犬皮膚鈣鹽沉積病無關。</p><p>(D) 錯：銅缺乏（copper deficiency）主要引起被毛褪色（如黑毛變紅棕色）、羊毛捲曲喪失及骨質疏鬆，不會引起真皮膠原鈣化。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+    },
+    {
+        "id": 78,
+        "text": "78.關於內分泌器官或組織的顯微構造，何者正確？",
+        "options": {
+            "A": "多呈乳突上皮樣結構排列",
+            "B": "由富含微血管的細微結締組織圍繞或支持",
+            "C": "分泌固醇類細胞常有細微顆粒樣細胞質",
+            "D": "分泌catecholamines的細胞常有豐富的泡沫樣細胞質"
+        },
+        "image": null,
+        "explanation": "<p><b>答案：(B) 由富含微血管的細微結締組織圍繞或支持</b></p><p>內分泌器官或組織（如腦垂體、甲狀腺、副甲狀腺、腎上腺及胰島）沒有排泄導管，必須將所合成的荷爾蒙直接分泌進入血液循環以運往全身目標器官，因此其顯微構造普遍由<b>富含窗孔型微血管（fenestrated capillaries）或血竇的細微網狀結締組織間質</b>緊密圍繞或支持，以縮短擴散距離並促進激素快速入血。</p><p>(A) 錯：內分泌細胞通常排列成實質細胞巢（nests）、細胞索（cords）、小樑（trabeculae）或濾泡（follicles，如甲狀腺），乳突上皮樣結構多見於外分泌腺腫瘤或移行上皮，並非正常內分泌組織的典型排列。</p><p>(C) 錯：分泌固醇類激素（steroid hormones，如腎上腺皮質、黃體、萊氏細胞）的細胞因胞質內含有大量膽固醇酯脂質滴，在常規切片上呈現豐富的<b>泡沫樣或空泡狀（vacuolated / foamy）細胞質</b>；含有細微分泌顆粒的則是分泌胜肽／蛋白質類激素的細胞。</p><p>(D) 錯：分泌兒茶酚胺（catecholamines，如腎上腺髓質嗜鉻細胞）的細胞屬於胺類／胜肽類分泌細胞，其細胞質內含有大量<b>細微顆粒（cytoplasmic granules，經重鉻酸鹽固定呈棕黃色嗜鉻顆粒）</b>，而非泡沫樣脂質空泡。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+    },
+    {
+        "id": 79,
+        "text": "79.下列何者可引起繼發性副甲狀腺功能亢進？",
+        "options": {
+            "A": "血中磷濃度過低",
+            "B": "慢性腎衰竭",
+            "C": "血中碘濃度過低",
+            "D": "慢性肝炎"
+        },
+        "image": null,
+        "explanation": "<p><b>答案：(B) 慢性腎衰竭</b></p><p><b>慢性腎衰竭（chronic renal failure）</b>是引起<b>腎性繼發性副甲狀腺功能亢進（renal secondary hyperparathyroidism）</b>最常見的原因。腎絲球濾過率（GFR）下降導致血磷滯留（高血磷症），同時受損的近端腎小管缺乏 1α-羥化酶，無法將維生素 D 活化為活性骨化三醇（calcitriol），使腸道鈣吸收減少並降低血鈣濃度；低血鈣與高血磷共同長期刺激副甲狀腺主細胞增生並大量分泌副甲狀腺素（PTH），進而引起廣泛性骨質吸收（纖維性骨營養不良 fibrous osteodystrophy / rubber jaw）。</p><p>(A) 錯：血中磷濃度過低會抑制 PTH 分泌（或為原發性副甲狀腺功能亢進的結果），不會誘發繼發性副甲狀腺功能亢進。</p><p>(C) 錯：血中碘濃度過低會導致甲狀腺素合成不足並誘發 TSH 升高與地方性甲狀腺腫（goiter），與副甲狀腺無關。</p><p>(D) 錯：慢性肝炎並非引起繼發性副甲狀腺功能亢進的典型病因。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+    },
+    {
+        "id": 80,
+        "text": "80.關於anal sac adenocarcinoma的敘述，何者正確？",
+        "options": {
+            "A": "部分患犬可產生副甲狀腺荷爾蒙相關蛋白（parathyroid hormone-related proteins, PTHrP），導致全身 代謝功能異常",
+            "B": "臨床上可見副甲狀腺因為受刺激而呈現增生",
+            "C": "可導致高血鈣，犬較貓好發",
+            "D": "會導致高血磷，軟組織可見轉移性鈣化"
+        },
+        "image": null,
+        "explanation": "<p><b>答案：(A)(C) 部分患犬可產生副甲狀腺荷爾蒙相關蛋白（PTHrP）導致全身代謝功能異常／可導致高血鈣，犬較貓好發</b></p><p>本題考選部公布之標準答案為複選 (A) 或 (C)。<b>肛門囊頂漿腺腺癌（apocrine gland adenocarcinoma of the anal sac / anal sac adenocarcinoma）</b>在 <b>(C) 犬隻（特別是中老年母犬與英國可卡犬等）較為常見，而在貓則極為罕見</b>；且 <b>(A) 約 25～50% 的患犬腫瘤細胞可異位產生副甲狀腺荷爾蒙相關蛋白（parathyroid hormone-related proteins, PTHrP）</b>，模擬 PTH 作用促進骨質溶解與腎小管鈣重吸收，導致惡性體液性高血鈣症（humoral hypercalcemia of malignancy, HHM）及腎性尿崩症（多渴多尿）等全身代謝功能異常。</p><p>(B) 錯：腫瘤分泌的 PTHrP 造成持續性高血鈣，高血鈣會透過負回饋機制強烈抑制正常副甲狀腺主細胞，使副甲狀腺呈現<b>萎縮（atrophy）</b>，而非增生。</p><p>(D) 錯：PTHrP 與 PTH 相同，均會抑制近端腎小管對磷的重吸收並促進尿磷排泄，因此血檢典型表現為高血鈣併發<b>低血磷症（hypophosphatemia）</b>，而非高血磷。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+    }
+]
