@@ -806,8 +806,10 @@
 
   /* 飼主 */
   var avPrev = null;
+  var avEdTab = 'basic';
   function avatarEditor() {
-    var o = S.owner, look = o.look, LK = C.LOOK;
+    var o = S.owner, look = C.normalizeLook ? C.normalizeLook(o.look) : o.look, LK = C.LOOK;
+    o.look = look;
     var box = h('div', { class: 'avbox' });
     if (avPrev && avPrev.api) { avPrev.api.dispose(); }
     avPrev = { el: box, api: null };
@@ -822,21 +824,59 @@
     }
     function picks(label, key, names) {
       var w = h('div', { class: 'pick' });
-      names.forEach(function (n, i) { w.appendChild(h('button', { class: look[key] === i ? 'on' : '', text: n, onclick: function () { set(key, i); } })); });
+      names.forEach(function (n, i) { w.appendChild(h('button', { class: (look[key] | 0) === i ? 'on' : '', 'data-av-key': key, 'data-av-val': String(i), text: n, onclick: function () { set(key, i); } })); });
       return [h('div', { class: 'lbl', text: label }), w];
     }
     function dots(label, key, cols) {
       var w = h('div', { class: 'dots' });
-      cols.forEach(function (c, i) { var b = h('button', { class: look[key] === i ? 'on' : '', 'aria-label': label + (i + 1), onclick: function () { set(key, i); } }); b.style.background = c; w.appendChild(b); });
+      cols.forEach(function (c, i) { var b = h('button', { class: (look[key] | 0) === i ? 'on' : '', 'aria-label': label + (i + 1), onclick: function () { set(key, i); } }); b.style.background = c; w.appendChild(b); });
       return [h('div', { class: 'lbl', text: label }), w];
     }
     function draw() {
       ed.innerHTML = '';
-      var seg = h('div', { class: 'seg', style: 'margin-top:12px' });
-      [['m', '男生'], ['f', '女生']].forEach(function (x) { seg.appendChild(h('button', { class: look.g === x[0] ? 'on' : '', text: x[1], onclick: function () { set('g', x[0]); } })); });
-      ed.appendChild(seg);
-      [].concat(picks('髮型', 'hair', LK.hair), dots('髮色', 'hairCol', LK.hairCol), picks('上衣', 'top', LK.top), dots('上衣顏色', 'topCol', LK.cloth),
-        picks('下身', 'bottom', LK.bottom), dots('下身顏色', 'botCol', LK.cloth), dots('膚色', 'skin', LK.skin)).forEach(function (x) { ed.appendChild(x); });
+      var subSeg = h('div', { class: 'seg', style: 'margin-top:12px' });
+      [['basic', '外型與髮型'], ['outfit', '上衣與下身'], ['acc', '墨鏡・飾品・手錶']].forEach(function (t) {
+        subSeg.appendChild(h('button', { class: avEdTab === t[0] ? 'on' : '', 'data-av-tab': t[0], text: t[1], onclick: function () { avEdTab = t[0]; draw(); } }));
+      });
+      ed.appendChild(subSeg);
+
+      var nodes = [];
+      if (avEdTab === 'basic') {
+        var seg = h('div', { class: 'seg', style: 'margin-top:10px' });
+        [['m', '男生'], ['f', '女生']].forEach(function (x) { seg.appendChild(h('button', { class: look.g === x[0] ? 'on' : '', text: x[1], onclick: function () { set('g', x[0]); } })); });
+        nodes.push(seg);
+        nodes = nodes.concat(
+          picks('體型', 'body', LK.body),
+          picks('髮型', 'hair', LK.hair),
+          dots('髮色', 'hairCol', LK.hairCol),
+          dots('膚色', 'skin', LK.skin)
+        );
+      } else if (avEdTab === 'outfit') {
+        nodes = nodes.concat(
+          picks('上衣與外套', 'top', LK.top),
+          dots('上衣顏色', 'topCol', LK.cloth),
+          picks('下身', 'bottom', LK.bottom),
+          dots('下身顏色', 'botCol', LK.cloth)
+        );
+      } else {
+        nodes = nodes.concat(
+          picks('墨鏡', 'glasses', LK.glasses),
+          picks('耳環', 'earring', LK.earring),
+          picks('項鏈（金 / 銀）', 'neckMetal', LK.metal)
+        );
+        if ((look.neckMetal | 0) > 0) {
+          nodes = nodes.concat(
+            picks('項鏈粗細', 'neckThick', LK.thick),
+            picks('項鏈墜飾', 'neckCharm', LK.neckCharm)
+          );
+        }
+        nodes = nodes.concat(picks('左手手鐲（金 / 銀）', 'braceLMetal', LK.metal));
+        if ((look.braceLMetal | 0) > 0) nodes = nodes.concat(picks('左手手鐲粗細', 'braceLThick', LK.thick));
+        nodes = nodes.concat(picks('右手手鐲（金 / 銀）', 'braceRMetal', LK.metal));
+        if ((look.braceRMetal | 0) > 0) nodes = nodes.concat(picks('右手手鐲粗細', 'braceRThick', LK.thick));
+        nodes = nodes.concat(picks('智慧手錶 VM watch', 'vmWatch', LK.vmWatch));
+      }
+      nodes.forEach(function (x) { ed.appendChild(x); });
     }
     draw();
     return h('div', { class: 'card' }, [box, h('div', { class: 'muted', style: 'text-align:center;margin-top:6px;font-size:12px', text: '拖曳可以轉動，點一下會揮手。全部免費，隨意搭配。' }), ed]);
@@ -997,6 +1037,10 @@
           if (!S.owner) { toast('請先建立飼主資料'); return; }
           if (!root.PetDiscuss) { toast('討論室模組載入失敗，請重新整理'); return; }
           root.PetDiscuss.openMenu();
+        } }),
+        h('button', { class: 'btn', style: 'background:#e7f5ed;color:#1f6f46', text: '讀書分析・交流版', onclick: function () {
+          if (!root.PetLobby || !root.PetLobby.shared || !root.PetLobby.shared.openStudyStats) { toast('讀書模組載入中'); return; }
+          root.PetLobby.shared.openStudyStats(document.body, S, 0);
         } })
       ])
     ]));

@@ -48,7 +48,7 @@
         }
         for (k = 0; k < 3; k++) nuts.push({ x: x + Math.cos(k * 2.1) * 0.22, z: z + Math.sin(k * 2.1) * 0.22, y: h - 0.2, s: 1, c: '#7a5a2a' });
         obs.push({ x: x, z: z, r: 0.5 });
-        lobbyTrees.push({ x: x, z: z, r: 0.32, h: Math.min(4.2, h - 1.5) });
+        lobbyTrees.push({ x: x, z: z, r: 0.24, h: Math.min(4.2, h - 1.5) });
       });
     }
     g.add(inst(new T.CylinderGeometry(0.2, 0.28, 1, 8), toon(W), trunks));
@@ -165,7 +165,7 @@
       tr.push({ x: p[0], z: p[1], y: 1.2 * s, sx: s, sy: s, sz: s, c: '#7a5230' });
       lv.push({ x: p[0], z: p[1], y: 3.3 * s, sx: 2.4 * s, sy: 1.8 * s, sz: 2.4 * s, c: ['#4f9a45', '#5fae52'][Math.floor(r() * 2)] });
       obs.push({ x: p[0], z: p[1], r: 0.7 * s });
-      lobbyTrees.push({ x: p[0], z: p[1], r: 0.42 * s, h: 2.4 * s });
+      lobbyTrees.push({ x: p[0], z: p[1], r: 0.35 * s, h: 2.4 * s });
     });
     g.add(inst(new T.CylinderGeometry(0.3, 0.4, 2.4, 8), toon(W), tr));
     g.add(inst(new T.SphereGeometry(1, 12, 10), toon(W), lv));
@@ -434,61 +434,600 @@
     if (m < 60) return m + 'm';
     return (Math.round(m / 6) / 10) + 'h';
   }
-  function openStudyStats(parentEl, S, liveSec) {
+  var STUDY_BOARD_COL = 'petLobby';
+  var STUDY_BOARD_DOC_ID = 'STDBRD01'; // Exact 8-char [A-Z0-9]{8} for Firestore petLobby rules
+  var STUDY_BOARD_CACHE_KEY = 'vetpet_study_board_v1';
+  var STUDY_QUICK_SUBJECTS = ['獸醫病理學', '獸醫藥理學', '獸醫實驗診斷學', '獸醫普通疾病學', '獸醫傳染病學', '獸醫公共衛生學'];
+
+  function studyDb() { return root.db && typeof root.db.collection === 'function' ? root.db : null; }
+  function studyClean(t, n) { return String(t || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, n || 240); }
+  function loadBoardCache() {
+    try {
+      var raw = root.localStorage && root.localStorage.getItem(STUDY_BOARD_CACHE_KEY);
+      if (!raw) return {};
+      var parsed = JSON.parse(raw);
+      return (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) ? parsed : {};
+    } catch (e) { return {}; }
+  }
+  function saveBoardCache(postsMap) {
+    try { if (root.localStorage) root.localStorage.setItem(STUDY_BOARD_CACHE_KEY, JSON.stringify(postsMap || {})); } catch (e) {}
+  }
+  function normalizeBoardPosts(postsMap) {
+    var list = [];
+    var keys = Object.keys(postsMap || {});
+    for (var i = 0; i < keys.length; i++) {
+      var k = keys[i], p = postsMap[k];
+      if (!p || typeof p !== 'object' || p.deleted) continue;
+      list.push({
+        id: String(p.id || k),
+        code: String(p.code || ''),
+        name: studyClean(p.name || '同學', 20),
+        goldTitle: studyClean(p.goldTitle || '', 24),
+        day: String(p.day || ''),
+        subjects: studyClean(p.subjects || '', 80),
+        minutes: Math.max(0, Math.round(Number(p.minutes) || 0)),
+        goalHours: Math.max(0, Math.round((Number(p.goalHours) || 0) * 10) / 10),
+        achieved: !!p.achieved,
+        text: studyClean(p.text || '', 240),
+        likes: (p.likes && typeof p.likes === 'object') ? p.likes : {},
+        ts: Number(p.ts) || 0
+      });
+    }
+    list.sort(function (a, b) { return b.ts - a.ts; });
+    return list;
+  }
+  function fmtPostTime(ts) {
+    if (!ts) return '';
+    var d = new Date(ts), p = function (n) { return (n < 10 ? '0' : '') + n; };
+    return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+  }
+  function publishStudyPost(S, entry) {
+    var o = S && S.owner;
+    var now = Date.now();
+    var id = 'sp' + now.toString(36) + (root.PetCore && root.PetCore.rid ? root.PetCore.rid(4, 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789') : Math.random().toString(36).slice(2, 6).toUpperCase());
+    var goldTitle = (root.PetLeaderboard && root.PetLeaderboard.getActiveTitle) ? root.PetLeaderboard.getActiveTitle() : '';
+    var post = {
+      id: id,
+      code: (o && o.friendCode) || 'LOCAL',
+      name: studyClean((o && o.name) || '同學', 20),
+      goldTitle: goldTitle,
+      day: String(entry.day || (root.PetCore ? root.PetCore.dayKey(now) : '')),
+      subjects: studyClean(entry.subjects || '綜合複習', 80),
+      minutes: Math.max(0, Math.round(Number(entry.minutes) || 0)),
+      goalHours: Math.max(0, Math.round((Number(entry.goalHours) || 0) * 10) / 10),
+      achieved: !!entry.achieved,
+      text: studyClean(entry.text || '', 240),
+      likes: {},
+      ts: now
+    };
+    var cache = loadBoardCache();
+    cache[id] = post;
+    saveBoardCache(cache);
+    var d = studyDb();
+    if (!d) return Promise.resolve({ ok: true, post: post, offline: true });
+    var postsPatch = {}; postsPatch[id] = post;
+    return d.collection(STUDY_BOARD_COL).doc(STUDY_BOARD_DOC_ID).set({
+      kind: 'study_board',
+      ts: now,
+      updatedAt: now,
+      posts: postsPatch
+    }, { merge: true }).then(function () {
+      return { ok: true, post: post };
+    }, function () {
+      return { ok: true, post: post, offline: true };
+    });
+  }
+  function toggleStudyPostLike(S, postId, curMap) {
+    var o = S && S.owner;
+    var myCode = (o && o.friendCode) || 'LOCAL';
+    var cache = loadBoardCache();
+    var p = (curMap && curMap[postId]) || cache[postId];
+    if (!p) return Promise.resolve(false);
+    var likes = Object.assign({}, p.likes || {});
+    if (likes[myCode]) delete likes[myCode]; else likes[myCode] = 1;
+    var updated = Object.assign({}, p, { likes: likes });
+    cache[postId] = updated;
+    saveBoardCache(cache);
+    var d = studyDb();
+    if (!d) return Promise.resolve(true);
+    var now = Date.now(), patch = {};
+    patch[postId] = updated;
+    return d.collection(STUDY_BOARD_COL).doc(STUDY_BOARD_DOC_ID).set({
+      kind: 'study_board',
+      ts: now,
+      updatedAt: now,
+      posts: patch
+    }, { merge: true }).then(function () { return true; }, function () { return true; });
+  }
+  function deleteStudyPost(S, postId) {
+    var cache = loadBoardCache();
+    if (cache[postId]) { cache[postId].deleted = true; saveBoardCache(cache); }
+    var d = studyDb();
+    if (!d) return Promise.resolve(true);
+    var now = Date.now(), patch = {};
+    patch[postId] = { id: postId, deleted: true, ts: 0 };
+    return d.collection(STUDY_BOARD_COL).doc(STUDY_BOARD_DOC_ID).set({
+      kind: 'study_board',
+      ts: now,
+      updatedAt: now,
+      posts: patch
+    }, { merge: true }).then(function () { return true; }, function () { return true; });
+  }
+
+  function openStudyStats(parentEl, S, liveSec, opts) {
     if (!parentEl || !root.PetCore || !root.PetCore.studyStats) return null;
+    opts = opts || {};
     var old = parentEl.querySelector && parentEl.querySelector('#petStudyStatsModal');
-    if (old) old.remove();
-    var st = root.PetCore.studyStats(S, Date.now(), liveSec || 0, 7);
+    if (old) {
+      if (old._cleanup) { try { old._cleanup(); } catch (e) {} }
+      old.remove();
+    }
+    var C = root.PetCore;
+    var nowTs = Date.now();
+    var todayDk = C.dayKey(nowTs);
+    var curDate = new Date(nowTs);
+    var activeTab = opts.tab || 'stats'; // 'stats' | 'calendar' | 'board'
+    var calYear = curDate.getFullYear(), calMonth = curDate.getMonth(); // 0..11
+    var selDay = todayDk;
+    var boardPostsMap = loadBoardCache();
+    var boardUnsub = null;
+    var shareDraft = null;
+
     function d(css, txt) { var e = document.createElement('div'); e.style.cssText = css; if (txt != null) e.textContent = txt; return e; }
-    var mk = d('position:fixed;inset:0;z-index:10026;background:rgba(20,16,12,.58);display:flex;align-items:center;justify-content:center;padding:16px;font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC",sans-serif');
+    function stopInputKeys(el) {
+      ['keydown', 'keyup', 'keypress', 'pointerdown'].forEach(function (ev) {
+        el.addEventListener(ev, function (e) { e.stopPropagation(); });
+      });
+    }
+    function saveState() {
+      if (root.PetStore && root.PetStore.save) { try { root.PetStore.save(S); } catch (e) {} }
+    }
+    function notify(msg) {
+      if (root.PetUI && root.PetUI.toast) root.PetUI.toast(msg);
+    }
+    function cleanup() {
+      if (boardUnsub) { try { boardUnsub(); } catch (e) {} boardUnsub = null; }
+    }
+    function closeModal() {
+      cleanup();
+      mk.remove();
+    }
+
+    var mk = d('position:fixed;inset:0;z-index:10026;background:rgba(20,16,12,.58);display:flex;align-items:center;justify-content:center;padding:14px;font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC",sans-serif');
     mk.id = 'petStudyStatsModal';
+    mk._cleanup = cleanup;
     mk.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
-    mk.addEventListener('click', function (e) { if (e.target === mk) mk.remove(); });
-    var card = d('background:#fff;color:#2b2620;border-radius:20px;padding:18px;width:min(420px,100%);max-height:88dvh;overflow:auto;box-shadow:0 20px 50px rgba(0,0,0,.35);display:flex;flex-direction:column;gap:12px');
-    var hd = d('display:flex;align-items:center;justify-content:space-between');
-    hd.appendChild(d('font-size:18px;font-weight:800', '讀書分析（近 7 天）'));
+    mk.addEventListener('click', function (e) { if (e.target === mk) closeModal(); });
+
+    var card = d('background:#fff;color:#2b2620;border-radius:20px;padding:16px;width:min(460px,100%);max-height:90dvh;overflow:auto;box-shadow:0 20px 50px rgba(0,0,0,.35);display:flex;flex-direction:column;gap:12px;box-sizing:border-box');
+    var hd = d('display:flex;align-items:center;justify-content:space-between;gap:8px');
+    var titleEl = d('font-size:18px;font-weight:800', '讀書分析與目標');
+    hd.appendChild(titleEl);
     var x = document.createElement('button'); x.textContent = '✕';
     x.style.cssText = 'border:0;background:#f1ebe3;color:#2b2620;border-radius:10px;padding:6px 10px;font-size:14px;font-weight:700;cursor:pointer';
-    x.addEventListener('click', function (e) { e.stopPropagation(); mk.remove(); });
+    x.addEventListener('click', function (e) { e.stopPropagation(); closeModal(); });
     hd.appendChild(x); card.appendChild(hd);
 
-    var grid = d('display:grid;grid-template-columns:1fr 1fr;gap:8px');
-    function kpi(label, val, hi) {
-      var box = d('border-radius:14px;padding:10px 12px;background:' + (hi ? '#e7f5ed' : '#fbf7f1') + ';border:1px solid ' + (hi ? '#b8e0ca' : '#ece4d8'));
-      box.appendChild(d('font-size:12px;color:#7a6f64;font-weight:600', label));
-      box.appendChild(d('font-size:17px;font-weight:800;margin-top:3px;color:' + (hi ? '#226b46' : '#2b2620'), val));
-      return box;
-    }
-    grid.appendChild(kpi('平均專注時長', st.sessionsCount ? fmtDur(st.avgFocusSec) : '尚無紀錄', true));
-    grid.appendChild(kpi('今日讀書', fmtDur(st.todaySec), false));
-    grid.appendChild(kpi('近 7 天累計', fmtDur(st.weekSec), false));
-    grid.appendChild(kpi('專注次數 / 最長', st.sessionsCount + ' 次・' + fmtDur(st.maxFocusSec), false));
-    card.appendChild(grid);
-
-    var chartBox = d('background:#fbf7f1;border:1px solid #ece4d8;border-radius:16px;padding:12px 10px 10px');
-    chartBox.appendChild(d('font-size:13px;font-weight:700;color:#5a5045;margin-bottom:10px', '每日讀書時長長條圖'));
-    var bars = d('display:grid;grid-template-columns:repeat(7,1fr);gap:6px;align-items:end;height:150px;padding-top:18px');
-    var maxS = Math.max(60, st.maxDaySec || 0);
-    st.days.forEach(function (dy, idx) {
-      var isToday = idx === st.days.length - 1;
-      var col = d('display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px');
-      col.appendChild(d('font-size:10px;font-weight:700;color:' + (dy.sec > 0 ? '#226b46' : '#a89f94'), fmtShort(dy.sec)));
-      var pct = dy.sec > 0 ? Math.max(8, Math.round(dy.sec / maxS * 100)) : 3;
-      var bar = d('width:100%;max-width:30px;border-radius:7px 7px 3px 3px;height:' + pct + '%;background:' + (dy.sec > 0 ? (isToday ? '#3f8f63' : '#7ec49b') : '#e6dfd4'));
-      if (bar.setAttribute) { bar.setAttribute('data-study-bar', dy.day); bar.setAttribute('data-sec', String(dy.sec)); }
-      col.appendChild(bar);
-      col.appendChild(d('font-size:11px;font-weight:' + (isToday ? '800' : '600') + ';color:' + (isToday ? '#226b46' : '#7a6f64'), isToday ? '今天' : dy.label));
-      bars.appendChild(col);
+    // 三分頁切換：統計分析 / 每日目標月曆 / 讀書交流版
+    var tabBar = d('display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;background:#f4eee6;padding:4px;border-radius:14px');
+    var tabBtns = {};
+    [['stats', '統計分析'], ['calendar', '每日目標月曆'], ['board', '讀書交流版']].forEach(function (tb) {
+      var b = document.createElement('button');
+      b.textContent = tb[1];
+      if (b.setAttribute) b.setAttribute('data-study-tab', tb[0]);
+      b.style.cssText = 'border:0;border-radius:10px;padding:8px 4px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;transition:background .15s';
+      b.addEventListener('click', function (e) { e.stopPropagation(); activeTab = tb[0]; renderBody(); });
+      tabBtns[tb[0]] = b;
+      tabBar.appendChild(b);
     });
-    chartBox.appendChild(bars);
-    card.appendChild(chartBox);
+    card.appendChild(tabBar);
 
-    card.appendChild(d('font-size:12px;color:#8a7f72;text-align:center', '合併統計「房間書桌」與「椰林大廳」的讀書紀錄' + (liveSec >= 1 ? '（含本次進行中）' : '')));
+    var bodyWrap = d('display:flex;flex-direction:column;gap:12px');
+    card.appendChild(bodyWrap);
+
     var cl = document.createElement('button'); cl.textContent = '關閉';
     cl.style.cssText = 'border:0;border-radius:12px;padding:10px;font-size:15px;font-weight:700;background:#2b2620;color:#fff;cursor:pointer;font-family:inherit';
-    cl.addEventListener('click', function (e) { e.stopPropagation(); mk.remove(); });
+    cl.addEventListener('click', function (e) { e.stopPropagation(); closeModal(); });
     card.appendChild(cl);
     mk.appendChild(card);
+
+    function openShareForDay(dk) {
+      var sum = C.studyDaySummary(S, dk, liveSec || 0, Date.now());
+      var subNames = sum.goals.map(function (g) { return g.subject; }).join('、');
+      shareDraft = {
+        day: dk,
+        subjects: subNames || '綜合複習',
+        minutes: sum.studiedMin,
+        goalHours: sum.goalHours,
+        achieved: sum.achieved,
+        text: sum.achieved ? ('今天完成了 ' + (subNames || '每日讀書目標') + '，大家一起加油！') : ''
+      };
+      activeTab = 'board';
+      renderBody();
+    }
+
+    function renderStatsTab() {
+      var st = C.studyStats(S, Date.now(), liveSec || 0, 7);
+      var todaySum = C.studyDaySummary(S, todayDk, liveSec || 0, Date.now());
+
+      var grid = d('display:grid;grid-template-columns:1fr 1fr;gap:8px');
+      function kpi(label, val, hi) {
+        var box = d('border-radius:14px;padding:10px 12px;background:' + (hi ? '#e7f5ed' : '#fbf7f1') + ';border:1px solid ' + (hi ? '#b8e0ca' : '#ece4d8'));
+        box.appendChild(d('font-size:12px;color:#7a6f64;font-weight:600', label));
+        box.appendChild(d('font-size:17px;font-weight:800;margin-top:3px;color:' + (hi ? '#226b46' : '#2b2620'), val));
+        return box;
+      }
+      grid.appendChild(kpi('平均專注時長', st.sessionsCount ? fmtDur(st.avgFocusSec) : '尚無紀錄', true));
+      grid.appendChild(kpi('今日讀書', fmtDur(st.todaySec), false));
+      grid.appendChild(kpi('近 7 天累計', fmtDur(st.weekSec), false));
+      grid.appendChild(kpi('專注次數 / 最長', st.sessionsCount + ' 次・' + fmtDur(st.maxFocusSec), false));
+      bodyWrap.appendChild(grid);
+
+      // 今日目標進度摘要卡
+      var gCard = d('border-radius:14px;padding:11px 12px;background:' + (todaySum.achieved ? '#e7f5ed' : '#fff8ec') + ';border:1px solid ' + (todaySum.achieved ? '#b8e0ca' : '#f0dcc0') + ';display:flex;flex-direction:column;gap:8px');
+      var gTop = d('display:flex;align-items:center;justify-content:space-between;gap:8px');
+      gTop.appendChild(d('font-size:13px;font-weight:800;color:' + (todaySum.achieved ? '#226b46' : '#8c4e18'),
+        todaySum.goals.length
+          ? ('今日目標：' + todaySum.goalHours + ' 小時' + (todaySum.achieved ? '（已達成 🎉）' : '（進度 ' + todaySum.pct + '%）'))
+          : '尚未設定今日讀書目標'));
+      var gAct = document.createElement('button');
+      gAct.textContent = todaySum.goals.length ? '分享到交流版' : '去月曆設定';
+      gAct.style.cssText = 'border:0;border-radius:9px;padding:5px 10px;font-size:12px;font-weight:700;cursor:pointer;background:' + (todaySum.goals.length ? '#2e7d5b' : '#e8833a') + ';color:#fff;font-family:inherit';
+      gAct.addEventListener('click', function (e) {
+        e.stopPropagation();
+        if (todaySum.goals.length) openShareForDay(todayDk);
+        else { activeTab = 'calendar'; renderBody(); }
+      });
+      gTop.appendChild(gAct);
+      gCard.appendChild(gTop);
+      if (todaySum.goals.length) {
+        var barBg = d('height:7px;background:rgba(0,0,0,.08);border-radius:99px;overflow:hidden');
+        barBg.appendChild(d('height:100%;width:' + todaySum.pct + '%;background:' + (todaySum.achieved ? '#2e7d5b' : '#e8833a') + ';border-radius:99px'));
+        gCard.appendChild(barBg);
+        gCard.appendChild(d('font-size:12px;color:#6f655a', todaySum.goals.map(function (g) { return (g.done ? '✓ ' : '• ') + g.subject + ' ' + g.hours + 'h'; }).join('　')));
+      }
+      bodyWrap.appendChild(gCard);
+
+      var chartBox = d('background:#fbf7f1;border:1px solid #ece4d8;border-radius:16px;padding:12px 10px 10px');
+      chartBox.appendChild(d('font-size:13px;font-weight:700;color:#5a5045;margin-bottom:10px', '每日讀書時長長條圖'));
+      var bars = d('display:grid;grid-template-columns:repeat(7,1fr);gap:6px;align-items:end;height:150px;padding-top:18px');
+      var maxS = Math.max(60, st.maxDaySec || 0);
+      st.days.forEach(function (dy, idx) {
+        var isToday = idx === st.days.length - 1;
+        var col = d('display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px');
+        col.appendChild(d('font-size:10px;font-weight:700;color:' + (dy.sec > 0 ? '#226b46' : '#a89f94'), fmtShort(dy.sec)));
+        var pct = dy.sec > 0 ? Math.max(8, Math.round(dy.sec / maxS * 100)) : 3;
+        var bar = d('width:100%;max-width:30px;border-radius:7px 7px 3px 3px;height:' + pct + '%;background:' + (dy.sec > 0 ? (isToday ? '#3f8f63' : '#7ec49b') : '#e6dfd4'));
+        if (bar.setAttribute) { bar.setAttribute('data-study-bar', dy.day); bar.setAttribute('data-sec', String(dy.sec)); }
+        col.appendChild(bar);
+        col.appendChild(d('font-size:11px;font-weight:' + (isToday ? '800' : '600') + ';color:' + (isToday ? '#226b46' : '#7a6f64'), isToday ? '今天' : dy.label));
+        bars.appendChild(col);
+      });
+      chartBox.appendChild(bars);
+      bodyWrap.appendChild(chartBox);
+      bodyWrap.appendChild(d('font-size:12px;color:#8a7f72;text-align:center', '合併統計「房間書桌」與「椰林大廳」的讀書紀錄' + (liveSec >= 1 ? '（含本次進行中）' : '')));
+    }
+
+    function renderCalendarTab() {
+      var calWrap = d('background:#fbf7f1;border:1px solid #ece4d8;border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:8px');
+      var nav = d('display:flex;align-items:center;justify-content:space-between;gap:8px');
+      function navBtn(txt, fn) {
+        var b = document.createElement('button'); b.textContent = txt;
+        b.style.cssText = 'border:0;border-radius:9px;padding:6px 10px;background:#ece4d8;color:#2b2620;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit';
+        b.addEventListener('click', function (e) { e.stopPropagation(); fn(); });
+        return b;
+      }
+      nav.appendChild(navBtn('‹ 上月', function () {
+        calMonth--; if (calMonth < 0) { calMonth = 11; calYear--; } renderBody();
+      }));
+      nav.appendChild(d('font-size:15px;font-weight:800', calYear + ' 年 ' + (calMonth + 1) + ' 月'));
+      nav.appendChild(navBtn('下月 ›', function () {
+        calMonth++; if (calMonth > 11) { calMonth = 0; calYear++; } renderBody();
+      }));
+      calWrap.appendChild(nav);
+
+      var wk = d('display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center');
+      ['日', '一', '二', '三', '四', '五', '六'].forEach(function (w) {
+        wk.appendChild(d('font-size:11px;font-weight:700;color:#8a7f72;padding:2px 0', w));
+      });
+      calWrap.appendChild(wk);
+
+      var firstDay = new Date(calYear, calMonth, 1).getDay();
+      var daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+      var cells = d('display:grid;grid-template-columns:repeat(7,1fr);gap:4px');
+      for (var pad = 0; pad < firstDay; pad++) cells.appendChild(d('height:42px'));
+
+      for (var dayNum = 1; dayNum <= daysInMonth; dayNum++) {
+        (function (dn) {
+          var dk = calYear + '-' + (calMonth + 1 < 10 ? '0' : '') + (calMonth + 1) + '-' + (dn < 10 ? '0' : '') + dn;
+          var sum = C.studyDaySummary(S, dk, liveSec || 0, Date.now());
+          var isSel = dk === selDay, isTd = dk === todayDk;
+          var cell = document.createElement('button');
+          if (cell.setAttribute) cell.setAttribute('data-cal-day', dk);
+          var bg = isSel ? '#2e7d5b' : (sum.achieved ? '#e1f4e8' : (sum.goals.length ? '#fff4e2' : '#fff'));
+          var fg = isSel ? '#fff' : '#2b2620';
+          var bd = isTd ? '2px solid #e8833a' : (isSel ? '2px solid #2e7d5b' : '1px solid #e9e1d5');
+          cell.style.cssText = 'height:44px;border-radius:10px;border:' + bd + ';background:' + bg + ';color:' + fg + ';display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:2px;cursor:pointer;font-family:inherit;box-sizing:border-box';
+          cell.appendChild(d('font-size:13px;font-weight:' + (isSel || isTd ? '800' : '600') + ';line-height:1.1', String(dn)));
+          if (sum.goals.length) {
+            var subTag = sum.achieved ? '✓達成' : (sum.goalHours + 'h');
+            cell.appendChild(d('font-size:9px;font-weight:800;line-height:1;color:' + (isSel ? '#d9ffea' : (sum.achieved ? '#226b46' : '#c66d1b')), subTag));
+          } else if (sum.studiedSec > 0) {
+            cell.appendChild(d('font-size:9px;font-weight:700;line-height:1;color:' + (isSel ? '#d9ffea' : '#589b78'), fmtShort(sum.studiedSec)));
+          }
+          cell.addEventListener('click', function (e) { e.stopPropagation(); selDay = dk; renderBody(); });
+          cells.appendChild(cell);
+        })(dayNum);
+      }
+      calWrap.appendChild(cells);
+      bodyWrap.appendChild(calWrap);
+
+      // 選定日期目標面板
+      var sum = C.studyDaySummary(S, selDay, liveSec || 0, Date.now());
+      var det = d('background:#fff;border:1px solid #e8dfd2;border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:10px');
+      var detHd = d('display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap');
+      detHd.appendChild(d('font-size:15px;font-weight:800', selDay + (selDay === todayDk ? '（今天）' : '') + ' 每日目標'));
+      detHd.appendChild(d('font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;background:' + (sum.achieved ? '#e1f4e8' : '#f4eee6') + ';color:' + (sum.achieved ? '#226b46' : '#6f655a'),
+        '已讀 ' + sum.studiedMin + ' 分鐘' + (sum.goalHours > 0 ? (' / 目標 ' + sum.goalHours + ' 小時' + (sum.achieved ? ' ✓' : '')) : '')));
+      det.appendChild(detHd);
+
+      // 目標清單
+      var listBox = d('display:flex;flex-direction:column;gap:6px');
+      if (!sum.goals.length) {
+        listBox.appendChild(d('font-size:13px;color:#8a7f72;text-align:center;padding:6px 0', '這天還沒有設定科目目標，在下方新增吧！'));
+      } else {
+        sum.goals.forEach(function (g) {
+          var row = d('display:flex;align-items:center;gap:8px;background:#fbf7f1;border:1px solid #ece4d8;border-radius:11px;padding:8px 10px');
+          var chk = document.createElement('button');
+          chk.textContent = g.done ? '✓' : '';
+          chk.style.cssText = 'width:24px;height:24px;border-radius:7px;border:2px solid ' + (g.done ? '#2e7d5b' : '#c8bfb3') + ';background:' + (g.done ? '#2e7d5b' : '#fff') + ';color:#fff;font-weight:800;font-size:13px;cursor:pointer;flex:none;padding:0';
+          chk.addEventListener('click', function (e) { e.stopPropagation(); C.toggleStudyGoal(S, selDay, g.id); saveState(); renderBody(); });
+          row.appendChild(chk);
+          row.appendChild(d('flex:1;font-size:14px;font-weight:700;' + (g.done ? 'text-decoration:line-through;color:#8a7f72' : ''), g.subject));
+          row.appendChild(d('font-size:13px;font-weight:800;color:#b8611f;white-space:nowrap', g.hours + ' 小時'));
+          var delB = document.createElement('button'); delB.textContent = '✕';
+          delB.style.cssText = 'border:0;background:#f1ebe3;color:#8a7f72;border-radius:7px;width:24px;height:24px;font-size:12px;cursor:pointer;flex:none;padding:0';
+          delB.addEventListener('click', function (e) { e.stopPropagation(); C.removeStudyGoal(S, selDay, g.id); saveState(); renderBody(); });
+          row.appendChild(delB);
+          listBox.appendChild(row);
+        });
+      }
+      det.appendChild(listBox);
+
+      // 快速點選科目
+      var chips = d('display:flex;flex-wrap:wrap;gap:5px');
+      var subInp = document.createElement('input');
+      subInp.type = 'text'; subInp.placeholder = '輸入科目名稱（例：獸醫病理學）'; subInp.maxLength = 24;
+      if (subInp.setAttribute) subInp.setAttribute('data-goal-subject-input', '1');
+      subInp.style.cssText = 'flex:1;min-width:130px;padding:9px 10px;border:1px solid #dfd6c8;border-radius:10px;font-size:14px;background:#fbf7f1;color:#2b2620;outline:none;font-family:inherit;box-sizing:border-box';
+      stopInputKeys(subInp);
+
+      STUDY_QUICK_SUBJECTS.forEach(function (sq) {
+        var cb = document.createElement('button'); cb.textContent = sq;
+        cb.style.cssText = 'border:1px solid #e6ddd0;background:#fff;color:#5a5045;border-radius:999px;padding:4px 9px;font-size:11px;font-weight:600;cursor:pointer;font-family:inherit';
+        cb.addEventListener('click', function (e) { e.stopPropagation(); subInp.value = sq; });
+        chips.appendChild(cb);
+      });
+      det.appendChild(chips);
+
+      var formRow = d('display:flex;gap:6px;align-items:center;flex-wrap:wrap');
+      formRow.appendChild(subInp);
+      var hrInp = document.createElement('input');
+      hrInp.type = 'number'; hrInp.step = '0.5'; hrInp.min = '0.1'; hrInp.max = '24'; hrInp.value = '1'; hrInp.placeholder = '小時';
+      if (hrInp.setAttribute) hrInp.setAttribute('data-goal-hours-input', '1');
+      hrInp.style.cssText = 'width:74px;padding:9px 8px;border:1px solid #dfd6c8;border-radius:10px;font-size:14px;background:#fbf7f1;color:#2b2620;outline:none;font-family:inherit;text-align:center;box-sizing:border-box';
+      stopInputKeys(hrInp);
+      formRow.appendChild(hrInp);
+      formRow.appendChild(d('font-size:12px;color:#6f655a;font-weight:700', '小時'));
+      var addBtn = document.createElement('button'); addBtn.textContent = '新增目標';
+      if (addBtn.setAttribute) addBtn.setAttribute('data-goal-add-btn', '1');
+      addBtn.style.cssText = 'border:0;border-radius:10px;padding:9px 13px;background:#e8833a;color:#fff;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit';
+      addBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var r = C.addStudyGoal(S, selDay, subInp.value, hrInp.value);
+        if (!r.ok) { notify(r.msg); return; }
+        saveState();
+        notify('已新增 ' + selDay + ' 目標：' + r.item.subject + ' ' + r.item.hours + ' 小時');
+        renderBody();
+      });
+      formRow.appendChild(addBtn);
+      det.appendChild(formRow);
+
+      var shareBtn = document.createElement('button');
+      shareBtn.textContent = '分享這天讀書紀錄到讀書交流版';
+      if (shareBtn.setAttribute) shareBtn.setAttribute('data-goal-share-btn', '1');
+      shareBtn.style.cssText = 'border:0;border-radius:12px;padding:10px 12px;background:#2e7d5b;color:#fff;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit';
+      shareBtn.addEventListener('click', function (e) { e.stopPropagation(); openShareForDay(selDay); });
+      det.appendChild(shareBtn);
+      bodyWrap.appendChild(det);
+    }
+
+    function ensureBoardSubscription() {
+      if (boardUnsub) return;
+      var dbInst = studyDb();
+      if (!dbInst) return;
+      try {
+        boardUnsub = dbInst.collection(STUDY_BOARD_COL).doc(STUDY_BOARD_DOC_ID).onSnapshot(function (snap) {
+          if (snap && snap.exists) {
+            var data = snap.data() || {};
+            if (data.posts && typeof data.posts === 'object') {
+              boardPostsMap = Object.assign({}, boardPostsMap, data.posts);
+              saveBoardCache(boardPostsMap);
+              if (activeTab === 'board') renderBoardFeedOnly();
+            }
+          }
+        }, function () {});
+      } catch (e) {}
+    }
+
+    var feedContainer = null;
+    function renderBoardFeedOnly() {
+      if (!feedContainer) return;
+      feedContainer.innerHTML = '';
+      var posts = normalizeBoardPosts(boardPostsMap);
+      var myCode = (S && S.owner && S.owner.friendCode) || 'LOCAL';
+      if (!posts.length) {
+        feedContainer.appendChild(d('font-size:13px;color:#8a7f72;text-align:center;padding:18px 8px;background:#fbf7f1;border-radius:14px;border:1px dashed #dfd6c8', '還沒有人發文，成為第一個分享今日讀書成果的同學吧！'));
+        return;
+      }
+      posts.forEach(function (p) {
+        var item = d('background:#fbf7f1;border:1px solid #ece4d8;border-radius:14px;padding:11px 12px;display:flex;flex-direction:column;gap:6px');
+        if (item.setAttribute) item.setAttribute('data-board-post', p.id);
+        var topRow = d('display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap');
+        var nameWrap = d('display:flex;align-items:center;gap:6px');
+        nameWrap.appendChild(d('font-size:14px;font-weight:800;color:#2b2620', p.name));
+        if (p.goldTitle) nameWrap.appendChild(d('font-size:10px;font-weight:800;padding:2px 7px;border-radius:999px;background:linear-gradient(135deg,#fff5b8,#ffd043);color:#4a2b00', '✦ ' + p.goldTitle));
+        topRow.appendChild(nameWrap);
+        topRow.appendChild(d('font-size:11px;color:#8a7f72', (p.day ? p.day + ' ・ ' : '') + fmtPostTime(p.ts)));
+        item.appendChild(topRow);
+
+        var badgeRow = d('display:flex;flex-wrap:wrap;gap:6px;align-items:center');
+        badgeRow.appendChild(d('font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;background:#eaf3fb;color:#235789', '讀了 ' + (p.subjects || '綜合複習') + '・' + p.minutes + ' 分鐘'));
+        if (p.achieved) {
+          badgeRow.appendChild(d('font-size:12px;font-weight:800;padding:3px 9px;border-radius:999px;background:#dff4e7;color:#1f6f46', '✓ 已達成目標'));
+        } else if (p.goalHours > 0) {
+          badgeRow.appendChild(d('font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;background:#fff1dc;color:#a85b14', '目標 ' + p.goalHours + ' 小時'));
+        }
+        item.appendChild(badgeRow);
+
+        if (p.text) {
+          item.appendChild(d('font-size:14px;line-height:1.5;color:#2b2620;white-space:pre-wrap;word-break:break-word', p.text));
+        }
+
+        var foot = d('display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:2px');
+        var likeCount = Object.keys(p.likes || {}).length;
+        var likedMe = !!(p.likes && p.likes[myCode]);
+        var likeBtn = document.createElement('button');
+        likeBtn.textContent = (likedMe ? '已加油 👍 ' : '加油 👍 ') + likeCount;
+        likeBtn.style.cssText = 'border:1px solid ' + (likedMe ? '#e8833a' : '#dfd6c8') + ';background:' + (likedMe ? '#fdeedd' : '#fff') + ';color:' + (likedMe ? '#b8611f' : '#6f655a') + ';border-radius:999px;padding:4px 10px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit';
+        likeBtn.addEventListener('click', function (e) {
+          e.stopPropagation();
+          toggleStudyPostLike(S, p.id, boardPostsMap).then(function () {
+            boardPostsMap = loadBoardCache();
+            renderBoardFeedOnly();
+          });
+        });
+        foot.appendChild(likeBtn);
+        if (p.code === myCode) {
+          var delP = document.createElement('button'); delP.textContent = '刪除';
+          delP.style.cssText = 'border:0;background:none;color:#b84a3e;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;padding:4px 6px';
+          delP.addEventListener('click', function (e) {
+            e.stopPropagation();
+            deleteStudyPost(S, p.id).then(function () {
+              boardPostsMap = loadBoardCache();
+              renderBoardFeedOnly();
+              notify('已刪除貼文');
+            });
+          });
+          foot.appendChild(delP);
+        }
+        item.appendChild(foot);
+        feedContainer.appendChild(item);
+      });
+    }
+
+    function renderBoardTab() {
+      ensureBoardSubscription();
+      var baseSum = C.studyDaySummary(S, selDay, liveSec || 0, Date.now());
+      var draft = shareDraft || {
+        day: selDay,
+        subjects: baseSum.goals.map(function (g) { return g.subject; }).join('、') || '',
+        minutes: baseSum.studiedMin,
+        goalHours: baseSum.goalHours,
+        achieved: baseSum.achieved,
+        text: ''
+      };
+      shareDraft = null;
+
+      var comp = d('background:#fff;border:1px solid #e8dfd2;border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:8px');
+      if (comp.setAttribute) comp.setAttribute('data-study-board-composer', '1');
+      comp.appendChild(d('font-size:14px;font-weight:800;color:#2b2620', '分享讀書成果到交流版'));
+
+      var metaRow = d('display:flex;gap:6px;flex-wrap:wrap;align-items:center');
+      var subF = document.createElement('input');
+      subF.type = 'text'; subF.value = draft.subjects; subF.placeholder = '讀了什麼科目（例：病理學、藥理學）'; subF.maxLength = 80;
+      if (subF.setAttribute) subF.setAttribute('data-board-subjects', '1');
+      subF.style.cssText = 'flex:1;min-width:150px;padding:8px 10px;border:1px solid #dfd6c8;border-radius:10px;font-size:13px;background:#fbf7f1;color:#2b2620;outline:none;font-family:inherit;box-sizing:border-box';
+      stopInputKeys(subF);
+      metaRow.appendChild(subF);
+
+      var minF = document.createElement('input');
+      minF.type = 'number'; minF.min = '0'; minF.max = '1440'; minF.value = String(draft.minutes || 0);
+      if (minF.setAttribute) minF.setAttribute('data-board-minutes', '1');
+      minF.style.cssText = 'width:70px;padding:8px 6px;border:1px solid #dfd6c8;border-radius:10px;font-size:13px;background:#fbf7f1;color:#2b2620;outline:none;text-align:center;font-family:inherit;box-sizing:border-box';
+      stopInputKeys(minF);
+      metaRow.appendChild(minF);
+      metaRow.appendChild(d('font-size:12px;font-weight:700;color:#6f655a', '分鐘'));
+      comp.appendChild(metaRow);
+
+      var achRow = d('display:flex;align-items:center;gap:8px');
+      var achChk = document.createElement('input');
+      achChk.type = 'checkbox'; achChk.checked = !!draft.achieved;
+      if (achChk.setAttribute) achChk.setAttribute('data-board-achieved', '1');
+      achChk.style.cssText = 'width:16px;height:16px;accent-color:#2e7d5b;cursor:pointer';
+      stopInputKeys(achChk);
+      achRow.appendChild(achChk);
+      achRow.appendChild(d('font-size:13px;font-weight:700;color:#226b46', '標記為「已達成今日目標」'));
+      comp.appendChild(achRow);
+
+      var txtF = document.createElement('textarea');
+      txtF.rows = 3; txtF.maxLength = 240; txtF.value = draft.text || '';
+      txtF.placeholder = '附上想分享的心得或鼓勵大家的話…';
+      if (txtF.setAttribute) txtF.setAttribute('data-board-text', '1');
+      txtF.style.cssText = 'width:100%;padding:9px 10px;border:1px solid #dfd6c8;border-radius:10px;font-size:14px;background:#fbf7f1;color:#2b2620;outline:none;font-family:inherit;resize:vertical;box-sizing:border-box';
+      stopInputKeys(txtF);
+      comp.appendChild(txtF);
+
+      var postBtn = document.createElement('button'); postBtn.textContent = '發布分享';
+      if (postBtn.setAttribute) postBtn.setAttribute('data-board-submit', '1');
+      postBtn.style.cssText = 'border:0;border-radius:11px;padding:10px 14px;background:#2e7d5b;color:#fff;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit';
+      postBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var subVal = studyClean(subF.value, 80);
+        var minVal = Math.max(0, Math.round(Number(minF.value) || 0));
+        var msgVal = studyClean(txtF.value, 240);
+        if (!subVal && !msgVal) { notify('請填寫讀書科目或心得文字'); return; }
+        postBtn.disabled = true;
+        publishStudyPost(S, {
+          day: draft.day || selDay,
+          subjects: subVal || '綜合複習',
+          minutes: minVal,
+          goalHours: draft.goalHours || 0,
+          achieved: !!achChk.checked,
+          text: msgVal
+        }).then(function () {
+          postBtn.disabled = false;
+          txtF.value = '';
+          boardPostsMap = loadBoardCache();
+          renderBoardFeedOnly();
+          notify('已分享到讀書交流版！');
+        });
+      });
+      comp.appendChild(postBtn);
+      bodyWrap.appendChild(comp);
+
+      bodyWrap.appendChild(d('font-size:13px;font-weight:800;color:#5a5045', '大家的讀書打卡分享'));
+      feedContainer = d('display:flex;flex-direction:column;gap:8px');
+      if (feedContainer.setAttribute) feedContainer.setAttribute('data-study-board-feed', '1');
+      bodyWrap.appendChild(feedContainer);
+      renderBoardFeedOnly();
+    }
+
+    function renderBody() {
+      Object.keys(tabBtns).forEach(function (k) {
+        var on = k === activeTab;
+        tabBtns[k].style.background = on ? '#fff' : 'transparent';
+        tabBtns[k].style.color = on ? '#226b46' : '#6f655a';
+        tabBtns[k].style.boxShadow = on ? '0 2px 6px rgba(0,0,0,.08)' : 'none';
+      });
+      bodyWrap.innerHTML = '';
+      feedContainer = null;
+      if (activeTab === 'calendar') renderCalendarTab();
+      else if (activeTab === 'board') renderBoardTab();
+      else renderStatsTab();
+    }
+
+    renderBody();
     parentEl.appendChild(mk);
     return mk;
   }
@@ -1217,5 +1756,5 @@
     if (root.PetUI && root.PetUI.close) root.PetUI.close();
     current = new Lobby(petIds); current.open(petIds);
   }
-  root.PetLobby = { shared: { petPose: petPose, mkBtn: mkBtn, angDiff: angDiff, clamp: clamp, openStudyStats: openStudyStats, fmtDur: fmtDur }, start: start, current: function () { return current; } };
+  root.PetLobby = { shared: { petPose: petPose, mkBtn: mkBtn, angDiff: angDiff, clamp: clamp, openStudyStats: openStudyStats, fmtDur: fmtDur, STUDY_BOARD_DOC_ID: STUDY_BOARD_DOC_ID, publishStudyPost: publishStudyPost, toggleStudyPostLike: toggleStudyPostLike, deleteStudyPost: deleteStudyPost }, start: start, current: function () { return current; } };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -214,10 +214,12 @@ function makeClient(sharedDb, code, name, petName, goldTitle) {
   gB.ui(); gB.begin('park');
   await new Promise(r => setTimeout(r, 30));
 
-  // 1. Both joined shared park doc without top-level ts (won't pollute 椰林大廳)
-  const doc = sharedDb.docs.get('petLobby/__walk_park');
-  assert(doc && doc.kind === 'walk_shared', 'Walk presence must use petLobby/__walk_park with kind=walk_shared');
-  assert.strictEqual(doc.ts, undefined, 'Walk doc must not have top-level ts so 椰林大廳 ignores it');
+  // 1. Both joined shared park doc with exact 8-char [A-Z0-9]{8} docId + top-level numeric ts (for Firestore petLobby rules) & kind='walk_shared' (so 椰林大廳 ignores it)
+  const docId = cA.ctx.PetPlay._walkDocId('park');
+  assert(/^[A-Z0-9]{8}$/.test(docId), 'Walk docId must be exact 8-char [A-Z0-9]{8} for Firestore petLobby rules, got ' + docId);
+  const doc = sharedDb.docs.get('petLobby/' + docId);
+  assert(doc && doc.kind === 'walk_shared', 'Walk presence must use petLobby/' + docId + ' with kind=walk_shared');
+  assert(typeof doc.ts === 'number' && doc.ts > 0, 'Walk doc must have top-level numeric ts for Firestore petLobby rules');
 
   // 2. Both players see each other + online count is 2
   assert(gA.peers.WALK_B && gA.peers.WALK_B.root && gA.peers.WALK_B.pet, 'Player A must see Player B avatar & pet');

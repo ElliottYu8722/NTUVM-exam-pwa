@@ -99,17 +99,36 @@
     { id: 'walks', name: '出去玩', steps: [5, 20, 50], reward: [5, 10, 20] }
   ];
   var LOOK = {
-    hair: ['短髮', '刺蝟頭', '中分', '馬尾', '長髮', '丸子頭', '鮑伯頭', '捲髮'],
-    top: ['T 恤', '帽 T', '襯衫', '連身裙', '實驗袍', '條紋衫'],
-    bottom: ['長褲', '短褲', '裙子', '工作褲'],
-    hairCol: ['#2b2220', '#5a3a26', '#a0662e', '#e2b65a', '#c9c9cf', '#c2475b', '#3e5fae'],
-    cloth: ['#ffffff', '#2b2b33', '#e8833a', '#4aa3df', '#4caf7a', '#f07aa0', '#f6c343', '#8d6bd1', '#c0392b', '#7d8da0'],
-    skin: ['#ffe0c7', '#f5cba7', '#e0ac85', '#b9825a', '#8a5a3c']
+    body: ['瘦', '適中', '胖'],
+    hair: ['清爽短髮', '潮流刺蝟頭', '韓系中分', '高馬尾', '柔順長直髮', '氣質丸子頭', '日系鮑伯頭', '浪漫大捲髮', '雙馬尾', '狼尾層次頭', '油頭側分', '法式公主頭'],
+    top: ['T 恤', '帽 T', '襯衫', '連身裙', '實驗袍', '條紋衫', 'Polo 衫', '毛茸茸外套', '風衣外套', 'Vet life 棉連帽外套', '針織毛衣', '西裝外套', '短版針織開襟衫', '露肩澎袖上衣', '牛仔夾克', '復古棒球外套'],
+    bottom: ['長褲', '短褲', '裙子', '工作褲', '寬深色牛仔褲', '淡藍牛仔褲', '工裝褲', '百褶短裙', '優雅長裙', '休閒卡其褲', '寬版運動棉褲'],
+    hairCol: ['#2b2220', '#5a3a26', '#a0662e', '#e2b65a', '#c9c9cf', '#c2475b', '#3e5fae', '#181619', '#7a4c32', '#e8c6a8', '#e9a6b8'],
+    cloth: ['#ffffff', '#2b2b33', '#e8833a', '#4aa3df', '#4caf7a', '#f07aa0', '#f6c343', '#8d6bd1', '#c0392b', '#7d8da0', '#f5eedc', '#c8a882', '#4f6b4e', '#1e2d4d', '#6b3b2a', '#d4c4e8'],
+    skin: ['#ffe0c7', '#f5cba7', '#e0ac85', '#b9825a', '#8a5a3c'],
+    earring: ['無', '金耳釘', '銀耳釘', '金圓環', '銀圓環', '珍珠垂墜', '星星垂墜'],
+    glasses: ['無', '經典黑墨鏡', '飛行員墨鏡', '復古圓墨鏡', '貓眼墨鏡', '運動反光墨鏡', '琥珀茶墨鏡'],
+    metal: ['無', '金', '銀'],
+    thick: ['細', '中', '粗'],
+    neckCharm: ['無墜飾', '小蝴蝶', '相扣兩環', '相扣三環'],
+    vmWatch: ['無', '左手（午夜黑）', '右手（午夜黑）', '左手（星光銀）', '右手（星光銀）', '左手（香檳金）', '右手（香檳金）']
   };
   function defaultLook(g) {
-    return g === 'f'
-      ? { g: 'f', skin: 0, hair: 4, hairCol: 1, top: 0, topCol: 5, bottom: 2, botCol: 1 }
-      : { g: 'm', skin: 0, hair: 0, hairCol: 0, top: 0, topCol: 3, bottom: 0, botCol: 1 };
+    var base = g === 'f'
+      ? { g: 'f', body: 1, skin: 0, hair: 4, hairCol: 1, top: 0, topCol: 5, bottom: 2, botCol: 1 }
+      : { g: 'm', body: 1, skin: 0, hair: 0, hairCol: 0, top: 0, topCol: 3, bottom: 0, botCol: 1 };
+    base.earring = 0; base.glasses = 0;
+    base.neckMetal = 0; base.neckThick = 1; base.neckCharm = 0;
+    base.braceLMetal = 0; base.braceLThick = 1;
+    base.braceRMetal = 0; base.braceRThick = 1;
+    base.vmWatch = 0;
+    return base;
+  }
+  function normalizeLook(lk) {
+    var d = defaultLook(lk && lk.g === 'f' ? 'f' : 'm');
+    if (!lk || typeof lk !== 'object') return d;
+    for (var k in d) if (lk[k] == null) lk[k] = d[k];
+    return lk;
   }
   var XMAS_UNTIL = new Date(2027, 0, 5, 23, 59, 59).getTime();
   var CLOTHES = {
@@ -169,6 +188,8 @@
     { id: 'singa', name: '新加坡貓', sp: 'cat', tier: 'easy' },
     { id: 'bombay', name: '孟買貓', sp: 'cat', tier: 'easy' },
     { id: 'munchkin', name: '黃色曼赤肯', sp: 'cat', tier: 'easy' },
+    { id: 'flatCatOrange', name: '扁臉貓（橘貓）', sp: 'cat', tier: 'mid' },
+    { id: 'flatCatGray', name: '扁臉貓（灰色）', sp: 'cat', tier: 'mid' },
     { id: 'cockatoo', name: '巴丹鸚鵡', sp: 'bird', tier: 'hard' },
     { id: 'grey', name: '灰鸚鵡', sp: 'bird', tier: 'hard' },
     { id: 'myna', name: '八哥', sp: 'bird', tier: 'mid' },
@@ -233,7 +254,7 @@
   var ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
   function newState() {
-    return { v: 1, owner: null, coins: 100, gift100: 1, pets: [], quizSeen: {}, stats: newStats(), ach: {}, friends: [], studyLog: [], createdTs: Date.now() };
+    return { v: 1, owner: null, coins: 100, gift100: 1, pets: [], quizSeen: {}, stats: newStats(), ach: {}, friends: [], studyLog: [], studyGoals: {}, createdTs: Date.now() };
   }
   function newStats() { return { quizCorrect: 0, meals: 0, canned: 0, snacks: 0, walks: 0 }; }
   function migratePet(p) {
@@ -259,8 +280,9 @@
     if (!Array.isArray(s.friends)) s.friends = [];
     if (!s.quizSeen) s.quizSeen = {};
     if (!Array.isArray(s.studyLog)) s.studyLog = [];
+    if (!s.studyGoals || typeof s.studyGoals !== 'object' || Array.isArray(s.studyGoals)) s.studyGoals = {};
     if (!s.gift100) { s.gift100 = 1; s.coins = (s.coins || 0) + 100; }
-    if (s.owner && !s.owner.look) s.owner.look = defaultLook('m');
+    if (s.owner) s.owner.look = normalizeLook(s.owner.look);
     (s.pets || []).forEach(migratePet);
     return s;
   }
@@ -587,15 +609,88 @@
     };
   }
 
+  function getStudyGoals(s, dk) {
+    if (!s || !dk) return [];
+    if (!s.studyGoals || typeof s.studyGoals !== 'object') s.studyGoals = {};
+    var arr = s.studyGoals[dk];
+    if (!Array.isArray(arr)) return [];
+    return arr.filter(function (g) { return g && typeof g === 'object' && g.subject; });
+  }
+  function addStudyGoal(s, dk, subject, hours) {
+    if (!s || !dk) return { ok: false, msg: '日期無效' };
+    var sub = String(subject || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 24);
+    var hrs = Math.round(Number(hours) * 10) / 10;
+    if (!sub) return { ok: false, msg: '請輸入要讀的科目' };
+    if (!(hrs > 0 && hrs <= 24)) return { ok: false, msg: '請輸入正確的目標小時數（0.1～24）' };
+    if (!s.studyGoals || typeof s.studyGoals !== 'object') s.studyGoals = {};
+    if (!Array.isArray(s.studyGoals[dk])) s.studyGoals[dk] = [];
+    if (s.studyGoals[dk].length >= 16) return { ok: false, msg: '單日最多設定 16 個科目目標' };
+    var item = { id: 'sg' + Date.now().toString(36) + rid(3, ALPHA), subject: sub, hours: hrs, done: false };
+    s.studyGoals[dk].push(item);
+    return { ok: true, item: item, list: s.studyGoals[dk] };
+  }
+  function removeStudyGoal(s, dk, id) {
+    if (!s || !s.studyGoals || !Array.isArray(s.studyGoals[dk])) return false;
+    var prev = s.studyGoals[dk].length;
+    s.studyGoals[dk] = s.studyGoals[dk].filter(function (g) { return g && g.id !== id; });
+    if (!s.studyGoals[dk].length) delete s.studyGoals[dk];
+    return prev !== (s.studyGoals[dk] ? s.studyGoals[dk].length : 0);
+  }
+  function toggleStudyGoal(s, dk, id) {
+    if (!s || !s.studyGoals || !Array.isArray(s.studyGoals[dk])) return false;
+    for (var i = 0; i < s.studyGoals[dk].length; i++) {
+      if (s.studyGoals[dk][i] && s.studyGoals[dk][i].id === id) {
+        s.studyGoals[dk][i].done = !s.studyGoals[dk][i].done;
+        return s.studyGoals[dk][i].done;
+      }
+    }
+    return false;
+  }
+  function studyDaySummary(s, dk, liveSec, now) {
+    var ts = now == null ? Date.now() : now;
+    var today = dayKey(ts);
+    var goals = getStudyGoals(s, dk);
+    var goalHours = 0, doneCount = 0;
+    for (var i = 0; i < goals.length; i++) {
+      goalHours += Number(goals[i].hours) || 0;
+      if (goals[i].done) doneCount++;
+    }
+    goalHours = Math.round(goalHours * 10) / 10;
+    var goalSec = Math.round(goalHours * 3600);
+    var studiedSec = 0;
+    var log = (s && Array.isArray(s.studyLog)) ? s.studyLog : [];
+    for (var j = 0; j < log.length; j++) {
+      var it = log[j];
+      if (it && it.day === dk && it.sec > 0) studiedSec += it.sec;
+    }
+    if (dk === today && liveSec >= 1) studiedSec += Math.round(liveSec);
+    var studiedMin = Math.round(studiedSec / 60);
+    var achieved = goalSec > 0 && (studiedSec >= goalSec || (goals.length > 0 && doneCount === goals.length));
+    var pct = goalSec > 0 ? Math.min(100, Math.round(studiedSec / goalSec * 100)) : 0;
+    return {
+      day: dk,
+      goals: goals,
+      goalHours: goalHours,
+      goalSec: goalSec,
+      doneCount: doneCount,
+      studiedSec: studiedSec,
+      studiedMin: studiedMin,
+      achieved: achieved,
+      pct: pct
+    };
+  }
+
   root.PetCore = {
     CFG: CFG, CLOTHES: CLOTHES, BREEDS: BREEDS, MUSCLE: MUSCLE, MEALS: MEALS, SNACKS: SNACKS, TOYS: TOYS,
     TRICKS: TRICKS, ACH: ACH, renamePet: renamePet, renameOwner: renameOwner, FOOD: FOOD, GEAR: GEAR, SPECIES: SPECIES, EXOTIC_SP: EXOTIC_SP, adoptGroupOf: adoptGroupOf, spOf: spOf, food: food, gearSet: gearSet, gearOf: gearOf,
-    goText: goText, trickOk: trickOk, feedStyle: feedStyle, FEED_STYLE: FEED_STYLE, mammal: mammal, clothOk: clothOk, LOOK: LOOK, defaultLook: defaultLook, migrate: migrate, snackList: snackList,
+    goText: goText, trickOk: trickOk, feedStyle: feedStyle, FEED_STYLE: FEED_STYLE, mammal: mammal, clothOk: clothOk, LOOK: LOOK, defaultLook: defaultLook, normalizeLook: normalizeLook, migrate: migrate, snackList: snackList,
     equip: equip, useToy: useToy, learn: learn, perform: perform, trimNails: trimNails, nailDue: nailDue, rid: rid,
     breed: breed, dayKey: dayKey, monthKey: monthKey, newState: newState, createOwner: createOwner,
     need: need, ageText: ageText, ageDays: ageDays, bcsLabel: bcsLabel, adopt: adopt, removePet: removePet, tick: tick,
     feed: feed, snack: snack, canPlay: canPlay, playFinish: playFinish, buyItem: buyItem, wear: wear,
-    care: care, upgrade: upgrade, awardQuiz: awardQuiz, recordStudy: recordStudy, studyStats: studyStats, findPet: findPet, overdueCare: overdueCare,
+    care: care, upgrade: upgrade, awardQuiz: awardQuiz, recordStudy: recordStudy, studyStats: studyStats,
+    getStudyGoals: getStudyGoals, addStudyGoal: addStudyGoal, removeStudyGoal: removeStudyGoal, toggleStudyGoal: toggleStudyGoal, studyDaySummary: studyDaySummary,
+    findPet: findPet, overdueCare: overdueCare,
     xmasOpen: function (t) { return (t == null ? Date.now() : t) <= XMAS_UNTIL; }
   };
 })(typeof window !== 'undefined' ? window : globalThis);

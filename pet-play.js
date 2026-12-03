@@ -850,9 +850,9 @@
     this.camPos = new T.Vector3(this.rig.position.x, 4.5, this.rig.position.z + 8.5);
     this.cam.position.copy(this.camPos);
     this.hud(); this.resize(); this.mapInit();
-    this.startWalkPresence();
     this.onResize = function () { self.resize(); }; window.addEventListener('resize', this.onResize);
     this.state = 'play'; this.last = 0;
+    this.startWalkPresence();
     this.onFrame = function (ts) { self.frame(ts); }; this.raf = requestAnimationFrame(this.onFrame);
   };
   Game.prototype.resize = function () {
@@ -1377,7 +1377,14 @@
       x.beginPath(); x.arc(rx, rz, 6, 0, Math.PI * 2); x.fill(); x.stroke();
     }
   };
-  var WALK_COL = 'petLobby', WALK_PREFIX = '__walk_', WALK_TTL = 45000;
+  var WALK_COL = 'petLobby', WALK_TTL = 90000;
+  var WALK_DOC_IDS = { grass: 'WALKGRAS', forest: 'WALKFRST', park: 'WALKPARK' };
+  function walkDocId(sceneId) {
+    if (WALK_DOC_IDS[sceneId]) return WALK_DOC_IDS[sceneId];
+    var clean = String(sceneId || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);
+    while (clean.length < 4) clean += '0';
+    return 'WALK' + clean; // Exact 8-char [A-Z0-9]{8} for Firestore petLobby rules
+  }
   function walkDb() { return root.db && typeof root.db.collection === 'function' ? root.db : null; }
   function walkFieldDelete() {
     return root.firebase && root.firebase.firestore && root.firebase.firestore.FieldValue && typeof root.firebase.firestore.FieldValue.delete === 'function'
@@ -1393,21 +1400,30 @@
     var self = this, d = walkDb();
     var S = root.PetUI && root.PetUI.state ? root.PetUI.state() : null;
     var o = S && S.owner;
-    if (!d || !o || !o.friendCode || !this.sceneId) return;
-    var docRef = d.collection(WALK_COL).doc(WALK_PREFIX + this.sceneId);
+    if (!d || !this.sceneId) return;
+    var docId = walkDocId(this.sceneId);
+    var docRef = d.collection(WALK_COL).doc(docId);
     try {
       this.walkUnsub = docRef.onSnapshot(function (snap) {
         if (self.state === 'closed' || self.state === 'done') return;
         var data = snap && snap.exists ? snap.data() : null;
         self.syncWalkPeers((data && data.members) || {});
-      }, function () {});
+      }, function (err) {
+        if (typeof console !== 'undefined' && console.warn) console.warn('[walk] snapshot error:', err && (err.code || err.message || err));
+      });
     } catch (e) {}
+    if (!o || !o.friendCode) return;
     this.pushWalkPresence(true);
     this._walkHb = setInterval(function () {
       if (self.state !== 'play') return;
       self.pruneWalkPeers();
       self.pushWalkPresence(true);
     }, 12000);
+    this._onWalkUnload = function () { self.stopWalkPresence(); };
+    if (typeof window !== 'undefined' && window.addEventListener) {
+      window.addEventListener('pagehide', this._onWalkUnload);
+      window.addEventListener('beforeunload', this._onWalkUnload);
+    }
   };
   Game.prototype.pushWalkPresence = function (force) {
     var self = this, d = walkDb();
@@ -1427,7 +1443,15 @@
     this._walkLastSent = now;
     var rx = this.rig.position.x, rz = this.rig.position.z, rry = this.rig.rotation.y;
     var px = this.pet ? this.pet.position.x : rx, py = this.pet ? this.pet.position.y : 0, pz = this.pet ? this.pet.position.z : rz, pry = this.pet ? this.pet.rotation.y : rry;
-    if (this.inCart && this.pet) { px = rx; py = this.seatY || 0.6; pz = rz; pry = rry; }
+    if (this.seatedBench) {
+      rx = this.seatedBench.seatX; rz = this.seatedBench.seatZ; rry = this.seatedBench.ry;
+    } else if (this.inCart && this.pet) {
+      px = rx; py = this.seatY || 0.6; pz = rz; pry = rry;
+    } else if (!this.owner && this.pet) {
+      rx = px - Math.sin(pry) * 0.9;
+      rz = pz - Math.cos(pry) * 0.9;
+      rry = pry;
+    }
     var act = this.seatedBench ? 'sit' : (this._lastWalkAct || 'idle');
     var goldTitle = (root.PetLeaderboard && root.PetLeaderboard.getActiveTitle) ? root.PetLeaderboard.getActiveTitle() : '';
     var entry = {
@@ -1445,32 +1469,40 @@
     };
     this._walkLastPos = { x: entry.x, z: entry.z, px: entry.px, pz: entry.pz, act: entry.act };
     var members = {}; members[o.friendCode] = entry;
-    var docRef = d.collection(WALK_COL).doc(WALK_PREFIX + this.sceneId);
+    var docRef = d.collection(WALK_COL).doc(walkDocId(this.sceneId));
     try {
-      docRef.set({ kind: 'walk_shared', sceneId: this.sceneId, updatedAt: now, members: members }, { merge: true }).catch(function () {});
+      docRef.set({ kind: 'walk_shared', sceneId: this.sceneId, ts: now, updatedAt: now, members: members }, { merge: true }).catch(function (err) {
+        if (typeof console !== 'undefined' && console.warn) console.warn('[walk] write error:', err && (err.code || err.message || err));
+      });
     } catch (e) {}
   };
   Game.prototype.stopWalkPresence = function () {
     if (this._walkTimer) { clearTimeout(this._walkTimer); this._walkTimer = 0; }
     if (this._walkHb) { clearInterval(this._walkHb); this._walkHb = 0; }
+    if (this._onWalkUnload && typeof window !== 'undefined' && window.removeEventListener) {
+      window.removeEventListener('pagehide', this._onWalkUnload);
+      window.removeEventListener('beforeunload', this._onWalkUnload);
+      this._onWalkUnload = null;
+    }
     if (this.walkUnsub) { try { this.walkUnsub(); } catch (e) {} this.walkUnsub = null; }
     var d = walkDb();
     var S = root.PetUI && root.PetUI.state ? root.PetUI.state() : null;
     var o = S && S.owner;
     if (!d || !o || !o.friendCode || !this.sceneId) return;
-    var docRef = d.collection(WALK_COL).doc(WALK_PREFIX + this.sceneId);
+    var docRef = d.collection(WALK_COL).doc(walkDocId(this.sceneId));
     var delVal = walkFieldDelete();
+    var now = Date.now(), sid = this.sceneId;
     try {
       if (delVal && typeof docRef.update === 'function') {
-        var patch = { updatedAt: Date.now() };
+        var patch = { ts: now, updatedAt: now };
         patch['members.' + o.friendCode] = delVal;
         docRef.update(patch).catch(function () {
           var m = {}; m[o.friendCode] = { code: o.friendCode, left: true, ts: 0 };
-          docRef.set({ members: m, updatedAt: Date.now() }, { merge: true }).catch(function () {});
+          docRef.set({ kind: 'walk_shared', sceneId: sid, ts: now, updatedAt: now, members: m }, { merge: true }).catch(function () {});
         });
       } else {
         var m2 = {}; m2[o.friendCode] = { code: o.friendCode, left: true, ts: 0 };
-        docRef.set({ members: m2, updatedAt: Date.now() }, { merge: true }).catch(function () {});
+        docRef.set({ kind: 'walk_shared', sceneId: sid, ts: now, updatedAt: now, members: m2 }, { merge: true }).catch(function () {});
       }
     } catch (e) {}
   };
@@ -1526,6 +1558,7 @@
       seen[code] = 1;
       var pr = self.peers[code];
       var petSig = m.pet ? [m.pet.breedId, m.pet.name, m.pet.bcs, m.pet.wear, m.pet.harness ? 1 : 0].join('|') : '';
+      var lookSig = JSON.stringify(m.look || {});
       if (!pr) {
         var rG = root.PetAvatar.build(m.look || null);
         rG.position.set(m.x || 0, 0, m.z || 0); rG.rotation.y = m.ry || 0;
@@ -1536,11 +1569,21 @@
         sh.rotation.x = -Math.PI / 2; sh.position.y = 0.04; rG.add(sh);
         self.scene.add(rG);
         pr = {
-          code: code, name: m.name || '玩家', root: rG, A: root.PetAvatar.newAnim(), label: lb,
+          code: code, name: m.name || '玩家', root: rG, A: root.PetAvatar.newAnim(), label: lb, lookSig: lookSig,
           pet: null, petSig: '', ps: { t: 0, phase: 0, leg: [0, 0, 0, 0], lean: 0, blink: 3 },
           data: m, waveSeen: m.wave ? m.wave.ts : 0, waveT: 0, bub: null, bubT: 0
         };
         self.peers[code] = pr;
+      } else if (lookSig !== pr.lookSig) {
+        var oldPos = pr.root.position.clone(), oldRy = pr.root.rotation.y;
+        self.scene.remove(pr.root);
+        var nG = root.PetAvatar.build(m.look || null);
+        nG.position.copy(oldPos); nG.rotation.y = oldRy;
+        if (pr.label && nG.add) nG.add(pr.label);
+        var nSh = new T.Mesh(new T.CircleGeometry(0.42, 18), new T.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.22 }));
+        nSh.rotation.x = -Math.PI / 2; nSh.position.y = 0.04; nG.add(nSh);
+        self.scene.add(nG);
+        pr.root = nG; pr.lookSig = lookSig;
       }
       if (root.PetLeaderboard && root.PetLeaderboard.syncGoldSprite) {
         root.PetLeaderboard.syncGoldSprite(pr.root, m.goldTitle || '', 2.30);
@@ -1694,5 +1737,5 @@
   function startGame(petId, opts) {
     if (current) return; current = new Game(petId, opts); current.ui();
   }
-  root.PetPlay = { start: startGame, SCENES: SCENES, MAPR: MAPR, LIMIT: LIMIT, _Game: Game, _animatePet: animatePet };
+  root.PetPlay = { start: startGame, SCENES: SCENES, MAPR: MAPR, LIMIT: LIMIT, _Game: Game, _animatePet: animatePet, _walkDocId: walkDocId };
   })(typeof window !== 'undefined' ? window : globalThis);

@@ -137,6 +137,8 @@
   };
   for (var ek in EXO) PARAMS[ek] = EXO[ek];
   PARAMS.munchkin = D({ sp: 'cat', s: SIZE.C, w: 0.95, leg: 0.42, snout: 0.03, ear: 'cat', col: '#f2c26b', col2: '#fbe3b0', col3: '#d99a3a', stripes: true });
+  PARAMS.flatCatOrange = D({ sp: 'cat', s: SIZE.C, w: 1.22, h: 1.08, l: 0.92, leg: 0.68, head: 1.28, snout: -0.08, ear: 'flatcat', tail: 'fluffy', col: '#eb9338', col2: '#fff1d9', col3: '#c86416', eyeCol: '#e38a1b', noseCol: '#df7b7b', fluffy: true, stripes: true, flatFace: true });
+  PARAMS.flatCatGray = D({ sp: 'cat', s: SIZE.C, w: 1.22, h: 1.08, l: 0.92, leg: 0.68, head: 1.28, snout: -0.08, ear: 'flatcat', tail: 'fluffy', col: '#7d8592', col2: '#dbe0e8', col3: '#4c5360', eyeCol: '#dca026', noseCol: '#69585e', fluffy: true, stripes: true, flatFace: true });
 
   function faceKit(head, U, hr, eyeAt, eyeR, eyeCol, ckCol, ringCol) {
     [-1, 1].forEach(function (sd) {
@@ -226,8 +228,6 @@
       // 1. 較厚實的金黃腹甲與甲橋，兩側帶有招牌深褐黑色大斑塊與小斑點
       upper.add(mesh(new T.CylinderGeometry(1.01, 0.9, 0.095, 24), pr.col2, 0, -0.032, 0, tw, 1, tl));
       upper.add(mesh(new T.TorusGeometry(1, 0.026, 6, 28), pr.col2, 0, 0.012, 0, tw * 1.005, tl * 1.005, 1).rotateX(Math.PI / 2));
-      // 背甲中央微隆起脊稜
-      upper.add(mesh(new T.CapsuleGeometry(0.022, tl * 1.25, 4, 8), pr.col3, 0, th * 1.56, 0).rotateX(Math.PI / 2));
       // 背甲六角盾片（含深色邊線與內部淺橄欖棕紋路）
       [
         [0, 0.92, 0, 0.2], [0, 0.78, 0.48, 0.18], [0, 0.78, -0.48, 0.18],
@@ -2195,36 +2195,113 @@
     });
 
     var head = new T.Group(); head.position.set(0, th * 0.6, tl * 0.85); upper.add(head); U.head = head; U.headBase = head.position.y;
-    head.add(mesh(sph(hr), pr.col, 0, 0, 0, 1, 0.92, 1, 0.045));
+    head.add(mesh(sph(hr), pr.col, 0, 0, 0, pr.flatFace ? 1.18 : 1, pr.flatFace ? 0.94 : 0.92, pr.flatFace ? 0.78 : 1, 0.045));
     if (pr.mask) [-1, 1].forEach(function (sd) {
       var mk = mesh(sph(hr * 0.36), pr.mask, sd * hr * 0.45, hr * 0.12, hr * 0.8, 1, 0.95, 0.4); mk.rotation.y = sd * 0.5; head.add(mk);
       var tp = mesh(sph(hr * 0.32), pr.mask, sd * hr * 0.8, hr * 0.28, hr * 0.3, 0.45, 1, 0.9); head.add(tp);
     });
     var sn = pr.snout, sz = 1 + sn * 4, sc = hr * 0.4;
     var snCol = pr.pts ? pr.col2 : (pr.sp === 'cat' ? pr.col2 : pr.col2);
-    var snY = -hr * 0.3, snZ = hr * 0.62;
-    head.add(mesh(sph(sc), snCol, 0, snY, snZ, 1, 0.78, sz, 0.05));
-    var tipZ = snZ + sc * sz;
-    head.add(mesh(sph(hr * 0.1), '#2a1a1a', 0, snY + sc * 0.5, tipZ - hr * 0.03, 1.2, 0.85, 0.9));
-    if (pr.beard) head.add(mesh(sph(hr * 0.3), pr.col2, 0, -hr * 0.55, tipZ * 0.85, 1.1, 0.8, 0.8));
+    var snY = -hr * 0.3, snZ = hr * 0.62, tipZ = snZ + sc * sz;
+    var ffDetails = pr.flatFace ? [] : null;
+    if (pr.flatFace) {
+      // 扁臉貓（異國短毛貓 / 加菲貓臉型）：寬圓扁平臉盤、高位平塌小鼻、厚實雙側嘴邊肉、立體鬍鬚與嘟嘟下巴
+      U.flatFace = true;
+      snY = -hr * 0.18; snZ = hr * 0.64; tipZ = hr * 0.84;
+      // 臉部淺色扁平吻區底層
+      var ffBase = mesh(sph(hr * 0.42), pr.col2, 0, -hr * 0.15, hr * 0.58, 1.18, 0.72, 0.44);
+      head.add(ffBase); ffDetails.push(ffBase);
+      // 雙側飽滿蓬鬆嘴邊肉（whisker pads）＋鬍鬚點＋立體鬍鬚
+      [-1, 1].forEach(function (sd) {
+        var pad = mesh(sph(hr * 0.22), pr.col2, sd * hr * 0.24, -hr * 0.17, hr * 0.69, 1.06, 0.88, 0.62, 0.03);
+        head.add(pad); ffDetails.push(pad);
+        var jowl = mesh(sph(hr * 0.42), pr.col, sd * hr * 0.76, -hr * 0.16, hr * 0.16, 0.78, 0.76, 0.72, 0.035);
+        head.add(jowl); ffDetails.push(jowl);
+        // 嘴邊肉細緻鬍鬚點與三根立體鬍鬚
+        for (var wi = 0; wi < 3; wi++) {
+          var wy = -hr * (0.12 + wi * 0.055);
+          var wdot = mesh(sph(hr * 0.018), pr.col3, sd * hr * (0.28 + (wi % 2) * 0.06), wy, hr * 0.81);
+          head.add(wdot); ffDetails.push(wdot);
+          var wh = mesh(new T.CapsuleGeometry(hr * 0.008, hr * 0.34, 3, 5), '#f8f5ef', sd * hr * 0.46, wy - hr * 0.01, hr * 0.73);
+          wh.rotation.z = Math.PI / 2 - sd * (0.14 - wi * 0.12);
+          wh.rotation.y = -sd * 0.22;
+          head.add(wh); ffDetails.push(wh);
+        }
+      });
+      // 高位平塌小圓鼻（與雙眼近乎齊平的招牌鼻折！）
+      var flatNose = mesh(sph(hr * 0.095), pr.noseCol || '#df7b7b', 0, hr * 0.01, hr * 0.79, 1.32, 0.62, 0.42);
+      head.add(flatNose); ffDetails.push(flatNose);
+      // 鼻樑深折陰影紋
+      var noseBreak = mesh(new T.CapsuleGeometry(hr * 0.022, hr * 0.22, 4, 8), pr.col3, 0, hr * 0.085, hr * 0.76, 1, 1, 0.45);
+      noseBreak.rotation.z = Math.PI / 2;
+      head.add(noseBreak); ffDetails.push(noseBreak);
+      // 圓潤短下巴
+      var chin = mesh(sph(hr * 0.15), pr.col2, 0, -hr * 0.35, hr * 0.65, 1.1, 0.68, 0.52);
+      head.add(chin); ffDetails.push(chin);
+      // 額頭 M 字虎斑紋與兩頰花紋
+      [-0.22, 0, 0.22].forEach(function (fx, fi) {
+        var fMark = mesh(new T.CapsuleGeometry(hr * 0.028, hr * (fi === 1 ? 0.26 : 0.22), 4, 6), pr.col3, fx * hr, hr * 0.44, hr * 0.63, 1, 1, 0.38);
+        fMark.rotation.z = -fx * 0.7; fMark.rotation.x = -0.35;
+        head.add(fMark); ffDetails.push(fMark);
+      });
+      [-1, 1].forEach(function (sd) {
+        [0, 1].forEach(function (ci) {
+          var cStr = mesh(new T.CapsuleGeometry(hr * 0.026, hr * 0.28, 4, 6), pr.col3, sd * hr * 0.72, hr * (0.04 - ci * 0.16), hr * 0.48, 1, 1, 0.42);
+          cStr.rotation.z = Math.PI / 2 + sd * (0.18 - ci * 0.22);
+          cStr.rotation.y = sd * 0.55;
+          head.add(cStr); ffDetails.push(cStr);
+        });
+      });
+    } else {
+      head.add(mesh(sph(sc), snCol, 0, snY, snZ, 1, 0.78, sz, 0.05));
+      head.add(mesh(sph(hr * 0.1), '#2a1a1a', 0, snY + sc * 0.5, tipZ - hr * 0.03, 1.2, 0.85, 0.9));
+      if (pr.beard) head.add(mesh(sph(hr * 0.3), pr.col2, 0, -hr * 0.55, tipZ * 0.85, 1.1, 0.8, 0.8));
+    }
 
     var dark = luma(pr.col) < 80 ? '#d9a86a' : '#3a2a22';
     [-1, 1].forEach(function (sd) {
-      var r = hr * 0.23;
-      var e = mesh(sph(r), '#14100e', sd * hr * 0.43, hr * 0.12, hr * 0.86, 1, 1, 0.6);
-      e.add(mesh(sph(r * 0.38), '#ffffff', r * 0.3, r * 0.36, r * 0.62, 1, 1, 0.6));
-      e.add(mesh(sph(r * 0.18), '#ffffff', -r * 0.3, -r * 0.3, r * 0.65, 1, 1, 0.6));
-      if (luma(pr.col) < 80 || pr.mask || pr.borderCollie) { e.scale.setScalar(0.85); e.add(mesh(sph(r * 1.3), pr.borderCollie ? '#9a5d24' : '#8a5a32', 0, 0, -r * 0.25, 1, 1, 0.45)); }
+      var r = hr * (pr.flatFace ? 0.265 : 0.23);
+      var e;
+      if (pr.flatFace) {
+        // 扁臉貓招牌大圓琥珀銅色眼＋圓瞳孔＋雙重高光＋微垂厚實上眼瞼（無辜微厭世萌感！）
+        e = mesh(sph(r), pr.eyeCol || '#e08a1e', sd * hr * 0.49, hr * 0.07, hr * 0.71, 1.04, 1.02, 0.52);
+        e.add(mesh(sph(r * 0.64), '#14100e', 0, 0, r * 0.34, 0.96, 1.02, 0.52));
+        e.add(mesh(sph(r * 0.34), '#ffffff', r * 0.28, r * 0.32, r * 0.64, 1, 1, 0.5));
+        e.add(mesh(sph(r * 0.16), '#ffffff', -r * 0.28, -r * 0.26, r * 0.66, 1, 1, 0.5));
+        // 上眼瞼弧線（微壓眼上緣，塑造扁臉貓獨特呆萌微皺神態）
+        var lid = mesh(new T.CapsuleGeometry(hr * 0.042, hr * 0.34, 4, 8), pr.col, sd * hr * 0.49, hr * 0.29, hr * 0.74, 1, 0.8, 0.65);
+        lid.rotation.z = Math.PI / 2 - sd * 0.14;
+        head.add(lid); ffDetails.push(lid);
+        // 內眼角淡淡淚溝陰影
+        var tear = mesh(new T.CapsuleGeometry(hr * 0.018, hr * 0.14, 3, 6), pr.col3, sd * hr * 0.24, -hr * 0.02, hr * 0.75, 1, 1, 0.4);
+        tear.rotation.z = sd * 0.26;
+        head.add(tear); ffDetails.push(tear);
+      } else {
+        e = mesh(sph(r), '#14100e', sd * hr * 0.43, hr * 0.12, hr * 0.86, 1, 1, 0.6);
+        e.add(mesh(sph(r * 0.38), '#ffffff', r * 0.3, r * 0.36, r * 0.62, 1, 1, 0.6));
+        e.add(mesh(sph(r * 0.18), '#ffffff', -r * 0.3, -r * 0.3, r * 0.65, 1, 1, 0.6));
+        if (luma(pr.col) < 80 || pr.mask || pr.borderCollie) { e.scale.setScalar(0.85); e.add(mesh(sph(r * 1.3), pr.borderCollie ? '#9a5d24' : '#8a5a32', 0, 0, -r * 0.25, 1, 1, 0.45)); }
+      }
       head.add(e); U.eyes.push(e);
-      var bg = new T.Group(); bg.position.set(sd * hr * 0.43, hr * 0.42, hr * 0.8);
+      var bg = new T.Group(); bg.position.set(sd * hr * (pr.flatFace ? 0.49 : 0.43), hr * (pr.flatFace ? 0.37 : 0.42), hr * (pr.flatFace ? 0.70 : 0.8));
       var cap2 = new T.CapsuleGeometry(hr * 0.035, hr * 0.2, 4, 8); cap2.rotateZ(Math.PI / 2);
       bg.add(new T.Mesh(cap2, toon(dark)));
       head.add(bg); U.brows.push(bg);
       var ch = new T.Mesh(new T.CircleGeometry(hr * 0.13, 16), new T.MeshBasicMaterial({ color: 0xff7aa2, transparent: true, opacity: 0.3 }));
-      ch.position.set(sd * hr * 0.62, -hr * 0.08, hr * 0.7); ch.rotation.y = sd * 0.8;
+      ch.position.set(sd * hr * (pr.flatFace ? 0.72 : 0.62), -hr * 0.08, hr * (pr.flatFace ? 0.62 : 0.7)); ch.rotation.y = sd * 0.8;
       head.add(ch); U.cheeks.push(ch);
       var eg = new T.Group(), ec = pr.earCol || (pr.pts ? pr.col2 : pr.col), kind, em;
-      if (pr.ear === 'collie') {
+      if (pr.ear === 'flatcat') {
+        // 扁臉貓專屬：低位、寬距、圓鈍小耳朵＋粉嫩內耳＋耳基絨毛
+        em = new T.Group();
+        var feh = hr * 0.34, fer = hr * 0.22;
+        em.add(mesh(new T.ConeGeometry(fer, feh, 8), ec, 0, feh * 0.42, 0, 1.05, 0.95, 0.62, 0.055));
+        em.add(mesh(sph(fer * 0.48), ec, 0, feh * 0.78, 0, 1.05, 0.65, 0.65));
+        em.add(mesh(new T.ConeGeometry(fer * 0.62, feh * 0.65, 6), '#ecc0bc', 0, feh * 0.36, hr * 0.06, 1, 1, 0.35));
+        em.add(mesh(sph(fer * 0.42), pr.col2, -sd * fer * 0.22, feh * 0.16, hr * 0.07, 0.85, 0.72, 0.55));
+        eg.position.set(sd * hr * 0.78, hr * 0.52, -hr * 0.04);
+        kind = 'up';
+      } else if (pr.ear === 'collie') {
         // 邊境牧羊犬標誌半立折耳（直立耳根＋微微前折耳尖＋粉棕內耳＋耳緣飾毛）
         em = new T.Group();
         var eh = hr * 0.62 * pr.es, er = hr * 0.30 * pr.es;
@@ -2276,10 +2353,24 @@
     var tail = new T.Group(); tail.position.set(0, th * 0.3, -tl * 0.95); tail.rotation.order = 'YXZ'; upper.add(tail); U.tail = tail;
     var tc = pr.pts ? pr.col2 : pr.col, tt = pr.tail;
     if (tt === 'long') { tail.rotation.x = pr.sp === 'cat' ? -0.35 : -0.95; tail.add(mesh(new T.CapsuleGeometry(0.05, 0.5, 4, 8), tc, 0, 0.3, 0, 1, 1, 1, 0.07)); }
-    else if (tt === 'fluffy') { tail.rotation.x = -0.9; tail.add(mesh(sph(1), tc, 0, 0.28, 0, 0.13, 0.36, 0.13, 0.05)); }
+    else if (tt === 'fluffy') { tail.rotation.x = pr.flatFace ? -0.45 : -0.9; tail.add(mesh(sph(1), tc, 0, 0.28, 0, pr.flatFace ? 0.14 : 0.13, pr.flatFace ? 0.34 : 0.36, pr.flatFace ? 0.14 : 0.13, 0.05)); }
     else if (tt === 'curl') { tail.rotation.x = -0.2; var tr = mesh(new T.TorusGeometry(0.13, 0.05, 8, 16, Math.PI * 1.5), tc, 0, 0.14, 0.02, 1, 1, 1, 0.07); tr.rotation.y = Math.PI / 2; tail.add(tr); }
     else { tail.rotation.x = -0.7; tail.add(mesh(sph(0.06), tc, 0, 0.07, 0, 1, 1.4, 1, 0.07)); }
     U.tailBase = tail.rotation.x;
+    if (pr.flatFace && ffDetails) {
+      // 扁臉貓專屬：蓬鬆胸圍毛領、圓滾厚實白襪腳掌與虎斑環紋絨毛尾
+      var ffChest = mesh(sph(1), pr.col2, 0, -th * 0.24, tl * 0.72, tw * 0.62, th * 0.56, tl * 0.38, 0.03);
+      upper.add(ffChest); ffDetails.push(ffChest);
+      var ffRuff = mesh(new T.TorusGeometry(1, 0.18, 10, 24), pr.col2, 0, -hr * 0.60, -hr * 0.10, hr * 1.06, hr * 1.06, hr * 0.80);
+      ffRuff.rotation.x = 1.18;
+      head.add(ffRuff); ffDetails.push(ffRuff);
+      [0.18, 0.32, 0.45].forEach(function (ty) {
+        var tring = mesh(new T.TorusGeometry(0.115, 0.026, 6, 16), pr.col3, 0, ty, 0);
+        tring.rotation.x = Math.PI / 2;
+        tail.add(tring); ffDetails.push(tring);
+      });
+      U.flatFaceDetails = ffDetails;
+    }
     if (pr.borderCollie) {
       // 邊境牧羊犬專屬細緻花紋與蓬鬆層次（額頭白線、白圍脖胸毛、臉頰飾毛、四肢白襪與白尾尖）
       var bcDetails = [];
@@ -3666,7 +3757,7 @@
       var tr = pickNearbyTree(sq.group.position.x, sq.group.position.z);
       if (!tr) return false;
       var ang = r() * Math.PI * 2;
-      var rad = (tr.r || 0.45) + 0.18;
+      var rad = (tr.r || 0.35) + 0.08;
       sq.tree = {
         x: tr.x, z: tr.z, r: rad,
         ang: ang,
@@ -3677,6 +3768,7 @@
       sq.tz = tr.z + Math.sin(ang) * rad;
       if (immediate) {
         sq.group.position.set(sq.tx, 0.8 + r() * 1.0, sq.tz);
+        sq.group.rotation.y = Math.atan2(sq.tree.x - sq.tx, sq.tree.z - sq.tz);
         sq.climbY = sq.group.position.y;
         sq.state = 'climb_up';
         sq.timer = 2.2 + r() * 1.5;
@@ -3726,6 +3818,10 @@
       var g = sq.group, roll = r();
       if (sq.state === 'to_tree') {
         sq.climbY = 0.08;
+        if (sq.tree) {
+          g.position.set(sq.tree.x + Math.cos(sq.tree.ang) * sq.tree.r, sq.climbY, sq.tree.z + Math.sin(sq.tree.ang) * sq.tree.r);
+          g.rotation.y = Math.atan2(sq.tree.x - g.position.x, sq.tree.z - g.position.z);
+        }
         sq.state = 'climb_up';
         sq.timer = 3.5;
         return;
@@ -3819,8 +3915,9 @@
         tail.rotation.z = Math.sin(t * 11 + ph) * 0.24;
       } else if (st === 'climb_up' || st === 'climb_down' || st === 'perch_tree') {
         var dirUp = st !== 'climb_down';
-        body.rotation.x = dirUp ? -1.42 : 1.32;
-        head.rotation.x = dirUp ? 0.45 : -0.35;
+        body.rotation.x = st === 'perch_tree' ? -1.28 : (dirUp ? -1.42 : 1.42);
+        head.rotation.x = st === 'perch_tree' ? 0.55 : (dirUp ? 0.45 : -0.35);
+        if (st === 'perch_tree') head.rotation.y = Math.sin(t * 2.6 + ph) * 0.52;
         var cl = st === 'perch_tree' ? 0 : Math.sin(t * 18 + ph);
         pFL.rotation.x = cl * 0.55; pFR.rotation.x = -cl * 0.55;
         lBL.rotation.x = -cl * 0.55; lBR.rotation.x = cl * 0.55;
@@ -3871,14 +3968,16 @@
           g.position.x = sq.tree.x + Math.cos(sq.tree.ang) * sq.tree.r;
           g.position.z = sq.tree.z + Math.sin(sq.tree.ang) * sq.tree.r;
           g.position.y = sq.climbY;
-          g.rotation.y = Math.atan2(g.position.x - sq.tree.x, g.position.z - sq.tree.z);
+          // 停駐樹幹時面向樹幹緊貼（+Z 朝樹心，搭配 body.rotation.x < 0 讓肚皮與四肢貼緊樹皮）
+          g.rotation.y = Math.atan2(sq.tree.x - g.position.x, sq.tree.z - g.position.z);
         } else if (sq.state === 'climb_down' && sq.tree) {
           sq.climbY -= dt * 1.65;
           sq.tree.ang -= dt * 0.45 * sq.tree.sideSign;
           g.position.x = sq.tree.x + Math.cos(sq.tree.ang) * sq.tree.r;
           g.position.z = sq.tree.z + Math.sin(sq.tree.ang) * sq.tree.r;
           g.position.y = Math.max(0, sq.climbY);
-          g.rotation.y = Math.atan2(sq.tree.x - g.position.x, sq.tree.z - g.position.z);
+          // 頭朝下爬樹時 +Z 朝外側，搭配 body.rotation.x > 0 (+1.42) 讓頭部朝下且肚皮與四肢緊貼樹幹（-Z 朝樹心）
+          g.rotation.y = Math.atan2(g.position.x - sq.tree.x, g.position.z - sq.tree.z);
           if (sq.climbY <= 0.04) { sq.climbY = 0; g.position.y = 0; sq.timer = 0; }
         } else {
           g.position.y = 0;
