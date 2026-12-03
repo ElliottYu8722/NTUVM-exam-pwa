@@ -542,7 +542,45 @@ function findAll(node, pred, out) {
   const syncZ = Number((syncSrc.match(/zIdx \|\| (\d+)/) || [])[1] || 0);
   assert(modalZ > battleZ && modalZ > syncZ && toastZ > modalZ, `Expected #petModal (${modalZ}) > battle (${battleZ}) & sync (${syncZ}), and #petToast (${toastZ}) > #petModal`);
 
-  console.log('PASS: pet-battle (Battle Hub, review, delete, 1/3/5 coin wager PvP/AI settlement, 30s wait screen, pet tip & modal z-index)');
+  // 11. Verify 「切換為隨機測驗回顧」 button in top-right of battle review header & data handoff to openRandomQuizFromRecord!
+  let capturedRqRec = null;
+  let petUiClosed = 0;
+  ctx.PetUI.close = () => { petUiClosed++; };
+  ctx.openRandomQuizFromRecord = (r) => { capturedRqRec = r; return Promise.resolve(); };
+  const sampleBattleRec = {
+    id: 'RV_SWITCH_1', ts: Date.now(), oppName: '機器人', myScore: 1, oppScore: 1,
+    reviewItems: [
+      { round: 1, qIdx: 1, qid: 10, text: '題目一', options: { A: '甲', B: '乙', C: '丙', D: '丁' }, images: ['img1.jpg'], answerSet: ['A'], scope: { subj: '獸醫病理學', year: '115', roundLabel: '第一次' }, ans: 'A', correct: true, timeout: false },
+      { round: 1, qIdx: 2, qid: 22, text: '題目二', options: { A: '1', B: '2', C: '3', D: '4' }, images: [], answerSet: ['C'], scope: { subj: '獸醫藥理學', year: '114', roundLabel: '第一次' }, ans: 'B', correct: false, timeout: false }
+    ]
+  };
+  const revModal1 = BT.openReview(sampleBattleRec);
+  const swBtnAll = findAll(revModal1, n => n.getAttribute('data-battle-switch-rq-review') === '1')[0];
+  assert(swBtnAll && swBtnAll.textContent === '切換為隨機測驗回顧', 'Battle review header must render top-right 切換為隨機測驗回顧 button');
+  swBtnAll.click();
+  assert.strictEqual(petUiClosed, 1, 'Switching to random quiz review must close PetUI panel');
+  assert(capturedRqRec && capturedRqRec.questions.length === 2, 'Default all-mode switch must pass all 2 battle questions');
+  assert.strictEqual(capturedRqRec.questions[0].subj, '獸醫病理學');
+  assert.strictEqual(capturedRqRec.questions[0].id, 10);
+  assert.strictEqual(capturedRqRec.questions[0].userAns, 'A');
+  assert.strictEqual(capturedRqRec.questions[0].correctAns, 'A');
+  assert.strictEqual(capturedRqRec.questions[1].userAns, 'B');
+  assert.strictEqual(capturedRqRec.questions[1].correctAns, 'C');
+  assert.strictEqual(capturedRqRec.questions[1].fallback.text, '題目二');
+
+  // Switch while filtered to 錯題／逾時 -> brings ONLY the wrong question into random quiz review!
+  capturedRqRec = null;
+  const revModal2 = BT.openReview(sampleBattleRec);
+  const fWrongBtn = findAll(revModal2, n => n.getAttribute('data-battle-review-filter') === 'wrong')[0];
+  fWrongBtn.click();
+  const swBtnWrong = findAll(revModal2, n => n.getAttribute('data-battle-switch-rq-review') === '1')[0];
+  swBtnWrong.click();
+  assert(capturedRqRec && capturedRqRec.questions.length === 1, 'Wrong-filter switch must pass only the 1 wrong question');
+  assert.strictEqual(capturedRqRec.questions[0].id, 22);
+  assert.strictEqual(capturedRqRec.questions[0].userAns, 'B');
+  assert.strictEqual(capturedRqRec.questions[0].correctAns, 'C');
+
+  console.log('PASS: pet-battle (Battle Hub, review + switch to Random Quiz review, delete, 1/3/5 coin wager PvP/AI settlement, 30s wait screen, pet tip & modal z-index)');
 })().catch(e => {
   console.error(e);
   process.exit(1);

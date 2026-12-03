@@ -3906,10 +3906,11 @@ async function openRandomQuizInMainPage(items, startIndex = 0) {
     return;
   }
 
-  // 關掉所有隨機測驗相關的視窗
+  // 關掉所有隨機測驗與寵物相關的視窗，避免遮擋主頁面
   ["random-quiz-mask", "random-quiz-records-mask"].forEach(id => {
     try { document.getElementById(id)?.remove(); } catch {}
   });
+  try { if (window.PetUI && typeof window.PetUI.close === "function") window.PetUI.close(); } catch {}
 
   // 先存筆記，並離開錯題回顧／群組模式
   try { saveNotes(state.scope ?? getScopeFromUI()); } catch {}
@@ -4421,22 +4422,27 @@ async function openRandomQuizFromRecord(rec) {
       const roundLabel = item.roundLabel || '';
       const qid = item.id;
 
-      if (!subj || !year || !roundLabel || qid == null) continue;
+      let full = null;
+      if (subj && year && roundLabel && qid != null) {
+        const key = `${subj}|${year}|${roundLabel}`;
+        if (!scopeCache[key]) {
+          try {
+            scopeCache[key] = await loadQuestionsForScope(subj, year, roundLabel);
+          } catch (e) {
+            console.error('loadQuestionsForScope failed in openRandomQuizFromRecord:', e);
+            scopeCache[key] = [];
+          }
+        }
 
-      const key = `${subj}|${year}|${roundLabel}`;
-      if (!scopeCache[key]) {
-        try {
-          scopeCache[key] = await loadQuestionsForScope(subj, year, roundLabel);
-        } catch (e) {
-          console.error('loadQuestionsForScope failed in openRandomQuizFromRecord:', e);
-          scopeCache[key] = [];
+        const qsInScope = scopeCache[key] || [];
+        if (qsInScope.length) {
+          full = qsInScope.find(q => String(q.id) === String(qid)) || null;
         }
       }
 
-      const qsInScope = scopeCache[key] || [];
-      if (!qsInScope.length) continue;
-
-      const full = qsInScope.find(q => String(q.id) === String(qid));
+      if (!full && item.fallback && (item.fallback.text || item.fallback.options)) {
+        full = item.fallback;
+      }
       if (!full) continue;
 
       // 用當時記錄的 correctAns 算 answerSet（之後改答案檔也不影響回顧）

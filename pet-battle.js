@@ -944,6 +944,76 @@
     this.card.appendChild(bd);
   };
 
+  /* ---------- 對戰回顧轉換至隨機測驗回顧畫面 ---------- */
+  function buildRandomQuizReviewRecord(rec, targetItems) {
+    var list = (Array.isArray(targetItems) && targetItems.length)
+      ? targetItems
+      : ((rec && Array.isArray(rec.reviewItems)) ? rec.reviewItems : []);
+    var okCnt = 0;
+    var questions = list.map(function (it) {
+      if (it && it.correct) okCnt++;
+      var ansSet = Array.isArray(it && it.answerSet) ? it.answerSet : [];
+      var imgs = Array.isArray(it && it.images) ? it.images.slice() : ((it && it.image) ? [it.image] : []);
+      var qid = (it && it.qid != null) ? it.qid : ((it && it.id != null) ? it.id : '');
+      return {
+        subj: (it && it.scope && it.scope.subj) || '',
+        year: String((it && it.scope && it.scope.year) || ''),
+        roundLabel: (it && it.scope && it.scope.roundLabel) || '第一次',
+        id: qid,
+        userAns: String((it && it.ans) || '').trim().toUpperCase(),
+        correctAns: ansSet.join('/'),
+        fallback: {
+          id: qid,
+          text: String((it && it.text) || ''),
+          options: (it && it.options) || {},
+          image: imgs[0] || null,
+          images: imgs,
+          explanation: String((it && it.explanation) || '')
+        }
+      };
+    });
+    return {
+      ts: (rec && rec.ts) ? new Date(rec.ts).toLocaleString() : new Date().toLocaleString(),
+      count: questions.length,
+      correctCount: okCnt,
+      questions: questions
+    };
+  }
+
+  function openInRandomQuizReview(rec, targetItems) {
+    var rqRec = buildRandomQuizReviewRecord(rec, targetItems);
+    if (!rqRec.questions.length) {
+      toast('這筆對戰記錄沒有可帶入的題目資料');
+      return Promise.resolve(false);
+    }
+    closeAll();
+    if (root.PetUI && typeof root.PetUI.close === 'function') {
+      try { root.PetUI.close(); } catch (e) {}
+    }
+    if (typeof root.openRandomQuizFromRecord === 'function') {
+      return Promise.resolve(root.openRandomQuizFromRecord(rqRec)).then(function () { return true; });
+    }
+    if (typeof root.openRandomQuizOverlay === 'function') {
+      var qs = rqRec.questions.map(function (q) {
+        return {
+          id: q.id,
+          text: q.fallback.text,
+          options: q.fallback.options,
+          image: q.fallback.image,
+          images: q.fallback.images,
+          explanation: q.fallback.explanation,
+          answerSet: q.correctAns ? q.correctAns.split(/[\/,]/).map(function (s) { return s.trim(); }).filter(Boolean) : [],
+          scope: { subj: q.subj, year: q.year, roundLabel: q.roundLabel }
+        };
+      });
+      var initialUser = rqRec.questions.map(function (q) { return q.userAns; });
+      root.openRandomQuizOverlay(qs, { startInReviewMode: true, initialUser: initialUser });
+      return Promise.resolve(true);
+    }
+    toast('找不到隨機測驗回顧模組');
+    return Promise.resolve(false);
+  }
+
   /* ---------- 對戰後答題紀錄回顧頁面 ---------- */
   function openReview(rec, opts) {
     opts = opts || {};
@@ -968,20 +1038,39 @@
       card.innerHTML = '';
       var hd = el('div', 'petbt-hd');
       var leftWrap = el('div');
-      leftWrap.style.cssText = 'display:flex;align-items:center;gap:8px';
+      leftWrap.style.cssText = 'display:flex;align-items:center;gap:8px;min-width:0;flex:1';
       if (typeof opts.onBack === 'function') {
         var backBtn = el('button', 'petbt-ghost', opts.backLabel || '返回');
         backBtn.setAttribute('data-battle-review-back', '1');
-        backBtn.style.cssText = 'padding:5px 10px;font-size:13px;border-radius:10px;background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.28)';
+        backBtn.style.cssText = 'padding:5px 10px;font-size:13px;border-radius:10px;background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.28);flex-shrink:0';
         backBtn.onclick = function () { opts.onBack(); };
         leftWrap.appendChild(backBtn);
       }
-      leftWrap.appendChild(el('b', '', '答題紀錄回顧'));
+      var titleB = el('b', '', '答題紀錄回顧');
+      titleB.style.cssText = 'font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis';
+      leftWrap.appendChild(titleB);
       hd.appendChild(leftWrap);
+
+      var rightWrap = el('div');
+      rightWrap.style.cssText = 'display:flex;align-items:center;gap:8px;flex-shrink:0';
+      if (items.length) {
+        var swBtn = el('button', '', '切換為隨機測驗回顧');
+        swBtn.type = 'button';
+        swBtn.setAttribute('data-battle-switch-rq-review', '1');
+        swBtn.style.cssText = 'border:1px solid rgba(255,210,77,.65);background:linear-gradient(135deg,#ff8040,#e04868);color:#fff;border-radius:999px;padding:6px 12px;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap;font-family:inherit;box-shadow:0 3px 10px rgba(0,0,0,.22)';
+        swBtn.onclick = function () {
+          var target = (filterMode === 'wrong')
+            ? items.filter(function (it) { return !it.correct; })
+            : items;
+          openInRandomQuizReview(rec, target.length ? target : items);
+        };
+        rightWrap.appendChild(swBtn);
+      }
       var x = el('button', 'petbt-x', '✕');
       x.setAttribute('aria-label', '關閉答題紀錄回顧');
       x.onclick = closeAll;
-      hd.appendChild(x);
+      rightWrap.appendChild(x);
+      hd.appendChild(rightWrap);
       card.appendChild(hd);
 
       var bd = el('div', 'petbt-bd');
@@ -1877,6 +1966,8 @@
     WAGER_OPTIONS: WAGER_OPTIONS,
     openHub: openHub,
     openReview: openReview,
+    openInRandomQuizReview: openInRandomQuizReview,
+    _buildRandomQuizReviewRecord: buildRandomQuizReviewRecord,
     openCreate: openCreate,
     openJoin: openJoin,
     joinRoom: joinBattleRoom,
