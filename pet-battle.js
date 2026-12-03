@@ -278,8 +278,10 @@
       '.petbt-qimgs{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}',
       '.petbt-qimgs img{max-width:100%;max-height:220px;border-radius:12px;border:1px solid #dbe4f0;object-fit:contain;background:#fff}',
       '.petbt-opts{display:flex;flex-direction:column;gap:8px}',
-      '.petbt-opt{display:flex;align-items:flex-start;gap:10px;text-align:left;border:1.5px solid #d7dfec;background:#fff;color:#1b2436;border-radius:14px;padding:12px 14px;font-size:15px;line-height:1.45;cursor:pointer;font-family:inherit;font-weight:600;transition:background .15s,border-color .15s}',
-      '.petbt-opt:hover{border-color:#ff8040;background:#fff7f3}',
+      '.petbt-opt{display:flex;align-items:flex-start;gap:10px;text-align:left;border:1.5px solid #d7dfec;background:#fff;color:#1b2436;border-radius:14px;padding:12px 14px;font-size:15px;line-height:1.45;cursor:pointer;font-family:inherit;font-weight:600;transition:background .15s,border-color .15s;-webkit-tap-highlight-color:transparent;outline:none;user-select:none;-webkit-user-select:none}',
+      '.petbt-opt:focus{outline:none}',
+      '.petbt-opt:focus-visible{box-shadow:0 0 0 2px rgba(255,128,64,.45)}',
+      '@media (hover:hover) and (pointer:fine){.petbt-opts:not(.no-hover) .petbt-opt:not(:disabled):hover{border-color:#ff8040;background:#fff7f3}}',
       '.petbt-opt.ok{background:#e7f9ee;border-color:#22a055;color:#0e4f28}',
       '.petbt-opt.bad{background:#fdecec;border-color:#d94444;color:#6e1717}',
       '.petbt-opt-k{flex:none;width:26px;height:26px;border-radius:50%;background:#eef2f9;color:#2b364d;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:13px}',
@@ -509,6 +511,11 @@
 
     var q = rQs[this.curQIdx];
     this.locked = false;
+    try {
+      if (typeof document !== 'undefined' && document.activeElement && typeof document.activeElement.blur === 'function') {
+        document.activeElement.blur();
+      }
+    } catch (e) {}
     this.card.innerHTML = '';
 
     // Top Battle HUD (Scoreboard + Per-Question Countdown Timer)
@@ -568,21 +575,34 @@
       bd.appendChild(imgWrap);
     }
 
-    var optsWrap = el('div', 'petbt-opts');
+    var optsWrap = el('div', 'petbt-opts no-hover');
+    var unlockHover = function (e) {
+      if (e && e.pointerType === 'touch') return;
+      if (optsWrap.className.indexOf('no-hover') >= 0) {
+        optsWrap.className = 'petbt-opts';
+      }
+    };
+    optsWrap.addEventListener('pointermove', unlockHover);
+    optsWrap.addEventListener('mousemove', unlockHover);
     var optBtns = {};
     ['A', 'B', 'C', 'D'].forEach(function (k) {
       if (!q.options || q.options[k] == null) return;
       var b = el('button', 'petbt-opt');
+      b.type = 'button';
       b.setAttribute('data-battle-opt', k);
       b.appendChild(el('span', 'petbt-opt-k', k));
       var tx = el('span', '', String(q.options[k]));
       b.appendChild(tx);
-      b.onclick = function () { self.submitAnswer(k, q, optBtns); };
+      b.onclick = function () {
+        if (typeof b.blur === 'function') b.blur();
+        self.submitAnswer(k, q, optBtns);
+      };
       optBtns[k] = b;
       optsWrap.appendChild(b);
     });
     bd.appendChild(optsWrap);
     this.card.appendChild(bd);
+    bd.scrollTop = 0;
 
     // Start per-question countdown timer!
     this.startQuestionTimer(q, optBtns);

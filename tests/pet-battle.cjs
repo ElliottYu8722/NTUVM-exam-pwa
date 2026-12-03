@@ -106,7 +106,9 @@ function findAll(node, pred, out) {
   assert.strictEqual(sess.splashEl, null, 'Round 1 animation must close and switch to quiz');
   assert(sess.timerEl && sess.timerEl.getAttribute('data-battle-timer') === '1', 'Countdown timer must be displayed');
 
-  // Round 1 Q1: answer correctly
+  // Round 1 Q1: answer correctly -> verify Q2 renders cleanly with no residual option highlight/hover/focus
+  let blurredCount = 0;
+  ctx.document.activeElement = { blur() { blurredCount++; } };
   const r1q1Ans = sampleQs[0].answerSet[0];
   const r1q1Btn = findAll(sess.card, n => n.getAttribute('data-battle-opt') === r1q1Ans)[0];
   assert(r1q1Btn, 'Option button must exist for R1Q1');
@@ -114,6 +116,18 @@ function findAll(node, pred, out) {
   await new Promise(r => setTimeout(r, 35));
   assert.strictEqual(sess.myScore, 1, 'Correct answer must increment score');
   assert.strictEqual(sess.curQIdx, 1, 'Should advance to Q2');
+  assert(blurredCount >= 1, 'Advancing to next question must blur activeElement to clear residual focus');
+  const q2OptsWrap = findAll(sess.card, n => String(n.className || '').includes('petbt-opts'))[0];
+  assert(q2OptsWrap && q2OptsWrap.className.includes('no-hover'), 'Next question options must start with no-hover to prevent sticky hover trace');
+  const q2OptBtns = findAll(sess.card, n => n.getAttribute('data-battle-opt'));
+  assert(q2OptBtns.length > 0 && q2OptBtns.every(b => b.className === 'petbt-opt' && !b.disabled), 'Next question option buttons must have clean state with no ok/bad residual classes');
+  // Simulate desktop mouse move -> unlocks hover naturally
+  (q2OptsWrap.listeners.mousemove || []).forEach(fn => fn({ pointerType: 'mouse' }));
+  assert.strictEqual(q2OptsWrap.className, 'petbt-opts', 'Desktop mousemove should re-enable hover');
+  // Verify CSS guards sticky hover on touch devices & disables tap highlight
+  const battleCss = head.children.map(c => c.textContent).join('');
+  assert(battleCss.includes('@media (hover:hover) and (pointer:fine)'), 'Battle option hover must be gated behind fine-pointer media query');
+  assert(battleCss.includes('-webkit-tap-highlight-color:transparent'), 'Battle option must suppress mobile tap highlight trace');
 
   // Round 1 Q2: simulate timer hitting 0 -> MUST auto-advance to Round 2 animation!
   sess.onTimeout(sampleQs[1], {});
