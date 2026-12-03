@@ -13,7 +13,13 @@
   var MEMBER_TTL = 55000, MEDIA_MEMBER_TTL = 10 * 60 * 1000, TEMP_ROOM_TTL = 2 * 3600 * 1000, STUDY_COINS = 2;
   var TOUCH_EVS = ['touchstart', 'touchmove', 'touchend', 'touchcancel'];
   var ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-  var ICE_CFG = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }] };
+  var ICE_CFG = {
+    iceServers: [
+      { urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302', 'stun:stun2.l.google.com:19302', 'stun:stun3.l.google.com:19302', 'stun:stun4.l.google.com:19302'] },
+      { urls: 'stun:stun.cloudflare.com:3478' }
+    ],
+    iceCandidatePoolSize: 4
+  };
 
   function db() { return root.db && typeof root.db.collection === 'function' ? root.db : null; }
   function S() { return root.PetUI && root.PetUI.state ? root.PetUI.state() : null; }
@@ -710,16 +716,36 @@
     return { group: g, obs: obs, boxes: boxes, table: table, chairs: chairs, whiteboard: wb, walls: walls, seatCount: seatCount };
   }
 
-  /* ---------- WebRTC 群組語音通話管理 ---------- */
+  /* ---------- WebRTC 群組語音與視訊通話管理（序列化信令＋roomDoc.rtc 穩定傳遞＋自動重連） ---------- */
+  function serializeDesc(d) {
+    if (!d || typeof d !== 'object') return null;
+    if (d.sdpTracks) return { type: d.type, sdpTracks: d.sdpTracks };
+    return { type: String(d.type || ''), sdp: String(d.sdp || '') };
+  }
+  function serializeIce(c) {
+    if (!c || typeof c !== 'object') return null;
+    var cand = c.candidate != null ? String(c.candidate) : '';
+    if (!cand) return null;
+    var out = { candidate: cand };
+    if (c.sdpMid != null) out.sdpMid = String(c.sdpMid);
+    if (c.sdpMLineIndex != null) out.sdpMLineIndex = Number(c.sdpMLineIndex);
+    if (c.usernameFragment != null) out.usernameFragment = String(c.usernameFragment);
+    return out;
+  }
+
   function GroupVoice(roomId, myCode, onUpdate) {
     this.roomId = roomId;
     this.myCode = myCode;
     this.onUpdate = onUpdate || function () {};
+    this.sessionId = rid(6);
+    this.startedAt = Date.now();
     this.active = false;
     this.passive = false;
+    this.micOn = false;
     this.muted = false;
     this.camOn = false;
     this.screenOn = false;
+    this.audioBlocked = false;
     this.localStream = null;
     this.camStream = null;
     this.screenStream = null;
@@ -731,42 +757,147 @@
     this.needRenegotiate = {};
     this.pendingIce = {};
     this.peerMediaState = {};
+    this.peerSessions = {};
+    this.peerConnState = {};
+    this.peerQueue = {};
+    this.iceRestartCount = {};
+    this.iceRestartTimers = {};
+    this.needOfferSentAt = {};
+    this.lastOfferSentAt = {};
+    this.outRtc = {};
+    this.rtcInFlight = {};
+    this.rtcDirty = {};
+    this.inRtcSeen = {};
+    this.lastRoomRtc = null;
+    this.sigSeq = 0;
     this.sigUnsub = null;
     this.seenSigs = {};
   }
+  GroupVoice.prototype.syncActiveFlag = function () {
+    this.active = !!(this.micOn || this.camOn || this.screenOn);
+  };
+  GroupVoice.prototype.enqueuePeer = function (code, task) {
+    var self = this;
+    var prev = this.peerQueue[code] || Promise.resolve();
+    var next = prev.then(function () {
+      try { return task(); } catch (e) {}
+    }, function () {
+      try { return task(); } catch (e) {}
+    });
+    this.peerQueue[code] = next.catch(function () {});
+    return next;
+  };
+  GroupVoice.prototype.replayMedia = function () {
+    var self = this, anyBlocked = false;
+    Object.keys(this.audios).forEach(function (k) {
+      var au = self.audios[k];
+      if (!au || typeof au.play !== 'function') return;
+      try {
+        var p = au.play();
+        if (p && typeof p.then === 'function') {
+          p.then(function () {
+            if (self.audioBlocked) { self.audioBlocked = false; self.onUpdate(); }
+          }, function () {
+            anyBlocked = true;
+            if (!self.audioBlocked) { self.audioBlocked = true; self.onUpdate(); }
+          });
+        }
+      } catch (e) {}
+    });
+    if (!anyBlocked && this.audioBlocked && !Object.keys(this.audios).length) {
+      this.audioBlocked = false;
+    }
+  };
   GroupVoice.prototype.join = function () {
     var self = this;
-    if (this.active) return Promise.resolve({ ok: true, msg: '已在通話中' });
-    this.active = true;
+    if (this.micOn) return Promise.resolve({ ok: true, msg: '已在通話中' });
+    this.micOn = true;
+    this.syncActiveFlag();
     this.muted = false;
+    this.replayMedia();
     var md = typeof navigator !== 'undefined' && navigator.mediaDevices && typeof navigator.mediaDevices.getUserMedia === 'function';
     var p = md
-      ? navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }).then(function (st) {
+      ? navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }).then(function (st) {
           self.localStream = st;
           return { ok: true, hasMic: true };
         }, function () {
-          return { ok: true, hasMic: false };
+          return navigator.mediaDevices.getUserMedia({ audio: true }).then(function (st) {
+            self.localStream = st;
+            return { ok: true, hasMic: true };
+          }, function () {
+            return { ok: true, hasMic: false };
+          });
         })
       : Promise.resolve({ ok: true, hasMic: false });
     return p.then(function (res) {
-      if (!self.active) return { ok: false, msg: '已取消' };
+      if (!self.micOn) {
+        if (self.localStream && self.localStream.getTracks) {
+          self.localStream.getTracks().forEach(function (tr) { try { tr.stop(); } catch (e) {} });
+        }
+        self.localStream = null;
+        return { ok: false, msg: '已取消' };
+      }
+      self.syncActiveFlag();
       self.listenSignals();
+      self.renegotiateAll();
+      self.replayMedia();
       self.onUpdate();
       return { ok: true, hasMic: res.hasMic, msg: res.hasMic ? '已加入群組語音通話 🎙️' : '已加入通話（無麥克風，僅收聽模式）' };
     });
   };
+  GroupVoice.prototype.leaveVoice = function () {
+    var st = this.localStream;
+    this.micOn = false;
+    this.muted = false;
+    this.localStream = null;
+    if (st && st.getTracks) {
+      st.getTracks().forEach(function (tr) { try { tr.stop(); } catch (e) {} });
+    }
+    if (!this.camOn && !this.screenOn) {
+      if (Object.keys(this.remoteVideos).length > 0) {
+        // 若仍在觀看他人視訊／螢幕分享，保留連線只移除自己麥克風軌
+        Object.keys(this.peers).forEach(function (code) {
+          var pc = this.peers[code], sd = this.senders[code];
+          if (pc && sd && sd.audio && pc.removeTrack) {
+            try { pc.removeTrack(sd.audio); } catch (e) {}
+            delete sd.audio;
+          }
+        }, this);
+        this.passive = true;
+        this.syncActiveFlag();
+        this.renegotiateAll();
+        this.onUpdate();
+        return;
+      }
+      this.leave();
+      return;
+    }
+    Object.keys(this.peers).forEach(function (code) {
+      var pc = this.peers[code], sd = this.senders[code];
+      if (pc && sd && sd.audio && pc.removeTrack) {
+        try { pc.removeTrack(sd.audio); } catch (e) {}
+        delete sd.audio;
+      }
+    }, this);
+    this.syncActiveFlag();
+    this.renegotiateAll();
+    this.onUpdate();
+  };
   GroupVoice.prototype.attachExtraTracks = function (peerCode, pc) {
     if (!pc || !pc.addTrack) return;
     var sd = this.senders[peerCode] = this.senders[peerCode] || {};
-    if (this.localStream && !sd.audio && this.localStream.getAudioTracks) {
+    if (this.micOn && this.localStream && !sd.audio && this.localStream.getAudioTracks) {
       var at = this.localStream.getAudioTracks()[0];
-      if (at && at.readyState !== 'ended') sd.audio = pc.addTrack(at, this.localStream);
+      if (at && at.readyState !== 'ended') {
+        at.enabled = !this.muted;
+        sd.audio = pc.addTrack(at, this.localStream);
+      }
     }
-    if (this.camStream && !sd.cam && this.camStream.getVideoTracks) {
+    if (this.camOn && this.camStream && !sd.cam && this.camStream.getVideoTracks) {
       var vt = this.camStream.getVideoTracks()[0];
       if (vt && vt.readyState !== 'ended') sd.cam = pc.addTrack(vt, this.camStream);
     }
-    if (this.screenStream && !sd.screen && this.screenStream.getVideoTracks) {
+    if (this.screenOn && this.screenStream && !sd.screen && this.screenStream.getVideoTracks) {
       var st = this.screenStream.getVideoTracks()[0];
       if (st && st.readyState !== 'ended') sd.screen = pc.addTrack(st, this.screenStream);
     }
@@ -776,6 +907,7 @@
     var sd = this.senders[peerCode];
     if (!sd) return false;
     var activeSenders = [];
+    if (sd.audio && this.micOn) activeSenders.push(sd.audio);
     if (sd.cam && this.camOn) activeSenders.push(sd.cam);
     if (sd.screen && this.screenOn) activeSenders.push(sd.screen);
     if (!activeSenders.length) return false;
@@ -797,26 +929,45 @@
     if (!q || !q.length || !pc || !pc.addIceCandidate) return;
     this.pendingIce[peerCode] = [];
     q.forEach(function (cand) {
-      try { pc.addIceCandidate(cand).catch(function () {}); } catch (e) {}
+      var cleanCand = serializeIce(cand);
+      if (!cleanCand) return;
+      try { pc.addIceCandidate(cleanCand).catch(function () {}); } catch (e) {}
     });
   };
-  GroupVoice.prototype.renegotiatePeer = function (code) {
-    var self = this, pc = this.peers[code];
-    if (!pc || !pc.createOffer) return;
-    this.attachExtraTracks(code, pc);
-    if (this.makingOffer[code] || (pc.signalingState && pc.signalingState !== 'stable')) {
-      this.needRenegotiate[code] = true;
-      return;
-    }
-    this.needRenegotiate[code] = false;
-    this.makingOffer[code] = true;
-    pc.createOffer().then(function (off) {
-      if (self.peers[code] !== pc) return;
-      return pc.setLocalDescription(off).then(function () { self.sendSignal(code, 'offer', off); });
-    }).catch(function () {
-      if (self.peers[code] === pc) self.needRenegotiate[code] = true;
-    }).then(function () {
-      self.makingOffer[code] = false;
+  GroupVoice.prototype.renegotiatePeer = function (code, opts) {
+    var self = this;
+    var iceRestart = !!(opts && opts.iceRestart);
+    return this.enqueuePeer(code, function () {
+      var pc = self.peers[code];
+      if (!pc || !pc.createOffer) return;
+      self.attachExtraTracks(code, pc);
+      // 僅收聽模式（無麥克風、無鏡頭、無螢幕）若擔任 offerer，確保至少有一個 recvonly audio transceiver
+      if (self.micOn && !self.localStream && !self.camOn && !self.screenOn && typeof pc.addTransceiver === 'function' && typeof pc.getTransceivers === 'function') {
+        var hasAudioTr = (pc.getTransceivers() || []).some(function (t) {
+          return (t.sender && t.sender.track && t.sender.track.kind === 'audio') || (t.receiver && t.receiver.track && t.receiver.track.kind === 'audio');
+        });
+        if (!hasAudioTr) {
+          try { pc.addTransceiver('audio', { direction: 'recvonly' }); } catch (e) {}
+        }
+      }
+      if (self.makingOffer[code] || (pc.signalingState && pc.signalingState !== 'stable')) {
+        self.needRenegotiate[code] = true;
+        return;
+      }
+      self.needRenegotiate[code] = false;
+      self.makingOffer[code] = true;
+      var offerOpts = iceRestart ? { iceRestart: true } : undefined;
+      return (offerOpts ? pc.createOffer(offerOpts) : pc.createOffer()).then(function (off) {
+        if (self.peers[code] !== pc) return;
+        return pc.setLocalDescription(off).then(function () {
+          self.lastOfferSentAt[code] = Date.now();
+          self.sendSignal(code, 'offer', serializeDesc(off));
+        });
+      }).catch(function () {
+        if (self.peers[code] === pc) self.needRenegotiate[code] = true;
+      }).then(function () {
+        self.makingOffer[code] = false;
+      });
     });
   };
   GroupVoice.prototype.renegotiateAll = function () {
@@ -825,6 +976,17 @@
       self.renegotiatePeer(code);
     });
   };
+  GroupVoice.prototype.restartPeer = function (code) {
+    if (!code) return;
+    var pc = this.peers[code];
+    if (pc && (this.active || this.myCode < code)) {
+      this.renegotiatePeer(code, { iceRestart: true });
+    } else {
+      this.dropPeer(code);
+      this.sendSignal(code, 'need_offer', { sid: this.sessionId, ts: Date.now() });
+    }
+    this.onUpdate();
+  };
   GroupVoice.prototype.stopStreamKind = function (kind) {
     var key = kind === 'screen' ? 'screenStream' : 'camStream';
     var flag = kind === 'screen' ? 'screenOn' : 'camOn';
@@ -832,6 +994,8 @@
     var streamId = (st && st.id) || '';
     this[flag] = false;
     this[key] = null;
+    var hasPeers = Object.keys(this.peers).length > 0;
+    if (hasPeers) this.passive = true;
     Object.keys(this.peers).forEach(function (code) {
       var pc = this.peers[code], sd = this.senders[code];
       if (pc && sd && sd[kind] && pc.removeTrack) {
@@ -843,6 +1007,7 @@
     if (st && st.getTracks) {
       st.getTracks().forEach(function (tr) { try { tr.stop(); } catch (e) {} });
     }
+    this.syncActiveFlag();
     this.renegotiateAll();
     this.onUpdate();
   };
@@ -854,10 +1019,17 @@
     }
     var md = typeof navigator !== 'undefined' && navigator.mediaDevices && typeof navigator.mediaDevices.getUserMedia === 'function';
     if (!md) return Promise.resolve({ ok: false, on: false, msg: '此瀏覽器不支援開啟視訊鏡頭' });
-    return navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 640 }, height: { ideal: 360 }, frameRate: { ideal: 20 } } }).then(function (st) {
+    this.replayMedia();
+    var p = navigator.mediaDevices.getUserMedia({
+      video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 360 }, frameRate: { ideal: 20 } }
+    }).catch(function () {
+      return navigator.mediaDevices.getUserMedia({ video: true });
+    });
+    return p.then(function (st) {
       self.camStream = st;
       self.camOn = true;
-      if (!self.active) { self.active = true; self.listenSignals(); }
+      self.syncActiveFlag();
+      self.listenSignals();
       var vt = st.getVideoTracks && st.getVideoTracks()[0];
       if (vt) vt.onended = function () { if (self.camOn) self.stopStreamKind('cam'); };
       self.renegotiateAll();
@@ -875,10 +1047,12 @@
     }
     var md = typeof navigator !== 'undefined' && navigator.mediaDevices && typeof navigator.mediaDevices.getDisplayMedia === 'function';
     if (!md) return Promise.resolve({ ok: false, on: false, msg: '此裝置或瀏覽器不支援分享螢幕（建議使用電腦瀏覽器）' });
+    this.replayMedia();
     return navigator.mediaDevices.getDisplayMedia({ video: true, audio: false }).then(function (st) {
       self.screenStream = st;
       self.screenOn = true;
-      if (!self.active) { self.active = true; self.listenSignals(); }
+      self.syncActiveFlag();
+      self.listenSignals();
       var vt = st.getVideoTracks && st.getVideoTracks()[0];
       if (vt) vt.onended = function () { if (self.screenOn) { self.stopStreamKind('screen'); toast('已停止分享螢幕'); } };
       self.renegotiateAll();
@@ -889,7 +1063,7 @@
     });
   };
   GroupVoice.prototype.toggleMute = function () {
-    if (!this.active) return false;
+    if (!this.micOn && !this.active) return false;
     this.muted = !this.muted;
     if (this.localStream && this.localStream.getAudioTracks) {
       this.localStream.getAudioTracks().forEach(function (tr) { tr.enabled = !this.muted; }, this);
@@ -897,37 +1071,189 @@
     this.onUpdate();
     return this.muted;
   };
+  GroupVoice.prototype.flushRoomRtc = function (toCode) {
+    var self = this, d = db();
+    var ch = this.outRtc[toCode];
+    if (!d || !ch || !this.myCode || !toCode) return;
+    if (this.rtcInFlight[toCode]) {
+      this.rtcDirty[toCode] = true;
+      return;
+    }
+    this.rtcInFlight[toCode] = true;
+    this.rtcDirty[toCode] = false;
+    var key = this.myCode + '_' + toCode;
+    var snap = {
+      from: ch.from,
+      to: ch.to,
+      sid: ch.sid,
+      ts: Date.now(),
+      sdpSeq: ch.sdpSeq || 0,
+      sdpKind: ch.sdpKind || '',
+      sdp: ch.sdp || null,
+      iceSeq: ch.iceSeq || 0,
+      ices: (ch.ices || []).slice(-30),
+      stopSeq: ch.stopSeq || 0,
+      stop: ch.stop || null,
+      needOfferSeq: ch.needOfferSeq || 0
+    };
+    var patch = { updatedTs: snap.ts };
+    patch['rtc.' + key] = snap;
+    var ref = roomDocRef(d, this.roomId, isRoomFb(this.roomId));
+    var p = typeof ref.update === 'function'
+      ? ref.update(patch).catch(function () {
+          var nested = { kind: 'discuss_room', updatedTs: snap.ts, rtc: {} };
+          nested.rtc[key] = snap;
+          return ref.set ? ref.set(nested, { merge: true }) : null;
+        })
+      : Promise.resolve();
+    p.catch(function () {}).then(function () {
+      self.rtcInFlight[toCode] = false;
+      if (self.rtcDirty[toCode] && self.outRtc[toCode]) {
+        self.flushRoomRtc(toCode);
+      }
+    });
+  };
+  GroupVoice.prototype.sendRoomRtc = function (toCode, kind, data) {
+    var ch = this.outRtc[toCode];
+    if (!ch) {
+      ch = this.outRtc[toCode] = {
+        from: this.myCode, to: toCode, sid: this.sessionId, ts: Date.now(),
+        sdpSeq: 0, sdpKind: '', sdp: null,
+        iceSeq: 0, ices: [],
+        stopSeq: 0, stop: null,
+        needOfferSeq: 0
+      };
+    }
+    ch.ts = Date.now();
+    if (kind === 'offer' || kind === 'answer') {
+      var sd = serializeDesc(data);
+      if (!sd) return;
+      ch.sdpSeq++;
+      ch.sdpKind = kind;
+      ch.sdp = sd;
+    } else if (kind === 'ice') {
+      var ic = serializeIce(data);
+      if (!ic) return;
+      ch.iceSeq++;
+      ch.ices.push({ seq: ch.iceSeq, c: ic });
+      if (ch.ices.length > 30) ch.ices = ch.ices.slice(-30);
+    } else if (kind === 'media_stop') {
+      ch.stopSeq++;
+      ch.stop = data || { kind: 'cam', streamId: '' };
+    } else if (kind === 'need_offer') {
+      ch.needOfferSeq++;
+    } else {
+      return;
+    }
+    this.flushRoomRtc(toCode);
+  };
+  GroupVoice.prototype.consumeRoomRtc = function (rtcMap) {
+    if (!rtcMap || typeof rtcMap !== 'object') return;
+    this.lastRoomRtc = rtcMap;
+    if (!this.active && !this.passive) return;
+    var self = this, now = Date.now();
+    Object.keys(rtcMap).forEach(function (k) {
+      var entry = rtcMap[k];
+      if (!entry || entry.to !== self.myCode || !entry.from || entry.from === self.myCode) return;
+      if (now - (entry.ts || 0) > 60000) return;
+      var from = entry.from;
+      var seen = self.inRtcSeen[from];
+      if (!seen || (entry.sid && seen.sid && seen.sid !== entry.sid)) {
+        if (seen && seen.sid && entry.sid && seen.sid !== entry.sid) {
+          self.dropPeer(from);
+        }
+        seen = self.inRtcSeen[from] = { sid: entry.sid || '', sdpSeq: 0, iceSeq: 0, stopSeq: 0, needOfferSeq: 0 };
+      } else if (!seen.sid && entry.sid) {
+        seen.sid = entry.sid;
+      }
+      if ((entry.sdpSeq || 0) > seen.sdpSeq && entry.sdp && entry.sdpKind) {
+        seen.sdpSeq = entry.sdpSeq;
+        self.handleSignal(from, entry.sdpKind, entry.sdp);
+      }
+      if (Array.isArray(entry.ices) && entry.ices.length) {
+        var sortedIce = entry.ices.slice().sort(function (a, b) { return (a.seq || 0) - (b.seq || 0); });
+        sortedIce.forEach(function (item) {
+          if (item && (item.seq || 0) > seen.iceSeq && item.c) {
+            seen.iceSeq = item.seq;
+            self.handleSignal(from, 'ice', item.c);
+          }
+        });
+      }
+      if ((entry.stopSeq || 0) > seen.stopSeq && entry.stop) {
+        seen.stopSeq = entry.stopSeq;
+        self.handleSignal(from, 'media_stop', entry.stop);
+      }
+      if ((entry.needOfferSeq || 0) > seen.needOfferSeq) {
+        seen.needOfferSeq = entry.needOfferSeq;
+        self.handleSignal(from, 'need_offer', { sid: entry.sid || '' });
+      }
+    });
+  };
+  GroupVoice.prototype.clearOutRtc = function (peerCode) {
+    var d = db(), delVal = fieldDelete();
+    if (!d || !this.myCode) return;
+    var targets = peerCode ? [peerCode] : Object.keys(this.outRtc);
+    if (!targets.length) return;
+    var patch = { updatedTs: Date.now() };
+    var any = false;
+    targets.forEach(function (tc) {
+      if (this.outRtc[tc]) {
+        delete this.outRtc[tc];
+        if (delVal) {
+          patch['rtc.' + this.myCode + '_' + tc] = delVal;
+          any = true;
+        }
+      }
+    }, this);
+    if (any) {
+      try {
+        var ref = roomDocRef(d, this.roomId, isRoomFb(this.roomId));
+        if (ref && typeof ref.update === 'function') ref.update(patch).catch(function () {});
+      } catch (e) {}
+    }
+  };
   GroupVoice.prototype.sendSignal = function (toCode, kind, data) {
     var d = db();
-    if (!d || (!this.active && !this.passive)) return;
-    var self = this, fb = isRoomFb(this.roomId), raw = JSON.stringify(data), now = Date.now();
-    function sendFb() {
-      return d.collection(FB_MSG_COL).add({
-        pair: FB_SIG_PREFIX + self.roomId + '_' + toCode,
-        from: self.myCode, to: toCode, name: kind, kind: kind, data: raw, text: raw, ts: now
-      }).catch(function () {});
+    if (!d || (!this.active && !this.passive && kind !== 'media_stop' && kind !== 'need_offer')) return;
+    var payload = data;
+    if (kind === 'offer' || kind === 'answer') {
+      payload = serializeDesc(data);
+      if (!payload) return;
+    } else if (kind === 'ice') {
+      payload = serializeIce(data);
+      if (!payload) return;
     }
+    var self = this, fb = isRoomFb(this.roomId);
+    if (fb) {
+      this.sendRoomRtc(toCode, kind, payload);
+      return;
+    }
+    var raw = JSON.stringify(payload), now = Date.now(), seq = ++this.sigSeq;
     try {
-      if (fb) { sendFb(); return; }
       d.collection(COL).doc(this.roomId).collection('signals').add({
-        from: this.myCode, to: toCode, kind: kind, data: raw, ts: now
+        from: this.myCode, to: toCode, kind: kind, sid: this.sessionId, seq: seq, data: raw, ts: now
       }).catch(function (err) {
-        if (isPermErr(err)) { useFallbackCol = true; roomFbMap[self.roomId] = true; sendFb(); }
+        if (isPermErr(err)) {
+          useFallbackCol = true;
+          roomFbMap[self.roomId] = true;
+          self.sendRoomRtc(toCode, kind, payload);
+        }
       });
     } catch (e) {}
   };
   GroupVoice.prototype.listenSignals = function (asPassive) {
     var self = this, d = db();
     if (asPassive) this.passive = true;
+    if (this.lastRoomRtc) this.consumeRoomRtc(this.lastRoomRtc);
     if (!d || this.sigUnsub) return;
-    function watch(fb) {
+    if (isRoomFb(this.roomId)) return; // 降級模式直接透過房間文件 rtc 欄位即時同步，不再碰 petMsg 規則限制
+    function watch() {
       if (!self.active && !self.passive) return;
       if (self.sigUnsub) { try { self.sigUnsub(); } catch (e) {} self.sigUnsub = null; }
       try {
-        var q = fb
-          ? d.collection(FB_MSG_COL).where('pair', '==', FB_SIG_PREFIX + self.roomId + '_' + self.myCode)
-          : d.collection(COL).doc(self.roomId).collection('signals').where('to', '==', self.myCode);
+        var q = d.collection(COL).doc(self.roomId).collection('signals').where('to', '==', self.myCode);
         self.sigUnsub = q.onSnapshot(function (qs) {
+          var batch = [];
           qs.forEach(function (doc) {
             if (self.seenSigs[doc.id]) return;
             self.seenSigs[doc.id] = 1;
@@ -936,19 +1262,28 @@
             if (Date.now() - (v.ts || 0) > 60000) return;
             var payload = null;
             try { payload = JSON.parse(v.data || v.text || ''); } catch (e) {}
-            if (payload) self.handleSignal(v.from, v.kind || v.name, payload);
-            if (!fb && doc.ref && doc.ref.delete) doc.ref.delete().catch(function () {});
+            if (payload) batch.push({ from: v.from, kind: v.kind || v.name, payload: payload, ts: Number(v.ts) || 0, seq: Number(v.seq) || 0, sid: v.sid || '' });
+            if (doc.ref && doc.ref.delete) doc.ref.delete().catch(function () {});
+          });
+          batch.sort(function (a, b) { return (a.ts - b.ts) || (a.seq - b.seq); });
+          batch.forEach(function (item) {
+            if (item.sid && self.peerSessions[item.from] && self.peerSessions[item.from] !== item.sid) {
+              self.dropPeer(item.from);
+            }
+            if (item.sid) self.peerSessions[item.from] = item.sid;
+            self.handleSignal(item.from, item.kind, item.payload);
           });
         }, function (err) {
-          if (!fb && isPermErr(err)) {
+          if (isPermErr(err)) {
             useFallbackCol = true;
             roomFbMap[self.roomId] = true;
-            watch(true);
+            if (self.sigUnsub) { try { self.sigUnsub(); } catch (e) {} self.sigUnsub = null; }
+            if (self.lastRoomRtc) self.consumeRoomRtc(self.lastRoomRtc);
           }
         });
       } catch (e) {}
     }
-    watch(isRoomFb(this.roomId));
+    watch();
   };
   GroupVoice.prototype.removeRemoteVideo = function (vidKey) {
     if (!this.remoteVideos[vidKey]) return false;
@@ -993,17 +1328,64 @@
     var pc = new RTCPeerConnection(ICE_CFG);
     this.peers[peerCode] = pc;
     this.pendingIce[peerCode] = this.pendingIce[peerCode] || [];
+    this.peerConnState[peerCode] = 'connecting';
+    this.iceRestartCount[peerCode] = 0;
     this.attachExtraTracks(peerCode, pc);
     pc.onicecandidate = function (ev) {
+      if (self.peers[peerCode] !== pc) return;
       if (ev && ev.candidate) self.sendSignal(peerCode, 'ice', ev.candidate);
     };
+    function handleConnChange() {
+      if (self.peers[peerCode] !== pc) return;
+      var st = pc.connectionState || pc.iceConnectionState || '';
+      var ice = pc.iceConnectionState || '';
+      if (ice === 'connected' || ice === 'completed' || st === 'connected') {
+        self.peerConnState[peerCode] = 'connected';
+        self.iceRestartCount[peerCode] = 0;
+        if (self.iceRestartTimers[peerCode]) { clearTimeout(self.iceRestartTimers[peerCode]); delete self.iceRestartTimers[peerCode]; }
+        self.replayMedia();
+        self.onUpdate();
+      } else if (ice === 'failed' || st === 'failed') {
+        self.peerConnState[peerCode] = 'failed';
+        self.onUpdate();
+        if ((self.iceRestartCount[peerCode] || 0) < 3) {
+          self.iceRestartCount[peerCode] = (self.iceRestartCount[peerCode] || 0) + 1;
+          if (self.active || self.myCode < peerCode) {
+            self.renegotiatePeer(peerCode, { iceRestart: true });
+          } else {
+            self.sendSignal(peerCode, 'need_offer', { sid: self.sessionId, ts: Date.now() });
+          }
+        }
+      } else if (ice === 'disconnected' || st === 'disconnected') {
+        self.peerConnState[peerCode] = 'disconnected';
+        self.onUpdate();
+        if (!self.iceRestartTimers[peerCode]) {
+          self.iceRestartTimers[peerCode] = setTimeout(function () {
+            delete self.iceRestartTimers[peerCode];
+            if (self.peers[peerCode] !== pc) return;
+            var curIce = pc.iceConnectionState || '';
+            if (curIce === 'disconnected' || curIce === 'failed') {
+              if (self.active || self.myCode < peerCode) self.renegotiatePeer(peerCode, { iceRestart: true });
+              else self.sendSignal(peerCode, 'need_offer', { sid: self.sessionId, ts: Date.now() });
+            }
+          }, 4000);
+        }
+      } else if (ice === 'checking' || st === 'connecting' || ice === 'new') {
+        self.peerConnState[peerCode] = 'connecting';
+        self.onUpdate();
+      }
+    }
+    pc.oniceconnectionstatechange = handleConnChange;
+    pc.onconnectionstatechange = handleConnChange;
     pc.ontrack = function (ev) {
+      if (self.peers[peerCode] !== pc) return;
       var stream = (ev && ev.streams && ev.streams[0]) || (ev && ev.track && typeof MediaStream === 'function' ? new MediaStream([ev.track]) : null);
       if (!stream || typeof document === 'undefined') return;
-      var isVid = (ev.track && ev.track.kind === 'video') || (stream.getVideoTracks && stream.getVideoTracks().length > 0);
+      var isVid = ev.track ? (ev.track.kind === 'video') : !!(stream.getVideoTracks && stream.getVideoTracks().length > 0);
       if (isVid) {
+        var vidStream = stream;
         var vidKey = peerCode + '_' + (stream.id || (ev.track && ev.track.id) || 'v');
-        var entry = { code: peerCode, stream: stream, streamId: stream.id || '', track: ev.track || null, addedAt: Date.now(), unmuted: !(ev.track && ev.track.muted) };
+        var entry = { code: peerCode, stream: vidStream, streamId: stream.id || '', track: ev.track || null, addedAt: Date.now(), unmuted: !(ev.track && ev.track.muted) };
         self.remoteVideos[vidKey] = entry;
         if (ev.track) {
           ev.track.onended = function () { self.removeRemoteVideo(vidKey); };
@@ -1037,34 +1419,77 @@
         self.onUpdate();
         return;
       }
+      var audioStream = (ev.track && typeof MediaStream === 'function') ? new MediaStream([ev.track]) : stream;
       var au = self.audios[peerCode];
       if (!au) {
         au = document.createElement('audio');
         au.autoplay = true;
+        au.muted = false;
         au.setAttribute('playsinline', '');
         au.style.display = 'none';
         document.body.appendChild(au);
         self.audios[peerCode] = au;
       }
-      au.srcObject = stream;
-      if (au.play) au.play().catch(function () {});
+      au.srcObject = audioStream;
+      if (au.play) {
+        try {
+          var p = au.play();
+          if (p && typeof p.then === 'function') {
+            p.catch(function () {
+              self.audioBlocked = true;
+              self.onUpdate();
+            });
+          }
+        } catch (e) {}
+      }
     };
     return pc;
   };
+  GroupVoice.prototype.hasIncomingOfferInRtc = function (fromCode) {
+    var m = this.lastRoomRtc;
+    if (!m || !fromCode || !this.myCode) return false;
+    var entry = m[fromCode + '_' + this.myCode];
+    if (!entry || entry.sdpKind !== 'offer' || !entry.sdp) return false;
+    if (Date.now() - (entry.ts || 0) > 60000) return false;
+    var seen = this.inRtcSeen[fromCode];
+    return !seen || (entry.sdpSeq || 0) > (seen.sdpSeq || 0) || (entry.sid && seen.sid && entry.sid !== seen.sid);
+  };
   GroupVoice.prototype.syncPeers = function (callMemberCodes, roomMemberMap) {
-    var self = this;
+    var self = this, now = Date.now();
     if (!this.active && !this.passive) return;
     var keep = {};
     (callMemberCodes || []).forEach(function (code) {
       if (!code || code === self.myCode) return;
       keep[code] = 1;
-      if (!self.peers[code] && self.active) {
-        var peerMeta = roomMemberMap && roomMemberMap[code];
-        var peerIsActive = !peerMeta || !!(peerMeta.micOn || peerMeta.camOn || peerMeta.screenOn);
+      var peerMeta = roomMemberMap && roomMemberMap[code];
+      var peerSession = peerMeta && peerMeta.mediaSession ? String(peerMeta.mediaSession) : '';
+      if (peerSession && self.peerSessions[code] && self.peerSessions[code] !== peerSession) {
+        self.dropPeer(code);
+      }
+      if (peerSession) self.peerSessions[code] = peerSession;
+
+      var existingPc = self.peers[code];
+      var existingDead = existingPc && (existingPc.connectionState === 'failed' || existingPc.connectionState === 'closed' || existingPc.iceConnectionState === 'failed' || existingPc.iceConnectionState === 'closed');
+      if (existingDead) {
+        self.dropPeer(code);
+        existingPc = null;
+      }
+
+      var peerIsActive = !peerMeta || !!(peerMeta.micOn || peerMeta.camOn || peerMeta.screenOn);
+      if (!existingPc && self.active) {
         // 雙方都在通話／視訊時用 code 大小決定誰先發 offer 避免撞車；若對方僅被動觀看，由主動方直接發 offer
         if (!peerIsActive || self.myCode < code) {
           var pc = self.ensurePeer(code);
           if (pc && pc.createOffer) self.renegotiatePeer(code);
+        } else if (!self.hasIncomingOfferInRtc(code) && now - (self.needOfferSentAt[code] || 0) > 4000) {
+          self.needOfferSentAt[code] = now;
+          self.sendSignal(code, 'need_offer', { sid: self.sessionId, ts: now });
+        }
+      } else if (!existingPc && self.passive && peerMeta && (peerMeta.camOn || peerMeta.screenOn)) {
+        // 被動觀看者若尚未收到對方的 offer（例如重新整理或晚進房），主動通知對方補發 offer
+        if (!self.hasIncomingOfferInRtc(code) && now - (self.needOfferSentAt[code] || 0) > 3500) {
+          self.needOfferSentAt[code] = now;
+          self.sendSignal(code, 'need_offer', { sid: self.sessionId, ts: now });
         }
       }
     });
@@ -1102,74 +1527,94 @@
       if (matched) this.onUpdate();
       return;
     }
-    var pc = this.ensurePeer(fromCode);
-    if (!pc) return;
-    if (kind === 'offer') {
-      var offerCollision = !!self.makingOffer[fromCode] || (pc.signalingState && pc.signalingState !== 'stable');
-      var polite = self.myCode > fromCode;
-      if (offerCollision && !polite) return;
-      var prep = Promise.resolve();
-      if (offerCollision && polite && pc.setLocalDescription) {
-        prep = pc.setLocalDescription({ type: 'rollback' }).catch(function () {});
+    if (kind === 'need_offer') {
+      if (!this.active) return;
+      var curPc = this.peers[fromCode];
+      var curDead = curPc && (curPc.connectionState === 'failed' || curPc.connectionState === 'closed' || curPc.iceConnectionState === 'failed' || curPc.iceConnectionState === 'closed');
+      if (curPc && !curDead && Date.now() - (this.lastOfferSentAt[fromCode] || 0) < 2000) return;
+      if (curDead) this.dropPeer(fromCode);
+      var npc = this.ensurePeer(fromCode);
+      if (npc && npc.createOffer) {
+        this.renegotiatePeer(fromCode, curPc && !curDead ? { iceRestart: true } : undefined);
       }
-      prep.then(function () {
-        return pc.setRemoteDescription(data);
-      }).then(function () {
-        self.flushPendingIce(fromCode, pc);
-        self.attachExtraTracks(fromCode, pc);
-        return pc.createAnswer();
-      }).then(function (ans) {
-        return pc.setLocalDescription(ans).then(function () {
-          self.sendSignal(fromCode, 'answer', ans);
-          // 在 setLocalDescription(answer) 後再檢查 transceiver 方向，避免誤刪剛加入的新視訊軌
-          if (typeof pc.getTransceivers === 'function') {
-            var liveTrackIds = {};
-            pc.getTransceivers().forEach(function (tr) {
-              var dir = tr.currentDirection || tr.direction || '';
-              var tk = tr.receiver && tr.receiver.track;
-              if (tk && tk.kind === 'video' && tk.readyState !== 'ended' && (dir === 'recvonly' || dir === 'sendrecv')) {
-                liveTrackIds[tk.id] = 1;
-              }
-            });
-            var pruned = false;
-            Object.keys(self.remoteVideos).forEach(function (k) {
-              var rv = self.remoteVideos[k];
-              if (rv && rv.code === fromCode && rv.track && rv.track.id && !liveTrackIds[rv.track.id]) {
-                delete self.remoteVideos[k];
-                pruned = true;
-              }
-            });
-            if (pruned) self.onUpdate();
-          }
-          // 若本地仍有尚未被對方 offer m-line 納入的視訊／螢幕軌（例如對方先開視訊或僅開語音），立即補發一次 offer
+      return;
+    }
+    return this.enqueuePeer(fromCode, function () {
+      var pc = self.ensurePeer(fromCode);
+      if (!pc) return;
+      if (kind === 'offer') {
+        var offerCollision = !!self.makingOffer[fromCode] || (pc.signalingState && pc.signalingState !== 'stable');
+        var polite = self.myCode > fromCode;
+        if (offerCollision && !polite) return;
+        var prep = Promise.resolve();
+        if (offerCollision && polite && pc.setLocalDescription) {
+          prep = pc.setLocalDescription({ type: 'rollback' }).catch(function () {});
+        }
+        return prep.then(function () {
+          return pc.setRemoteDescription(data);
+        }).then(function () {
+          self.flushPendingIce(fromCode, pc);
+          self.attachExtraTracks(fromCode, pc);
+          return pc.createAnswer();
+        }).then(function (ans) {
+          return pc.setLocalDescription(ans).then(function () {
+            self.sendSignal(fromCode, 'answer', serializeDesc(ans));
+            // 在 setLocalDescription(answer) 後再檢查 transceiver 方向，避免誤刪剛加入的新視訊軌
+            if (typeof pc.getTransceivers === 'function') {
+              var liveTrackIds = {};
+              pc.getTransceivers().forEach(function (tr) {
+                var dir = tr.currentDirection || tr.direction || '';
+                var tk = tr.receiver && tr.receiver.track;
+                if (tk && tk.kind === 'video' && tk.readyState !== 'ended' && (dir === 'recvonly' || dir === 'sendrecv')) {
+                  liveTrackIds[tk.id] = 1;
+                }
+              });
+              var pruned = false;
+              Object.keys(self.remoteVideos).forEach(function (k) {
+                var rv = self.remoteVideos[k];
+                if (rv && rv.code === fromCode && rv.track && rv.track.id && !liveTrackIds[rv.track.id]) {
+                  delete self.remoteVideos[k];
+                  pruned = true;
+                }
+              });
+              if (pruned) self.onUpdate();
+            }
+            // 若本地仍有尚未被對方 offer m-line 納入的音訊／視訊／螢幕軌，立即補發一次 offer
+            if (self.needRenegotiate[fromCode] || self.hasUnnegotiatedLocalTracks(fromCode, pc)) {
+              self.renegotiatePeer(fromCode);
+            }
+          });
+        }).catch(function () {});
+      } else if (kind === 'answer') {
+        if (pc.signalingState && pc.signalingState !== 'have-local-offer') return;
+        return pc.setRemoteDescription(data).then(function () {
+          self.flushPendingIce(fromCode, pc);
           if (self.needRenegotiate[fromCode] || self.hasUnnegotiatedLocalTracks(fromCode, pc)) {
             self.renegotiatePeer(fromCode);
           }
-        });
-      }).catch(function () {});
-    } else if (kind === 'answer') {
-      if (pc.signalingState && pc.signalingState !== 'have-local-offer') return;
-      pc.setRemoteDescription(data).then(function () {
-        self.flushPendingIce(fromCode, pc);
-        if (self.needRenegotiate[fromCode] || self.hasUnnegotiatedLocalTracks(fromCode, pc)) {
-          self.renegotiatePeer(fromCode);
+        }).catch(function () {});
+      } else if (kind === 'ice') {
+        var cleanCand = serializeIce(data);
+        if (!cleanCand) return;
+        if (pc.signalingState && !pc.remoteDescription) {
+          (self.pendingIce[fromCode] = self.pendingIce[fromCode] || []).push(cleanCand);
+          return;
         }
-      }).catch(function () {});
-    } else if (kind === 'ice') {
-      if (pc.signalingState && !pc.remoteDescription) {
-        (self.pendingIce[fromCode] = self.pendingIce[fromCode] || []).push(data);
-        return;
+        return pc.addIceCandidate(cleanCand).catch(function () {});
       }
-      pc.addIceCandidate(data).catch(function () {});
-    }
+    });
   };
   GroupVoice.prototype.dropPeer = function (code) {
+    if (this.iceRestartTimers[code]) { clearTimeout(this.iceRestartTimers[code]); delete this.iceRestartTimers[code]; }
     if (this.peers[code]) { try { this.peers[code].close(); } catch (e) {} delete this.peers[code]; }
     if (this.senders[code]) delete this.senders[code];
     if (this.makingOffer[code]) delete this.makingOffer[code];
     if (this.needRenegotiate[code]) delete this.needRenegotiate[code];
     if (this.pendingIce[code]) delete this.pendingIce[code];
     if (this.peerMediaState[code]) delete this.peerMediaState[code];
+    if (this.peerConnState[code]) delete this.peerConnState[code];
+    if (this.iceRestartCount[code]) delete this.iceRestartCount[code];
+    if (this.peerQueue[code]) delete this.peerQueue[code];
     if (this.audios[code]) { try { this.audios[code].remove(); } catch (e) {} delete this.audios[code]; }
     Object.keys(this.remoteVideos).forEach(function (k) {
       if (this.remoteVideos[k] && this.remoteVideos[k].code === code) delete this.remoteVideos[k];
@@ -1178,10 +1623,13 @@
   GroupVoice.prototype.leave = function () {
     this.active = false;
     this.passive = false;
+    this.micOn = false;
     this.muted = false;
     this.camOn = false;
     this.screenOn = false;
+    this.audioBlocked = false;
     if (this.sigUnsub) { try { this.sigUnsub(); } catch (e) {} this.sigUnsub = null; }
+    this.clearOutRtc();
     Object.keys(this.peers).forEach(function (c) { this.dropPeer(c); }, this);
     [this.localStream, this.camStream, this.screenStream].forEach(function (st) {
       if (st && st.getTracks) st.getTracks().forEach(function (tr) { try { tr.stop(); } catch (e) {} });
@@ -1189,6 +1637,7 @@
     this.localStream = null; this.camStream = null; this.screenStream = null;
     this.remoteVideos = {}; this.senders = {};
     this.makingOffer = {}; this.needRenegotiate = {}; this.pendingIce = {}; this.peerMediaState = {};
+    this.peerConnState = {}; this.iceRestartCount = {}; this.peerQueue = {};
     this.onUpdate();
   };
 
@@ -1207,6 +1656,7 @@
     this.players = {}; this.me = null;
     this.membersModal = null;
     this.chatModal = null; this.chatMessages = []; this.chatUnread = 0; this.chatUnsub = null; this._chatCleanup = null;
+    this.mediaCollapsed = false; this._mediaTiles = {}; this.mediaToggleBtn = null; this.mediaTilesWrap = null; this.audioUnlockBtn = null;
     var o = me();
     this.voice = new GroupVoice(this.room.id, o ? o.friendCode : '', this.syncCallUi.bind(this));
   }
@@ -1244,6 +1694,7 @@
         if (vids[i] && vids[i].play) try { vids[i].play().catch(function () {}); } catch (e) {}
       }
     });
+    if (this.voice && this.voice.replayMedia) this.voice.replayMedia();
   };
   DiscussRoom.prototype.open = function () {
     var self = this;
@@ -1253,6 +1704,9 @@
     }
     var wrap = el('div', 'position:fixed;inset:0;z-index:10012;background:#e8dfd2;color:#fff;font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC",sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;overflow:hidden');
     wrap.id = 'petDiscussRoot';
+    wrap.addEventListener('pointerdown', function () {
+      if (self.voice && self.voice.audioBlocked) self.voice.replayMedia();
+    });
     var ld = el('div', 'position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#3d352d;font-size:16px;font-weight:700;background:#f4efe6', '走進討論室「' + this.room.name + '」…');
     wrap.appendChild(ld); this.ld = ld; this.el = wrap;
     document.body.appendChild(wrap);
@@ -1459,10 +1913,29 @@
     function jup(e) { if (e.pointerId !== pid) return; on = false; self.jx = 0; self.jy = 0; thumb.style.left = '34px'; thumb.style.top = '34px'; }
     zone.addEventListener('pointerup', jup); zone.addEventListener('pointercancel', jup);
 
-    // 視訊與分享螢幕浮動小窗列（僅在有人開鏡頭或分享螢幕時顯示，點擊可放大）
-    this.mediaBar = el('div', 'position:absolute;left:12px;top:calc(max(10px,env(safe-area-inset-top)) + 68px);display:none;flex-direction:column;gap:8px;max-height:56vh;overflow-y:auto;z-index:4');
+    // 視訊與分享螢幕浮動小窗列（支援收起／展開、點擊放大，不因重繪重建 <video> 造成黑屏）
+    this.mediaBar = el('div', 'position:absolute;left:12px;top:calc(max(10px,env(safe-area-inset-top)) + 68px);display:none;flex-direction:column;gap:8px;max-height:58vh;z-index:4;pointer-events:auto');
     this.mediaBar.id = 'petDiscussMediaBar';
     ['pointerdown', 'touchstart', 'touchmove', 'wheel'].forEach(function (evName) { self.mediaBar.addEventListener(evName, function (e) { e.stopPropagation(); }); });
+    this.mediaToggleBtn = el('button', 'align-self:flex-start;display:none;align-items:center;gap:6px;border:1px solid rgba(255,255,255,.32);border-radius:999px;padding:6px 12px;font-size:12px;font-weight:700;background:rgba(20,24,32,.84);color:#fff;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.3);font-family:inherit;white-space:nowrap;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)', '收起視訊 ▴');
+    if (this.mediaToggleBtn.setAttribute) {
+      this.mediaToggleBtn.setAttribute('data-media-toggle', '1');
+      this.mediaToggleBtn.setAttribute('aria-expanded', 'true');
+    }
+    this.mediaToggleBtn.onclick = function (e) { if (e && e.stopPropagation) e.stopPropagation(); self.toggleMediaCollapse(); };
+    this.audioUnlockBtn = el('button', 'align-self:flex-start;display:none;border:0;border-radius:999px;padding:6px 12px;font-size:12px;font-weight:700;background:#e8833a;color:#fff;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.3);font-family:inherit;white-space:nowrap', '🔊 點擊開啟通話聲音');
+    if (this.audioUnlockBtn.setAttribute) this.audioUnlockBtn.setAttribute('data-media-audio-unlock', '1');
+    this.audioUnlockBtn.onclick = function (e) {
+      if (e && e.stopPropagation) e.stopPropagation();
+      if (self.voice) self.voice.replayMedia();
+      self.replayVideos();
+      self.syncCallUi();
+    };
+    this.mediaTilesWrap = el('div', 'display:flex;flex-direction:column;gap:8px;overflow-y:auto;max-height:calc(58vh - 40px);padding-right:2px');
+    if (this.mediaTilesWrap.setAttribute) this.mediaTilesWrap.setAttribute('data-media-tiles-wrap', '1');
+    this.mediaBar.appendChild(this.mediaToggleBtn);
+    this.mediaBar.appendChild(this.audioUnlockBtn);
+    this.mediaBar.appendChild(this.mediaTilesWrap);
     wrap.appendChild(this.mediaBar);
 
     // 右下互動按鈕（視訊、分享螢幕、靜音、群組訊息、群組通話、歷屆考題、讀書、坐下、滑手機）
@@ -1660,21 +2133,22 @@
   /* ---------- 群組通話 UI 與控制 ---------- */
   DiscussRoom.prototype.toggleCall = function () {
     var self = this;
-    if (this.voice.active) {
-      this.voice.leave();
+    if (this.voice.micOn) {
+      this.voice.leaveVoice();
       toast('已離開群組通話');
       this.pushMember(true);
-      return Promise.resolve({ ok: true, active: false });
+      this.syncVoicePeers();
+      return Promise.resolve({ ok: true, active: this.voice.active, micOn: false });
     }
     return this.voice.join().then(function (r) {
       toast(r.msg);
       self.pushMember(true);
       self.syncVoicePeers();
-      return { ok: r.ok, active: self.voice.active };
+      return { ok: r.ok, active: self.voice.active, micOn: self.voice.micOn };
     });
   };
   DiscussRoom.prototype.toggleMute = function () {
-    if (!this.voice.active) return;
+    if (!this.voice.micOn && !this.voice.active) return;
     var m = this.voice.toggleMute();
     toast(m ? '已靜音 🔇' : '已取消靜音 🎙️');
     this.pushMember(true);
@@ -1696,6 +2170,12 @@
       self.syncVoicePeers();
       return r;
     });
+  };
+  DiscussRoom.prototype.toggleMediaCollapse = function (forceVal) {
+    this.mediaCollapsed = typeof forceVal === 'boolean' ? forceVal : !this.mediaCollapsed;
+    this.renderMediaBar();
+    if (!this.mediaCollapsed) this.replayVideos();
+    return this.mediaCollapsed;
   };
   DiscussRoom.prototype.closeMediaFocus = function () {
     this._focusKey = '';
@@ -1725,11 +2205,14 @@
     });
     var bar = el('div', 'display:flex;align-items:center;gap:8px;width:min(920px,100%)');
     bar.appendChild(el('b', 'flex:1;min-width:0;color:#fff;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap', label));
-    var vid = el('video', 'max-width:min(920px,100%);max-height:78vh;border-radius:14px;background:#000;object-fit:contain');
+    var vid = el('video', 'max-width:min(920px,100%);max-height:78vh;border-radius:14px;background:#000;object-fit:contain' + (key === 'me_cam' ? ';transform:scaleX(-1)' : ''));
     vid.autoplay = true; vid.muted = !!muted;
-    if (vid.setAttribute) { vid.setAttribute('playsinline', ''); vid.setAttribute('autoplay', ''); }
-    vid.srcObject = stream;
-    if (vid.play) try { vid.play().catch(function () {}); } catch (e) {}
+    if (vid.setAttribute) {
+      vid.setAttribute('playsinline', '');
+      vid.setAttribute('webkit-playsinline', '');
+      vid.setAttribute('autoplay', '');
+      if (muted) vid.setAttribute('muted', '');
+    }
     if (typeof vid.requestPictureInPicture === 'function') {
       var pipBtn = el('button', 'border:0;border-radius:10px;padding:7px 12px;background:#2f6b8a;color:#fff;font-weight:700;cursor:pointer;font-size:13px;white-space:nowrap', '子母畫面');
       if (pipBtn.setAttribute) pipBtn.setAttribute('data-media-pip', '1');
@@ -1745,17 +2228,23 @@
     ov.appendChild(bar); ov.appendChild(vid);
     this.mediaFocus = ov;
     this.el.appendChild(ov);
+    // 先掛進 DOM 再指派 srcObject 與 play()，避免 Safari/Chrome 拒絕離屏播放
+    vid.srcObject = stream;
+    var tryPlayFocus = function () { if (vid.play) try { vid.play().catch(function () {}); } catch (e) {} };
+    vid.onloadedmetadata = tryPlayFocus;
+    vid.oncanplay = tryPlayFocus;
+    tryPlayFocus();
   };
   DiscussRoom.prototype.renderMediaBar = function () {
-    var self = this, bar = this.mediaBar;
+    var self = this, bar = this.mediaBar, tilesWrap = this.mediaTilesWrap;
     if (!bar) return;
-    bar.innerHTML = '';
+    if (!tilesWrap) tilesWrap = bar;
     var tiles = [];
     if (this.voice.camOn && this.voice.camStream) {
-      tiles.push({ key: 'me_cam', label: '你・視訊', stream: this.voice.camStream, muted: true });
+      tiles.push({ key: 'me_cam', label: '你・視訊', stream: this.voice.camStream, muted: true, isRemote: false });
     }
     if (this.voice.screenOn && this.voice.screenStream) {
-      tiles.push({ key: 'me_screen', label: '你・螢幕分享', stream: this.voice.screenStream, muted: true });
+      tiles.push({ key: 'me_screen', label: '你・螢幕分享', stream: this.voice.screenStream, muted: true, isRemote: false });
     }
     Object.keys(this.voice.remoteVideos || {}).forEach(function (k) {
       var rv = self.voice.remoteVideos[k];
@@ -1768,37 +2257,124 @@
       var pl = self.players[rv.code];
       var nm = (pl && pl.name) || rv.code;
       // 語音已由獨立 <audio> 播放，視訊格設為 muted 可避免手機瀏覽器 autoplay 政策阻擋畫面播放
-      tiles.push({ key: k, label: nm + '・畫面', stream: rv.stream, muted: true });
+      tiles.push({ key: k, code: rv.code, label: nm + '・畫面', stream: rv.stream, muted: true, isRemote: true, unmuted: !!rv.unmuted });
     });
     if (this.mediaFocus && this._focusKey && !tiles.some(function (t) { return t.key === self._focusKey; })) {
       this.closeMediaFocus();
     }
-    bar.style.display = tiles.length ? 'flex' : 'none';
-    tiles.forEach(function (t) {
-      var wrap = el('div', 'position:relative;width:148px;height:96px;border-radius:12px;overflow:hidden;background:#12151c;border:2px solid rgba(255,255,255,.35);box-shadow:0 6px 18px rgba(0,0,0,.35);cursor:pointer');
-      if (wrap.setAttribute) wrap.setAttribute('data-media-tile', t.key);
-      var vid = el('video', 'width:100%;height:100%;object-fit:cover;display:block');
-      vid.autoplay = true; vid.muted = !!t.muted;
-      if (vid.setAttribute) {
-        vid.setAttribute('playsinline', '');
-        vid.setAttribute('autoplay', '');
-        if (t.muted) vid.setAttribute('muted', '');
+    if (!tiles.length) {
+      this.mediaCollapsed = false;
+    }
+    var showAudioUnlock = !!(this.voice && this.voice.audioBlocked && Object.keys(this.voice.audios || {}).length > 0);
+    if (this.audioUnlockBtn) {
+      this.audioUnlockBtn.style.display = showAudioUnlock ? 'inline-flex' : 'none';
+    }
+    if (this.mediaToggleBtn) {
+      if (tiles.length > 0) {
+        this.mediaToggleBtn.style.display = 'inline-flex';
+        this.mediaToggleBtn.textContent = this.mediaCollapsed
+          ? ('展開視訊 (' + tiles.length + ') ▾')
+          : ('收起視訊 (' + tiles.length + ') ▴');
+        if (this.mediaToggleBtn.setAttribute) {
+          this.mediaToggleBtn.setAttribute('aria-expanded', this.mediaCollapsed ? 'false' : 'true');
+        }
+      } else {
+        this.mediaToggleBtn.style.display = 'none';
       }
-      vid.srcObject = t.stream;
-      if (vid.play) try { vid.play().catch(function () {}); } catch (e) {}
-      var cap = el('div', 'position:absolute;left:4px;bottom:4px;right:4px;font-size:11px;font-weight:700;background:rgba(16,18,24,.72);color:#fff;padding:2px 6px;border-radius:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis', t.label + ' ⤢');
-      wrap.appendChild(vid); wrap.appendChild(cap);
-      wrap.onclick = function () { self.openMediaFocus(t.label, t.stream, t.muted, t.key); };
-      bar.appendChild(wrap);
+    }
+    bar.style.display = (tiles.length || showAudioUnlock) ? 'flex' : 'none';
+    if (this.mediaTilesWrap) {
+      this.mediaTilesWrap.style.display = (tiles.length && !this.mediaCollapsed) ? 'flex' : 'none';
+    }
+
+    // 保留既有的 <video> 元素避免重繪造成黑屏或失去播放權限
+    var activeKeys = {};
+    tiles.forEach(function (t) { activeKeys[t.key] = 1; });
+    this._mediaTiles = this._mediaTiles || {};
+    Object.keys(this._mediaTiles).forEach(function (k) {
+      if (!activeKeys[k]) {
+        var old = self._mediaTiles[k];
+        if (old && old.wrap && old.wrap.remove) old.wrap.remove();
+        delete self._mediaTiles[k];
+      }
+    });
+
+    tiles.forEach(function (t) {
+      var rec = self._mediaTiles[t.key];
+      if (!rec) {
+        var wrap = el('div', 'position:relative;width:148px;height:96px;border-radius:12px;overflow:hidden;background:#12151c;border:2px solid rgba(255,255,255,.35);box-shadow:0 6px 18px rgba(0,0,0,.35);cursor:pointer;flex:none');
+        if (wrap.setAttribute) wrap.setAttribute('data-media-tile', t.key);
+        var vid = el('video', 'width:100%;height:100%;object-fit:cover;display:block' + (t.key === 'me_cam' ? ';transform:scaleX(-1)' : ''));
+        vid.autoplay = true; vid.muted = !!t.muted;
+        if (vid.setAttribute) {
+          vid.setAttribute('playsinline', '');
+          vid.setAttribute('webkit-playsinline', '');
+          vid.setAttribute('autoplay', '');
+          if (t.muted) vid.setAttribute('muted', '');
+        }
+        var badge = el('div', 'position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);font-size:11px;font-weight:700;background:rgba(16,18,24,.78);color:#ffd580;padding:3px 8px;border-radius:999px;white-space:nowrap;pointer-events:none;display:none', '');
+        var cap = el('div', 'position:absolute;left:4px;bottom:4px;right:4px;font-size:11px;font-weight:700;background:rgba(16,18,24,.72);color:#fff;padding:2px 6px;border-radius:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis', t.label + ' ⤢');
+        wrap.appendChild(vid);
+        wrap.appendChild(badge);
+        wrap.appendChild(cap);
+        tilesWrap.appendChild(wrap);
+        rec = { wrap: wrap, vid: vid, badge: badge, cap: cap, stream: null, data: t };
+        self._mediaTiles[t.key] = rec;
+
+        var ensurePlaying = function () {
+          if (vid.videoWidth > 0) badge.style.display = 'none';
+          if (vid.play) try { vid.play().catch(function () {}); } catch (e) {}
+        };
+        vid.onloadedmetadata = ensurePlaying;
+        vid.oncanplay = ensurePlaying;
+        vid.onplaying = function () { if (vid.videoWidth > 0 || !rec.data.isRemote) badge.style.display = 'none'; };
+        vid.onresize = function () { if (vid.videoWidth > 0) badge.style.display = 'none'; };
+        wrap.onclick = function () {
+          var cur = rec.data;
+          if (cur.isRemote && self.voice && self.voice.peerConnState && self.voice.peerConnState[cur.code] === 'failed') {
+            self.voice.restartPeer(cur.code);
+            toast('正在重新連線對方視訊…');
+            return;
+          }
+          ensurePlaying();
+          self.openMediaFocus(cur.label, cur.stream, cur.muted, cur.key);
+        };
+      }
+      rec.data = t;
+      rec.cap.textContent = t.label + ' ⤢';
+      if (rec.stream !== t.stream) {
+        rec.stream = t.stream;
+        rec.vid.muted = !!t.muted;
+        rec.vid.srcObject = t.stream;
+        if (rec.vid.play) try { rec.vid.play().catch(function () {}); } catch (e) {}
+      }
+      if (t.isRemote) {
+        var cs = (self.voice && self.voice.peerConnState && self.voice.peerConnState[t.code]) || '';
+        var hasFrames = (rec.vid.videoWidth > 0) || !!t.unmuted;
+        if (cs === 'failed') {
+          rec.badge.textContent = '連線中斷・點此重連';
+          rec.badge.style.display = 'block';
+        } else if (cs === 'disconnected') {
+          rec.badge.textContent = '重連中…';
+          rec.badge.style.display = 'block';
+        } else if (!hasFrames) {
+          rec.badge.textContent = cs === 'connected' ? '等待畫面…' : '連線中…';
+          rec.badge.style.display = 'block';
+        } else {
+          rec.badge.style.display = 'none';
+        }
+      } else {
+        rec.badge.style.display = 'none';
+      }
     });
   };
   DiscussRoom.prototype.syncCallUi = function () {
     if (this.callBtn) {
-      this.callBtn.textContent = this.voice.active ? '掛斷通話' : '群組通話';
-      this.callBtn.style.background = this.voice.active ? '#d63946' : '#8d6bd1';
+      this.callBtn.textContent = this.voice.micOn ? '掛斷通話' : '群組通話';
+      this.callBtn.style.background = this.voice.micOn ? '#d63946' : '#8d6bd1';
     }
     if (this.muteBtn) {
-      this.muteBtn.style.display = this.voice.active ? '' : 'none';
+      this.muteBtn.style.display = this.voice.micOn ? '' : 'none';
       this.muteBtn.textContent = this.voice.muted ? '取消靜音' : '靜音';
       this.muteBtn.style.background = this.voice.muted ? '#d9822b' : '#607d8b';
     }
@@ -1851,10 +2427,11 @@
       ry: Math.round(r.rotation.y * 100) / 100,
       seatIdx: this.seatIdx,
       act: curAct,
-      micOn: !!this.voice.active,
+      micOn: !!this.voice.micOn,
       muted: !!this.voice.muted,
       camOn: !!this.voice.camOn,
       screenOn: !!this.voice.screenOn,
+      mediaSession: this.voice ? this.voice.sessionId : '',
       ts: now
     };
     this.room.members = this.room.members || {};
@@ -1888,7 +2465,8 @@
           }
           self._seenCloudExists = true;
           if (fb) roomFbMap[self.room.id] = true;
-          var nr = normRoom(snap.data(), snap.id);
+          var rawData = snap.data();
+          var nr = normRoom(rawData, snap.id);
           if (!nr) return;
           self.room = nr;
           upsertLocalRoom(nr);
@@ -1897,7 +2475,13 @@
             self.close();
             return;
           }
+          if (self.voice && rawData && rawData.rtc) {
+            self.voice.lastRoomRtc = rawData.rtc;
+          }
           self.syncMembers(activeMembers(nr, Date.now()));
+          if (self.voice && rawData && rawData.rtc) {
+            self.voice.consumeRoomRtc(rawData.rtc);
+          }
           self.updateHeader();
           if (self.membersModal) self.renderMembersBody();
         }, function (err) {
@@ -1942,7 +2526,7 @@
   DiscussRoom.prototype.updateHeader = function () {
     if (!this.subEl) return;
     var count = Object.keys(this.players).length + 1;
-    var callCount = (this.voice.active ? 1 : 0) + Object.keys(this.players).filter(function (k) { return this.players[k].data && this.players[k].data.micOn; }, this).length;
+    var callCount = (this.voice.micOn ? 1 : 0) + Object.keys(this.players).filter(function (k) { return this.players[k].data && this.players[k].data.micOn; }, this).length;
     var tags = ['房號 ' + this.room.id, count + '/' + this.room.seatCount + ' 席'];
     if (this.room.permanent) tags.push('永久');
     if (this.room.password) tags.push('🔒');
@@ -2181,10 +2765,10 @@
     if (!body || !o) return;
     body.innerHTML = '';
     var host = this.isHost();
-    var all = [{ code: o.friendCode, name: o.name || '我', seatIdx: this.seatIdx, act: this.sitting ? (this.seatMode || 'study') : 'idle', micOn: this.voice.active, muted: this.voice.muted, isMe: true }];
+    var all = [{ code: o.friendCode, name: o.name || '我', seatIdx: this.seatIdx, act: this.sitting ? (this.seatMode || 'study') : 'idle', micOn: this.voice.micOn, muted: this.voice.muted, camOn: this.voice.camOn, screenOn: this.voice.screenOn, isMe: true }];
     Object.keys(this.players).forEach(function (k) {
       var d = self.players[k].data || {};
-      all.push({ code: k, name: d.name || k, seatIdx: d.seatIdx, act: d.act, micOn: !!d.micOn, muted: !!d.muted, isMe: false });
+      all.push({ code: k, name: d.name || k, seatIdx: d.seatIdx, act: d.act, micOn: !!d.micOn, muted: !!d.muted, camOn: !!d.camOn, screenOn: !!d.screenOn, isMe: false });
     });
 
     body.appendChild(el('div', 'font-size:13px;font-weight:700;color:#607080', '目前成員（' + all.length + ' / ' + this.room.seatCount + '）'));
@@ -2197,6 +2781,8 @@
       else if (m.act === 'sit') tags.push('坐下中');
       else if (m.act === 'phone') tags.push('滑手機中');
       if (m.micOn) tags.push(m.muted ? '🔇 靜音' : '🎙️ 通話中');
+      if (m.camOn) tags.push('📹 視訊中');
+      if (m.screenOn) tags.push('🖥️ 分享螢幕');
       var tx = el('div', 'flex:1;min-width:0');
       tx.appendChild(el('div', 'font-size:14px;font-weight:700', m.name));
       tx.appendChild(el('div', 'font-size:12px;color:#746b60', tags.join('・') || '討論室中'));
@@ -2512,6 +3098,7 @@
     this.closeMembersModal();
     this.closeChatModal();
     this.closeMediaFocus();
+    this._mediaTiles = {};
     this.voice.leave();
     this.state = 'closed';
     if (this.raf) cancelAnimationFrame(this.raf);

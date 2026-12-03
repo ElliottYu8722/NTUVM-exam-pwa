@@ -568,6 +568,21 @@ async function testTwoWayVideoCall() {
   // Verify video tile in mediaBar is muted=true so mobile Safari/Chrome autoplay never blocks!
   const bVids = findAll(roomB.mediaBar, (n) => n.tagName === 'VIDEO');
   assert(bVids.length >= 1 && bVids.every((v) => v.muted === true), 'Remote video tile <video> must have muted=true to satisfy mobile autoplay policy');
+  const firstVideoEl = bVids[0];
+
+  // Test collapse & expand video bar without destroying <video> DOM elements!
+  assert(roomB.mediaToggleBtn && roomB.mediaToggleBtn.textContent.includes('收起視訊'), 'Video bar must show 收起視訊 toggle button when expanded');
+  assert.strictEqual(roomB.mediaCollapsed, false);
+  roomB.mediaToggleBtn.click();
+  assert.strictEqual(roomB.mediaCollapsed, true, 'Clicking 收起視訊 must collapse mediaTilesWrap');
+  assert.strictEqual(roomB.mediaTilesWrap.style.display, 'none', 'Collapsed video tiles container must be hidden');
+  assert(roomB.mediaToggleBtn.textContent.includes('展開視訊'), 'Collapsed toggle button must switch to 展開視訊');
+  roomB.mediaToggleBtn.click();
+  assert.strictEqual(roomB.mediaCollapsed, false, 'Clicking 展開視訊 must expand video panel again');
+  assert.strictEqual(roomB.mediaTilesWrap.style.display, 'flex', 'Expanded video tiles container must be visible');
+  roomB.syncCallUi();
+  const bVidsAfter = findAll(roomB.mediaBar, (n) => n.tagName === 'VIDEO');
+  assert.strictEqual(bVidsAfter[0], firstVideoEl, 'Re-rendering / collapsing / expanding mediaBar must reuse the same <video> element without destroying it');
 
   // Step 2: Now Peer B ALSO turns on camera!
   // Crucially, Peer B's newly negotiated video track arrives at Peer A with track.muted === true (before first RTP frame)
@@ -596,6 +611,282 @@ async function testTwoWayVideoCall() {
 
   roomA.close();
   roomB.close();
+}
+
+/* ================================================================
+ * PART 2B: Production Fallback Signaling via petLobby roomDoc.rtc
+ * (petDiscuss denied + petMsg rejects large SDPs -> two-way video + voice + refresh recovery!)
+ * ================================================================ */
+async function testFallbackRoomRtcVideoAndVoice() {
+  const lobbyDocs = {
+    DISCUSS_FBV777: {
+      id: 'FBV777', kind: 'discuss_room', name: '跨裝置視訊通話房', hostCode: 'ZZZZ9999', hostName: '甲同學',
+      seatCount: 5, permanent: true, createdTs: Date.now(), updatedTs: Date.now(),
+      members: {
+        ZZZZ9999: { code: 'ZZZZ9999', name: '甲同學', micOn: false, camOn: false, screenOn: false, ts: Date.now() },
+        AAAA1111: { code: 'AAAA1111', name: '乙同學', micOn: false, camOn: false, screenOn: false, ts: Date.now() }
+      },
+      kicked: {}
+    }
+  };
+  const docWatchers = [];
+  let petMsgCalls = 0;
+  function fireFbRoom() {
+    const snap = { id: 'DISCUSS_FBV777', exists: true, data: () => JSON.parse(JSON.stringify(lobbyDocs.DISCUSS_FBV777)) };
+    docWatchers.forEach((cb) => cb(snap));
+  }
+  const permDenied = () => Promise.reject({ code: 'permission-denied', message: 'Missing or insufficient permissions.' });
+
+  let nextTk = 100;
+  function makeTrack(kind, id) {
+    return {
+      id: id || ('ftk_' + kind + '_' + (nextTk++)),
+      kind, readyState: 'live', muted: false, enabled: true,
+      stop() { this.readyState = 'ended'; if (this.onended) this.onended(); }
+    };
+  }
+  function makeStream(id, tracks) {
+    return {
+      id, _tracks: tracks.slice(),
+      getTracks() { return this._tracks.slice(); },
+      getVideoTracks() { return this._tracks.filter((t) => t.kind === 'video'); },
+      getAudioTracks() { return this._tracks.filter((t) => t.kind === 'audio'); },
+      addEventListener() {}
+    };
+  }
+  class FullMockPC {
+    constructor() {
+      this.signalingState = 'stable';
+      this.connectionState = 'connected';
+      this.iceConnectionState = 'connected';
+      this.remoteDescription = null;
+      this.localDescription = null;
+      this._trs = [];
+    }
+    addTrack(track, stream) {
+      const sender = { track, stream };
+      const tr = { mid: null, direction: 'sendrecv', currentDirection: null, sender, receiver: { track: null } };
+      this._trs.push(tr);
+      return sender;
+    }
+    removeTrack(sender) {
+      const tr = this._trs.find((t) => t.sender === sender);
+      if (tr) { tr.sender.track = null; tr.direction = tr.receiver.track ? 'recvonly' : 'inactive'; }
+    }
+    getTransceivers() { return this._trs.slice(); }
+    _ser(type) {
+      const sdpTracks = [];
+      this._trs.forEach((tr, idx) => {
+        if (tr.mid == null) tr.mid = String(idx);
+        const sending = !!(tr.sender && tr.sender.track && tr.sender.track.readyState !== 'ended');
+        const kind = (sending && tr.sender.track.kind) || (tr.receiver && tr.receiver.track && tr.receiver.track.kind) || 'video';
+        sdpTracks.push({ mid: tr.mid, kind, sending, trackId: sending ? tr.sender.track.id : '', streamId: sending && tr.sender.stream ? tr.sender.stream.id : '' });
+      });
+      return { type, sdpTracks };
+    }
+    createOffer() { return Promise.resolve(this._ser('offer')); }
+    createAnswer() { return Promise.resolve(this._ser('answer')); }
+    setLocalDescription(desc) {
+      if (desc && desc.type === 'rollback') { this.signalingState = 'stable'; return Promise.resolve(); }
+      this.localDescription = desc;
+      this.signalingState = desc.type === 'offer' ? 'have-local-offer' : 'stable';
+      if (desc.type === 'answer') {
+        this._trs.forEach((tr) => {
+          const hs = !!(tr.sender && tr.sender.track && tr.sender.track.readyState !== 'ended');
+          const hr = !!(tr.receiver && tr.receiver.track && tr.receiver.track.readyState !== 'ended');
+          tr.currentDirection = hs && hr ? 'sendrecv' : (hs ? 'sendonly' : (hr ? 'recvonly' : 'inactive'));
+        });
+      }
+      if (typeof this.onicecandidate === 'function') {
+        this.onicecandidate({ candidate: { candidate: 'candidate:1 1 UDP 2122252543 192.168.1.2 54321 typ host', sdpMid: '0', sdpMLineIndex: 0 } });
+      }
+      return Promise.resolve();
+    }
+    setRemoteDescription(desc) {
+      this.remoteDescription = desc;
+      this.signalingState = desc.type === 'offer' ? 'have-remote-offer' : 'stable';
+      (desc.sdpTracks || []).forEach((m) => {
+        let tr = this._trs.find((t) => t.mid === m.mid);
+        if (!tr) tr = this._trs.find((t) => t.mid == null && t.sender && t.sender.track && t.sender.track.kind === m.kind);
+        if (!tr) { tr = { mid: m.mid, direction: 'recvonly', currentDirection: null, sender: { track: null }, receiver: { track: null } }; this._trs.push(tr); }
+        tr.mid = m.mid;
+        if (m.sending) {
+          if (!tr.receiver.track || tr.receiver.track.id !== m.trackId) {
+            const rt = makeTrack(m.kind, m.trackId);
+            const rs = makeStream(m.streamId || ('frs_' + m.trackId), [rt]);
+            tr.receiver.track = rt;
+            if (typeof this.ontrack === 'function') this.ontrack({ track: rt, streams: [rs] });
+          }
+        } else if (tr.receiver.track) {
+          tr.receiver.track.readyState = 'ended';
+          if (tr.receiver.track.onended) tr.receiver.track.onended();
+          tr.receiver.track = null;
+        }
+      });
+      if (desc.type === 'answer') {
+        this._trs.forEach((tr) => {
+          const hs = !!(tr.sender && tr.sender.track && tr.sender.track.readyState !== 'ended');
+          const hr = !!(tr.receiver && tr.receiver.track && tr.receiver.track.readyState !== 'ended');
+          if (tr.mid != null) tr.currentDirection = hs && hr ? 'sendrecv' : (hs ? 'sendonly' : (hr ? 'recvonly' : 'inactive'));
+        });
+      }
+      return Promise.resolve();
+    }
+    addIceCandidate() { return Promise.resolve(); }
+    close() { this.connectionState = 'closed'; this.iceConnectionState = 'closed'; }
+  }
+
+  function makeFallbackPeer(code, name, blockAudioFirst) {
+    const T = makeThree();
+    const ls = makeStorage();
+    const state = { coins: 100, owner: { name, friendCode: code, look: { g: 'f' } }, pets: [{ id: 'p1', breedId: 'shiba', sp: 'dog', name: '柴柴' }] };
+    let audioBlocked = !!blockAudioFirst;
+    const document = {
+      head: makeEl('head'), body: makeEl('body'), hidden: false,
+      createElement: (tag) => {
+        const node = makeEl(tag);
+        if (tag === 'audio') {
+          node.play = () => (audioBlocked ? Promise.reject(new Error('NotAllowedError')) : Promise.resolve());
+        }
+        return node;
+      },
+      createTextNode: (t) => ({ nodeType: 3, textContent: String(t), children: [] }),
+      addEventListener() {}
+    };
+    const db = {
+      collection: (col) => {
+        if (col === 'petDiscuss') {
+          return {
+            doc: () => ({
+              get: permDenied, set: permDenied, update: permDenied, delete: permDenied,
+              onSnapshot: (_, err) => { if (err) err({ code: 'permission-denied' }); return () => {}; },
+              collection: () => ({
+                add: permDenied,
+                where: () => ({ onSnapshot: (_, err) => { if (err) err({ code: 'permission-denied' }); return () => {}; } }),
+                onSnapshot: (_, err) => { if (err) err({ code: 'permission-denied' }); return () => {}; }
+              })
+            }),
+            onSnapshot: (_, err) => { if (err) err({ code: 'permission-denied' }); return () => {}; }
+          };
+        }
+        if (col === 'petMsg') {
+          return {
+            add: () => { petMsgCalls++; return permDenied(); },
+            where: () => ({ onSnapshot: (_, err) => { if (err) err({ code: 'permission-denied' }); return () => {}; } })
+          };
+        }
+        if (col === 'petLobby') {
+          return {
+            doc: (id) => ({
+              get: () => Promise.resolve({ id, exists: !!lobbyDocs[id], data: () => lobbyDocs[id] && JSON.parse(JSON.stringify(lobbyDocs[id])) }),
+              set: (v, opts) => {
+                if (opts && opts.merge && lobbyDocs[id]) lobbyDocs[id] = Object.assign({}, lobbyDocs[id], JSON.parse(JSON.stringify(v)));
+                else lobbyDocs[id] = JSON.parse(JSON.stringify(v));
+                setImmediate(fireFbRoom);
+                return Promise.resolve();
+              },
+              update: (patch) => {
+                const cur = lobbyDocs[id];
+                if (!cur) return Promise.reject({ code: 'not-found' });
+                Object.keys(patch).forEach((k) => {
+                  const parts = k.split('.');
+                  let obj = cur;
+                  for (let i = 0; i < parts.length - 1; i++) { obj[parts[i]] = obj[parts[i]] || {}; obj = obj[parts[i]]; }
+                  if (patch[k] && patch[k].__DEL__) delete obj[parts[parts.length - 1]];
+                  else obj[parts[parts.length - 1]] = JSON.parse(JSON.stringify(patch[k]));
+                });
+                setImmediate(fireFbRoom);
+                return Promise.resolve();
+              },
+              onSnapshot: (cb) => {
+                docWatchers.push(cb);
+                setImmediate(() => cb({ id, exists: !!lobbyDocs[id], data: () => lobbyDocs[id] && JSON.parse(JSON.stringify(lobbyDocs[id])) }));
+                return () => { const i = docWatchers.indexOf(cb); if (i >= 0) docWatchers.splice(i, 1); };
+              }
+            })
+          };
+        }
+        return { doc: () => ({ get: permDenied, set: permDenied, update: permDenied }) };
+      }
+    };
+    let seq = 1;
+    const win = {
+      innerWidth: 1024, innerHeight: 768, devicePixelRatio: 1,
+      document, localStorage: ls, db,
+      firebase: { firestore: { FieldValue: { delete: () => ({ __DEL__: true }) } } },
+      RTCPeerConnection: FullMockPC,
+      MediaStream: function (tracks) { return makeStream('fms_' + (nextTk++), tracks || []); },
+      navigator: {
+        mediaDevices: {
+          getUserMedia: (opts) => {
+            const trs = [];
+            if (opts && opts.video) trs.push(makeTrack('video', code + '_cam_' + (seq++)));
+            if (opts && opts.audio) trs.push(makeTrack('audio', code + '_mic_' + (seq++)));
+            return Promise.resolve(makeStream(code + '_st_' + seq, trs));
+          }
+        }
+      },
+      PetCore: { spOf: () => 'dog', recordStudy() {} },
+      PetUI: { state: () => state, toast() {}, open() {}, close() {} },
+      PetStore: { save() {} },
+      PetAvatar: { build: () => makeNode3D('Av'), newAnim: () => ({ t: 0 }), animate() {}, label: () => makeNode3D('Lbl') },
+      Pet3D: { loadThree: () => Promise.resolve(), stage: () => ({ setActive() {} }), _i: () => ({ T, toon: (c, o) => Object.assign({ color: makeColor(c) }, o || {}), mesh: (g, m, x, y, z) => { const n = makeNode3D('Mesh', g, m); n.position.set(x || 0, y || 0, z || 0); return n; }, buildPet: () => Object.assign(makeNode3D('Pet'), { userData: { scale: 1 } }) }) },
+      PetLobby: { shared: { clamp: (v, a, b) => Math.max(a, Math.min(b, v)), angDiff: (a, b) => a - b, mkBtn: (l, c, fn) => { const b = makeEl('button'); b.textContent = l; b.style.cssText = c; b.addEventListener('click', fn); return b; }, petPose() {} } },
+      addEventListener() {}, removeEventListener() {}, requestAnimationFrame: () => 1, cancelAnimationFrame() {}
+    };
+    win.window = win; win.globalThis = win;
+    const ctx = Object.assign(win, { document, localStorage: ls, navigator: win.navigator, RTCPeerConnection: FullMockPC, MediaStream: win.MediaStream, console, Math, Date, Object, Array, String, Number, Boolean, Promise, setTimeout: () => 1, clearTimeout() {}, setInterval: () => 1, clearInterval() {} });
+    vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', 'pet-discuss.js'), 'utf8'), ctx);
+    return { win, unblockAudio: () => { audioBlocked = false; } };
+  }
+
+  const pA = makeFallbackPeer('ZZZZ9999', '甲同學', false);
+  const pB = makeFallbackPeer('AAAA1111', '乙同學', true); // simulate mobile autoplay blocking B's remote audio initially!
+  await pA.win.PetDiscuss.enterRoom('FBV777', '');
+  await pB.win.PetDiscuss.enterRoom('FBV777', '');
+  for (let i = 0; i < 6; i++) await flush();
+  const rA = pA.win.PetDiscuss.current();
+  const rB = pB.win.PetDiscuss.current();
+  assert(rA && rB, 'Both fallback peers must enter petLobby room');
+
+  // 1) Peer A opens camera FIRST, THEN joins voice call -> camera MUST stay ON while mic turns ON too!
+  await rA.toggleCamera();
+  for (let i = 0; i < 6; i++) await flush();
+  assert.strictEqual(rA.voice.camOn, true);
+  assert.strictEqual(rA.voice.micOn, false, 'Opening camera alone must not falsely mark micOn=true');
+  assert.strictEqual(rA.callBtn.textContent, '群組通話', 'Call button must remain 群組通話 when only camera is on');
+  await rA.toggleCall();
+  for (let i = 0; i < 8; i++) await flush();
+  assert.strictEqual(rA.voice.camOn, true, 'Joining voice call after camera MUST keep camera ON');
+  assert.strictEqual(rA.voice.micOn, true, 'Joining voice call must enable micOn');
+  assert.strictEqual(petMsgCalls, 0, 'Fallback WebRTC signaling must use roomDoc.rtc, NEVER petMsg');
+
+  // Peer B (passive) must receive BOTH A's video AND A's audio via roomDoc.rtc!
+  assert.strictEqual(Object.keys(rB.voice.remoteVideos).length, 1, 'Peer B must receive Peer A video via petLobby roomDoc.rtc');
+  assert(rB.voice.audios.ZZZZ9999, 'Peer B must receive Peer A audio track');
+  assert.strictEqual(rB.voice.audioBlocked, true, 'Blocked autoplay audio must set audioBlocked=true');
+  assert.strictEqual(rB.audioUnlockBtn.style.display, 'inline-flex', 'Audio unlock button must appear when browser blocks audio autoplay');
+  pB.unblockAudio();
+  rB.audioUnlockBtn.onclick();
+  await flush();
+  assert.strictEqual(rB.voice.audioBlocked, false, 'Clicking audio unlock button must resume remote audio');
+
+  // 2) Peer B joins voice call on existing peer connection -> renegotiates so Peer A receives Peer B's audio!
+  await rB.toggleCall();
+  for (let i = 0; i < 8; i++) await flush();
+  assert(rA.voice.audios.AAAA1111, 'Peer A MUST receive Peer B audio after Peer B joins voice call on existing connection');
+
+  // 3) Simulate Peer B refreshing page & re-entering with brand-new GroupVoice sessionId!
+  rB.close();
+  await flush();
+  const pB2 = makeFallbackPeer('AAAA1111', '乙同學', false);
+  await pB2.win.PetDiscuss.enterRoom('FBV777', '');
+  for (let i = 0; i < 10; i++) await flush();
+  const rB2 = pB2.win.PetDiscuss.current();
+  assert.strictEqual(Object.keys(rB2.voice.remoteVideos).length, 1, 'Refreshed Peer B MUST automatically reconnect and see Peer A video again (no black screen)');
+
+  rA.close();
+  rB2.close();
 }
 
 /* ================================================================
@@ -683,8 +974,9 @@ async function testLobbyWaveBye() {
 (async function run() {
   await testRoomDecorSync();
   await testTwoWayVideoCall();
+  await testFallbackRoomRtcVideoAndVoice();
   await testLobbyWaveBye();
-  console.log('PASS: Room decor/light cloud sync, two-way WebRTC video call, and Hi/Bye waving tests passed');
+  console.log('PASS: Room decor/light cloud sync, two-way WebRTC video/voice (incl. petLobby roomDoc.rtc fallback, collapse/expand, refresh recovery & audio unlock), and Hi/Bye waving tests passed');
   process.exit(0);
 })().catch((e) => {
   console.error('FAIL: pet-sync-decor-video-bye.cjs', e);
