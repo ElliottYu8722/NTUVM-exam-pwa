@@ -180,8 +180,8 @@
 
   function el(tag, css, text) { var e = document.createElement(tag); if (css) e.style.cssText = css; if (text != null) e.textContent = text; return e; }
   var BTN = 'border:0;border-radius:12px;padding:10px 12px;font-size:15px;font-weight:600;cursor:pointer;font-family:inherit;';
-  function shell(title) {
-    var mk = el('div', 'position:fixed;inset:0;z-index:10030;background:rgba(20,16,12,.55);display:flex;align-items:center;justify-content:center;padding:16px;font-family:-apple-system,"PingFang TC","Noto Sans TC",sans-serif');
+  function shell(title, zIdx) {
+    var mk = el('div', 'position:fixed;inset:0;z-index:' + (zIdx || 10030) + ';background:rgba(20,16,12,.55);display:flex;align-items:center;justify-content:center;padding:16px;font-family:-apple-system,"PingFang TC","Noto Sans TC",sans-serif');
     var card = el('div', 'background:#fff;color:#2b2620;border-radius:18px;padding:18px;width:min(400px,100%);max-height:90vh;overflow:auto;box-shadow:0 20px 50px rgba(0,0,0,.3);display:flex;flex-direction:column;gap:10px');
     card.appendChild(el('b', 'font-size:18px', title));
     mk.appendChild(card);
@@ -189,7 +189,7 @@
   }
   function showConflict(info) {
     return new Promise(function (res) {
-      var sh = shell('兩邊都有新進度');
+      var sh = shell('兩邊都有新進度', 100180);
       function line(tag, o, extra) { return el('div', 'font-size:14px;line-height:1.5;background:#fbf7f1;border-radius:10px;padding:8px 10px', tag + '：金幣 ' + o.sum.coins + '・寵物 ' + o.sum.pets + ' 隻' + (extra || '')); }
       sh.card.appendChild(el('div', 'font-size:14px;color:#6f655a;line-height:1.5', '這台和雲端都有上次同步後的新變化，要用哪一份？另一份會被取代。'));
       sh.card.appendChild(line('雲端', info.cloud, '（' + fmt(info.cloud.ts) + '）'));

@@ -534,7 +534,15 @@ function findAll(node, pred, out) {
   const petChipsIdx = uiSrc.indexOf("var chips = h('div', { class: 'chips' });", renderPetIdx);
   assert(renderPetIdx > 0 && tipIdx > renderPetIdx && tipIdx < petChipsIdx, 'Pet page tip must appear at top of renderPet() above pet name chips');
 
-  console.log('PASS: pet-battle (Battle Hub, review, delete, 1/3/5 coin wager PvP/AI settlement, 30s wait screen, pet page game tip)');
+  // 10. Verify #petModal (PetAsk confirmation dialog) z-index sits ABOVE pet-battle, pet-sync, and pet-leaderboard modals!
+  const syncSrc = fs.readFileSync(path.join(__dirname, '..', 'pet-sync.js'), 'utf8');
+  const modalZ = Number((uiSrc.match(/#petModal\{[^}]*z-index:(\d+)/) || [])[1] || 0);
+  const toastZ = Number((uiSrc.match(/#petToast\{[^}]*z-index:(\d+)/) || [])[1] || 0);
+  const battleZ = Number((btSrc.match(/\.petbt-mask\{[^}]*z-index:(\d+)/) || [])[1] || 0);
+  const syncZ = Number((syncSrc.match(/zIdx \|\| (\d+)/) || [])[1] || 0);
+  assert(modalZ > battleZ && modalZ > syncZ && toastZ > modalZ, `Expected #petModal (${modalZ}) > battle (${battleZ}) & sync (${syncZ}), and #petToast (${toastZ}) > #petModal`);
+
+  console.log('PASS: pet-battle (Battle Hub, review, delete, 1/3/5 coin wager PvP/AI settlement, 30s wait screen, pet tip & modal z-index)');
 })().catch(e => {
   console.error(e);
   process.exit(1);
