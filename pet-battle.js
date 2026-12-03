@@ -184,13 +184,7 @@
     if (s) s.battleRecords = local;
     return local;
   }
-  function saveRecord(rec) {
-    if (!rec) return;
-    var list = getRecords().slice();
-    // Deduplicate by matchId
-    if (rec.id && list.some(function (x) { return x && x.id === rec.id; })) return;
-    list.unshift(rec);
-    if (list.length > 100) list = list.slice(0, 100);
+  function persistRecords(list) {
     var s = S();
     if (s) {
       s.battleRecords = list;
@@ -203,18 +197,32 @@
       try { root.PetUI.rerender(); } catch (e) {}
     }
   }
-  function clearRecords() {
-    var s = S();
-    if (s) {
-      s.battleRecords = [];
-      if (root.PetStore && root.PetStore.save) {
-        try { root.PetStore.save(s); } catch (e) {}
+  function saveRecord(rec) {
+    if (!rec) return;
+    var list = getRecords().slice();
+    // Deduplicate by matchId
+    if (rec.id && list.some(function (x) { return x && x.id === rec.id; })) return;
+    list.unshift(rec);
+    if (list.length > 100) list = list.slice(0, 100);
+    persistRecords(list);
+  }
+  function deleteRecord(idOrIdx) {
+    var list = getRecords().slice();
+    var idx = -1;
+    if (typeof idOrIdx === 'string' && idOrIdx) {
+      for (var i = 0; i < list.length; i++) {
+        if (list[i] && list[i].id === idOrIdx) { idx = i; break; }
       }
+    } else if (typeof idOrIdx === 'number' && idOrIdx >= 0 && idOrIdx < list.length) {
+      idx = idOrIdx;
     }
-    lsSet(RECORDS_KEY, []);
-    if (root.PetUI && root.PetUI.rerender) {
-      try { root.PetUI.rerender(); } catch (e) {}
-    }
+    if (idx < 0) return false;
+    list.splice(idx, 1);
+    persistRecords(list);
+    return true;
+  }
+  function clearRecords() {
+    persistRecords([]);
   }
   function getStats() {
     var list = getRecords(), w = 0, l = 0, d = 0;
@@ -293,7 +301,9 @@
       '.petbt-wait-fill{height:100%;background:linear-gradient(90deg,#ff8040,#e04868);transition:width .25s linear}',
       '.petbt-wait-acts{display:grid;grid-template-columns:1fr 1fr;gap:10px}',
       /* Hub history list */
-      '.petbt-rec-item{display:flex;align-items:center;gap:10px;padding:10px 12px;background:#fff;border-radius:12px;border:1px solid #dbe4f0}'
+      '.petbt-rec-item{display:flex;align-items:center;gap:10px;padding:10px 12px;background:#fff;border-radius:12px;border:1px solid #dbe4f0}',
+      '.petbt-del-btn{flex:none;border:1px solid #f0c9c9;background:#fff5f5;color:#c5221f;border-radius:8px;padding:5px 9px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit}',
+      '.petbt-del-btn:hover{background:#fde8e8}'
     ].join('');
     document.head.appendChild(st);
   }
@@ -781,12 +791,20 @@
     this.card.appendChild(bd);
   };
 
+  function confirmAction(title, msg, okLabel) {
+    if (typeof root.PetAsk === 'function') {
+      return Promise.resolve(root.PetAsk(title, msg, okLabel || '刪除', true));
+    }
+    if (typeof root.confirm === 'function') {
+      return Promise.resolve(!!root.confirm(title + '\n' + msg));
+    }
+    return Promise.resolve(true);
+  }
+
   /* ---------- 測驗對戰主頁（入口點進來的頁面：發起對戰 / 房號加入 / 對戰記錄） ---------- */
   function openHub() {
     injectStyle();
     closeAll();
-    var recs = getRecords();
-    var st = getStats();
 
     var mk = el('div', 'petbt-mask');
     mk.id = 'petBattleHubModal';
@@ -795,82 +813,118 @@
     mk.addEventListener('click', function (e) { if (e.target === mk) closeAll(); });
     activeOverlay = mk;
 
-    var hd = el('div', 'petbt-hd');
-    hd.appendChild(el('b', '', '測驗對戰'));
-    var x = el('button', 'petbt-x', '✕');
-    x.setAttribute('aria-label', '關閉測驗對戰');
-    x.onclick = closeAll;
-    hd.appendChild(x);
-    card.appendChild(hd);
+    function renderHub() {
+      var recs = getRecords();
+      var st = getStats();
+      card.innerHTML = '';
 
-    var bd = el('div', 'petbt-bd');
-    var sumBox = el('div');
-    sumBox.style.cssText = 'background:#fff;border:1px solid #dbe4f0;border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:10px';
-    var sumRow = el('div');
-    var sumTitle = el('b', '', '戰績統計');
-    sumTitle.style.cssText = 'font-size:15px;display:block;color:#1b2436';
-    var sumSub = el('div', '', '總計 ' + st.total + ' 場・' + st.wins + ' 勝 ' + st.losses + ' 敗 ' + st.draws + ' 平');
-    sumSub.style.cssText = 'font-size:13px;color:#5a6982;margin-top:2px';
-    sumRow.appendChild(sumTitle);
-    sumRow.appendChild(sumSub);
-    sumBox.appendChild(sumRow);
+      var hd = el('div', 'petbt-hd');
+      hd.appendChild(el('b', '', '測驗對戰'));
+      var x = el('button', 'petbt-x', '✕');
+      x.setAttribute('aria-label', '關閉測驗對戰');
+      x.onclick = closeAll;
+      hd.appendChild(x);
+      card.appendChild(hd);
 
-    var actGrid = el('div');
-    actGrid.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:10px';
-    var startBtn = el('button', 'petbt-cta', '發起對戰');
-    startBtn.setAttribute('data-open-battle', '1');
-    startBtn.style.padding = '11px 14px';
-    startBtn.style.fontSize = '15px';
-    startBtn.onclick = function () { openCreate(); };
-    var joinBtn = el('button', 'petbt-ghost', '房號加入');
-    joinBtn.setAttribute('data-join-battle', '1');
-    joinBtn.style.padding = '11px 14px';
-    joinBtn.style.fontSize = '15px';
-    joinBtn.onclick = function () { openJoin(); };
-    actGrid.appendChild(startBtn);
-    actGrid.appendChild(joinBtn);
-    sumBox.appendChild(actGrid);
-    bd.appendChild(sumBox);
+      var bd = el('div', 'petbt-bd');
+      var sumBox = el('div');
+      sumBox.style.cssText = 'background:#fff;border:1px solid #dbe4f0;border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:10px';
+      var sumRow = el('div');
+      var sumTitle = el('b', '', '戰績統計');
+      sumTitle.style.cssText = 'font-size:15px;display:block;color:#1b2436';
+      var sumSub = el('div', '', '總計 ' + st.total + ' 場・' + st.wins + ' 勝 ' + st.losses + ' 敗 ' + st.draws + ' 平');
+      sumSub.style.cssText = 'font-size:13px;color:#5a6982;margin-top:2px';
+      sumRow.appendChild(sumTitle);
+      sumRow.appendChild(sumSub);
+      sumBox.appendChild(sumRow);
 
-    var recLbl = el('div', 'petbt-lbl', '對戰記錄');
-    recLbl.style.marginBottom = '0';
-    bd.appendChild(recLbl);
+      var actGrid = el('div');
+      actGrid.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:10px';
+      var startBtn = el('button', 'petbt-cta', '發起對戰');
+      startBtn.setAttribute('data-open-battle', '1');
+      startBtn.style.padding = '11px 14px';
+      startBtn.style.fontSize = '15px';
+      startBtn.onclick = function () { openCreate(); };
+      var joinBtn = el('button', 'petbt-ghost', '房號加入');
+      joinBtn.setAttribute('data-join-battle', '1');
+      joinBtn.style.padding = '11px 14px';
+      joinBtn.style.fontSize = '15px';
+      joinBtn.onclick = function () { openJoin(); };
+      actGrid.appendChild(startBtn);
+      actGrid.appendChild(joinBtn);
+      sumBox.appendChild(actGrid);
+      bd.appendChild(sumBox);
 
-    if (!recs.length) {
-      var emp = el('div', '', '還沒有對戰記錄');
-      emp.style.cssText = 'text-align:center;color:#62738f;font-size:14px;padding:24px 12px;background:#fff;border:1px solid #dbe4f0;border-radius:14px';
-      bd.appendChild(emp);
-    } else {
-      var listWrap = el('div');
-      listWrap.style.cssText = 'display:flex;flex-direction:column;gap:8px';
-      recs.slice(0, 30).forEach(function (r) {
-        var badgeBg = r.result === 'win' ? '#e7f9ee' : (r.result === 'lose' ? '#fdecec' : '#f1ebff');
-        var badgeFg = r.result === 'win' ? '#137333' : (r.result === 'lose' ? '#c5221f' : '#5e35b1');
-        var badgeTxt = r.result === 'win' ? '勝' : (r.result === 'lose' ? '敗' : '平');
-        var dt = r.ts ? new Date(r.ts) : null;
-        var dtTxt = dt ? ((dt.getMonth() + 1) + '/' + dt.getDate() + ' ' + String(dt.getHours()).padStart(2, '0') + ':' + String(dt.getMinutes()).padStart(2, '0')) : '';
-        var rdTxt = Array.isArray(r.myRoundScores) && r.myRoundScores.length
-          ? r.myRoundScores.map(function (sc, idx) { return 'R' + (idx + 1) + ' ' + sc + ':' + ((r.oppRoundScores && r.oppRoundScores[idx]) || 0); }).join('・')
-          : '';
-        var item = el('div', 'petbt-rec-item');
-        var bdg = el('span', '', badgeTxt);
-        bdg.style.cssText = 'flex:none;width:30px;height:30px;border-radius:999px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:13px;background:' + badgeBg + ';color:' + badgeFg;
-        var info = el('div');
-        info.style.cssText = 'flex:1;min-width:0';
-        var topLine = el('div', '', 'VS ' + (r.oppName || '對手') + '  (' + r.myScore + ' : ' + r.oppScore + ')');
-        topLine.style.cssText = 'font-size:14px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap';
-        var subLine = el('div', '', (r.rounds || 1) + '輪・每題' + (r.secPerQ || 20) + '秒' + (rdTxt ? '・' + rdTxt : '') + (dtTxt ? '・' + dtTxt : ''));
-        subLine.style.cssText = 'font-size:11px;color:#5a6982;margin-top:2px';
-        info.appendChild(topLine);
-        info.appendChild(subLine);
-        item.appendChild(bdg);
-        item.appendChild(info);
-        listWrap.appendChild(item);
-      });
-      bd.appendChild(listWrap);
+      var recLbl = el('div', 'petbt-lbl');
+      recLbl.style.marginBottom = '0';
+      recLbl.appendChild(el('span', '', '對戰記錄'));
+      if (recs.length) {
+        var clearBtn = el('button', 'petbt-del-btn', '清除全部');
+        clearBtn.setAttribute('data-battle-clear-all', '1');
+        clearBtn.onclick = function () {
+          confirmAction('清除全部對戰記錄？', '所有對戰紀錄與戰績統計都會移除，無法復原。', '全部清除').then(function (ok) {
+            if (!ok) return;
+            clearRecords();
+            toast('已清除全部對戰記錄');
+            if (activeOverlay === mk) renderHub();
+          });
+        };
+        recLbl.appendChild(clearBtn);
+      }
+      bd.appendChild(recLbl);
+
+      if (!recs.length) {
+        var emp = el('div', '', '還沒有對戰記錄');
+        emp.style.cssText = 'text-align:center;color:#62738f;font-size:14px;padding:24px 12px;background:#fff;border:1px solid #dbe4f0;border-radius:14px';
+        bd.appendChild(emp);
+      } else {
+        var listWrap = el('div');
+        listWrap.style.cssText = 'display:flex;flex-direction:column;gap:8px';
+        recs.slice(0, 30).forEach(function (r, rIdx) {
+          var badgeBg = r.result === 'win' ? '#e7f9ee' : (r.result === 'lose' ? '#fdecec' : '#f1ebff');
+          var badgeFg = r.result === 'win' ? '#137333' : (r.result === 'lose' ? '#c5221f' : '#5e35b1');
+          var badgeTxt = r.result === 'win' ? '勝' : (r.result === 'lose' ? '敗' : '平');
+          var dt = r.ts ? new Date(r.ts) : null;
+          var dtTxt = dt ? ((dt.getMonth() + 1) + '/' + dt.getDate() + ' ' + String(dt.getHours()).padStart(2, '0') + ':' + String(dt.getMinutes()).padStart(2, '0')) : '';
+          var rdTxt = Array.isArray(r.myRoundScores) && r.myRoundScores.length
+            ? r.myRoundScores.map(function (sc, idx) { return 'R' + (idx + 1) + ' ' + sc + ':' + ((r.oppRoundScores && r.oppRoundScores[idx]) || 0); }).join('・')
+            : '';
+          var item = el('div', 'petbt-rec-item');
+          var bdg = el('span', '', badgeTxt);
+          bdg.style.cssText = 'flex:none;width:30px;height:30px;border-radius:999px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:13px;background:' + badgeBg + ';color:' + badgeFg;
+          var info = el('div');
+          info.style.cssText = 'flex:1;min-width:0';
+          var topLine = el('div', '', 'VS ' + (r.oppName || '對手') + '  (' + r.myScore + ' : ' + r.oppScore + ')');
+          topLine.style.cssText = 'font-size:14px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap';
+          var subLine = el('div', '', (r.rounds || 1) + '輪・每題' + (r.secPerQ || 20) + '秒' + (rdTxt ? '・' + rdTxt : '') + (dtTxt ? '・' + dtTxt : ''));
+          subLine.style.cssText = 'font-size:11px;color:#5a6982;margin-top:2px';
+          info.appendChild(topLine);
+          info.appendChild(subLine);
+
+          var delBtn = el('button', 'petbt-del-btn', '刪除');
+          delBtn.setAttribute('data-battle-del-rec', r.id || String(rIdx));
+          delBtn.onclick = function () {
+            confirmAction('刪除對戰記錄？', '確定要刪除與「' + (r.oppName || '對手') + '」的這筆對戰記錄嗎？', '刪除').then(function (ok) {
+              if (!ok) return;
+              if (deleteRecord(r.id || rIdx)) {
+                toast('已刪除對戰記錄');
+                if (activeOverlay === mk) renderHub();
+              }
+            });
+          };
+
+          item.appendChild(bdg);
+          item.appendChild(info);
+          item.appendChild(delBtn);
+          listWrap.appendChild(item);
+        });
+        bd.appendChild(listWrap);
+      }
+
+      card.appendChild(bd);
     }
 
-    card.appendChild(bd);
+    renderHub();
     document.body.appendChild(mk);
     return mk;
   }
@@ -1471,6 +1525,7 @@
     close: closeAll,
     getRecords: getRecords,
     saveRecord: saveRecord,
+    deleteRecord: deleteRecord,
     clearRecords: clearRecords,
     getStats: getStats,
     _roomDocId: roomDocId,

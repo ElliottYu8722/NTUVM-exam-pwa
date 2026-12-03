@@ -170,12 +170,48 @@ function findAll(node, pred, out) {
   assert(lbIdx > 0 && btIdx > lbIdx && btIdx < avIdx, '測驗對戰 section in pet-ui.js Owner tab must be immediately after 排行榜');
   assert(uiSrc.includes('data-open-battle-hub'), 'Owner tab must have dedicated 測驗對戰 entry button opening Battle Hub');
 
-  // 6. Verify Battle Hub page shows stats, 發起對戰, 房號加入, and saved battle record!
+  // 6. Verify Battle Hub page shows stats, 發起對戰, 房號加入, saved battle record, and delete single / clear all!
+  BT.saveRecord({
+    id: 'REC_LOSE_2', ts: Date.now() + 10, myName: '小明挑戰者', oppName: '第二場對手',
+    myScore: 1, oppScore: 4, totalQuestions: 5, rounds: 1, qPerRound: 5, secPerQ: 20, result: 'lose'
+  });
+  BT.saveRecord({
+    id: 'REC_DRAW_3', ts: Date.now() + 20, myName: '小明挑戰者', oppName: '第三場對手',
+    myScore: 2, oppScore: 2, totalQuestions: 5, rounds: 1, qPerRound: 5, secPerQ: 20, result: 'draw'
+  });
+  assert.strictEqual(BT.getRecords().length, 3, 'Should have 3 records before delete tests');
+
+  // 6a. Cancelling confirmation must NOT delete record
+  ctx.PetAsk = async () => false;
   const hubMk = BT.openHub();
   assert(hubMk.id === 'petBattleHubModal', 'openHub must open dedicated Battle Hub page');
   assert(findAll(hubMk, n => n.getAttribute('data-open-battle') === '1').length === 1, 'Hub must have 發起對戰 button');
   assert(findAll(hubMk, n => n.getAttribute('data-join-battle') === '1').length === 1, 'Hub must have 房號加入 button');
-  assert(hubMk.textContent.includes('測試AI') && hubMk.textContent.includes('1 勝 0 敗 0 平'), 'Hub must display battle stats and records');
+  assert(hubMk.textContent.includes('測試AI') && hubMk.textContent.includes('1 勝 1 敗 1 平'), 'Hub must display battle stats and records');
+  const delOneBtn0 = findAll(hubMk, n => n.getAttribute('data-battle-del-rec') === 'REC_LOSE_2')[0];
+  assert(delOneBtn0, 'Each battle record row must have a delete button');
+  delOneBtn0.click();
+  await new Promise(r => setTimeout(r, 20));
+  assert.strictEqual(BT.getRecords().length, 3, 'Declining PetAsk must keep record intact');
+
+  // 6b. Confirming single record delete removes only that record and updates Hub stats in-place
+  ctx.PetAsk = async () => true;
+  delOneBtn0.click();
+  await new Promise(r => setTimeout(r, 20));
+  assert.strictEqual(BT.getRecords().length, 2, 'Deleting single record must leave 2 records');
+  assert(!BT.getRecords().some(r => r.id === 'REC_LOSE_2'), 'Deleted record must be removed');
+  assert(hubMk.textContent.includes('1 勝 0 敗 1 平') && !hubMk.textContent.includes('第二場對手'), 'Hub UI must refresh stats and list after single delete');
+
+  // 6c. Confirming 清除全部 clears all records and updates Hub to empty state
+  const clearAllBtn = findAll(hubMk, n => n.getAttribute('data-battle-clear-all') === '1')[0];
+  assert(clearAllBtn, 'Hub must show 清除全部 button when records exist');
+  clearAllBtn.click();
+  await new Promise(r => setTimeout(r, 20));
+  assert.strictEqual(BT.getRecords().length, 0, 'Clearing all must empty battle records');
+  assert.deepStrictEqual(Object.assign({}, BT.getStats()), { total: 0, wins: 0, losses: 0, draws: 0 });
+  assert(hubMk.textContent.includes('還沒有對戰記錄') && hubMk.textContent.includes('總計 0 場'), 'Hub UI must show empty state after clearing all');
+  assert.strictEqual(findAll(hubMk, n => n.getAttribute('data-battle-clear-all') === '1').length, 0, '清除全部 button must hide when no records remain');
+  delete ctx.PetAsk;
   BT.close();
 
   // 7. Verify 30s waiting room + strict Firestore rules two-player PvP invite flow!
