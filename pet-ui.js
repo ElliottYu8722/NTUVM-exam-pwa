@@ -872,66 +872,22 @@
     // 排行榜入口（飼主頁面）
     (function () {
       var LB = root.PetLeaderboard;
-      var wk = LB && LB.getWeekInfo ? LB.getWeekInfo() : { weekLabel: '本週' };
-      var comp = LB && LB.calcMyCompletion ? LB.calcMyCompletion() : { rate: 0, answered: 0 };
-      var joined = LB && LB.isJoined ? LB.isJoined(wk.weekKey) : false;
       var award = LB && LB.getMyAward ? LB.getMyAward() : null;
       var showT = LB && LB.isTitleVisible ? LB.isTitleVisible() : true;
       body.appendChild(h('div', { class: 'sec', text: '排行榜' }));
-      var lbCard = h('div', { class: 'card', 'data-owner-leaderboard-card': '1', style: 'background:linear-gradient(135deg,#0f2342 0%,#1a3a6b 100%);color:#fff;border:1.5px solid #e5b32a' }, [
-        h('div', { style: 'display:flex;align-items:center;justify-content:space-between;gap:10px' }, [
-          h('div', {}, [
-            h('b', { text: '🏆 每週作答完成率排行榜', style: 'font-size:16px;color:#ffe68a;display:block' }),
-            h('div', { style: 'font-size:12px;color:#cfe0ff;margin-top:3px', text: wk.weekLabel + '・' + (joined ? '已參加本週比賽' : '觀戰模式（點進入可參加）') + '・完成率 ' + comp.rate.toFixed(2) + '%' })
-          ])
-        ]),
-        award ? h('div', { style: 'margin-top:8px;display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:999px;background:linear-gradient(135deg,#fff5b8,#ffd043,#d4890d);color:#3a2000;font-weight:900;font-size:12px;box-shadow:0 0 12px rgba(255,208,67,.8)' }, ['✦ ' + award.title + ' ✦' + (showT ? '（顯示中）' : '（已隱藏）')]) : false,
-        h('button', { class: 'btn block', 'data-open-leaderboard': '1', style: 'margin-top:12px;background:linear-gradient(135deg,#f5c542,#d99012);color:#261600;font-weight:800', text: '進入排行榜', onclick: function () { if (root.PetLeaderboard && root.PetLeaderboard.open) root.PetLeaderboard.open(); else toast('排行榜載入中'); } })
+      var lbCard = h('div', { class: 'card', 'data-owner-leaderboard-card': '1' }, [
+        award ? h('div', { style: 'margin-bottom:10px;display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:999px;background:linear-gradient(135deg,#fff5b8,#ffd043,#d4890d);color:#3a2000;font-weight:900;font-size:12px;box-shadow:0 0 10px rgba(255,208,67,.55)' }, ['✦ ' + award.title + ' ✦' + (showT ? '' : '（已隱藏）')]) : false,
+        h('button', { class: 'btn block', 'data-open-leaderboard': '1', text: '排行榜', onclick: function () { if (root.PetLeaderboard && root.PetLeaderboard.open) root.PetLeaderboard.open(); else toast('排行榜載入中'); } })
       ]);
       body.appendChild(lbCard);
     })();
-    // 對戰記錄欄位（放在飼主裡頭，排行榜的下一個）
+    // 測驗對戰入口（放在飼主裡頭，排行榜的下一個）
     (function () {
       var BT = root.PetBattle;
-      var recs = BT && BT.getRecords ? BT.getRecords() : [];
-      var st = BT && BT.getStats ? BT.getStats() : { total: 0, wins: 0, losses: 0, draws: 0 };
-      body.appendChild(h('div', { class: 'sec', 'data-owner-battle-sec': '1', text: '對戰記錄' }));
-      var kids = [
-        h('div', { style: 'display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap' }, [
-          h('div', {}, [
-            h('b', { text: '⚔️ 測驗對戰與戰績', style: 'font-size:16px;display:block' }),
-            h('div', { class: 'muted', style: 'font-size:12px;margin-top:2px', text: '總計 ' + st.total + ' 場・' + st.wins + ' 勝 ' + st.losses + ' 敗 ' + st.draws + ' 平' })
-          ])
-        ]),
-        h('div', { class: 'grid2', style: 'margin-top:10px' }, [
-          h('button', { class: 'btn', 'data-open-battle': '1', style: 'background:linear-gradient(135deg,#ff8040,#e04868)', text: '⚔️ 發起對戰', onclick: function () { if (BT && BT.openCreate) BT.openCreate(); else toast('對戰模組載入中'); } }),
-          h('button', { class: 'btn soft', 'data-join-battle': '1', text: '🔑 房號加入', onclick: function () { if (BT && BT.openJoin) BT.openJoin(); else toast('對戰模組載入中'); } })
-        ])
-      ];
-      if (!recs.length) {
-        kids.push(h('div', { class: 'muted', style: 'font-size:13px;margin-top:12px;text-align:center;padding:10px 0', text: '還沒有對戰記錄，按「發起對戰」挑戰朋友或 AI 吧！' }));
-      } else {
-        var listBox = h('div', { style: 'display:flex;flex-direction:column;gap:8px;margin-top:12px' });
-        recs.slice(0, 15).forEach(function (r) {
-          var badgeBg = r.result === 'win' ? '#e7f9ee' : (r.result === 'lose' ? '#fdecec' : '#f1ebff');
-          var badgeFg = r.result === 'win' ? '#137333' : (r.result === 'lose' ? '#c5221f' : '#5e35b1');
-          var badgeTxt = r.result === 'win' ? '勝' : (r.result === 'lose' ? '敗' : '平');
-          var dt = r.ts ? new Date(r.ts) : null;
-          var dtTxt = dt ? ((dt.getMonth() + 1) + '/' + dt.getDate() + ' ' + String(dt.getHours()).padStart(2, '0') + ':' + String(dt.getMinutes()).padStart(2, '0')) : '';
-          var rdTxt = Array.isArray(r.myRoundScores) && r.myRoundScores.length
-            ? r.myRoundScores.map(function (sc, idx) { return 'R' + (idx + 1) + ' ' + sc + ':' + ((r.oppRoundScores && r.oppRoundScores[idx]) || 0); }).join('・')
-            : '';
-          listBox.appendChild(h('div', { style: 'display:flex;align-items:center;gap:10px;padding:9px 10px;background:#fbf7f1;border-radius:12px;border:1px solid #ece4d8' }, [
-            h('span', { style: 'flex:none;width:30px;height:30px;border-radius:999px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:13px;background:' + badgeBg + ';color:' + badgeFg, text: badgeTxt }),
-            h('div', { style: 'flex:1;min-width:0' }, [
-              h('div', { style: 'font-size:14px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap', text: 'VS ' + (r.oppName || '對手') + '  (' + r.myScore + ' : ' + r.oppScore + ')' }),
-              h('div', { class: 'muted', style: 'font-size:11px;margin-top:2px', text: (r.rounds || 1) + '輪・每題' + (r.secPerQ || 20) + '秒' + (rdTxt ? '・' + rdTxt : '') + (dtTxt ? '・' + dtTxt : '') })
-            ])
-          ]));
-        });
-        kids.push(listBox);
-      }
-      body.appendChild(h('div', { class: 'card', 'data-owner-battle-card': '1' }, kids));
+      body.appendChild(h('div', { class: 'sec', 'data-owner-battle-sec': '1', text: '測驗對戰' }));
+      body.appendChild(h('div', { class: 'card', 'data-owner-battle-card': '1' }, [
+        h('button', { class: 'btn block', 'data-open-battle-hub': '1', text: '測驗對戰', onclick: function () { if (BT && BT.openHub) BT.openHub(); else toast('對戰模組載入中'); } })
+      ]));
     })();
     body.appendChild(h('div', { class: 'sec', text: '飼主形象' }));
     body.appendChild(avatarEditor());

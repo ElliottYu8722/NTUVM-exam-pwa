@@ -92,7 +92,40 @@ for (const { prefix, name } of SUBJECTS) {
 }
 
 assert.strictEqual(totalQuestions, 480, 'All 6 subjects of 115 should total 480 questions');
-assert(totalImageRefs >= 28, `Expected at least 28 image references in 115, got ${totalImageRefs}`);
+assert.strictEqual(totalImageRefs, 32, `Expected 32 complete stitched image references in 115, got ${totalImageRefs}`);
+
+// 3b. Verify every 115 stitched JPEG has full height (>= 140px, NOT a tiny 36-96px slice) and exact question mapping
+function readJpegDims(buf) {
+  let i = 2;
+  while (i < buf.length) {
+    while (buf[i] === 0xff) i++;
+    const marker = buf[i++];
+    if (marker === 0xc0 || marker === 0xc1 || marker === 0xc2) {
+      return { height: buf.readUInt16BE(i + 3), width: buf.readUInt16BE(i + 5) };
+    }
+    i += buf.readUInt16BE(i);
+  }
+  return { width: 0, height: 0 };
+}
+const EXPECTED_IMG_QIDS = {
+  a: [16, 19, 36, 38, 40, 46, 47, 48, 59, 62, 63, 66, 74, 75],
+  b: [5],
+  c: [49, 50, 55, 75],
+  d: [1, 18, 27, 32, 37, 61, 78],
+  e: [34, 35, 65, 67, 77],
+  f: [2],
+};
+for (const { prefix } of SUBJECTS) {
+  const qs = JSON.parse(fs.readFileSync(path.join(DATA_DIR, '題目', `${prefix}115_1.json`), 'utf8'));
+  const actualQids = qs.filter(q => q.image).map(q => q.id);
+  assert.deepStrictEqual(actualQids, EXPECTED_IMG_QIDS[prefix], `${prefix}115_1 image question mapping mismatch`);
+  for (const q of qs.filter(x => x.image)) {
+    const resolved = ctx.resolveImage(q.image);
+    const diskPath = path.join(ROOT, resolved.replace(/^\.\//, ''));
+    const dims = readJpegDims(fs.readFileSync(diskPath));
+    assert(dims.width >= 180 && dims.height >= 140, `115 stitched photo ${q.image} looks sliced/too small: ${dims.width}x${dims.height}`);
+  }
+}
 
 // 4. Test Random Quiz candidate collection with 115 included
 // Test candidate loading for all 6 subjects in year 115 via real buildRandomQuizCandidateFromQuestion & collectRandomQuizCandidates
@@ -133,14 +166,14 @@ vm.runInContext(candSrc, rqCtx);
   const candidates = await rqCtx.collectRandomQuizCandidates(SUBJECTS.map(s => s.name), ['115']);
   assert.strictEqual(candidates.length, 480, `Random quiz for 115 across 6 subjects must collect 480 candidates, got ${candidates.length}`);
   const imgCands = candidates.filter(c => c.image);
-  assert.strictEqual(imgCands.length, 28, `Expected 28 candidates with image in 115, got ${imgCands.length}`);
+  assert.strictEqual(imgCands.length, 32, `Expected 32 candidates with image in 115, got ${imgCands.length}`);
   for (const c of imgCands) {
     const resolved = ctx.resolveImage(c.image);
     const diskPath = path.join(ROOT, resolved.replace(/^\.\//, ''));
     assert(fs.existsSync(diskPath), `Random quiz candidate image missing: ${diskPath}`);
     assert(Array.isArray(c.answerSet) && c.answerSet.length > 0, `Random quiz candidate missing answerSet for ${c.scope.subj} Q${c.id}`);
   }
-  console.log('PASS: exam-115-bank (480 questions, 6 subjects, 28 image refs, normal & random quiz verified)');
+  console.log('PASS: exam-115-bank (480 questions, 6 subjects, 32 complete stitched photos, normal & random quiz verified)');
 })().catch((err) => {
   console.error(err);
   process.exit(1);

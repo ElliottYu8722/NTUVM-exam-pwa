@@ -160,14 +160,188 @@ function findAll(node, pred, out) {
   assert.deepStrictEqual(Object.assign({}, stats), { total: 1, wins: 1, losses: 0, draws: 0 });
   BT.close();
 
-  // 5. Verify placement in Owner tab (pet-ui.js): 對戰記錄 MUST be right after 排行榜!
+  // 5. Verify placement in Owner tab (pet-ui.js): 測驗對戰 entry button MUST be right after 排行榜, NO ⚔️!
   const uiSrc = fs.readFileSync(path.join(__dirname, '..', 'pet-ui.js'), 'utf8');
+  const btSrc = fs.readFileSync(path.join(__dirname, '..', 'pet-battle.js'), 'utf8');
+  assert(!uiSrc.includes('⚔') && !btSrc.includes('⚔'), 'Must NOT contain crossed-swords ⚔ symbol');
   const lbIdx = uiSrc.indexOf("data-owner-leaderboard-card");
   const btIdx = uiSrc.indexOf("data-owner-battle-sec");
   const avIdx = uiSrc.indexOf("text: '飼主形象'");
-  assert(lbIdx > 0 && btIdx > lbIdx && btIdx < avIdx, '對戰記錄 section in pet-ui.js Owner tab must be immediately after 排行榜');
+  assert(lbIdx > 0 && btIdx > lbIdx && btIdx < avIdx, '測驗對戰 section in pet-ui.js Owner tab must be immediately after 排行榜');
+  assert(uiSrc.includes('data-open-battle-hub'), 'Owner tab must have dedicated 測驗對戰 entry button opening Battle Hub');
 
-  console.log('PASS: pet-battle (config 10/20/30s & 1/2/3 rounds, 2s Round 1/2/3 animations, auto-advance on timeout, winner settlement & owner battle history)');
+  // 6. Verify Battle Hub page shows stats, 發起對戰, 房號加入, and saved battle record!
+  const hubMk = BT.openHub();
+  assert(hubMk.id === 'petBattleHubModal', 'openHub must open dedicated Battle Hub page');
+  assert(findAll(hubMk, n => n.getAttribute('data-open-battle') === '1').length === 1, 'Hub must have 發起對戰 button');
+  assert(findAll(hubMk, n => n.getAttribute('data-join-battle') === '1').length === 1, 'Hub must have 房號加入 button');
+  assert(hubMk.textContent.includes('測試AI') && hubMk.textContent.includes('1 勝 0 敗 0 平'), 'Hub must display battle stats and records');
+  BT.close();
+
+  // 7. Verify 30s waiting room + strict Firestore rules two-player PvP invite flow!
+  assert.strictEqual(BT.WAIT_TIMEOUT_SEC, 30, 'Waiting timeout must default to 30 seconds');
+  assert(/^BT[A-Z0-9]{6}$/.test(BT._roomDocId('AB12CD')), 'Room doc ID must be 8-char [A-Z0-9]{8}');
+  assert(/^BTLINV00_[A-Z0-9]{8}$/.test(BT._invitePair('OPP00002')), 'Invite pair must be 8_8 format');
+
+  // Strict Firestore mock enforcing the exact live ntuvmexam-pwa security rules!
+  const fsLobby = {};
+  const fsMsgs = [];
+  const lobbyWatchers = {};
+  const msgWatchers = [];
+  function notifyLobby(id) {
+    (lobbyWatchers[id] || []).forEach(fn => fn({ exists: !!fsLobby[id], data: () => fsLobby[id] }));
+  }
+  function notifyMsgs(pair) {
+    msgWatchers.filter(w => w.pair === pair).forEach(w => {
+      const matched = fsMsgs.filter(m => m.pair === pair).map((m, idx) => ({ id: 'm' + idx, data: () => m }));
+      w.fn({ forEach: cb => matched.forEach(cb) });
+    });
+  }
+  function makeStrictDb() {
+    return {
+      collection(col) {
+        if (col === 'petLobby') {
+          return {
+            doc(id) {
+              return {
+                async get() {
+                  return { exists: !!fsLobby[id], data: () => fsLobby[id] };
+                },
+                async set(data, opts) {
+                  if (!/^[A-Z0-9]{8}$/.test(id)) throw new Error('PERMISSION_DENIED: invalid petLobby doc id ' + id);
+                  if (typeof data.ts !== 'number') throw new Error('PERMISSION_DENIED: missing numeric ts on petLobby');
+                  if (opts && opts.merge && fsLobby[id]) {
+                    const merged = Object.assign({}, fsLobby[id], data);
+                    if (fsLobby[id].players && data.players) {
+                      merged.players = Object.assign({}, fsLobby[id].players, data.players);
+                    }
+                    fsLobby[id] = merged;
+                  } else {
+                    fsLobby[id] = JSON.parse(JSON.stringify(data));
+                  }
+                  notifyLobby(id);
+                },
+                onSnapshot(fn) {
+                  (lobbyWatchers[id] = lobbyWatchers[id] || []).push(fn);
+                  if (fsLobby[id]) fn({ exists: true, data: () => fsLobby[id] });
+                  return () => { lobbyWatchers[id] = (lobbyWatchers[id] || []).filter(x => x !== fn); };
+                }
+              };
+            }
+          };
+        }
+        if (col === 'petMsg') {
+          return {
+            async add(data) {
+              if (!/^[A-Z0-9]{8}_[A-Z0-9]{8}$/.test(String(data.pair || ''))) throw new Error('PERMISSION_DENIED: invalid petMsg pair ' + data.pair);
+              if (typeof data.from !== 'string' || typeof data.name !== 'string' || typeof data.text !== 'string' || typeof data.ts !== 'number') {
+                throw new Error('PERMISSION_DENIED: petMsg requires from/name/text/ts');
+              }
+              if (data.text.length > 200) throw new Error('PERMISSION_DENIED: petMsg text too long');
+              fsMsgs.push(JSON.parse(JSON.stringify(data)));
+              notifyMsgs(data.pair);
+              return { id: 'm' + fsMsgs.length };
+            },
+            where(field, op, val) {
+              return {
+                onSnapshot(fn) {
+                  const w = { pair: val, fn };
+                  msgWatchers.push(w);
+                  notifyMsgs(val);
+                  return () => { const i = msgWatchers.indexOf(w); if (i >= 0) msgWatchers.splice(i, 1); };
+                }
+              };
+            }
+          };
+        }
+        throw new Error('PERMISSION_DENIED: unknown collection ' + col);
+      }
+    };
+  }
+
+  function makePlayerEnv(code, name, friends) {
+    const pStore = {};
+    const pHead = makeEl('head');
+    const pBody = makeEl('body');
+    const pState = { owner: { name, friendCode: code, look: {} }, friends: friends || [], pets: [] };
+    const toasts = [];
+    const pWin = {
+      db: makeStrictDb(),
+      localStorage: { getItem: k => pStore[k] || null, setItem: (k, v) => { pStore[k] = String(v); }, removeItem: k => delete pStore[k] },
+      PetUI: { state: () => pState, toast: t => toasts.push(t), rerender() {} },
+      PetStore: { save() {} },
+      collectRandomQuizCandidates: async () => sampleQs,
+      resolveImage: (src) => './data/圖片/' + path.basename(String(src || '')),
+      addEventListener() {}, removeEventListener() {},
+      setInterval, clearInterval, setTimeout, clearTimeout,
+      document: { readyState: 'complete', head: pHead, body: pBody, createElement: makeEl, addEventListener() {} }
+    };
+    const pCtx = vm.createContext(Object.assign({}, pWin, {
+      console, Math, Date, Number, String, Object, Array, Set, Map, Promise, JSON, parseInt, parseFloat, isNaN, isFinite
+    }));
+    pCtx.window = pCtx; pCtx.globalThis = pCtx;
+    vm.runInContext(btSrc, pCtx);
+    pCtx.PetBattle._startInviteListener();
+    return { BT: pCtx.PetBattle, body: pBody, toasts };
+  }
+
+  const p1 = makePlayerEnv('HOST0001', '小明挑戰者', [{ code: 'OPP00002', name: '小華對手' }]);
+  const p2 = makePlayerEnv('OPP00002', '小華對手', [{ code: 'HOST0001', name: '小明挑戰者' }]);
+
+  // 7a. Host invites online friend -> waiting page with 30s countdown, 取消等待, 跟 AI 機器人玩!
+  const mk1 = p1.BT.openCreate({ targetCode: 'OPP00002', targetName: '小華對手' });
+  const startBtn1 = findAll(mk1, n => n.getAttribute('data-battle-start') === '1')[0];
+  startBtn1.click();
+  await new Promise(r => setTimeout(r, 40));
+
+  const waitTimer = findAll(mk1, n => n.getAttribute('data-battle-wait-timer') === '1')[0];
+  const waitCancel = findAll(mk1, n => n.getAttribute('data-battle-wait-cancel') === '1')[0];
+  const waitAi = findAll(mk1, n => n.getAttribute('data-battle-wait-ai') === '1')[0];
+  assert(waitTimer && waitTimer.textContent.includes('30 秒'), 'Waiting room must display 30s countdown');
+  assert(waitCancel && waitCancel.textContent === '取消等待', 'Waiting room must have 取消等待 button');
+  assert(waitAi && waitAi.textContent === '跟 AI 機器人玩', 'Waiting room must have 跟 AI 機器人玩 button');
+
+  // Invitee MUST receive real-time invite banner!
+  const invBanner = findAll(p2.body, n => n.getAttribute('data-battle-invite-banner'))[0];
+  assert(invBanner, 'Online invitee must receive real-time invite banner via petMsg');
+  assert(!invBanner.textContent.includes('⚔'), 'Invite banner must not contain ⚔');
+
+  // Invitee clicks 接受對戰 -> BOTH players enter synchronized live PvP match!
+  const accBtn = findAll(invBanner, n => n.getAttribute('data-battle-invite-accept') === '1')[0];
+  accBtn.click();
+  await new Promise(r => setTimeout(r, 50));
+  assert(p1.BT._active() && p1.BT._active().isAi === false && p1.BT._active().oppCode === 'OPP00002', 'Host must transition from waiting room to live PvP match');
+  assert(p2.BT._active() && p2.BT._active().isAi === false && p2.BT._active().oppCode === 'HOST0001', 'Invitee must enter live PvP match');
+  p1.BT.close();
+  p2.BT.close();
+
+  // 7b. Host clicks 取消等待 -> cancels waiting cleanly & marks room cancelled
+  const mk2 = p1.BT.openCreate({ targetCode: 'OPP00002', targetName: '小華對手' });
+  findAll(mk2, n => n.getAttribute('data-battle-start') === '1')[0].click();
+  await new Promise(r => setTimeout(r, 40));
+  findAll(mk2, n => n.getAttribute('data-battle-wait-cancel') === '1')[0].click();
+  await new Promise(r => setTimeout(r, 20));
+  assert.strictEqual(p1.BT._active(), null, 'Cancelling wait must not start a match');
+  assert(p1.toasts.includes('已取消等待'), 'Cancelling wait must show toast');
+
+  // 7c. Host clicks 跟 AI 機器人玩 from waiting screen -> launches AI match immediately
+  const mk3 = p1.BT.openCreate({ targetCode: 'OPP00002', targetName: '小華對手' });
+  findAll(mk3, n => n.getAttribute('data-battle-start') === '1')[0].click();
+  await new Promise(r => setTimeout(r, 40));
+  findAll(mk3, n => n.getAttribute('data-battle-wait-ai') === '1')[0].click();
+  await new Promise(r => setTimeout(r, 20));
+  assert(p1.BT._active() && p1.BT._active().isAi === true, 'Clicking 跟 AI 機器人玩 must start AI match');
+  p1.BT.close();
+
+  // 7d. Waiting screen timeout -> updates status to timeout without crashing
+  const mk4 = p1.BT.openCreate({ targetCode: 'OPP00002', targetName: '小華對手', waitSec: 0.25 });
+  findAll(mk4, n => n.getAttribute('data-battle-start') === '1')[0].click();
+  await new Promise(r => setTimeout(r, 450));
+  const stEl = findAll(mk4, n => n.getAttribute('data-battle-wait-status') === '1')[0];
+  assert(stEl && stEl.textContent.includes('逾時'), 'Waiting screen must show timeout message after countdown reaches 0');
+  p1.BT.close();
+
+  console.log('PASS: pet-battle (Battle Hub entry, no swords icon, strict Firestore PvP invite/accept, 30s waiting screen with cancel/AI fallback/timeout, 2s Round animations & settlement)');
 })().catch(e => {
   console.error(e);
   process.exit(1);

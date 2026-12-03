@@ -3,13 +3,18 @@
   'use strict';
 
   var LB_COL = 'petLobby';
-  var LB_PREFIX = '__lb_';
   var CACHE_KEY = 'vetpet_leaderboard_cache_v1';
   var PREF_KEY = 'vetpet_leaderboard_pref_v1';
   var PROGRESS_KEY = 'ntuvm-progress-stars-v1';
   var TOTAL_QUESTIONS = 12481; // 100-115 年共 156 卷 12,481 題
   var MAX_STARS = TOTAL_QUESTIONS * 3;
   var TITLES = { 1: '排行榜第一名', 2: '排行榜第二名', 3: '排行榜第三名' };
+
+  function weekDocId(weekInfo) {
+    var yy = String((weekInfo && weekInfo.year) || 2026).slice(-2);
+    var mm = ((weekInfo && weekInfo.month) < 10 ? '0' : '') + ((weekInfo && weekInfo.month) || 1);
+    return 'LB' + yy + mm + 'W' + ((weekInfo && weekInfo.weekOfMonth) || 1);
+  }
 
   var modal = null;
   var activeView = 'current'; // 'current' | 'prev'
@@ -231,7 +236,7 @@
       refreshMyAwardFromLists();
       return Promise.resolve(cached);
     }
-    return d.collection(LB_COL).doc(LB_PREFIX + weekInfo.weekKey).get().then(function (snap) {
+    return d.collection(LB_COL).doc(weekDocId(weekInfo)).get().then(function (snap) {
       var entries = {};
       if (snap && snap.exists) {
         var data = snap.data() || {};
@@ -311,11 +316,12 @@
       weekKey: info.weekKey,
       weekLabel: info.weekLabel,
       fullLabel: info.fullLabel,
+      ts: now,
       updatedAt: now,
       entries: {}
     };
     payload.entries[o.friendCode] = entry;
-    return d.collection(LB_COL).doc(LB_PREFIX + info.weekKey).set(payload, { merge: true }).then(function () {
+    return d.collection(LB_COL).doc(weekDocId(info)).set(payload, { merge: true }).then(function () {
       return fetchWeek(info).then(function (freshDoc) {
         return { ok: true, doc: freshDoc, entry: entry };
       });
@@ -448,7 +454,7 @@
     tw.appendChild(el('div', 'petlb-crest', '🏆'));
     var titleCol = el('div');
     titleCol.appendChild(el('div', 'petlb-title', '每週作答完成率排行榜'));
-    titleCol.appendChild(el('div', 'petlb-sub', viewInfo.fullLabel + '（' + viewInfo.rangeLabel + '）・完成度越高排名越前'));
+    titleCol.appendChild(el('div', 'petlb-sub', viewInfo.fullLabel + '（' + viewInfo.rangeLabel + '）'));
     tw.appendChild(titleCol);
     hdTop.appendChild(tw);
     var closeBtn = el('button', 'petlb-close', '✕');
@@ -476,7 +482,7 @@
     if (joinedCur) {
       var bTitle = el('b', '', '已參加本週排行榜（' + curInfo.weekLabel + '）');
       bTitle.style.cssText = 'display:block;font-size:14px;color:#12294e';
-      var bSub = el('span', '', '我的作答完成率：' + comp.rate.toFixed(2) + '%（已完成 ' + comp.answered + ' 題）');
+      var bSub = el('span', '', '完成率：' + comp.rate.toFixed(2) + '%（' + comp.answered + ' 題）');
       bSub.style.cssText = 'font-size:12px;color:#526584';
       barInfo.appendChild(bTitle); barInfo.appendChild(bSub);
       bar.appendChild(barInfo);
@@ -491,9 +497,9 @@
       };
       bar.appendChild(refBtn);
     } else {
-      var jTitle = el('b', '', '目前為觀戰模式（尚未加入本週比賽）');
+      var jTitle = el('b', '', '尚未參加本週排行榜');
       jTitle.style.cssText = 'display:block;font-size:14px;color:#12294e';
-      var jSub = el('span', '', '你的作答完成率：' + comp.rate.toFixed(2) + '%・按「參加排行榜」才會進入本週排名！');
+      var jSub = el('span', '', '目前完成率：' + comp.rate.toFixed(2) + '%');
       jSub.style.cssText = 'font-size:12px;color:#526584';
       barInfo.appendChild(jTitle); barInfo.appendChild(jSub);
       bar.appendChild(barInfo);
@@ -518,7 +524,7 @@
       awBox.setAttribute('data-lb-winner-panel', '1');
       var awLeft = el('div');
       var pill = el('span', 'petlb-gold-pill', '✦ ' + award.title + ' ✦');
-      var awDesc = el('div', '', '恭喜名列前三名！可選擇是否在大廳、散步、房間名字上方顯示發金光頭銜。');
+      var awDesc = el('div', '', '前三名專屬金光頭銜');
       awDesc.style.cssText = 'font-size:12px;color:#5c3d00;margin-top:5px';
       awLeft.appendChild(pill); awLeft.appendChild(awDesc);
       awBox.appendChild(awLeft);
@@ -562,7 +568,7 @@
     // Rankings Table (名次 / 飼主名稱 / 作答完成率 / 第幾月的第幾週)
     var tblWrap = el('div', 'petlb-tbl-wrap');
     if (!list.length) {
-      tblWrap.appendChild(el('div', 'petlb-empty', '這一週還沒有玩家參加排行榜。\n按下「參加排行榜」成為第一位挑戰者吧！'));
+      tblWrap.appendChild(el('div', 'petlb-empty', '本週尚無參加者'));
     } else {
       var tbl = el('table', 'petlb-tbl');
       var thead = document.createElement('thead');
@@ -688,6 +694,7 @@
     syncGoldSprite: syncGoldSprite,
     open: open,
     close: closeModal,
+    _weekDocId: weekDocId,
     _rankEntries: rankEntries,
     _clearCache: function () { weekCache = {}; }
   };

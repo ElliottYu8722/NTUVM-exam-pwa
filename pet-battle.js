@@ -3,12 +3,23 @@
   'use strict';
 
   var BATTLE_COL = 'petLobby';
-  var BATTLE_PREFIX = '__battle_';
+  var BATTLE_PREFIX = 'BT';
   var INV_COL = 'petMsg';
-  var INV_PREFIX = '__battle_inv_';
+  var INV_PREFIX = 'BTLINV00_';
   var RECORDS_KEY = 'vetpet_battle_records_v1';
   var ROUND_ANIM_MS = 2000; // 每輪開始前 Round X 動畫 2 秒
   var ANSWER_FEEDBACK_MS = 650;
+  var WAIT_TIMEOUT_SEC = 30; // 等待對手回應秒數
+
+  function roomDocId(code) {
+    var clean = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+    while (clean.length < 6) clean += '0';
+    return BATTLE_PREFIX + clean; // Exact 8-char [A-Z0-9]{8} for Firestore petLobby rules
+  }
+  function invitePair(targetCode) {
+    var clean = String(targetCode || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    return INV_PREFIX + clean; // Exact 8_8 format for Firestore petMsg rules
+  }
 
   var DEFAULT_SUBJECTS = [
     '獸醫病理學',
@@ -31,6 +42,7 @@
   var styleInjected = false;
   var activeOverlay = null;
   var activeMatch = null;
+  var activeWaitCleanup = null;
   var invUnsub = null;
   var invStartedFor = '';
   var invBanner = null;
@@ -274,7 +286,14 @@
       '.petbt-rtbl th,.petbt-rtbl td{padding:8px 10px;text-align:center;border-bottom:1px solid #edf2f8}',
       '.petbt-rtbl th{background:#f1f5fb;color:#3d4d68;font-weight:800}',
       /* Incoming invite toast banner */
-      '.petbt-inv{position:fixed;top:max(14px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:10070;width:min(420px,calc(100vw - 24px));background:linear-gradient(135deg,#24153d,#4c2270);color:#fff;border:2px solid #ffd24d;border-radius:18px;padding:14px 16px;box-shadow:0 16px 40px rgba(0,0,0,.45);display:flex;flex-direction:column;gap:10px;font-family:-apple-system,"PingFang TC","Noto Sans TC",sans-serif}'
+      '.petbt-inv{position:fixed;top:max(14px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:10070;width:min(420px,calc(100vw - 24px));background:linear-gradient(135deg,#24153d,#4c2270);color:#fff;border:2px solid #ffd24d;border-radius:18px;padding:14px 16px;box-shadow:0 16px 40px rgba(0,0,0,.45);display:flex;flex-direction:column;gap:10px;font-family:-apple-system,"PingFang TC","Noto Sans TC",sans-serif}',
+      /* Waiting room countdown */
+      '.petbt-wait-sec{font-size:42px;font-weight:950;color:#442068;font-variant-numeric:tabular-nums;line-height:1.1}',
+      '.petbt-wait-bar{width:100%;height:8px;border-radius:999px;background:#e6ecf5;overflow:hidden}',
+      '.petbt-wait-fill{height:100%;background:linear-gradient(90deg,#ff8040,#e04868);transition:width .25s linear}',
+      '.petbt-wait-acts{display:grid;grid-template-columns:1fr 1fr;gap:10px}',
+      /* Hub history list */
+      '.petbt-rec-item{display:flex;align-items:center;gap:10px;padding:10px 12px;background:#fff;border-radius:12px;border:1px solid #dbe4f0}'
     ].join('');
     document.head.appendChild(st);
   }
@@ -287,6 +306,11 @@
   }
 
   function closeAll() {
+    if (activeWaitCleanup) {
+      var fn = activeWaitCleanup;
+      activeWaitCleanup = null;
+      try { fn(); } catch (e) {}
+    }
     if (activeMatch) {
       activeMatch.cleanup();
       activeMatch = null;
@@ -370,7 +394,7 @@
   BattleSession.prototype.subscribeRoom = function () {
     var self = this, d = db();
     if (this.isAi || !d || !this.id) return;
-    this.roomUnsub = d.collection(BATTLE_COL).doc(BATTLE_PREFIX + this.id).onSnapshot(function (snap) {
+    this.roomUnsub = d.collection(BATTLE_COL).doc(roomDocId(this.id)).onSnapshot(function (snap) {
       if (self.disposed || !snap || !snap.exists) return;
       var data = snap.data() || {};
       var players = data.players || {};
@@ -408,8 +432,11 @@
       updatedAt: Date.now()
     };
     try {
-      d.collection(BATTLE_COL).doc(BATTLE_PREFIX + this.id).set({
-        updatedAt: Date.now(),
+      var now = Date.now();
+      d.collection(BATTLE_COL).doc(roomDocId(this.id)).set({
+        kind: 'battle_room',
+        ts: now,
+        updatedAt: now,
         players: players
       }, { merge: true }).catch(function () {});
     } catch (e) {}
@@ -652,7 +679,7 @@
     if (!this.card) return;
     this.card.innerHTML = '';
     var hd = el('div', 'petbt-hd');
-    hd.appendChild(el('b', '', '⚔️ 等待對手完成作答'));
+    hd.appendChild(el('b', '', '等待對手完成作答'));
     var x = el('button', 'petbt-x', '✕'); x.onclick = closeAll; hd.appendChild(x);
     this.card.appendChild(hd);
     var bd = el('div', 'petbt-bd');
@@ -698,7 +725,7 @@
 
     this.card.innerHTML = '';
     var hd = el('div', 'petbt-hd');
-    hd.appendChild(el('b', '', '⚔️ 對戰成績結算'));
+    hd.appendChild(el('b', '', '對戰成績結算'));
     var x = el('button', 'petbt-x', '✕'); x.onclick = closeAll; hd.appendChild(x);
     this.card.appendChild(hd);
 
@@ -749,10 +776,104 @@
     bd.appendChild(tbl);
 
     var doneBtn = el('button', 'petbt-cta', '完成並查看對戰記錄');
-    doneBtn.onclick = function () { closeAll(); };
+    doneBtn.onclick = function () { openHub(); };
     bd.appendChild(doneBtn);
     this.card.appendChild(bd);
   };
+
+  /* ---------- 測驗對戰主頁（入口點進來的頁面：發起對戰 / 房號加入 / 對戰記錄） ---------- */
+  function openHub() {
+    injectStyle();
+    closeAll();
+    var recs = getRecords();
+    var st = getStats();
+
+    var mk = el('div', 'petbt-mask');
+    mk.id = 'petBattleHubModal';
+    var card = el('div', 'petbt-card');
+    mk.appendChild(card);
+    mk.addEventListener('click', function (e) { if (e.target === mk) closeAll(); });
+    activeOverlay = mk;
+
+    var hd = el('div', 'petbt-hd');
+    hd.appendChild(el('b', '', '測驗對戰'));
+    var x = el('button', 'petbt-x', '✕');
+    x.setAttribute('aria-label', '關閉測驗對戰');
+    x.onclick = closeAll;
+    hd.appendChild(x);
+    card.appendChild(hd);
+
+    var bd = el('div', 'petbt-bd');
+    var sumBox = el('div');
+    sumBox.style.cssText = 'background:#fff;border:1px solid #dbe4f0;border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:10px';
+    var sumRow = el('div');
+    var sumTitle = el('b', '', '戰績統計');
+    sumTitle.style.cssText = 'font-size:15px;display:block;color:#1b2436';
+    var sumSub = el('div', '', '總計 ' + st.total + ' 場・' + st.wins + ' 勝 ' + st.losses + ' 敗 ' + st.draws + ' 平');
+    sumSub.style.cssText = 'font-size:13px;color:#5a6982;margin-top:2px';
+    sumRow.appendChild(sumTitle);
+    sumRow.appendChild(sumSub);
+    sumBox.appendChild(sumRow);
+
+    var actGrid = el('div');
+    actGrid.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:10px';
+    var startBtn = el('button', 'petbt-cta', '發起對戰');
+    startBtn.setAttribute('data-open-battle', '1');
+    startBtn.style.padding = '11px 14px';
+    startBtn.style.fontSize = '15px';
+    startBtn.onclick = function () { openCreate(); };
+    var joinBtn = el('button', 'petbt-ghost', '房號加入');
+    joinBtn.setAttribute('data-join-battle', '1');
+    joinBtn.style.padding = '11px 14px';
+    joinBtn.style.fontSize = '15px';
+    joinBtn.onclick = function () { openJoin(); };
+    actGrid.appendChild(startBtn);
+    actGrid.appendChild(joinBtn);
+    sumBox.appendChild(actGrid);
+    bd.appendChild(sumBox);
+
+    var recLbl = el('div', 'petbt-lbl', '對戰記錄');
+    recLbl.style.marginBottom = '0';
+    bd.appendChild(recLbl);
+
+    if (!recs.length) {
+      var emp = el('div', '', '還沒有對戰記錄');
+      emp.style.cssText = 'text-align:center;color:#62738f;font-size:14px;padding:24px 12px;background:#fff;border:1px solid #dbe4f0;border-radius:14px';
+      bd.appendChild(emp);
+    } else {
+      var listWrap = el('div');
+      listWrap.style.cssText = 'display:flex;flex-direction:column;gap:8px';
+      recs.slice(0, 30).forEach(function (r) {
+        var badgeBg = r.result === 'win' ? '#e7f9ee' : (r.result === 'lose' ? '#fdecec' : '#f1ebff');
+        var badgeFg = r.result === 'win' ? '#137333' : (r.result === 'lose' ? '#c5221f' : '#5e35b1');
+        var badgeTxt = r.result === 'win' ? '勝' : (r.result === 'lose' ? '敗' : '平');
+        var dt = r.ts ? new Date(r.ts) : null;
+        var dtTxt = dt ? ((dt.getMonth() + 1) + '/' + dt.getDate() + ' ' + String(dt.getHours()).padStart(2, '0') + ':' + String(dt.getMinutes()).padStart(2, '0')) : '';
+        var rdTxt = Array.isArray(r.myRoundScores) && r.myRoundScores.length
+          ? r.myRoundScores.map(function (sc, idx) { return 'R' + (idx + 1) + ' ' + sc + ':' + ((r.oppRoundScores && r.oppRoundScores[idx]) || 0); }).join('・')
+          : '';
+        var item = el('div', 'petbt-rec-item');
+        var bdg = el('span', '', badgeTxt);
+        bdg.style.cssText = 'flex:none;width:30px;height:30px;border-radius:999px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:13px;background:' + badgeBg + ';color:' + badgeFg;
+        var info = el('div');
+        info.style.cssText = 'flex:1;min-width:0';
+        var topLine = el('div', '', 'VS ' + (r.oppName || '對手') + '  (' + r.myScore + ' : ' + r.oppScore + ')');
+        topLine.style.cssText = 'font-size:14px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap';
+        var subLine = el('div', '', (r.rounds || 1) + '輪・每題' + (r.secPerQ || 20) + '秒' + (rdTxt ? '・' + rdTxt : '') + (dtTxt ? '・' + dtTxt : ''));
+        subLine.style.cssText = 'font-size:11px;color:#5a6982;margin-top:2px';
+        info.appendChild(topLine);
+        info.appendChild(subLine);
+        item.appendChild(bdg);
+        item.appendChild(info);
+        listWrap.appendChild(item);
+      });
+      bd.appendChild(listWrap);
+    }
+
+    card.appendChild(bd);
+    document.body.appendChild(mk);
+    return mk;
+  }
 
   /* ---------- 建立對戰 / 挑戰設定介面 ---------- */
   function openCreate(opts) {
@@ -781,7 +902,7 @@
     function renderForm() {
       card.innerHTML = '';
       var hd = el('div', 'petbt-hd');
-      hd.appendChild(el('b', '', '⚔️ 發起隨機測驗對戰'));
+      hd.appendChild(el('b', '', '發起隨機測驗對戰'));
       var x = el('button', 'petbt-x', '✕'); x.onclick = closeAll; hd.appendChild(x);
       card.appendChild(hd);
 
@@ -912,7 +1033,7 @@
       rSec.appendChild(rChips);
       bd.appendChild(rSec);
 
-      var goBtn = el('button', 'petbt-cta', oppMode === 'ai' ? '⚔️ 開始對戰' : (targetName ? '⚔️ 向 ' + targetName + ' 發起挑戰' : '⚔️ 建立對戰房'));
+      var goBtn = el('button', 'petbt-cta', oppMode === 'ai' ? '開始對戰' : (targetName ? '向 ' + targetName + ' 發起挑戰' : '建立對戰房'));
       goBtn.setAttribute('data-battle-start', '1');
       goBtn.onclick = function () {
         goBtn.disabled = true;
@@ -943,11 +1064,12 @@
             sess.start();
             return;
           }
-          // Create online PvP battle room in petLobby/__battle_{roomId}
+          // Create online PvP battle room in petLobby/BT{roomId} (8-char [A-Z0-9]{8} + ts)
           createOnlineBattleRoom({
             roomId: roomId, subjects: subArr, years: yrArr,
             qPerRound: actualPerRound, secPerQ: secPerQ, rounds: rounds,
-            questions: finalQs, targetCode: targetCode, targetName: targetName
+            questions: finalQs, targetCode: targetCode, targetName: targetName,
+            waitSec: opts.waitSec
           });
         }).catch(function () {
           toast('抽題失敗，請稍後再試');
@@ -964,9 +1086,20 @@
     return mk;
   }
 
+  function updateBattleRoomStatus(roomId, status) {
+    var d = db(), o = me();
+    if (!d || !roomId) return;
+    var now = Date.now();
+    var patch = { kind: 'battle_room', status: status, ts: now, updatedAt: now };
+    if (o && o.friendCode) patch.statusBy = o.friendCode;
+    try {
+      d.collection(BATTLE_COL).doc(roomDocId(roomId)).set(patch, { merge: true }).catch(function () {});
+    } catch (e) {}
+  }
+
   function createOnlineBattleRoom(cfg) {
     var d = db(), o = me();
-    if (!d || !o) return;
+    if (!d || !o) return Promise.resolve(false);
     var now = Date.now();
     var players = {};
     players[o.friendCode] = { code: o.friendCode, name: o.name || '玩家', score: 0, roundScores: [], done: false, updatedAt: now };
@@ -985,63 +1118,134 @@
       rounds: cfg.rounds,
       questions: cfg.questions,
       players: players,
+      ts: now,
       createdAt: now,
       updatedAt: now
     };
-    d.collection(BATTLE_COL).doc(BATTLE_PREFIX + cfg.roomId).set(roomDoc).then(function () {
+    return d.collection(BATTLE_COL).doc(roomDocId(cfg.roomId)).set(roomDoc).then(function () {
+      var invPromise = Promise.resolve(true);
       if (cfg.targetCode) {
-        d.collection(INV_COL).add({
-          pair: INV_PREFIX + cfg.targetCode,
-          roomId: cfg.roomId,
-          fromCode: o.friendCode,
-          fromName: o.name || '玩家',
-          rounds: cfg.rounds,
-          qPerRound: cfg.qPerRound,
-          secPerQ: cfg.secPerQ,
+        var invText = JSON.stringify({
+          t: 'battle_inv',
+          r: cfg.roomId,
+          rd: cfg.rounds,
+          q: cfg.qPerRound,
+          s: cfg.secPerQ
+        });
+        invPromise = d.collection(INV_COL).add({
+          pair: invitePair(cfg.targetCode),
+          from: o.friendCode,
+          name: String(o.name || '玩家').slice(0, 20),
+          text: invText,
           ts: Date.now()
-        }).catch(function () {});
+        }).then(function () { return true; }, function (err) {
+          if (typeof console !== 'undefined' && console.warn) console.warn('[PetBattle] send invite failed:', err);
+          toast('邀請推播失敗，可請對手輸入房號 ' + cfg.roomId + ' 加入');
+          return false;
+        });
       }
-      showWaitingRoom(roomDoc);
-    }).catch(function () {
-      toast('建立線上對戰房失敗，改為 AI 對戰');
-      var sess = new BattleSession({
-        id: cfg.roomId, isHost: true, isAi: true,
-        subjects: cfg.subjects, years: cfg.years, qPerRound: cfg.qPerRound, secPerQ: cfg.secPerQ, rounds: cfg.rounds,
-        questions: cfg.questions
+      return invPromise.then(function () {
+        showWaitingRoom(roomDoc, cfg.waitSec);
+        return true;
       });
-      activeMatch = sess;
-      sess.start();
+    }).catch(function (err) {
+      if (typeof console !== 'undefined' && console.warn) console.warn('[PetBattle] createOnlineBattleRoom failed:', err);
+      toast('建立線上對戰房失敗，可選擇跟 AI 機器人玩');
+      showWaitingRoom(roomDoc, cfg.waitSec, true);
+      return false;
     });
   }
 
-  function showWaitingRoom(roomDoc) {
+  function showWaitingRoom(roomDoc, customWaitSec, offlineErr) {
     var d = db(), o = me();
-    if (!activeOverlay) return;
+    if (!activeOverlay) {
+      injectStyle();
+      var mk = el('div', 'petbt-mask');
+      mk.id = 'petBattleWaitModal';
+      var c0 = el('div', 'petbt-card');
+      mk.appendChild(c0);
+      document.body.appendChild(mk);
+      activeOverlay = mk;
+    }
     var card = activeOverlay.firstChild;
+    var totalSec = (typeof customWaitSec === 'number' && customWaitSec > 0) ? customWaitSec : WAIT_TIMEOUT_SEC;
+    var deadline = Date.now() + totalSec * 1000;
     var waitUnsub = null;
-    function stopWait() { if (waitUnsub) { try { waitUnsub(); } catch (e) {} waitUnsub = null; } }
+    var waitIv = 0;
+    var finished = false;
+
+    function stopWait(markStatus) {
+      if (finished) return;
+      finished = true;
+      if (waitIv) { clearInterval(waitIv); waitIv = 0; }
+      if (waitUnsub) { try { waitUnsub(); } catch (e) {} waitUnsub = null; }
+      if (activeWaitCleanup === cleanupWait) activeWaitCleanup = null;
+      if (markStatus && !offlineErr) updateBattleRoomStatus(roomDoc.roomId, markStatus);
+    }
+    function cleanupWait() {
+      stopWait('cancelled');
+    }
+    activeWaitCleanup = cleanupWait;
 
     card.innerHTML = '';
     var hd = el('div', 'petbt-hd');
-    hd.appendChild(el('b', '', '⚔️ 等待對手加入對戰'));
-    var x = el('button', 'petbt-x', '✕'); x.onclick = function () { stopWait(); closeAll(); }; hd.appendChild(x);
+    hd.appendChild(el('b', '', '等待對手回應'));
+    var x = el('button', 'petbt-x', '✕');
+    x.onclick = function () { stopWait('cancelled'); closeAll(); toast('已取消等待'); };
+    hd.appendChild(x);
     card.appendChild(hd);
 
     var bd = el('div', 'petbt-bd');
     bd.style.textAlign = 'center';
-    var codeBox = el('div', '', roomDoc.roomId);
-    codeBox.style.cssText = 'font-size:34px;font-weight:950;letter-spacing:6px;font-family:ui-monospace,Menlo,monospace;background:#f0f4fb;color:#24153d;padding:14px;border-radius:16px;border:2px dashed #a284df';
-    bd.appendChild(el('div', '', roomDoc.targetName ? '已發送對戰邀請給 ' + roomDoc.targetName + '，或請對方輸入房號加入：' : '把這組房號傳給對手加入對戰：'));
-    bd.appendChild(codeBox);
-    bd.appendChild(el('div', '', roomDoc.rounds + ' 輪・每輪 ' + roomDoc.qPerRound + ' 題・每題 ' + roomDoc.secPerQ + ' 秒'));
 
-    var cpBtn = el('button', 'petbt-ghost', '複製房號');
-    cpBtn.onclick = function () {
-      try { navigator.clipboard.writeText(roomDoc.roomId); toast('已複製房號 ' + roomDoc.roomId); } catch (e) { toast('房號：' + roomDoc.roomId); }
+    var statusEl = el('div', '', offlineErr
+      ? '無法連線建立對戰房，可直接跟 AI 機器人玩或取消'
+      : (roomDoc.targetName ? '已邀請 ' + roomDoc.targetName + '，等待對方接受中…' : '等待對手加入對戰房…'));
+    statusEl.setAttribute('data-battle-wait-status', '1');
+    statusEl.style.cssText = 'font-size:14px;font-weight:700;color:#2b364d';
+    bd.appendChild(statusEl);
+
+    var secEl = el('div', 'petbt-wait-sec', offlineErr ? '—' : (totalSec + ' 秒'));
+    secEl.setAttribute('data-battle-wait-timer', '1');
+    bd.appendChild(secEl);
+
+    var barWrap = el('div', 'petbt-wait-bar');
+    var barFill = el('div', 'petbt-wait-fill');
+    barFill.style.width = offlineErr ? '0%' : '100%';
+    barWrap.appendChild(barFill);
+    bd.appendChild(barWrap);
+
+    if (!offlineErr) {
+      var codeBox = el('div', '', roomDoc.roomId);
+      codeBox.style.cssText = 'font-size:28px;font-weight:950;letter-spacing:6px;font-family:ui-monospace,Menlo,monospace;background:#f0f4fb;color:#24153d;padding:12px;border-radius:14px;border:2px dashed #a284df';
+      bd.appendChild(codeBox);
+
+      var cpBtn = el('button', 'petbt-ghost', '複製房號');
+      cpBtn.style.padding = '8px 14px';
+      cpBtn.onclick = function () {
+        try { navigator.clipboard.writeText(roomDoc.roomId); toast('已複製房號 ' + roomDoc.roomId); } catch (e) { toast('房號：' + roomDoc.roomId); }
+      };
+      bd.appendChild(cpBtn);
+    }
+
+    var metaEl = el('div', '', roomDoc.rounds + ' 輪・每輪 ' + roomDoc.qPerRound + ' 題・每題 ' + roomDoc.secPerQ + ' 秒');
+    metaEl.style.cssText = 'font-size:13px;color:#5a6982;font-weight:600';
+    bd.appendChild(metaEl);
+
+    var acts = el('div', 'petbt-wait-acts');
+    var cancelBtn = el('button', 'petbt-ghost', '取消等待');
+    cancelBtn.setAttribute('data-battle-wait-cancel', '1');
+    cancelBtn.onclick = function () {
+      stopWait('cancelled');
+      closeAll();
+      toast('已取消等待');
     };
-    var aiFallbackBtn = el('button', 'petbt-cta', '等不及？改跟 AI 立即開戰');
+    var aiFallbackBtn = el('button', 'petbt-cta', '跟 AI 機器人玩');
+    aiFallbackBtn.setAttribute('data-battle-wait-ai', '1');
+    aiFallbackBtn.style.fontSize = '15px';
+    aiFallbackBtn.style.padding = '11px 14px';
     aiFallbackBtn.onclick = function () {
-      stopWait();
+      stopWait('cancelled');
       var sess = new BattleSession({
         id: roomDoc.roomId, isHost: true, isAi: true,
         subjects: roomDoc.subjects, years: roomDoc.years, qPerRound: roomDoc.qPerRound, secPerQ: roomDoc.secPerQ, rounds: roomDoc.rounds,
@@ -1050,18 +1254,48 @@
       activeMatch = sess;
       sess.start();
     };
-    bd.appendChild(cpBtn);
-    bd.appendChild(aiFallbackBtn);
+    acts.appendChild(cancelBtn);
+    acts.appendChild(aiFallbackBtn);
+    bd.appendChild(acts);
     card.appendChild(bd);
 
+    if (offlineErr) return;
+
+    function onTimeout() {
+      stopWait('timeout');
+      secEl.textContent = '0 秒';
+      barFill.style.width = '0%';
+      statusEl.textContent = '等待逾時（對手未在 ' + totalSec + ' 秒內回應）';
+      statusEl.style.color = '#c5221f';
+    }
+
+    waitIv = setInterval(function () {
+      if (finished) { clearInterval(waitIv); waitIv = 0; return; }
+      var leftMs = Math.max(0, deadline - Date.now());
+      var leftSec = Math.ceil(leftMs / 1000);
+      secEl.textContent = leftSec + ' 秒';
+      barFill.style.width = ((leftMs / (totalSec * 1000)) * 100).toFixed(1) + '%';
+      if (leftMs <= 0) {
+        onTimeout();
+      }
+    }, 200);
+
     if (d && o) {
-      waitUnsub = d.collection(BATTLE_COL).doc(BATTLE_PREFIX + roomDoc.roomId).onSnapshot(function (snap) {
-        if (!snap || !snap.exists) return;
+      waitUnsub = d.collection(BATTLE_COL).doc(roomDocId(roomDoc.roomId)).onSnapshot(function (snap) {
+        if (finished || !snap || !snap.exists) return;
         var data = snap.data() || {};
+        if (data.status === 'declined') {
+          stopWait('');
+          secEl.textContent = '已婉拒';
+          barFill.style.width = '0%';
+          statusEl.textContent = (roomDoc.targetName || '對手') + ' 婉拒了這次對戰邀請';
+          statusEl.style.color = '#c5221f';
+          return;
+        }
         var players = data.players || {};
         var oppCode = Object.keys(players).find(function (c) { return c !== o.friendCode; });
         if (oppCode) {
-          stopWait();
+          stopWait('');
           var opp = players[oppCode];
           var sess = new BattleSession({
             id: roomDoc.roomId, isHost: true, isAi: false,
@@ -1081,14 +1315,19 @@
     if (code.length < 4) { toast('請輸入正確的對戰房號'); return Promise.resolve(false); }
     var d = db(), o = me();
     if (!d || !o) { toast('需要連線並建立飼主資料才能加入線上對戰'); return Promise.resolve(false); }
-    var ref = d.collection(BATTLE_COL).doc(BATTLE_PREFIX + code);
+    var ref = d.collection(BATTLE_COL).doc(roomDocId(code));
     return ref.get().then(function (snap) {
       if (!snap || !snap.exists) { toast('找不到房號 ' + code + ' 的對戰房'); return false; }
       var data = snap.data() || {};
+      if (data.status === 'cancelled' || data.status === 'timeout' || data.status === 'declined') {
+        toast('這場對戰邀請已取消或逾時');
+        return false;
+      }
       if (!Array.isArray(data.questions) || !data.questions.length) { toast('對戰房題目無效'); return false; }
+      var now = Date.now();
       var players = {};
-      players[o.friendCode] = { code: o.friendCode, name: o.name || '玩家', score: 0, roundScores: [], done: false, updatedAt: Date.now() };
-      return ref.set({ status: 'playing', updatedAt: Date.now(), players: players }, { merge: true }).then(function () {
+      players[o.friendCode] = { code: o.friendCode, name: o.name || '玩家', score: 0, roundScores: [], done: false, updatedAt: now };
+      return ref.set({ kind: 'battle_room', status: 'playing', ts: now, updatedAt: now, players: players }, { merge: true }).then(function () {
         var sess = new BattleSession({
           id: code, isHost: false, isAi: false,
           oppCode: data.hostCode, oppName: data.hostName || '房主',
@@ -1113,7 +1352,7 @@
     activeOverlay = mk;
 
     var hd = el('div', 'petbt-hd');
-    hd.appendChild(el('b', '', '🔑 加入對戰房'));
+    hd.appendChild(el('b', '', '加入對戰房'));
     var x = el('button', 'petbt-x', '✕'); x.onclick = closeAll; hd.appendChild(x);
     card.appendChild(hd);
 
@@ -1132,20 +1371,55 @@
   }
 
   /* ---------- 即時接收對戰邀請 ---------- */
+  function parseInviteDoc(v) {
+    if (!v || typeof v !== 'object') return null;
+    if (v.roomId) {
+      return {
+        roomId: String(v.roomId),
+        fromCode: String(v.fromCode || v.from || ''),
+        fromName: String(v.fromName || v.name || '玩家'),
+        rounds: Number(v.rounds) || 1,
+        qPerRound: Number(v.qPerRound) || 5,
+        secPerQ: Number(v.secPerQ) || 20,
+        ts: Number(v.ts) || 0
+      };
+    }
+    if (typeof v.text === 'string' && v.text.charAt(0) === '{') {
+      try {
+        var p = JSON.parse(v.text);
+        if (p && p.t === 'battle_inv' && p.r) {
+          return {
+            roomId: String(p.r),
+            fromCode: String(v.from || ''),
+            fromName: String(v.name || '玩家'),
+            rounds: Number(p.rd) || 1,
+            qPerRound: Number(p.q) || 5,
+            secPerQ: Number(p.s) || 20,
+            ts: Number(v.ts) || 0
+          };
+        }
+      } catch (e) {}
+    }
+    return null;
+  }
+
   function showInviteBanner(inv) {
     injectStyle();
     if (invBanner) { invBanner.remove(); invBanner = null; }
     var bn = el('div', 'petbt-inv');
-    var txt = el('div', '', '⚔️ ' + (inv.fromName || '玩家') + ' 向你發起測驗對戰！（' + inv.rounds + ' 輪・每輪 ' + inv.qPerRound + ' 題・每題 ' + inv.secPerQ + ' 秒）');
+    bn.setAttribute('data-battle-invite-banner', inv.roomId);
+    var txt = el('div', '', (inv.fromName || '玩家') + ' 向你發起測驗對戰！（' + inv.rounds + ' 輪・每輪 ' + inv.qPerRound + ' 題・每題 ' + inv.secPerQ + ' 秒）');
     txt.style.cssText = 'font-size:14px;font-weight:800;line-height:1.45';
     bn.appendChild(txt);
     var row = el('div'); row.style.cssText = 'display:flex;gap:8px';
     var acc = el('button', 'petbt-cta', '接受對戰');
+    acc.setAttribute('data-battle-invite-accept', '1');
     acc.style.cssText += ';flex:1;padding:9px 12px;font-size:14px';
     acc.onclick = function () { bn.remove(); invBanner = null; joinBattleRoom(inv.roomId); };
     var dec = el('button', 'petbt-ghost', '婉拒');
+    dec.setAttribute('data-battle-invite-decline', '1');
     dec.style.cssText += ';padding:9px 14px;font-size:14px';
-    dec.onclick = function () { bn.remove(); invBanner = null; };
+    dec.onclick = function () { bn.remove(); invBanner = null; updateBattleRoomStatus(inv.roomId, 'declined'); };
     row.appendChild(acc); row.appendChild(dec);
     bn.appendChild(row);
     document.body.appendChild(bn);
@@ -1158,14 +1432,15 @@
     if (invUnsub) { try { invUnsub(); } catch (e) {} invUnsub = null; }
     invStartedFor = o.friendCode;
     try {
-      invUnsub = d.collection(INV_COL).where('pair', '==', INV_PREFIX + o.friendCode).onSnapshot(function (qs) {
+      invUnsub = d.collection(INV_COL).where('pair', '==', invitePair(o.friendCode)).onSnapshot(function (qs) {
         var now = Date.now();
         qs.forEach(function (doc) {
-          var v = doc.data();
-          if (!v || !v.roomId || seenInvites[v.roomId]) return;
-          if (!v.ts || now - v.ts > 120000) return;
-          seenInvites[v.roomId] = true;
-          if (!activeMatch) showInviteBanner(v);
+          var inv = parseInviteDoc(doc.data());
+          if (!inv || !inv.roomId || seenInvites[inv.roomId]) return;
+          if (inv.fromCode && inv.fromCode === o.friendCode) return;
+          if (!inv.ts || now - inv.ts > 45000) return;
+          seenInvites[inv.roomId] = true;
+          if (!activeMatch) showInviteBanner(inv);
         });
       }, function () {});
     } catch (e) {}
@@ -1188,6 +1463,8 @@
 
   root.PetBattle = {
     ROUND_ANIM_MS: ROUND_ANIM_MS,
+    WAIT_TIMEOUT_SEC: WAIT_TIMEOUT_SEC,
+    openHub: openHub,
     openCreate: openCreate,
     openJoin: openJoin,
     joinRoom: joinBattleRoom,
@@ -1196,6 +1473,9 @@
     saveRecord: saveRecord,
     clearRecords: clearRecords,
     getStats: getStats,
+    _roomDocId: roomDocId,
+    _invitePair: invitePair,
+    _startInviteListener: startInviteListener,
     _BattleSession: BattleSession,
     _drawBattleQuestions: drawBattleQuestions,
     _active: function () { return activeMatch; }

@@ -111,12 +111,15 @@ function findAll(node, pred, out) {
   assert.strictEqual(wMon.weekKey, wSun.weekKey, 'Mon and Sun of same week must share weekKey');
   assert.strictEqual(wMon.weekLabel, '12月第1週');
 
-  // Seed 3 other players in current week
+  // Seed 3 other players in current week (using 8-char Firestore-compatible petLobby doc ID)
   const curInfo = LB.getWeekInfo();
-  docs['petLobby/__lb_' + curInfo.weekKey] = {
+  const curDocId = LB._weekDocId(curInfo);
+  assert(/^[A-Z0-9]{8}$/.test(curDocId), `Expected 8-char petLobby docId, got ${curDocId}`);
+  docs['petLobby/' + curDocId] = {
     kind: 'leaderboard',
     weekKey: curInfo.weekKey,
     weekLabel: curInfo.weekLabel,
+    ts: Date.now(),
     updatedAt: Date.now(),
     entries: {
       P_LOW: { code: 'P_LOW', name: '低分玩家', rate: 5.5, stars: 2059, weekLabel: curInfo.weekLabel, joinedAt: 100 },
@@ -126,7 +129,7 @@ function findAll(node, pred, out) {
     }
   };
 
-  // 2. Open leaderboard BEFORE joining -> spectator mode, sees others, NO winner toggle button!
+  // 2. Open leaderboard BEFORE joining -> sees others, NO winner toggle button, NO 觀戰模式 wording!
   const mk = LB.open();
   await new Promise(r => setTimeout(r, 20));
   assert.strictEqual(LB.isJoined(curInfo.weekKey), false, 'Should not be joined before clicking 參加排行榜');
@@ -134,18 +137,20 @@ function findAll(node, pred, out) {
   assert.strictEqual(joinBtns.length, 1, 'Must show 參加排行榜 button when not joined');
   assert.strictEqual(findAll(mk, n => n.getAttribute('data-lb-title-toggle') === '1').length, 0, 'Non-winner must NOT see title show/hide button');
 
-  // Check table headers & no Olympic logos/rings/text
+  // Check table headers, no Olympic logos/rings/text, and no 觀戰模式 wording
   const thTexts = findAll(mk, n => n.tagName === 'TH').map(n => n.textContent);
   assert.deepStrictEqual(thTexts, ['名次', '飼主名稱', '作答完成率', '週次'], 'Table must have required 4 columns');
   const fullText = mk.textContent;
   assert(fullText.includes(curInfo.weekLabel), 'Leaderboard must display 第幾月的第幾週');
   assert(!/奧運|olympic/i.test(fullText), 'Must NOT include Olympic branding/text');
-  assert(fullText.includes('學霸冠軍') && fullText.includes('穩定第二'), 'Spectator must see existing ranked players');
+  assert(!/觀戰模式|點進入可參加/.test(fullText), 'Must NOT include 觀戰模式 or verbose prompt wording');
+  assert(fullText.includes('學霸冠軍') && fullText.includes('穩定第二'), 'Must see existing ranked players');
 
-  // 3. Click 參加排行榜 -> enters ranking at Rank 3 (62.5 > 25.0 > 12.02 > 5.5 > 1.0)!
+  // 3. Click 參加排行榜 -> enters ranking at Rank 3 (62.5 > 25.0 > 12.02 > 5.5 > 1.0) & writes valid ts!
   joinBtns[0].click();
   await new Promise(r => setTimeout(r, 30));
   assert.strictEqual(LB.isJoined(curInfo.weekKey), true, 'Clicking join must enroll player');
+  assert(typeof docs['petLobby/' + curDocId].ts === 'number', 'Firestore petLobby doc must include numeric ts');
   const award3 = LB.getMyAward();
   assert(award3 && award3.rank === 3 && award3.title === '排行榜第三名', `Expected rank 3 (排行榜第三名), got ${JSON.stringify(award3)}`);
   assert.strictEqual(LB.getActiveTitle(), '排行榜第三名');
@@ -175,7 +180,7 @@ function findAll(node, pred, out) {
   assert.strictEqual(mockRoot.children.length, 0, 'Empty title must remove gold sprite');
 
   // 6. Verify if player drops to Rank 4, winner toggle button disappears!
-  docs['petLobby/__lb_' + curInfo.weekKey].entries.P_NEW = { code: 'P_NEW', name: '新強者', rate: 30.0, stars: 11232, weekLabel: curInfo.weekLabel, joinedAt: 105 };
+  docs['petLobby/' + curDocId].entries.P_NEW = { code: 'P_NEW', name: '新強者', rate: 30.0, stars: 11232, weekLabel: curInfo.weekLabel, joinedAt: 105 };
   await LB.fetchWeek(curInfo);
   assert.strictEqual(LB.getMyAward(), null, 'Rank 4 player must not have Top 3 award');
   assert.strictEqual(LB.getActiveTitle(), '');
@@ -184,9 +189,11 @@ function findAll(node, pred, out) {
   const mk2 = body.children[body.children.length - 1];
   assert.strictEqual(findAll(mk2, n => n.getAttribute('data-lb-title-toggle') === '1').length, 0, 'Rank 4 player must NOT see title toggle button');
 
-  // 7. Verify pet-ui.js Owner tab has leaderboard entry, and pet-lobby/room/play wire gold title
+  // 7. Verify pet-ui.js Owner tab has clean 排行榜 entry button (no 觀戰模式 / no 點進入可參加)
   const uiSrc = fs.readFileSync(path.join(__dirname, '..', 'pet-ui.js'), 'utf8');
   assert(uiSrc.includes('data-open-leaderboard'), 'Owner tab in pet-ui.js must include leaderboard entry');
+  assert(uiSrc.includes("text: '排行榜'"), 'Owner tab leaderboard button must be labeled 排行榜');
+  assert(!uiSrc.includes('觀戰模式') && !uiSrc.includes('點進入可參加'), 'Owner tab must not include 觀戰模式 or 點進入可參加');
   const lobbySrc = fs.readFileSync(path.join(__dirname, '..', 'pet-lobby.js'), 'utf8');
   const roomSrc = fs.readFileSync(path.join(__dirname, '..', 'pet-room.js'), 'utf8');
   const playSrc = fs.readFileSync(path.join(__dirname, '..', 'pet-play.js'), 'utf8');
