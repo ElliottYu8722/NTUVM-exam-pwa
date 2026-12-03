@@ -2,7 +2,7 @@
 <html lang="zh-Hant-TW">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, viewport-fit=cover" />
   <title>獸醫師國考（PWA）</title>
   <link rel="manifest" href="manifest.json?v=2" />
   <link rel="icon" type="image/png" sizes="192x192" href="./icons/golden-192.png">
@@ -117,10 +117,11 @@
       --pill: rgba(11, 18, 50, 0.9);
     }
 
-    body{margin:0;font-family:-apple-system, BlinkMacSystemFont, "SF Pro Text", "Noto Sans TC", Segoe UI, Roboto, Helvetica, Arial, "PingFang TC", "Heiti TC", "Microsoft JhengHei", sans-serif;background:var(--bg);color:var(--fg);}
+    html{-webkit-text-size-adjust:100%;-moz-text-size-adjust:100%;-ms-text-size-adjust:100%;text-size-adjust:100%;font-size:16px;overflow-x:hidden;}
+    body{margin:0;font-family:-apple-system, BlinkMacSystemFont, "SF Pro Text", "Noto Sans TC", Segoe UI, Roboto, Helvetica, Arial, "PingFang TC", "Heiti TC", "Microsoft JhengHei", sans-serif;background:var(--bg);color:var(--fg);-webkit-text-size-adjust:100%;text-size-adjust:100%;font-size:16px;overflow-x:hidden;max-width:100%;}
     .light{--bg:#fff;--fg:#000;--card:#f7f7f8;--border:#e5e5e6;--muted:#666;--btn:#f1f1f1;--btn-fg:#000;--pill:#ececec;}
-    .app{display:grid;grid-template-columns:240px 1fr 280px;gap:16px;min-height:100vh;align-items:start;padding:16px}
-    .panel{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:16px}
+    .app{display:grid;grid-template-columns:240px 1fr 280px;gap:16px;min-height:100vh;align-items:start;padding:16px;box-sizing:border-box;max-width:100%;}
+    .panel{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:16px;min-width:0;box-sizing:border-box;}
     .left .group{display:flex;flex-direction:column;gap:10px;margin-bottom:16px}
     .select, .btn, .checkbox{font-size:16px}
     .select{width:100%;padding:10px 12px;border-radius:12px;border:1px solid var(--border);background:var(--pill);color:var(--fg)}
@@ -1190,6 +1191,36 @@
   <script src="pet-lobby.js"></script>
   <script src="pet-discuss.js"></script>
   <script src="pet-room.js"></script>
+  <script>
+    (function () {
+      var VP_CONTENT = 'width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, viewport-fit=cover';
+      function resetViewportScale() {
+        try {
+          var meta = document.querySelector('meta[name="viewport"]');
+          if (meta) meta.setAttribute('content', VP_CONTENT);
+          var rootEl = document.documentElement;
+          if (rootEl && rootEl.style) {
+            rootEl.style.webkitTextSizeAdjust = '100%';
+            rootEl.style.textSizeAdjust = '100%';
+          }
+          if (document.body && document.body.style) {
+            document.body.style.webkitTextSizeAdjust = '100%';
+            document.body.style.textSizeAdjust = '100%';
+          }
+          if (window.scrollX) window.scrollTo(0, window.scrollY || 0);
+        } catch (e) {}
+      }
+      function onOrientChange() {
+        resetViewportScale();
+        setTimeout(resetViewportScale, 80);
+        setTimeout(resetViewportScale, 260);
+      }
+      window.addEventListener('orientationchange', onOrientChange);
+      if (window.screen && window.screen.orientation && typeof window.screen.orientation.addEventListener === 'function') {
+        window.screen.orientation.addEventListener('change', onOrientChange);
+      }
+    })();
+  </script>
   <script>
     if ("serviceWorker" in navigator) {
       // 不用 HTTP cache，每次都檢查新的 service-worker.js
