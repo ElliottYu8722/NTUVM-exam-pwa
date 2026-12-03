@@ -196,6 +196,9 @@
     if (root.PetUI && root.PetUI.rerender) {
       try { root.PetUI.rerender(); } catch (e) {}
     }
+    if (root.PetLeaderboard && typeof root.PetLeaderboard.syncBattleIfJoined === 'function') {
+      try { root.PetLeaderboard.syncBattleIfJoined(); } catch (e) {}
+    }
   }
   function saveRecord(rec) {
     if (!rec) return;
@@ -305,7 +308,19 @@
       /* Hub history list */
       '.petbt-rec-item{display:flex;align-items:center;gap:10px;padding:10px 12px;background:#fff;border-radius:12px;border:1px solid #dbe4f0}',
       '.petbt-del-btn{flex:none;border:1px solid #f0c9c9;background:#fff5f5;color:#c5221f;border-radius:8px;padding:5px 9px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit}',
-      '.petbt-del-btn:hover{background:#fde8e8}'
+      '.petbt-del-btn:hover{background:#fde8e8}',
+      '.petbt-rev-btn{flex:none;border:1px solid #c9d9f5;background:#eef4ff;color:#1d4ed8;border-radius:8px;padding:5px 9px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit}',
+      '.petbt-rev-btn:hover{background:#e0ecff}',
+      /* Post-battle Q&A review */
+      '.petbt-rev-card{background:#fff;border:1px solid #dbe4f0;border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}',
+      '.petbt-rev-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:12px;color:#5a6982;font-weight:700}',
+      '.petbt-rev-pill{padding:2px 8px;border-radius:999px;font-size:11px;font-weight:800}',
+      '.petbt-rev-pill.ok{background:#e7f9ee;color:#137333}',
+      '.petbt-rev-pill.bad{background:#fdecec;color:#c5221f}',
+      '.petbt-rev-pill.to{background:#fef3c7;color:#92400e}',
+      '.petbt-rev-opt{display:flex;align-items:flex-start;gap:8px;padding:8px 10px;border-radius:10px;border:1px solid #e5ebf5;background:#fafcff;font-size:13px;line-height:1.45;color:#1b2436}',
+      '.petbt-rev-opt.ok{background:#e7f9ee;border-color:#22a055;color:#0e4f28;font-weight:700}',
+      '.petbt-rev-opt.bad{background:#fdecec;border-color:#d94444;color:#6e1717;font-weight:700}'
     ].join('');
     document.head.appendChild(st);
   }
@@ -647,10 +662,27 @@
     if (this.oppScoreEl) this.oppScoreEl.textContent = String(this.oppScore);
   };
 
+  function buildAnswerRecord(round, qIdxInRound, q, ans, correct, timeout) {
+    var imgs = Array.isArray(q.images) && q.images.length ? q.images.slice() : (q.image ? [q.image] : []);
+    return {
+      round: round,
+      qIdx: qIdxInRound,
+      qid: q.id,
+      text: String(q.text || ''),
+      options: q.options || {},
+      images: imgs,
+      answerSet: Array.isArray(q.answerSet) ? q.answerSet.slice() : [],
+      scope: q.scope || {},
+      ans: ans || '',
+      correct: !!correct,
+      timeout: !!timeout
+    };
+  }
+
   BattleSession.prototype.onTimeout = function (q, optBtns) {
     if (this.locked || this.disposed) return;
     this.locked = true;
-    this.myAnswers.push({ round: this.curRound + 1, qid: q.id, ans: '', correct: false, timeout: true });
+    this.myAnswers.push(buildAnswerRecord(this.curRound + 1, this.curQIdx + 1, q, '', false, true));
     this.advanceAiForQuestion();
     this.syncMyProgress();
     // 時間到自動跳轉下一題！
@@ -670,7 +702,7 @@
       this.myRoundScores[this.curRound]++;
       if (this.myScoreEl) this.myScoreEl.textContent = String(this.myScore);
     }
-    this.myAnswers.push({ round: this.curRound + 1, qid: q.id, ans: choice, correct: isOk, timeout: false });
+    this.myAnswers.push(buildAnswerRecord(this.curRound + 1, this.curQIdx + 1, q, choice, isOk, false));
     this.advanceAiForQuestion();
     this.syncMyProgress();
 
@@ -749,9 +781,19 @@
       subjects: this.subjects.slice(),
       years: this.years.slice(),
       result: result,
-      winner: winnerName
+      winner: winnerName,
+      reviewItems: this.myAnswers.slice()
     };
     saveRecord(rec);
+    this.lastRecord = rec;
+    this.renderSettlementCard(rec);
+  };
+
+  BattleSession.prototype.renderSettlementCard = function (rec) {
+    if (this.disposed || !this.card || !rec) return;
+    var self = this;
+    var totalQ = rec.totalQuestions || (this.rounds * this.qPerRound);
+    var result = rec.result;
 
     this.card.innerHTML = '';
     var hd = el('div', 'petbt-hd');
@@ -805,11 +847,176 @@
     tbl.appendChild(tbody);
     bd.appendChild(tbl);
 
+    var actRow = el('div');
+    actRow.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:10px';
+    var revBtn = el('button', 'petbt-ghost', '回顧答題紀錄');
+    revBtn.setAttribute('data-battle-review', '1');
+    revBtn.style.padding = '12px 14px';
+    revBtn.style.fontSize = '15px';
+    revBtn.onclick = function () {
+      openReview(rec, {
+        backLabel: '返回結算',
+        onBack: function () {
+          if (activeOverlay && self.card && !self.disposed) {
+            self.renderSettlementCard(rec);
+          } else {
+            openHub();
+          }
+        }
+      });
+    };
     var doneBtn = el('button', 'petbt-cta', '完成並查看對戰記錄');
+    doneBtn.style.padding = '12px 14px';
+    doneBtn.style.fontSize = '15px';
     doneBtn.onclick = function () { openHub(); };
-    bd.appendChild(doneBtn);
+    actRow.appendChild(revBtn);
+    actRow.appendChild(doneBtn);
+    bd.appendChild(actRow);
     this.card.appendChild(bd);
   };
+
+  /* ---------- 對戰後答題紀錄回顧頁面 ---------- */
+  function openReview(rec, opts) {
+    opts = opts || {};
+    injectStyle();
+    var items = (rec && Array.isArray(rec.reviewItems)) ? rec.reviewItems : [];
+    var filterMode = 'all'; // 'all' | 'wrong'
+
+    var mk = activeOverlay;
+    var card = mk ? mk.firstChild : null;
+    if (!mk || !card) {
+      closeAll();
+      mk = el('div', 'petbt-mask');
+      mk.id = 'petBattleReviewModal';
+      card = el('div', 'petbt-card');
+      mk.appendChild(card);
+      mk.addEventListener('click', function (e) { if (e.target === mk) closeAll(); });
+      document.body.appendChild(mk);
+      activeOverlay = mk;
+    }
+
+    function renderReview() {
+      card.innerHTML = '';
+      var hd = el('div', 'petbt-hd');
+      var leftWrap = el('div');
+      leftWrap.style.cssText = 'display:flex;align-items:center;gap:8px';
+      if (typeof opts.onBack === 'function') {
+        var backBtn = el('button', 'petbt-ghost', opts.backLabel || '返回');
+        backBtn.setAttribute('data-battle-review-back', '1');
+        backBtn.style.cssText = 'padding:5px 10px;font-size:13px;border-radius:10px;background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.28)';
+        backBtn.onclick = function () { opts.onBack(); };
+        leftWrap.appendChild(backBtn);
+      }
+      leftWrap.appendChild(el('b', '', '答題紀錄回顧'));
+      hd.appendChild(leftWrap);
+      var x = el('button', 'petbt-x', '✕');
+      x.setAttribute('aria-label', '關閉答題紀錄回顧');
+      x.onclick = closeAll;
+      hd.appendChild(x);
+      card.appendChild(hd);
+
+      var bd = el('div', 'petbt-bd');
+      bd.setAttribute('data-battle-review-body', '1');
+      var okCnt = 0, wrongCnt = 0, toCnt = 0;
+      items.forEach(function (it) {
+        if (it.correct) okCnt++;
+        else if (it.timeout) toCnt++;
+        else wrongCnt++;
+      });
+
+      var sumBox = el('div');
+      sumBox.style.cssText = 'background:#fff;border:1px solid #dbe4f0;border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:8px';
+      var sumTitle = el('div', '', 'VS ' + ((rec && rec.oppName) || '對手') + '（' + ((rec && rec.myScore) || 0) + ' : ' + ((rec && rec.oppScore) || 0) + '）');
+      sumTitle.style.cssText = 'font-size:15px;font-weight:800;color:#1b2436';
+      var sumMeta = el('div', '', '共 ' + items.length + ' 題・答對 ' + okCnt + '・答錯 ' + wrongCnt + '・逾時 ' + toCnt);
+      sumMeta.style.cssText = 'font-size:13px;color:#5a6982;font-weight:600';
+      sumBox.appendChild(sumTitle);
+      sumBox.appendChild(sumMeta);
+
+      var filterRow = el('div', 'petbt-chips');
+      var fAll = el('button', 'petbt-chip' + (filterMode === 'all' ? ' on' : ''), '全部 (' + items.length + ')');
+      fAll.setAttribute('data-battle-review-filter', 'all');
+      fAll.onclick = function () { filterMode = 'all'; renderReview(); };
+      var errTotal = wrongCnt + toCnt;
+      var fWrong = el('button', 'petbt-chip' + (filterMode === 'wrong' ? ' on' : ''), '錯題／逾時 (' + errTotal + ')');
+      fWrong.setAttribute('data-battle-review-filter', 'wrong');
+      fWrong.onclick = function () { filterMode = 'wrong'; renderReview(); };
+      filterRow.appendChild(fAll);
+      filterRow.appendChild(fWrong);
+      sumBox.appendChild(filterRow);
+      bd.appendChild(sumBox);
+
+      var shown = filterMode === 'wrong' ? items.filter(function (it) { return !it.correct; }) : items;
+      if (!shown.length) {
+        var emp = el('div', '', items.length ? '這一場全部答對，沒有錯題！' : '這筆對戰記錄沒有保存題目明細');
+        emp.style.cssText = 'text-align:center;color:#62738f;font-size:14px;padding:24px 12px;background:#fff;border:1px solid #dbe4f0;border-radius:14px';
+        bd.appendChild(emp);
+      } else {
+        shown.forEach(function (it, idx) {
+          var qCard = el('div', 'petbt-rev-card');
+          qCard.setAttribute('data-battle-review-item', String(idx));
+
+          var rHd = el('div', 'petbt-rev-hd');
+          var scopeTxt = (it.scope && it.scope.subj ? it.scope.subj + '・' : '') + (it.scope && it.scope.year ? it.scope.year + '年 ' : '') + (it.scope && it.scope.roundLabel ? it.scope.roundLabel : '');
+          var leftLbl = 'Round ' + (it.round || 1) + '・第 ' + (it.qIdx || (idx + 1)) + ' 題' + (scopeTxt ? '｜' + scopeTxt : '');
+          rHd.appendChild(el('span', '', leftLbl));
+          var pillCls = it.correct ? 'ok' : (it.timeout ? 'to' : 'bad');
+          var pillTxt = it.correct ? '答對' : (it.timeout ? '逾時未答' : '答錯');
+          rHd.appendChild(el('span', 'petbt-rev-pill ' + pillCls, pillTxt));
+          qCard.appendChild(rHd);
+
+          var qt = el('div', 'petbt-qtext', it.text || '');
+          qt.style.fontSize = '14px';
+          qCard.appendChild(qt);
+
+          if (Array.isArray(it.images) && it.images.length) {
+            var imgWrap = el('div', 'petbt-qimgs');
+            it.images.forEach(function (src) {
+              var u = resolveImg(src);
+              if (!u) return;
+              var im = document.createElement('img');
+              im.src = u;
+              im.alt = '題目圖片';
+              imgWrap.appendChild(im);
+            });
+            qCard.appendChild(imgWrap);
+          }
+
+          var ansSet = Array.isArray(it.answerSet) ? it.answerSet : [];
+          var optsBox = el('div');
+          optsBox.style.cssText = 'display:flex;flex-direction:column;gap:6px';
+          ['A', 'B', 'C', 'D'].forEach(function (k) {
+            if (!it.options || it.options[k] == null) return;
+            var isAns = ansSet.indexOf(k) >= 0 || ansSet.indexOf('ALL') >= 0;
+            var isMine = String(it.ans || '').toUpperCase() === k;
+            var cls = 'petbt-rev-opt' + (isAns ? ' ok' : (isMine && !isAns ? ' bad' : ''));
+            var row = el('div', cls);
+            var tag = '';
+            if (isMine && isAns) tag = ' ✓ 你的作答（正解）';
+            else if (isAns) tag = ' ✓ 正解';
+            else if (isMine) tag = ' ✗ 你的作答';
+            row.appendChild(el('span', '', k + '. ' + String(it.options[k]) + tag));
+            optsBox.appendChild(row);
+          });
+          qCard.appendChild(optsBox);
+
+          var foot = el('div', '', it.timeout
+            ? '逾時未作答・正確答案：' + (ansSet.join(' / ') || '—')
+            : '你的作答：' + (it.ans || '—') + '・正確答案：' + (ansSet.join(' / ') || '—'));
+          foot.style.cssText = 'font-size:12px;color:#5a6982;font-weight:700';
+          qCard.appendChild(foot);
+
+          bd.appendChild(qCard);
+        });
+      }
+
+      card.appendChild(bd);
+      bd.scrollTop = 0;
+    }
+
+    renderReview();
+    return mk;
+  }
 
   function confirmAction(title, msg, okLabel) {
     if (typeof root.PetAsk === 'function') {
@@ -935,6 +1142,14 @@
 
           item.appendChild(bdg);
           item.appendChild(info);
+          if (Array.isArray(r.reviewItems) && r.reviewItems.length) {
+            var revItemBtn = el('button', 'petbt-rev-btn', '回顧');
+            revItemBtn.setAttribute('data-battle-hub-review', r.id || String(rIdx));
+            revItemBtn.onclick = function () {
+              openReview(r, { backLabel: '返回列表', onBack: function () { openHub(); } });
+            };
+            item.appendChild(revItemBtn);
+          }
           item.appendChild(delBtn);
           listWrap.appendChild(item);
         });
@@ -1539,6 +1754,7 @@
     ROUND_ANIM_MS: ROUND_ANIM_MS,
     WAIT_TIMEOUT_SEC: WAIT_TIMEOUT_SEC,
     openHub: openHub,
+    openReview: openReview,
     openCreate: openCreate,
     openJoin: openJoin,
     joinRoom: joinBattleRoom,

@@ -1,14 +1,18 @@
-/* pet-leaderboard.js  每週作答完成率排行榜與前三名金光頭銜 */
+/* pet-leaderboard.js  每週作答完成率排行榜、對戰排行榜與前三名金光頭銜 */
 (function (root) {
   'use strict';
 
   var LB_COL = 'petLobby';
   var CACHE_KEY = 'vetpet_leaderboard_cache_v1';
+  var BATTLE_CACHE_KEY = 'vetpet_battle_lb_cache_v1';
+  var BATTLE_RECORDS_KEY = 'vetpet_battle_records_v1';
+  var BATTLE_LB_DOC_ID = 'LBBTL001'; // Exact 8-char [A-Z0-9]{8} for Firestore petLobby rules
   var PREF_KEY = 'vetpet_leaderboard_pref_v1';
   var PROGRESS_KEY = 'ntuvm-progress-stars-v1';
   var TOTAL_QUESTIONS = 12481; // 100-115 年共 156 卷 12,481 題
   var MAX_STARS = TOTAL_QUESTIONS * 3;
   var TITLES = { 1: '排行榜第一名', 2: '排行榜第二名', 3: '排行榜第三名' };
+  var BATTLE_TITLES = { 1: '對戰排行 第一名', 2: '對戰排行 第二名', 3: '對戰排行 第三名' };
 
   function weekDocId(weekInfo) {
     var yy = String((weekInfo && weekInfo.year) || 2026).slice(-2);
@@ -17,8 +21,10 @@
   }
 
   var modal = null;
+  var activeBoard = 'quiz'; // 'quiz' | 'battle'
   var activeView = 'current'; // 'current' | 'prev'
   var weekCache = {}; // weekKey -> { weekKey, weekLabel, fullLabel, entries: {...}, list: [...], updatedAt }
+  var battleCache = null; // { entries: {...}, list: [...], updatedAt }
   var styleInjected = false;
 
   function db() { return root.db && typeof root.db.collection === 'function' ? root.db : null; }
@@ -63,11 +69,13 @@
     var pref = (s && s.leaderboard && typeof s.leaderboard === 'object') ? s.leaderboard : null;
     if (!pref) {
       var saved = lsGet(PREF_KEY, null);
-      pref = (saved && typeof saved === 'object') ? saved : { joinedWeeks: {}, showTitle: true, award: null };
+      pref = (saved && typeof saved === 'object') ? saved : { joinedWeeks: {}, joinedBattle: false, showTitle: true, activeTitleBoard: 'quiz', award: null, battleAward: null };
       if (s) s.leaderboard = pref;
     }
     if (!pref.joinedWeeks || typeof pref.joinedWeeks !== 'object') pref.joinedWeeks = {};
+    if (typeof pref.joinedBattle !== 'boolean') pref.joinedBattle = false;
     if (typeof pref.showTitle !== 'boolean') pref.showTitle = true;
+    if (pref.activeTitleBoard !== 'battle' && pref.activeTitleBoard !== 'quiz') pref.activeTitleBoard = 'quiz';
     return pref;
   }
   function savePref(pref) {
@@ -194,6 +202,99 @@
     return doc;
   }
 
+  /* ---------- 對戰排行榜（勝場數排名） ---------- */
+  function calcMyBattleStats() {
+    var st = null;
+    if (root.PetBattle && typeof root.PetBattle.getStats === 'function') {
+      try { st = root.PetBattle.getStats(); } catch (e) {}
+    }
+    if (!st) {
+      var s = S();
+      var list = (s && Array.isArray(s.battleRecords) && s.battleRecords.length) ? s.battleRecords : lsGet(BATTLE_RECORDS_KEY, []);
+      if (!Array.isArray(list)) list = [];
+      var w = 0, l = 0, d = 0;
+      list.forEach(function (r) {
+        if (!r) return;
+        if (r.result === 'win') w++;
+        else if (r.result === 'lose') l++;
+        else d++;
+      });
+      st = { total: list.length, wins: w, losses: l, draws: d };
+    }
+    var total = Number(st.total) || 0;
+    var wins = Number(st.wins) || 0;
+    var losses = Number(st.losses) || 0;
+    var draws = Number(st.draws) || 0;
+    var winRate = total > 0 ? Number(((wins / total) * 100).toFixed(1)) : 0;
+    return { total: total, wins: wins, losses: losses, draws: draws, winRate: winRate };
+  }
+
+  function rankBattleEntries(entriesMap) {
+    var list = [];
+    var keys = Object.keys(entriesMap || {});
+    for (var i = 0; i < keys.length; i++) {
+      var k = keys[i], e = entriesMap[k];
+      if (!e || typeof e !== 'object') continue;
+      var wins = Math.max(0, Math.floor(Number(e.wins) || 0));
+      var losses = Math.max(0, Math.floor(Number(e.losses) || 0));
+      var draws = Math.max(0, Math.floor(Number(e.draws) || 0));
+      var total = Math.max(wins + losses + draws, Math.floor(Number(e.total) || 0));
+      var winRate = total > 0 ? Number(((wins / total) * 100).toFixed(1)) : 0;
+      list.push({
+        code: String(e.code || k),
+        name: String(e.name || '飼主').slice(0, 20),
+        wins: wins,
+        losses: losses,
+        draws: draws,
+        total: total,
+        winRate: winRate,
+        joinedAt: Number(e.joinedAt) || 0,
+        updatedAt: Number(e.updatedAt) || 0
+      });
+    }
+    list.sort(function (a, b) {
+      if (b.wins !== a.wins) return b.wins - a.wins;
+      if (b.winRate !== a.winRate) return b.winRate - a.winRate;
+      if (b.total !== a.total) return b.total - a.total;
+      return (a.joinedAt || 0) - (b.joinedAt || 0);
+    });
+    for (var r = 0; r < list.length; r++) {
+      list[r].rank = r + 1;
+      list[r].title = BATTLE_TITLES[r + 1] || '';
+    }
+    return list;
+  }
+
+  function saveBattleCache(doc) {
+    battleCache = doc;
+    lsSet(BATTLE_CACHE_KEY, {
+      entries: doc.entries || {},
+      updatedAt: doc.updatedAt || Date.now()
+    });
+  }
+
+  function getCachedBattleDoc() {
+    if (battleCache) return battleCache;
+    var c = lsGet(BATTLE_CACHE_KEY, null);
+    var entries = (c && c.entries && typeof c.entries === 'object') ? c.entries : {};
+    var doc = {
+      entries: entries,
+      list: rankBattleEntries(entries),
+      updatedAt: (c && c.updatedAt) || 0
+    };
+    battleCache = doc;
+    return doc;
+  }
+
+  function getEffectiveAward(pref) {
+    var qAw = pref.award || null;
+    var bAw = pref.battleAward || null;
+    if (qAw && bAw) {
+      return pref.activeTitleBoard === 'battle' ? bAw : qAw;
+    }
+    return qAw || bAw || null;
+  }
+
   function refreshMyAwardFromLists() {
     var o = me();
     var pref = ensurePref();
@@ -202,12 +303,14 @@
     var prevInfo = getPrevWeekInfo();
     var curDoc = getCachedWeekDoc(curInfo);
     var prevDoc = getCachedWeekDoc(prevInfo);
+    var bDoc = getCachedBattleDoc();
 
     function findTop3(doc, info) {
       if (!doc || !Array.isArray(doc.list)) return null;
       for (var i = 0; i < Math.min(3, doc.list.length); i++) {
         if (doc.list[i].code === o.friendCode) {
           return {
+            board: 'quiz',
             rank: doc.list[i].rank,
             title: TITLES[doc.list[i].rank],
             weekKey: info.weekKey,
@@ -218,14 +321,130 @@
       return null;
     }
 
-    var award = findTop3(curDoc, curInfo) || findTop3(prevDoc, prevInfo);
-    var prevAwardStr = JSON.stringify(pref.award || null);
-    pref.award = award;
-    if (JSON.stringify(award || null) !== prevAwardStr) {
+    function findBattleTop3(doc) {
+      if (!doc || !Array.isArray(doc.list)) return null;
+      for (var i = 0; i < Math.min(3, doc.list.length); i++) {
+        if (doc.list[i].code === o.friendCode) {
+          return {
+            board: 'battle',
+            rank: doc.list[i].rank,
+            title: BATTLE_TITLES[doc.list[i].rank],
+            wins: doc.list[i].wins
+          };
+        }
+      }
+      return null;
+    }
+
+    var quizAward = findTop3(curDoc, curInfo) || findTop3(prevDoc, prevInfo);
+    var battleAward = findBattleTop3(bDoc);
+    var prevSig = JSON.stringify([pref.award || null, pref.battleAward || null, pref.activeTitleBoard]);
+    pref.award = quizAward;
+    pref.battleAward = battleAward;
+    if (!quizAward && battleAward) pref.activeTitleBoard = 'battle';
+    else if (quizAward && !battleAward) pref.activeTitleBoard = 'quiz';
+    var nextSig = JSON.stringify([pref.award || null, pref.battleAward || null, pref.activeTitleBoard]);
+    if (nextSig !== prevSig) {
       savePref(pref);
       broadcastTitle();
     }
-    return award;
+    return getEffectiveAward(pref);
+  }
+
+  function fetchBattleBoard() {
+    var cached = getCachedBattleDoc();
+    var d = db();
+    if (!d) {
+      refreshMyAwardFromLists();
+      return Promise.resolve(cached);
+    }
+    return d.collection(LB_COL).doc(BATTLE_LB_DOC_ID).get().then(function (snap) {
+      var entries = {};
+      if (snap && snap.exists) {
+        var data = snap.data() || {};
+        if (data.entries && typeof data.entries === 'object') entries = data.entries;
+      }
+      var doc = {
+        entries: entries,
+        list: rankBattleEntries(entries),
+        updatedAt: Date.now()
+      };
+      saveBattleCache(doc);
+      refreshMyAwardFromLists();
+      return doc;
+    }).catch(function () {
+      refreshMyAwardFromLists();
+      return cached;
+    });
+  }
+
+  function isBattleJoined() {
+    var pref = ensurePref();
+    if (pref.joinedBattle) return true;
+    var o = me();
+    if (!o || !o.friendCode) return false;
+    var doc = getCachedBattleDoc();
+    return !!(doc && doc.entries && doc.entries[o.friendCode]);
+  }
+
+  function joinBattleBoard() {
+    var o = me();
+    if (!o || !o.friendCode) {
+      toast('請先建立飼主資料再參加對戰排行榜');
+      return Promise.resolve({ ok: false, msg: '請先建立飼主資料' });
+    }
+    var pref = ensurePref();
+    var st = calcMyBattleStats();
+    var now = Date.now();
+    var cached = getCachedBattleDoc();
+    var prevEntry = cached.entries && cached.entries[o.friendCode];
+    var entry = {
+      code: o.friendCode,
+      name: String(o.name || '飼主').slice(0, 20),
+      wins: st.wins,
+      losses: st.losses,
+      draws: st.draws,
+      total: st.total,
+      winRate: st.winRate,
+      joinedAt: (prevEntry && prevEntry.joinedAt) || now,
+      updatedAt: now
+    };
+    pref.joinedBattle = true;
+    savePref(pref);
+
+    var nextEntries = Object.assign({}, cached.entries || {});
+    nextEntries[o.friendCode] = entry;
+    var localDoc = {
+      entries: nextEntries,
+      list: rankBattleEntries(nextEntries),
+      updatedAt: now
+    };
+    saveBattleCache(localDoc);
+    refreshMyAwardFromLists();
+
+    var d = db();
+    if (!d) {
+      return Promise.resolve({ ok: true, doc: localDoc, entry: entry });
+    }
+    var payload = {
+      kind: 'battle_leaderboard',
+      ts: now,
+      updatedAt: now,
+      entries: {}
+    };
+    payload.entries[o.friendCode] = entry;
+    return d.collection(LB_COL).doc(BATTLE_LB_DOC_ID).set(payload, { merge: true }).then(function () {
+      return fetchBattleBoard().then(function (freshDoc) {
+        return { ok: true, doc: freshDoc, entry: entry };
+      });
+    }).catch(function () {
+      return { ok: true, doc: localDoc, entry: entry };
+    });
+  }
+
+  function syncBattleIfJoined() {
+    if (!isBattleJoined()) return Promise.resolve(false);
+    return joinBattleBoard().then(function () { return true; });
   }
 
   function fetchWeek(weekInfo) {
@@ -337,9 +556,27 @@
   }
 
   function getMyAward() {
+    return refreshMyAwardFromLists();
+  }
+  function getMyQuizAward() {
     refreshMyAwardFromLists();
     var pref = ensurePref();
     return pref.award || null;
+  }
+  function getMyBattleAward() {
+    refreshMyAwardFromLists();
+    var pref = ensurePref();
+    return pref.battleAward || null;
+  }
+  function setActiveTitleBoard(board) {
+    var pref = ensurePref();
+    pref.activeTitleBoard = board === 'battle' ? 'battle' : 'quiz';
+    savePref(pref);
+    broadcastTitle();
+    if (root.PetUI && root.PetUI.rerender) {
+      try { root.PetUI.rerender(); } catch (e) {}
+    }
+    return pref.activeTitleBoard;
   }
   function isTitleVisible() {
     var pref = ensurePref();
@@ -436,14 +673,15 @@
     var curInfo = getWeekInfo();
     var prevInfo = getPrevWeekInfo();
     var viewInfo = activeView === 'prev' ? prevInfo : curInfo;
-    var doc = getCachedWeekDoc(viewInfo);
-    var list = doc.list || [];
+    var isBattle = activeBoard === 'battle';
     var o = me();
     var myCode = o ? o.friendCode : '';
-    var joinedCur = isJoined(curInfo.weekKey);
-    var comp = calcMyCompletion();
-    var award = getMyAward();
     var showTitle = isTitleVisible();
+    var pref = ensurePref();
+    refreshMyAwardFromLists();
+    var quizAward = pref.award || null;
+    var battleAward = pref.battleAward || null;
+    var activeAward = getEffectiveAward(pref);
 
     card.innerHTML = '';
 
@@ -453,8 +691,8 @@
     var tw = el('div', 'petlb-title-wrap');
     tw.appendChild(el('div', 'petlb-crest', '🏆'));
     var titleCol = el('div');
-    titleCol.appendChild(el('div', 'petlb-title', '每週作答完成率排行榜'));
-    titleCol.appendChild(el('div', 'petlb-sub', viewInfo.fullLabel + '（' + viewInfo.rangeLabel + '）'));
+    titleCol.appendChild(el('div', 'petlb-title', isBattle ? '對戰排行榜' : '每週作答完成率排行榜'));
+    titleCol.appendChild(el('div', 'petlb-sub', isBattle ? '依對戰勝場數排名' : (viewInfo.fullLabel + '（' + viewInfo.rangeLabel + '）')));
     tw.appendChild(titleCol);
     hdTop.appendChild(tw);
     var closeBtn = el('button', 'petlb-close', '✕');
@@ -463,18 +701,212 @@
     hdTop.appendChild(closeBtn);
     hd.appendChild(hdTop);
 
-    var tabs = el('div', 'petlb-tabs');
-    var tCur = el('button', 'petlb-tab' + (activeView === 'current' ? ' on' : ''), '本週：' + curInfo.weekLabel);
-    tCur.setAttribute('data-lb-tab', 'current');
-    tCur.onclick = function () { activeView = 'current'; renderModalContent(card); fetchWeek(curInfo).then(function () { if (modal) renderModalContent(card); }); };
-    var tPrev = el('button', 'petlb-tab' + (activeView === 'prev' ? ' on' : ''), '上週：' + prevInfo.weekLabel);
-    tPrev.setAttribute('data-lb-tab', 'prev');
-    tPrev.onclick = function () { activeView = 'prev'; renderModalContent(card); fetchWeek(prevInfo).then(function () { if (modal) renderModalContent(card); }); };
-    tabs.appendChild(tCur); tabs.appendChild(tPrev);
-    hd.appendChild(tabs);
+    // Top-level Board Switcher: 作答排行榜 / 對戰排行榜
+    var boardTabs = el('div', 'petlb-tabs');
+    var bQuiz = el('button', 'petlb-tab' + (!isBattle ? ' on' : ''), '作答排行榜');
+    bQuiz.setAttribute('data-lb-board', 'quiz');
+    bQuiz.onclick = function () {
+      activeBoard = 'quiz';
+      renderModalContent(card);
+      fetchWeek(activeView === 'prev' ? prevInfo : curInfo).then(function () { if (modal) renderModalContent(card); });
+    };
+    var bBattle = el('button', 'petlb-tab' + (isBattle ? ' on' : ''), '對戰排行榜');
+    bBattle.setAttribute('data-lb-board', 'battle');
+    bBattle.onclick = function () {
+      activeBoard = 'battle';
+      renderModalContent(card);
+      syncBattleIfJoined().then(function () { return fetchBattleBoard(); }).then(function () { if (modal) renderModalContent(card); });
+    };
+    boardTabs.appendChild(bQuiz);
+    boardTabs.appendChild(bBattle);
+    hd.appendChild(boardTabs);
+
+    // Week tabs (only for 作答排行榜)
+    if (!isBattle) {
+      var tabs = el('div', 'petlb-tabs');
+      tabs.style.marginTop = '8px';
+      var tCur = el('button', 'petlb-tab' + (activeView === 'current' ? ' on' : ''), '本週：' + curInfo.weekLabel);
+      tCur.setAttribute('data-lb-tab', 'current');
+      tCur.onclick = function () { activeView = 'current'; renderModalContent(card); fetchWeek(curInfo).then(function () { if (modal) renderModalContent(card); }); };
+      var tPrev = el('button', 'petlb-tab' + (activeView === 'prev' ? ' on' : ''), '上週：' + prevInfo.weekLabel);
+      tPrev.setAttribute('data-lb-tab', 'prev');
+      tPrev.onclick = function () { activeView = 'prev'; renderModalContent(card); fetchWeek(prevInfo).then(function () { if (modal) renderModalContent(card); }); };
+      tabs.appendChild(tCur); tabs.appendChild(tPrev);
+      hd.appendChild(tabs);
+    }
     card.appendChild(hd);
 
     var bd = el('div', 'petlb-body');
+
+    function renderWinnerPanel(boardAward, boardKey) {
+      if (!boardAward || boardAward.rank < 1 || boardAward.rank > 3) return;
+      var awBox = el('div', 'petlb-award-box');
+      awBox.setAttribute('data-lb-winner-panel', '1');
+      var awLeft = el('div');
+      var pill = el('span', 'petlb-gold-pill', '✦ ' + boardAward.title + ' ✦');
+      var awDesc = el('div', '', '前三名專屬金光頭銜');
+      awDesc.style.cssText = 'font-size:12px;color:#5c3d00;margin-top:5px';
+      awLeft.appendChild(pill); awLeft.appendChild(awDesc);
+      awBox.appendChild(awLeft);
+
+      var btnWrap = el('div');
+      btnWrap.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap';
+      var isThisSelected = activeAward && activeAward.board === boardKey;
+      if (quizAward && battleAward && !isThisSelected) {
+        var useBtn = el('button', 'petlb-toggle-btn', '改顯示此頭銜');
+        useBtn.setAttribute('data-lb-use-title', boardKey);
+        useBtn.onclick = function () {
+          setActiveTitleBoard(boardKey);
+          setTitleVisible(true);
+          toast('已切換金光頭銜：' + boardAward.title);
+          if (modal) renderModalContent(card);
+        };
+        btnWrap.appendChild(useBtn);
+      } else {
+        var tgBtn = el('button', 'petlb-toggle-btn', showTitle ? '顯示頭銜中（點此隱藏）' : '頭銜已隱藏（點此顯示）');
+        tgBtn.setAttribute('data-lb-title-toggle', '1');
+        tgBtn.setAttribute('data-lb-title-visible', showTitle ? '1' : '0');
+        tgBtn.onclick = function () {
+          var next = setTitleVisible(!isTitleVisible());
+          toast(next ? '已開啟金光頭銜顯示：' + boardAward.title : '已隱藏金光頭銜');
+          if (modal) renderModalContent(card);
+        };
+        btnWrap.appendChild(tgBtn);
+      }
+      awBox.appendChild(btnWrap);
+      bd.appendChild(awBox);
+    }
+
+    if (isBattle) {
+      var bDoc = getCachedBattleDoc();
+      var bList = bDoc.list || [];
+      var bJoined = isBattleJoined();
+      var mySt = calcMyBattleStats();
+
+      // Battle Participation Action Bar
+      var bBar = el('div', 'petlb-bar');
+      var bBarInfo = el('div');
+      if (bJoined) {
+        var bt1 = el('b', '', '已參加對戰排行榜');
+        bt1.style.cssText = 'display:block;font-size:14px;color:#12294e';
+        var bs1 = el('span', '', '戰績：' + mySt.wins + ' 勝 ' + mySt.losses + ' 敗 ' + mySt.draws + ' 平（共 ' + mySt.total + ' 場）');
+        bs1.style.cssText = 'font-size:12px;color:#526584';
+        bBarInfo.appendChild(bt1); bBarInfo.appendChild(bs1);
+        bBar.appendChild(bBarInfo);
+        var bRef = el('button', 'petlb-refresh', '更新戰績');
+        bRef.setAttribute('data-lb-battle-refresh', '1');
+        bRef.onclick = function () {
+          bRef.disabled = true; bRef.textContent = '更新中…';
+          joinBattleBoard().then(function () {
+            toast('已更新對戰排行榜戰績！');
+            if (modal) renderModalContent(card);
+          });
+        };
+        bBar.appendChild(bRef);
+      } else {
+        var bt2 = el('b', '', '尚未參加對戰排行榜');
+        bt2.style.cssText = 'display:block;font-size:14px;color:#12294e';
+        var bs2 = el('span', '', '目前勝場：' + mySt.wins + ' 勝（共 ' + mySt.total + ' 場）');
+        bs2.style.cssText = 'font-size:12px;color:#526584';
+        bBarInfo.appendChild(bt2); bBarInfo.appendChild(bs2);
+        bBar.appendChild(bBarInfo);
+        var bJoin = el('button', 'petlb-join', '參加對戰排行榜');
+        bJoin.setAttribute('data-lb-battle-join', '1');
+        bJoin.onclick = function () {
+          bJoin.disabled = true; bJoin.textContent = '加入中…';
+          joinBattleBoard().then(function (res) {
+            if (res && res.ok) toast('已成功參加對戰排行榜！');
+            if (modal) renderModalContent(card);
+            if (root.PetUI && root.PetUI.rerender) root.PetUI.rerender();
+          });
+        };
+        bBar.appendChild(bJoin);
+      }
+      bd.appendChild(bBar);
+
+      renderWinnerPanel(battleAward, 'battle');
+
+      // Battle Top 3 Podium
+      if (bList.length > 0) {
+        var bPodium = el('div', 'petlb-podium');
+        var bOrder = [bList[1] || null, bList[0] || null, bList[2] || null];
+        var bRankNums = [2, 1, 3];
+        for (var bpi = 0; bpi < 3; bpi++) {
+          var bItem = bOrder[bpi], brn = bRankNums[bpi];
+          var bPod = el('div', 'petlb-pod r' + brn);
+          bPod.appendChild(el('div', 'petlb-medal', String(brn)));
+          if (bItem) {
+            bPod.appendChild(el('div', 'petlb-pod-name', bItem.name));
+            bPod.appendChild(el('div', 'petlb-pod-rate', bItem.wins + ' 勝'));
+            var bSubPod = el('div', '', bItem.wins + '勝 ' + bItem.losses + '敗 ' + bItem.draws + '平');
+            bSubPod.style.cssText = 'font-size:11px;color:#62738f';
+            bPod.appendChild(bSubPod);
+          } else {
+            bPod.appendChild(el('div', 'petlb-pod-name', '虛位以待'));
+            bPod.appendChild(el('div', 'petlb-pod-rate', '—'));
+          }
+          bPodium.appendChild(bPod);
+        }
+        bd.appendChild(bPodium);
+      }
+
+      // Battle Rankings Table
+      var bTblWrap = el('div', 'petlb-tbl-wrap');
+      if (!bList.length) {
+        bTblWrap.appendChild(el('div', 'petlb-empty', '尚無對戰排行榜參加者'));
+      } else {
+        var bTbl = el('table', 'petlb-tbl');
+        var bThead = document.createElement('thead');
+        var bHr = document.createElement('tr');
+        ['名次', '飼主名稱', '勝場', '戰績'].forEach(function (hTxt) {
+          var th = document.createElement('th'); th.textContent = hTxt; bHr.appendChild(th);
+        });
+        bThead.appendChild(bHr);
+        bTbl.appendChild(bThead);
+        var bTbody = document.createElement('tbody');
+        bList.forEach(function (row) {
+          var tr = document.createElement('tr');
+          if (myCode && row.code === myCode) tr.className = 'me';
+
+          var tdRank = document.createElement('td');
+          var rBadge = el('span', 'petlb-rank-num' + (row.rank <= 3 ? ' r' + row.rank : ''), String(row.rank));
+          tdRank.appendChild(rBadge);
+          tr.appendChild(tdRank);
+
+          var tdName = document.createElement('td');
+          tdName.textContent = row.name + (myCode && row.code === myCode ? '（你）' : '');
+          if (row.rank <= 3) {
+            var tTag = el('span', 'petlb-gold-pill', BATTLE_TITLES[row.rank]);
+            tTag.style.cssText += ';margin-left:6px;font-size:10px;padding:2px 7px';
+            tdName.appendChild(tTag);
+          }
+          tr.appendChild(tdName);
+
+          var tdWins = document.createElement('td');
+          tdWins.style.fontVariantNumeric = 'tabular-nums';
+          tdWins.style.fontWeight = '800';
+          tdWins.textContent = row.wins + ' 勝';
+          tr.appendChild(tdWins);
+
+          var tdRec = document.createElement('td');
+          tdRec.textContent = row.wins + '勝 ' + row.losses + '敗 ' + row.draws + '平';
+          tr.appendChild(tdRec);
+
+          bTbody.appendChild(tr);
+        });
+        bTbl.appendChild(bTbody);
+        bTblWrap.appendChild(bTbl);
+      }
+      bd.appendChild(bTblWrap);
+      card.appendChild(bd);
+      return;
+    }
+
+    // Quiz Completion Rate Leaderboard
+    var doc = getCachedWeekDoc(viewInfo);
+    var list = doc.list || [];
+    var joinedCur = isJoined(curInfo.weekKey);
+    var comp = calcMyCompletion();
 
     // Participation Action Bar
     var bar = el('div', 'petlb-bar');
@@ -518,28 +950,7 @@
     }
     bd.appendChild(bar);
 
-    // Winner-Only Glowing Title Toggle (ONLY visible to Top 3 winners!)
-    if (award && award.rank >= 1 && award.rank <= 3) {
-      var awBox = el('div', 'petlb-award-box');
-      awBox.setAttribute('data-lb-winner-panel', '1');
-      var awLeft = el('div');
-      var pill = el('span', 'petlb-gold-pill', '✦ ' + award.title + ' ✦');
-      var awDesc = el('div', '', '前三名專屬金光頭銜');
-      awDesc.style.cssText = 'font-size:12px;color:#5c3d00;margin-top:5px';
-      awLeft.appendChild(pill); awLeft.appendChild(awDesc);
-      awBox.appendChild(awLeft);
-
-      var tgBtn = el('button', 'petlb-toggle-btn', showTitle ? '顯示頭銜中（點此隱藏）' : '頭銜已隱藏（點此顯示）');
-      tgBtn.setAttribute('data-lb-title-toggle', '1');
-      tgBtn.setAttribute('data-lb-title-visible', showTitle ? '1' : '0');
-      tgBtn.onclick = function () {
-        var next = setTitleVisible(!isTitleVisible());
-        toast(next ? '已開啟金光頭銜顯示：' + award.title : '已隱藏金光頭銜');
-        if (modal) renderModalContent(card);
-      };
-      awBox.appendChild(tgBtn);
-      bd.appendChild(awBox);
-    }
+    renderWinnerPanel(quizAward, 'quiz');
 
     // Top 3 Podium (2nd - 1st - 3rd)
     if (list.length > 0) {
@@ -616,7 +1027,8 @@
     card.appendChild(bd);
   }
 
-  function open() {
+  function open(board) {
+    if (board === 'battle' || board === 'quiz') activeBoard = board;
     injectStyle();
     closeModal();
     var mk = el('div', 'petlb-mask');
@@ -632,7 +1044,8 @@
     var prevInfo = getPrevWeekInfo();
     Promise.all([
       syncIfJoined().then(function () { return fetchWeek(curInfo); }),
-      fetchWeek(prevInfo)
+      fetchWeek(prevInfo),
+      syncBattleIfJoined().then(function () { return fetchBattleBoard(); })
     ]).then(function () {
       if (modal) renderModalContent(card);
     });
@@ -667,6 +1080,7 @@
         clearInterval(iv);
         fetchWeek(getWeekInfo());
         fetchWeek(getPrevWeekInfo());
+        fetchBattleBoard();
       } else if (tries > 20) {
         clearInterval(iv);
       }
@@ -679,15 +1093,25 @@
 
   root.PetLeaderboard = {
     TITLES: TITLES,
+    BATTLE_TITLES: BATTLE_TITLES,
+    BATTLE_LB_DOC_ID: BATTLE_LB_DOC_ID,
     TOTAL_QUESTIONS: TOTAL_QUESTIONS,
     getWeekInfo: getWeekInfo,
     getPrevWeekInfo: getPrevWeekInfo,
     calcMyCompletion: calcMyCompletion,
+    calcMyBattleStats: calcMyBattleStats,
     fetchWeek: fetchWeek,
+    fetchBattleBoard: fetchBattleBoard,
     isJoined: isJoined,
     joinCurrentWeek: joinCurrentWeek,
     syncIfJoined: syncIfJoined,
+    isBattleJoined: isBattleJoined,
+    joinBattleBoard: joinBattleBoard,
+    syncBattleIfJoined: syncBattleIfJoined,
     getMyAward: getMyAward,
+    getMyQuizAward: getMyQuizAward,
+    getMyBattleAward: getMyBattleAward,
+    setActiveTitleBoard: setActiveTitleBoard,
     isTitleVisible: isTitleVisible,
     setTitleVisible: setTitleVisible,
     getActiveTitle: getActiveTitle,
@@ -696,6 +1120,7 @@
     close: closeModal,
     _weekDocId: weekDocId,
     _rankEntries: rankEntries,
-    _clearCache: function () { weekCache = {}; }
+    _rankBattleEntries: rankBattleEntries,
+    _clearCache: function () { weekCache = {}; battleCache = null; }
   };
 })(typeof window !== 'undefined' ? window : globalThis);

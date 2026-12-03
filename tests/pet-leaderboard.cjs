@@ -189,7 +189,63 @@ function findAll(node, pred, out) {
   const mk2 = body.children[body.children.length - 1];
   assert.strictEqual(findAll(mk2, n => n.getAttribute('data-lb-title-toggle') === '1').length, 0, 'Rank 4 player must NOT see title toggle button');
 
-  // 7. Verify pet-ui.js Owner tab has clean 排行榜 entry button (no 觀戰模式 / no 點進入可參加)
+  // 7. Test Battle Wins Leaderboard (對戰排行榜): opt-in, ranking by wins, exact Top 3 titles!
+  assert.deepStrictEqual(Object.assign({}, LB.BATTLE_TITLES), {
+    1: '對戰排行 第一名',
+    2: '對戰排行 第二名',
+    3: '對戰排行 第三名'
+  }, 'Battle leaderboard titles must match exact user specification');
+  assert(/^[A-Z0-9]{8}$/.test(LB.BATTLE_LB_DOC_ID), 'Battle leaderboard doc ID must be 8-char [A-Z0-9]{8}');
+
+  // Seed battle records for our player: 10 wins, 2 losses, 1 draw
+  const myBattleRecs = [];
+  for (let i = 0; i < 10; i++) myBattleRecs.push({ id: 'w' + i, result: 'win' });
+  for (let i = 0; i < 2; i++) myBattleRecs.push({ id: 'l' + i, result: 'lose' });
+  myBattleRecs.push({ id: 'd0', result: 'draw' });
+  state.battleRecords = myBattleRecs;
+
+  // Seed 3 other players in battle leaderboard (15 wins, 7 wins, 2 wins)
+  docs['petLobby/' + LB.BATTLE_LB_DOC_ID] = {
+    kind: 'battle_leaderboard',
+    ts: Date.now(),
+    updatedAt: Date.now(),
+    entries: {
+      B_CHAMP: { code: 'B_CHAMP', name: '常勝將軍', wins: 15, losses: 1, draws: 0, total: 16, joinedAt: 100 },
+      B_TWO: { code: 'B_TWO', name: '對戰好手', wins: 7, losses: 3, draws: 0, total: 10, joinedAt: 101 },
+      B_LOW: { code: 'B_LOW', name: '新手挑戰者', wins: 2, losses: 5, draws: 1, total: 8, joinedAt: 102 }
+    }
+  };
+
+  // Switch to 對戰排行榜 tab in modal
+  const bTab = findAll(mk2, n => n.getAttribute('data-lb-board') === 'battle')[0];
+  assert(bTab && bTab.textContent === '對戰排行榜', 'Leaderboard modal must have 對戰排行榜 tab');
+  bTab.click();
+  await new Promise(r => setTimeout(r, 30));
+
+  assert.strictEqual(LB.isBattleJoined(), false, 'Should not be joined to battle leaderboard before clicking join');
+  const bThs = findAll(mk2, n => n.tagName === 'TH').map(n => n.textContent);
+  assert.deepStrictEqual(bThs, ['名次', '飼主名稱', '勝場', '戰績'], 'Battle leaderboard table must show 名次/飼主名稱/勝場/戰績');
+  const bJoinBtn = findAll(mk2, n => n.getAttribute('data-lb-battle-join') === '1')[0];
+  assert(bJoinBtn && bJoinBtn.textContent === '參加對戰排行榜', 'Must show 參加對戰排行榜 button before joining');
+
+  // Click 參加對戰排行榜 -> enters at Rank 2 (15 > 10 > 7 > 2) and earns 對戰排行 第二名!
+  bJoinBtn.click();
+  await new Promise(r => setTimeout(r, 30));
+  assert.strictEqual(LB.isBattleJoined(), true, 'Clicking join must enroll player in 對戰排行榜');
+  assert(typeof docs['petLobby/' + LB.BATTLE_LB_DOC_ID].ts === 'number', 'Battle leaderboard doc must include numeric ts');
+  const bAward2 = LB.getMyBattleAward();
+  assert(bAward2 && bAward2.rank === 2 && bAward2.title === '對戰排行 第二名', `Expected rank 2 (對戰排行 第二名), got ${JSON.stringify(bAward2)}`);
+  assert.strictEqual(LB.getActiveTitle(), '對戰排行 第二名', 'Active gold title should reflect 對戰排行 第二名');
+  assert(mk2.textContent.includes('對戰排行 第一名') && mk2.textContent.includes('對戰排行 第二名') && mk2.textContent.includes('對戰排行 第三名'), 'Battle leaderboard must display all three battle titles');
+
+  // Win 6 more matches (total 16 wins) & sync -> rises to Rank 1 (對戰排行 第一名)!
+  for (let i = 0; i < 6; i++) state.battleRecords.push({ id: 'w_more_' + i, result: 'win' });
+  await LB.syncBattleIfJoined();
+  const bAward1 = LB.getMyBattleAward();
+  assert(bAward1 && bAward1.rank === 1 && bAward1.title === '對戰排行 第一名', `Expected rank 1 (對戰排行 第一名), got ${JSON.stringify(bAward1)}`);
+  assert.strictEqual(LB.getActiveTitle(), '對戰排行 第一名');
+
+  // 8. Verify pet-ui.js Owner tab has clean 排行榜 entry button (no 觀戰模式 / no 點進入可參加)
   const uiSrc = fs.readFileSync(path.join(__dirname, '..', 'pet-ui.js'), 'utf8');
   assert(uiSrc.includes('data-open-leaderboard'), 'Owner tab in pet-ui.js must include leaderboard entry');
   assert(uiSrc.includes("text: '排行榜'"), 'Owner tab leaderboard button must be labeled 排行榜');

@@ -170,6 +170,26 @@ function findAll(node, pred, out) {
   assert.strictEqual(records[0].oppScore, 2);
   assert.strictEqual(records[0].rounds, 3);
   assert.strictEqual(records[0].secPerQ, 10);
+  assert(Array.isArray(records[0].reviewItems) && records[0].reviewItems.length === 6, 'Battle record must persist all 6 Q&A review items');
+  assert.strictEqual(records[0].reviewItems.filter(x => x.correct).length, 4, 'Review items must record 4 correct answers');
+  assert.strictEqual(records[0].reviewItems.filter(x => x.timeout).length, 2, 'Review items must record 2 timeouts');
+
+  // 4b. Verify post-battle Q&A review flow from settlement screen!
+  const revBtn = findAll(sess.card, n => n.getAttribute('data-battle-review') === '1')[0];
+  assert(revBtn && revBtn.textContent === '回顧答題紀錄', 'Settlement screen must expose 回顧答題紀錄 button');
+  revBtn.click();
+  const revItemsAll = findAll(sess.card, n => n.getAttribute('data-battle-review-item') != null);
+  assert.strictEqual(revItemsAll.length, 6, 'Review screen must display all 6 answered questions');
+  assert(sess.card.textContent.includes('答對') && sess.card.textContent.includes('逾時未答'), 'Review screen must show correct and timeout badges');
+  const wrongFilterBtn = findAll(sess.card, n => n.getAttribute('data-battle-review-filter') === 'wrong')[0];
+  wrongFilterBtn.click();
+  const revItemsWrong = findAll(sess.card, n => n.getAttribute('data-battle-review-item') != null);
+  assert.strictEqual(revItemsWrong.length, 2, 'Wrong/timeout filter must show only the 2 missed questions');
+  const revBackBtn = findAll(sess.card, n => n.getAttribute('data-battle-review-back') === '1')[0];
+  assert(revBackBtn, 'Review screen opened from settlement must have back button');
+  revBackBtn.click();
+  assert.strictEqual(findAll(sess.card, n => n.getAttribute('data-battle-result') === 'win').length, 1, 'Back button must return to settlement card');
+
   const stats = BT.getStats();
   assert.deepStrictEqual(Object.assign({}, stats), { total: 1, wins: 1, losses: 0, draws: 0 });
   BT.close();
@@ -202,7 +222,14 @@ function findAll(node, pred, out) {
   assert(findAll(hubMk, n => n.getAttribute('data-open-battle') === '1').length === 1, 'Hub must have 發起對戰 button');
   assert(findAll(hubMk, n => n.getAttribute('data-join-battle') === '1').length === 1, 'Hub must have 房號加入 button');
   assert(hubMk.textContent.includes('測試AI') && hubMk.textContent.includes('1 勝 1 敗 1 平'), 'Hub must display battle stats and records');
-  const delOneBtn0 = findAll(hubMk, n => n.getAttribute('data-battle-del-rec') === 'REC_LOSE_2')[0];
+  // Verify Hub review button opens saved Q&A review for records with reviewItems
+  const hubRevBtn = findAll(hubMk, n => n.getAttribute('data-battle-hub-review') === records[0].id)[0];
+  assert(hubRevBtn && hubRevBtn.textContent === '回顧', 'Hub record with reviewItems must show 回顧 button');
+  hubRevBtn.click();
+  assert.strictEqual(findAll(hubMk, n => n.getAttribute('data-battle-review-item') != null).length, 6, 'Hub review button must open 6-item Q&A review');
+  findAll(hubMk, n => n.getAttribute('data-battle-review-back') === '1')[0].click();
+  const hubMkAfterBack = body.children[body.children.length - 1];
+  const delOneBtn0 = findAll(hubMkAfterBack, n => n.getAttribute('data-battle-del-rec') === 'REC_LOSE_2')[0];
   assert(delOneBtn0, 'Each battle record row must have a delete button');
   delOneBtn0.click();
   await new Promise(r => setTimeout(r, 20));
@@ -214,17 +241,17 @@ function findAll(node, pred, out) {
   await new Promise(r => setTimeout(r, 20));
   assert.strictEqual(BT.getRecords().length, 2, 'Deleting single record must leave 2 records');
   assert(!BT.getRecords().some(r => r.id === 'REC_LOSE_2'), 'Deleted record must be removed');
-  assert(hubMk.textContent.includes('1 勝 0 敗 1 平') && !hubMk.textContent.includes('第二場對手'), 'Hub UI must refresh stats and list after single delete');
+  assert(hubMkAfterBack.textContent.includes('1 勝 0 敗 1 平') && !hubMkAfterBack.textContent.includes('第二場對手'), 'Hub UI must refresh stats and list after single delete');
 
   // 6c. Confirming 清除全部 clears all records and updates Hub to empty state
-  const clearAllBtn = findAll(hubMk, n => n.getAttribute('data-battle-clear-all') === '1')[0];
+  const clearAllBtn = findAll(hubMkAfterBack, n => n.getAttribute('data-battle-clear-all') === '1')[0];
   assert(clearAllBtn, 'Hub must show 清除全部 button when records exist');
   clearAllBtn.click();
   await new Promise(r => setTimeout(r, 20));
   assert.strictEqual(BT.getRecords().length, 0, 'Clearing all must empty battle records');
   assert.deepStrictEqual(Object.assign({}, BT.getStats()), { total: 0, wins: 0, losses: 0, draws: 0 });
-  assert(hubMk.textContent.includes('還沒有對戰記錄') && hubMk.textContent.includes('總計 0 場'), 'Hub UI must show empty state after clearing all');
-  assert.strictEqual(findAll(hubMk, n => n.getAttribute('data-battle-clear-all') === '1').length, 0, '清除全部 button must hide when no records remain');
+  assert(hubMkAfterBack.textContent.includes('還沒有對戰記錄') && hubMkAfterBack.textContent.includes('總計 0 場'), 'Hub UI must show empty state after clearing all');
+  assert.strictEqual(findAll(hubMkAfterBack, n => n.getAttribute('data-battle-clear-all') === '1').length, 0, '清除全部 button must hide when no records remain');
   delete ctx.PetAsk;
   BT.close();
 
