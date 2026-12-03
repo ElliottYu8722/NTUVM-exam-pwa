@@ -787,6 +787,7 @@
     this.scene.add(new T.HemisphereLight(0xffffff, 0xb8d89a, 1.15));
     var dl = new T.DirectionalLight(0xffffff, 1.3); dl.position.set(20, 40, 15); this.scene.add(dl);
     var ageF = clamp(0.65 + 0.35 * (root.PetCore.ageDays(p, Date.now()) / 365), 0.65, 1);
+    this.ageF = ageF;
     this.pet = I.buildPet(p, ageF);
     this.blob = new T.Mesh(new T.CircleGeometry(1, 20), new T.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.25 }));
     this.blob.rotation.x = -Math.PI / 2; this.blob.position.y = 0.05; this.scene.add(this.blob);
@@ -1040,6 +1041,7 @@
     if (this.hint) { this.hint.remove(); this.hint = null; }
     if (this.firstPerson) { this.yaw = b.ry + Math.PI; this.fpPitch = 0; }
     this.syncFirstPersonVis();
+    this.pushWalkPresence(true);
     if (root.PetUI && root.PetUI.toast) root.PetUI.toast('坐下休息中，享受公園微風～');
     return true;
   };
@@ -1074,6 +1076,7 @@
     if (this.benchBtn) this.benchBtn.textContent = '坐下休息';
     if (this.restEl) this.restEl.style.display = 'none';
     this.syncFirstPersonVis();
+    this.pushWalkPresence(true);
     return true;
   };
   Game.prototype.toggleBenchSit = function () {
@@ -1323,6 +1326,7 @@
       this.blob.scale.set(0.8 * this.cartK, 1.3 * this.cartK, 1);
     }
     this.syncFirstPersonVis();
+    this.pushWalkPresence(true);
   };
   var MAPC = {
     tree: null, rock: '#9a9aa0', log: '#7a5230', stump: '#8a5d36', pond: '#5fb8f0',
@@ -1463,11 +1467,16 @@
       px: round2(px), py: round2(py), pz: round2(pz), pry: round2(pry),
       act: act,
       inCart: !!this.inCart,
+      hasCart: !!this.opts.stroller,
+      cartModel: this.opts.stroller ? (this.opts.model || 'stroller') : '',
+      cartK: round2(this.cartK || 1),
+      seatY: round2(this.seatY || 0.84),
+      ageF: round2(this.ageF || 0.9),
       goldTitle: goldTitle,
       wave: (this._myWalkWave && now - this._myWalkWave.ts < 4000) ? this._myWalkWave : null,
       ts: now
     };
-    this._walkLastPos = { x: entry.x, z: entry.z, px: entry.px, pz: entry.pz, act: entry.act };
+    this._walkLastPos = { x: entry.x, z: entry.z, px: entry.px, pz: entry.pz, act: entry.act, inCart: entry.inCart };
     var members = {}; members[o.friendCode] = entry;
     var docRef = d.collection(WALK_COL).doc(walkDocId(this.sceneId));
     try {
@@ -1510,11 +1519,13 @@
     if (this.onlineEl) this.onlineEl.textContent = '線上 ' + (Object.keys(this.peers || {}).length + 1) + ' 人';
   };
   Game.prototype.showWalkPeerBubble = function (pr, text) {
-    if (!pr || !pr.root || !root.PetAvatar || !root.PetAvatar.label) return;
-    if (pr.bub && pr.root.remove) pr.root.remove(pr.bub);
+    if (!pr || !root.PetAvatar || !root.PetAvatar.label) return;
+    var host = pr.owner || pr.root;
+    if (!host) return;
+    if (pr.bub && pr.bub.parent && pr.bub.parent.remove) pr.bub.parent.remove(pr.bub);
     var b = root.PetAvatar.label(text, { bg: 'rgba(255,255,255,.95)', fg: '#2b2620', h: 0.32 });
     if (b && b.position) b.position.y = pr.data && pr.data.goldTitle ? 2.66 : 2.35;
-    if (b && pr.root.add) pr.root.add(b);
+    if (b && host.add) host.add(b);
     pr.bub = b; pr.bubT = 2.5;
   };
   Game.prototype.wavePeer = function (kind) {
@@ -1537,7 +1548,7 @@
       var k = keys[i], pr = this.peers[k];
       if (!pr || !pr.data || now - (pr.data.ts || 0) >= WALK_TTL) {
         if (pr && pr.root && this.scene) this.scene.remove(pr.root);
-        if (pr && pr.pet && this.scene) this.scene.remove(pr.pet);
+        if (pr && pr.pet && pr.pet.parent) pr.pet.parent.remove(pr.pet);
         delete this.peers[k];
         changed = true;
       }
@@ -1549,6 +1560,81 @@
     var self = this, S = root.PetUI && root.PetUI.state ? root.PetUI.state() : null;
     var myCode = S && S.owner ? S.owner.friendCode : '';
     var now = Date.now(), seen = {};
+    function peerSp(m) {
+      if (!m || !m.pet) return 'dog';
+      var br = root.PetCore && root.PetCore.breed ? root.PetCore.breed(m.pet.breedId) : null;
+      return br ? br.sp : 'dog';
+    }
+    function buildPeerRigParts(pr, m) {
+      var rG = pr.root;
+      if (pr.owner && pr.owner.parent) pr.owner.parent.remove(pr.owner);
+      if (pr.cart && pr.cart.parent) pr.cart.parent.remove(pr.cart);
+      if (pr.shadow && pr.shadow.parent) pr.shadow.parent.remove(pr.shadow);
+      var hasCart = !!(m.hasCart || m.inCart);
+      var ks = Math.max(0.5, Number(m.cartK) || 1);
+      var cart = null, handleZ = -0.85;
+      if (hasCart && root.PetAvatar.stroller) {
+        cart = root.PetAvatar.stroller(m.cartModel || 'stroller');
+        if (cart) {
+          if (cart.scale && cart.scale.setScalar) cart.scale.setScalar(ks);
+          rG.add(cart);
+          if (cart.userData && typeof cart.userData.handleZ === 'number') handleZ = cart.userData.handleZ;
+        }
+      }
+      var ow = root.PetAvatar.build(m.look || null);
+      pr.ownerLocalZ = cart ? (handleZ * ks - 0.35) : 0;
+      ow.position.set(0, 0, pr.ownerLocalZ);
+      rG.add(ow);
+      var lb = root.PetAvatar.label(m.name || '玩家', { bg: 'rgba(30,26,22,.76)' });
+      if (lb && lb.position) lb.position.y = 1.95;
+      if (lb && ow.add) ow.add(lb);
+      var sh = new T.Mesh(new T.CircleGeometry(cart ? 1 : 0.42, 18), new T.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.22 }));
+      sh.rotation.x = -Math.PI / 2; sh.position.y = 0.04;
+      if (cart) sh.scale.set(0.8 * ks, 1.3 * ks, 1);
+      rG.add(sh);
+      pr.cart = cart;
+      pr.cartK = ks;
+      pr.owner = ow;
+      pr.label = lb;
+      pr.shadow = sh;
+    }
+    function syncPeerPetParent(pr, m) {
+      if (!pr.pet) return;
+      var wantInCart = !!(pr.cart && m.inCart && m.act !== 'sit');
+      var pU = pr.pet.userData || {}, psc = pU.scale || 1;
+      var sp = peerSp(m), isMam = sp === 'dog' || sp === 'cat';
+      pr.petIsMammal = isMam;
+      if (wantInCart) {
+        if (pr.pet.parent !== pr.root) {
+          if (pr.pet.parent) pr.pet.parent.remove(pr.pet);
+          pr.root.add(pr.pet);
+        }
+        var seatY = typeof m.seatY === 'number' && m.seatY > 0
+          ? m.seatY
+          : (((pr.cart.userData && pr.cart.userData.seatY) || 0.84) * (pr.cartK || 1) - (isMam ? 0.05 : 0));
+        if (pU.tank) {
+          pU.tank.visible = false;
+          seatY = seatY - (pU.upperBase || 0.3) * psc * 0.35;
+        }
+        pr.pet.position.set(0, seatY, isMam ? 0.05 : 0.1);
+        pr.pet.rotation.set(0, 0, 0);
+        if (pr.petShadow) pr.petShadow.visible = false;
+        pr.petInCart = true;
+      } else {
+        var wasInCart = !!pr.petInCart;
+        if (pr.pet.parent !== self.scene) {
+          if (pr.pet.parent) pr.pet.parent.remove(pr.pet);
+          self.scene.add(pr.pet);
+        }
+        if (pU.tank) pU.tank.visible = true;
+        if (pr.petShadow) pr.petShadow.visible = true;
+        if (wasInCart) {
+          pr.pet.position.set(m.px != null ? m.px : (m.x || 0) + 0.9, m.py || 0, m.pz != null ? m.pz : (m.z || 0) + 0.9);
+          pr.pet.rotation.set(0, m.pry || 0, 0);
+        }
+        pr.petInCart = false;
+      }
+    }
     Object.keys(membersMap || {}).forEach(function (k) {
       var m = membersMap[k];
       if (!m || typeof m !== 'object') return;
@@ -1557,46 +1643,41 @@
       if (!m.ts || now - m.ts >= WALK_TTL) return;
       seen[code] = 1;
       var pr = self.peers[code];
-      var petSig = m.pet ? [m.pet.breedId, m.pet.name, m.pet.bcs, m.pet.wear, m.pet.harness ? 1 : 0].join('|') : '';
+      var ageF = typeof m.ageF === 'number' && m.ageF > 0 ? m.ageF : 0.9;
+      var petSig = m.pet ? [m.pet.breedId, m.pet.name, m.pet.bcs, m.pet.wear, m.pet.harness ? 1 : 0, round2(ageF)].join('|') : '';
       var lookSig = JSON.stringify(m.look || {});
+      var cartSig = (m.hasCart || m.inCart) ? [m.cartModel || 'stroller', round2(m.cartK || 1)].join('|') : '';
       if (!pr) {
-        var rG = root.PetAvatar.build(m.look || null);
+        var rG = new T.Group();
         rG.position.set(m.x || 0, 0, m.z || 0); rG.rotation.y = m.ry || 0;
-        var lb = root.PetAvatar.label(m.name || '玩家', { bg: 'rgba(30,26,22,.76)' });
-        if (lb && lb.position) lb.position.y = 1.95;
-        if (lb && rG.add) rG.add(lb);
-        var sh = new T.Mesh(new T.CircleGeometry(0.42, 18), new T.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.22 }));
-        sh.rotation.x = -Math.PI / 2; sh.position.y = 0.04; rG.add(sh);
         self.scene.add(rG);
         pr = {
-          code: code, name: m.name || '玩家', root: rG, A: root.PetAvatar.newAnim(), label: lb, lookSig: lookSig,
-          pet: null, petSig: '', ps: { t: 0, phase: 0, leg: [0, 0, 0, 0], lean: 0, blink: 3 },
+          code: code, name: m.name || '玩家', root: rG, owner: null, cart: null, cartK: 1, ownerLocalZ: 0,
+          A: root.PetAvatar.newAnim(), label: null, shadow: null, lookSig: lookSig, cartSig: cartSig,
+          pet: null, petShadow: null, petInCart: false, petIsMammal: true, petSig: '',
+          ps: { t: 0, phase: 0, leg: [0, 0, 0, 0], lean: 0, blink: 3 },
           data: m, waveSeen: m.wave ? m.wave.ts : 0, waveT: 0, bub: null, bubT: 0
         };
+        buildPeerRigParts(pr, m);
         self.peers[code] = pr;
-      } else if (lookSig !== pr.lookSig) {
-        var oldPos = pr.root.position.clone(), oldRy = pr.root.rotation.y;
-        self.scene.remove(pr.root);
-        var nG = root.PetAvatar.build(m.look || null);
-        nG.position.copy(oldPos); nG.rotation.y = oldRy;
-        if (pr.label && nG.add) nG.add(pr.label);
-        var nSh = new T.Mesh(new T.CircleGeometry(0.42, 18), new T.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.22 }));
-        nSh.rotation.x = -Math.PI / 2; nSh.position.y = 0.04; nG.add(nSh);
-        self.scene.add(nG);
-        pr.root = nG; pr.lookSig = lookSig;
+      } else if (lookSig !== pr.lookSig || cartSig !== pr.cartSig) {
+        pr.lookSig = lookSig; pr.cartSig = cartSig;
+        buildPeerRigParts(pr, m);
       }
-      if (root.PetLeaderboard && root.PetLeaderboard.syncGoldSprite) {
-        root.PetLeaderboard.syncGoldSprite(pr.root, m.goldTitle || '', 2.30);
+      if (root.PetLeaderboard && root.PetLeaderboard.syncGoldSprite && pr.owner) {
+        var gsp = root.PetLeaderboard.syncGoldSprite(pr.owner, m.goldTitle || '', 2.30);
+        pr.root._goldTitleSp = gsp || pr.owner._goldTitleSp || null;
       }
       if (petSig !== pr.petSig) {
-        if (pr.pet) { self.scene.remove(pr.pet); pr.pet = null; }
+        if (pr.pet && pr.pet.parent) pr.pet.parent.remove(pr.pet);
+        pr.pet = null; pr.petShadow = null; pr.petInCart = false;
         pr.petSig = petSig;
         if (m.pet) {
           var allCl = { normal: true, trend: true, gold: true, xmas: true };
           if (root.PetCore && root.PetCore.CLOTHES) Object.keys(root.PetCore.CLOTHES).forEach(function (ck) { allCl[ck] = true; });
           if (m.pet.wear) allCl[m.pet.wear] = true;
           var fakeP = { breedId: m.pet.breedId || 'shiba', bcs: m.pet.bcs || 5, muscle: m.pet.muscle || 0, wear: m.pet.wear || '', items: { harness: !!m.pet.harness, clothes: allCl }, equip: { harness: !!m.pet.harness } };
-          var pg = I.buildPet(fakeP, 0.9), pU = pg.userData || {}, psc = pU.scale || 1;
+          var pg = I.buildPet(fakeP, ageF), pU = pg.userData || {}, psc = pU.scale || 1;
           pg.position.set(m.px != null ? m.px : (m.x || 0) + 0.9, m.py || 0, m.pz != null ? m.pz : (m.z || 0) + 0.9);
           pg.rotation.y = m.pry || 0;
           var psh = new T.Mesh(new T.CircleGeometry(0.45, 16), new T.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.2 }));
@@ -1608,7 +1689,17 @@
             pg.add(plb);
           }
           self.scene.add(pg);
-          pr.pet = pg;
+          pr.pet = pg; pr.petShadow = psh;
+        }
+      }
+      syncPeerPetParent(pr, m);
+      if (pr.owner) {
+        if (m.act === 'sit') {
+          pr.owner.position.set(0, 0.08, 0);
+          if (pr.cart) pr.cart.position.set(1.15, 0, 0.5);
+        } else {
+          pr.owner.position.set(0, 0, pr.ownerLocalZ || 0);
+          if (pr.cart) pr.cart.position.set(0, 0, 0);
         }
       }
       pr.data = m; pr.name = m.name || pr.name;
@@ -1622,7 +1713,7 @@
       if (seen[k]) return;
       var pr = self.peers[k];
       if (pr && pr.root) self.scene.remove(pr.root);
-      if (pr && pr.pet) self.scene.remove(pr.pet);
+      if (pr && pr.pet && pr.pet.parent) pr.pet.parent.remove(pr.pet);
       delete self.peers[k];
     });
     this.updateWalkOnlineCount();
@@ -1638,7 +1729,7 @@
       }
     }
     var lp = this._walkLastPos, rg = this.rig, pt = this.pet;
-    if (rg && (!lp || Math.abs(rg.position.x - lp.x) > 0.18 || Math.abs(rg.position.z - lp.z) > 0.18 || (pt && (Math.abs(pt.position.x - lp.px) > 0.18 || Math.abs(pt.position.z - lp.pz) > 0.18)) || lp.act !== this._lastWalkAct)) {
+    if (rg && (!lp || Math.abs(rg.position.x - lp.x) > 0.18 || Math.abs(rg.position.z - lp.z) > 0.18 || (pt && (Math.abs(pt.position.x - lp.px) > 0.18 || Math.abs(pt.position.z - lp.pz) > 0.18)) || lp.act !== this._lastWalkAct || lp.inCart !== !!this.inCart)) {
       this.pushWalkPresence(false);
     }
     var keys = Object.keys(this.peers || {}), nearest = null, bestD = 5.2;
@@ -1646,7 +1737,7 @@
     for (var i = 0; i < keys.length; i++) {
       var pr = this.peers[keys[i]];
       if (!pr || !pr.root || !pr.data) continue;
-      var m = pr.data, r = pr.root;
+      var m = pr.data, r = pr.root, ow = pr.owner || r;
       var dx = (m.x || 0) - r.position.x, dz = (m.z || 0) - r.position.z, d = Math.hypot(dx, dz);
       var ract = pr.waveT > 0 ? 'wave' : (m.act === 'sit' ? 'sit' : 'idle');
       if (pr.waveT > 0) pr.waveT = Math.max(0, pr.waveT - dt);
@@ -1654,31 +1745,44 @@
       else if (d > 0.05) {
         var sp = Math.min(d * 4.5, RUN * 1.1);
         r.position.x += dx / d * sp * dt; r.position.z += dz / d * sp * dt;
-        if (d > 0.15 && ract !== 'sit' && ract !== 'wave') ract = d > 2.2 ? 'run' : 'walk';
+        if (d > 0.12 && ract !== 'sit' && ract !== 'wave') ract = pr.cart ? 'push' : (d > 2.2 ? 'run' : 'walk');
       }
       var rdiff = (m.ry || 0) - r.rotation.y;
       while (rdiff > Math.PI) rdiff -= Math.PI * 2; while (rdiff < -Math.PI) rdiff += Math.PI * 2;
       r.rotation.y += rdiff * Math.min(1, dt * 8);
-      if (root.PetAvatar && root.PetAvatar.animate) root.PetAvatar.animate(r, pr.A, dt, ract);
+      if (root.PetAvatar && root.PetAvatar.animate) root.PetAvatar.animate(ow, pr.A, dt, ract);
       if (pr.bubT > 0) {
         pr.bubT -= dt;
-        if (pr.bubT <= 0 && pr.bub) { r.remove(pr.bub); pr.bub = null; }
+        if (pr.bubT <= 0 && pr.bub) {
+          if (pr.bub.parent && pr.bub.parent.remove) pr.bub.parent.remove(pr.bub);
+          pr.bub = null;
+        }
       }
       if (pr.pet) {
-        var tpx = m.px != null ? m.px : r.position.x + 0.9, tpy = m.py || 0, tpz = m.pz != null ? m.pz : r.position.z + 0.9;
-        var pdx = tpx - pr.pet.position.x, pdz = tpz - pr.pet.position.z, pd = Math.hypot(pdx, pdz);
-        var pact = 'idle';
-        if (pd > 8) { pr.pet.position.set(tpx, tpy, tpz); }
-        else if (pd > 0.05) {
-          var psp = Math.min(pd * 4.8, RUN * 1.2);
-          pr.pet.position.x += pdx / pd * psp * dt; pr.pet.position.z += pdz / pd * psp * dt;
-          if (pd > 0.15) pact = pd > 2.2 ? 'run' : 'walk';
+        if (pr.petInCart) {
+          animatePet(pr.pet, pr.ps, dt, 'idle');
+          var PU = pr.pet.userData;
+          if (pr.petIsMammal && PU && PU.legs && PU.legs.length >= 4 && PU.upper) {
+            for (var li = 0; li < 4; li++) PU.legs[li].rotation.x = li < 2 ? -1.2 : 1.2;
+            PU.upper.position.y = PU.upperBase - (PU.leg || 0) * 0.7;
+          }
+          if (PU && PU.head) PU.head.rotation.y = Math.sin(this.tt * 0.8 + i) * 0.45;
+        } else {
+          var tpx = m.px != null ? m.px : r.position.x + 0.9, tpy = m.py || 0, tpz = m.pz != null ? m.pz : r.position.z + 0.9;
+          var pdx = tpx - pr.pet.position.x, pdz = tpz - pr.pet.position.z, pd = Math.hypot(pdx, pdz);
+          var pact = 'idle';
+          if (pd > 8) { pr.pet.position.set(tpx, tpy, tpz); }
+          else if (pd > 0.05) {
+            var psp = Math.min(pd * 4.8, RUN * 1.2);
+            pr.pet.position.x += pdx / pd * psp * dt; pr.pet.position.z += pdz / pd * psp * dt;
+            if (pd > 0.15) pact = pd > 2.2 ? 'run' : 'walk';
+          }
+          pr.pet.position.y += (tpy - pr.pet.position.y) * Math.min(1, dt * 8);
+          var pdiff = (m.pry || 0) - pr.pet.rotation.y;
+          while (pdiff > Math.PI) pdiff -= Math.PI * 2; while (pdiff < -Math.PI) pdiff += Math.PI * 2;
+          pr.pet.rotation.y += pdiff * Math.min(1, dt * 8);
+          animatePet(pr.pet, pr.ps, dt, pact);
         }
-        pr.pet.position.y += (tpy - pr.pet.position.y) * Math.min(1, dt * 8);
-        var pdiff = (m.pry || 0) - pr.pet.rotation.y;
-        while (pdiff > Math.PI) pdiff -= Math.PI * 2; while (pdiff < -Math.PI) pdiff += Math.PI * 2;
-        pr.pet.rotation.y += pdiff * Math.min(1, dt * 8);
-        animatePet(pr.pet, pr.ps, dt, pact);
       }
       var distMe = Math.hypot(r.position.x - myRef.x, r.position.z - myRef.z);
       if (distMe < bestD) { bestD = distMe; nearest = pr; }

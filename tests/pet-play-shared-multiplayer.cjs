@@ -185,6 +185,7 @@ function makeClient(sharedDb, code, name, petName, goldTitle) {
     },
     PetAvatar: {
       build: () => makeNode('Group'),
+      stroller: (kind) => Object.assign(makeNode('Cart'), { userData: { seatY: kind === 'box' ? 0.55 : 0.84, handleZ: -0.85, kind: kind || 'stroller' } }),
       newAnim: () => ({}),
       animate() {},
       label: (txt) => Object.assign(makeNode('Sprite'), { userData: { text: txt } }),
@@ -246,7 +247,41 @@ function makeClient(sharedDb, code, name, petName, goldTitle) {
   assert.strictEqual(gA.onlineEl.textContent, '線上 1 人');
 
   gA.close(false);
-  console.log('PASS: pet-play-shared-multiplayer (shared walk map visibility, pets, gold titles, nearby wave/chat/friend, clean leave)');
+
+  // 6. Stroller & Box cart mutual rendering on grass (reproducing dog-in-stroller + frog-in-box!)
+  const gStroller = new cA.ctx.PetPlay._Game(cA.petId, { sp: 'dog', stroller: true, model: 'stroller', go: ['下推車', '上推車'] });
+  gStroller.ui(); gStroller.begin('grass');
+  const gBox = new cB.ctx.PetPlay._Game(cB.petId, { sp: 'frog', stroller: true, model: 'box', go: ['出箱子', '回箱子'] });
+  gBox.ui(); gBox.begin('grass');
+  await new Promise(r => setTimeout(r, 30));
+
+  const peerBSeenByA = gStroller.peers.WALK_B;
+  const peerASeenByB = gBox.peers.WALK_A;
+  assert(peerBSeenByA && peerBSeenByA.cart && peerBSeenByA.cart.userData.kind === 'box', 'Player A must see Player B box cart');
+  assert(peerASeenByB && peerASeenByB.cart && peerASeenByB.cart.userData.kind === 'stroller', 'Player B must see Player A stroller');
+  assert(peerBSeenByA.owner && peerBSeenByA.owner.position.z < -0.5, 'Peer B owner must stand behind cart handles, not overlapping frog');
+  assert(peerASeenByB.owner && peerASeenByB.owner.position.z < -0.5, 'Peer A owner must stand behind stroller handles, not under dog');
+  assert.strictEqual(peerBSeenByA.petInCart, true, 'Peer B frog must sit inside cart');
+  assert.strictEqual(peerBSeenByA.pet.parent, peerBSeenByA.root, 'Peer B frog must be parented to peer rig when inCart');
+  assert.strictEqual(peerBSeenByA.petShadow.visible, false, 'Peer B pet ground shadow must hide while riding inside cart');
+  assert.strictEqual(peerASeenByB.petInCart, true, 'Peer A dog must sit inside stroller');
+  assert.strictEqual(peerASeenByB.pet.parent, peerASeenByB.root, 'Peer A dog must be parented to peer rig when inCart');
+
+  // Toggle frog out of box -> Player A sees frog on ground with shadow visible
+  gBox.toggleCart();
+  await new Promise(r => setTimeout(r, 20));
+  assert.strictEqual(peerBSeenByA.petInCart, false, 'After 出箱子, Peer B frog must leave cart on Player A screen');
+  assert.strictEqual(peerBSeenByA.pet.parent, gStroller.scene, 'After 出箱子, Peer B frog must be placed in world scene');
+  assert.strictEqual(peerBSeenByA.petShadow.visible, true, 'After 出箱子, Peer B frog shadow must reappear');
+
+  // Toggle frog back into box -> Player A sees frog back inside box
+  gBox.toggleCart();
+  await new Promise(r => setTimeout(r, 20));
+  assert.strictEqual(peerBSeenByA.petInCart, true, 'After 回箱子, Peer B frog must return inside cart');
+  assert.strictEqual(peerBSeenByA.pet.parent, peerBSeenByA.root);
+
+  gStroller.close(false); gBox.close(false);
+  console.log('PASS: pet-play-shared-multiplayer (shared walk map visibility, stroller/box carts, pets, gold titles, nearby wave/chat/friend, clean leave)');
 })().catch(e => {
   console.error(e);
   process.exit(1);
