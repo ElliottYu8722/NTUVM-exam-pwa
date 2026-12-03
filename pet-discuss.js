@@ -375,6 +375,25 @@
     });
   }
 
+  function serializePets(petList) {
+    var list = Array.isArray(petList) ? petList : [];
+    return list.filter(Boolean).map(function (p) {
+      if (root.PetSocial && typeof root.PetSocial.petSummary === 'function') {
+        var ps = root.PetSocial.petSummary(p);
+        if (ps) return ps;
+      }
+      return {
+        id: p.id || '',
+        name: p.name || '',
+        breedId: p.breedId || 'shiba',
+        bcs: p.bcs || 5,
+        muscle: p.muscle || 0,
+        wear: p.wear || '',
+        harness: !!(p.items && p.items.harness && p.equip && p.equip.harness)
+      };
+    });
+  }
+
   function createRoom(opts) {
     var o = me();
     if (!o) return Promise.resolve({ ok: false, msg: '請先建立飼主資料' });
@@ -389,7 +408,7 @@
     var now = Date.now();
     var id = rid(6);
     var initMembers = {};
-    initMembers[o.friendCode] = { code: o.friendCode, name: o.name || '房主', look: o.look || null, pets: [], seatIdx: -1, act: 'idle', micOn: false, muted: false, ts: now };
+    initMembers[o.friendCode] = { code: o.friendCode, name: o.name || '房主', look: o.look || null, pets: serializePets((S() && S().pets) || []), seatIdx: -1, act: 'idle', micOn: false, muted: false, ts: now };
     var room = normRoom({
       id: id, name: name,
       hostCode: o.friendCode, hostName: o.name || '房主',
@@ -1182,7 +1201,7 @@
     this.returnToLobby = !!(opts && opts.fromLobby);
     this.keys = {}; this.jx = 0; this.jy = 0; this.yaw = 0; this.pitch = 0.62; this.camDist = 5.4;
     this.tt = 0; this.state = 'load'; this.last = 0;
-    this.seatIdx = -1; this.auto = null; this.sitting = false;
+    this.seatIdx = -1; this.seatMode = ''; this.auto = null; this.sitting = false;
     this.firstPerson = false; this.fpPitch = 0;
     this.studyT0 = 0; this.studyPaid = 0;
     this.players = {}; this.me = null;
@@ -1290,12 +1309,15 @@
     this.world = buildMeetingRoom(this.room.seatCount, this.room.name, this.room.id);
     this.scene.add(this.world.group);
 
-    var landPets = (s && s.pets || []).filter(function (p) { return root.PetCore && root.PetCore.spOf(p) !== 'fish'; }).slice(0, 2);
-    this.me = this.makeAvatar(o.name, o.look, landPets, true);
+    var allMyPets = (s && Array.isArray(s.pets) ? s.pets : []).slice();
+    this.me = this.makeAvatar(o.name, o.look, allMyPets, true);
     this.me.root.position.set(0, 0, HD - 1.2);
     this.me.root.rotation.y = Math.PI;
+    var petTotal = this.me.pets.length;
     this.me.pets.forEach(function (mp, i) {
-      mp.pet.position.set((i === 0 ? -0.9 : 0.9), 0, HD - 0.9);
+      var spread = petTotal > 1 ? ((i / (petTotal - 1)) - 0.5) * Math.min(3.2, petTotal * 0.72) : -0.8;
+      var rowOff = Math.floor(i / 4) * 0.55;
+      mp.pet.position.set(clamp(spread, -HW + 0.6, HW - 0.6), mp.baseY || 0, clamp(HD - 0.75 - rowOff, -HD + 0.6, HD - 0.5));
     });
 
     this.camPos = new T.Vector3(0, 4.4, HD + 3.2);
@@ -1316,25 +1338,54 @@
     this.onFrame = function (ts) { self.frame(ts); };
     this.raf = requestAnimationFrame(this.onFrame);
   };
+  DiscussRoom.prototype.syncAvatarPets = function (c, petList) {
+    if (!c) return;
+    var list = Array.isArray(petList) ? petList.filter(Boolean) : [];
+    var sigStr = JSON.stringify(list.map(function (p) {
+      return [p.id || '', p.breedId || '', p.bcs || 5, p.muscle || 0, p.wear || '', !!p.harness];
+    }));
+    if (c.petSig === sigStr) return;
+    var prevPos = (c.pets || []).map(function (mp) { return mp.pet && mp.pet.position ? mp.pet.position.clone() : null; });
+    (c.pets || []).forEach(function (mp) { if (mp.pet && this.scene && this.scene.remove) this.scene.remove(mp.pet); }, this);
+    c.pets = [];
+    c.petSig = sigStr;
+    var self = this;
+    list.forEach(function (info, idx) {
+      var allCl = {};
+      if (root.PetCore && root.PetCore.CLOTHES) Object.keys(root.PetCore.CLOTHES).forEach(function (ck) { allCl[ck] = true; });
+      if (info.wear) allCl[info.wear] = true;
+      var fake = info.items ? info : { breedId: info.breedId, bcs: info.bcs || 5, muscle: info.muscle || 0, wear: info.wear || '', items: { clothes: allCl }, equip: {} };
+      var g = I.buildPet(fake, 0.85);
+      var isFish = !!(root.PetCore && root.PetCore.spOf && root.PetCore.spOf(fake) === 'fish');
+      var baseY = isFish ? 0.52 : 0;
+      if (isFish && T.SphereGeometry && T.MeshBasicMaterial) {
+        var sc0 = (g.userData && g.userData.scale) || 1;
+        var bub = new T.Mesh(
+          new T.SphereGeometry(0.28 / sc0, 14, 12),
+          new T.MeshBasicMaterial({ color: 0xb8ecff, transparent: true, opacity: 0.28 })
+        );
+        if (g.add) g.add(bub);
+      }
+      var prev = prevPos[idx];
+      if (prev) {
+        g.position.set(prev.x, baseY, prev.z);
+      } else {
+        var ang = (idx * 2.1) + 0.6;
+        var rad = 0.85 + Math.floor(idx / 3) * 0.5;
+        g.position.set(c.root.position.x + Math.sin(ang) * rad, baseY, c.root.position.z + Math.cos(ang) * rad);
+      }
+      self.scene.add(g);
+      c.pets.push({ pet: g, isFish: isFish, baseY: baseY, ps: { t: 0, phase: 0, leg: [0, 0, 0, 0], lean: 0, blink: 3 + idx } });
+    });
+  };
   DiscussRoom.prototype.makeAvatar = function (name, look, petList, mine) {
-    var c = { root: AV.build(look), A: AV.newAnim(), lookSig: JSON.stringify(look || {}), pets: [] };
+    var c = { root: AV.build(look), A: AV.newAnim(), lookSig: JSON.stringify(look || {}), pets: [], petSig: '' };
     this.scene.add(c.root);
     c.label = AV.label(name || '同學', { bg: mine ? 'rgba(232,131,58,.92)' : 'rgba(42,60,72,.84)' });
     c.label.position.y = 1.95; c.root.add(c.label);
     var sh = new T.Mesh(new T.CircleGeometry(0.4, 18), new T.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.2 }));
     sh.rotation.x = -Math.PI / 2; sh.position.y = 0.03; c.root.add(sh);
-    var self = this;
-    (petList || []).slice(0, 2).forEach(function (info, idx) {
-      if (!info) return;
-      var allCl = {};
-      if (root.PetCore && root.PetCore.CLOTHES) Object.keys(root.PetCore.CLOTHES).forEach(function (ck) { allCl[ck] = true; });
-      if (info.wear) allCl[info.wear] = true;
-      var fake = info.items ? info : { breedId: info.breedId, bcs: info.bcs || 5, muscle: info.muscle || 0, wear: info.wear || '', items: { clothes: allCl }, equip: {} };
-      var g = I.buildPet(fake, 0.85), U = g.userData || {}, sc = U.scale || 1;
-      g.position.set(c.root.position.x + (idx === 0 ? -0.8 : 0.8), 0, c.root.position.z + 0.5);
-      self.scene.add(g);
-      c.pets.push({ pet: g, ps: { t: 0, phase: 0, leg: [0, 0, 0, 0], lean: 0, blink: 3 + idx } });
-    });
+    this.syncAvatarPets(c, petList);
     return c;
   };
   DiscussRoom.prototype.mkBtn = function (txt, css, fn) {
@@ -1414,7 +1465,7 @@
     ['pointerdown', 'touchstart', 'touchmove', 'wheel'].forEach(function (evName) { self.mediaBar.addEventListener(evName, function (e) { e.stopPropagation(); }); });
     wrap.appendChild(this.mediaBar);
 
-    // 右下互動按鈕（視訊、分享螢幕、靜音、群組訊息、群組通話、讀書）
+    // 右下互動按鈕（視訊、分享螢幕、靜音、群組訊息、群組通話、歷屆考題、讀書、坐下、滑手機）
     var side = el('div', 'position:absolute;right:14px;bottom:calc(28px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px;align-items:flex-end;z-index:3');
     this.screenBtn = this.mkBtn('分享螢幕', 'background:#2f6b8a;min-width:104px;padding:8px 12px;font-size:13px', function () { self.toggleScreen(); });
     if (this.screenBtn.setAttribute) this.screenBtn.setAttribute('data-discuss-screen-btn', '1');
@@ -1427,6 +1478,11 @@
     this.examBtn = this.mkBtn('歷屆考題', 'background:#2b7cd3;min-width:104px;display:none', function () { self.enterExamMode(); });
     if (this.examBtn.setAttribute) this.examBtn.setAttribute('data-study-exam-btn', '1');
     this.studyBtn = this.mkBtn('讀書', 'background:#3f8f63;min-width:104px', function () { self.toggleStudy(); });
+    if (this.studyBtn.setAttribute) this.studyBtn.setAttribute('data-discuss-study-btn', '1');
+    this.sitBtn = this.mkBtn('坐下', 'background:#5a8f7b;min-width:104px', function () { self.toggleSit(); });
+    if (this.sitBtn.setAttribute) this.sitBtn.setAttribute('data-discuss-sit-btn', '1');
+    this.phoneBtn = this.mkBtn('滑手機', 'background:#7e57c2;min-width:104px', function () { self.togglePhone(); });
+    if (this.phoneBtn.setAttribute) this.phoneBtn.setAttribute('data-discuss-phone-btn', '1');
     side.appendChild(this.screenBtn);
     side.appendChild(this.camBtn);
     side.appendChild(this.muteBtn);
@@ -1434,6 +1490,8 @@
     side.appendChild(this.callBtn);
     side.appendChild(this.examBtn);
     side.appendChild(this.studyBtn);
+    side.appendChild(this.sitBtn);
+    side.appendChild(this.phoneBtn);
     wrap.appendChild(side);
   };
   DiscussRoom.prototype.resize = function () {
@@ -1460,18 +1518,58 @@
     });
     return best;
   };
-  DiscussRoom.prototype.toggleStudy = function () {
-    if (this.seatIdx >= 0) { this.standUp(); return; }
+  DiscussRoom.prototype.syncSeatButtons = function () {
+    var seated = this.seatIdx >= 0;
+    var m = seated ? (this.seatMode || 'study') : '';
+    if (this.studyBtn) {
+      this.studyBtn.textContent = m === 'study' ? '起來' : '讀書';
+      this.studyBtn.style.outline = m === 'study' ? '3px solid #fff' : 'none';
+    }
+    if (this.sitBtn) {
+      this.sitBtn.textContent = m === 'sit' ? '起來' : '坐下';
+      this.sitBtn.style.outline = m === 'sit' ? '3px solid #fff' : 'none';
+    }
+    if (this.phoneBtn) {
+      this.phoneBtn.textContent = m === 'phone' ? '起來' : '滑手機';
+      this.phoneBtn.style.outline = m === 'phone' ? '3px solid #fff' : 'none';
+    }
+    if (this.examBtn) this.examBtn.style.display = m === 'study' ? '' : 'none';
+  };
+  DiscussRoom.prototype.toggleSeatMode = function (mode) {
+    mode = (mode === 'sit' || mode === 'phone') ? mode : 'study';
+    if (this.seatIdx >= 0) {
+      if (this.seatMode === mode) { this.standUp(); return; }
+      if (this.seatMode === 'study') {
+        var prevSec = this.saveStudy();
+        if (prevSec >= 1) toast('本次討論室讀書 ' + fmtTimer(prevSec));
+      }
+      this.seatMode = mode;
+      if (mode === 'study' && this.sitting) {
+        this.studyT0 = Date.now();
+        this.studyPaid = 0;
+        toast('在討論室切換為讀書 📖');
+      } else if (mode === 'sit' && this.sitting) {
+        toast('在討論室坐下休息');
+      } else if (mode === 'phone' && this.sitting) {
+        toast('在討論室滑手機中 📱');
+      }
+      this.syncSeatButtons();
+      this.pushMember(true);
+      return;
+    }
     var ch = this.findOpenChair();
     if (!ch) { toast('圓桌目前沒有空位了'); return; }
     this.seatIdx = ch.index;
+    this.seatMode = mode;
     this.auto = { x: ch.x, z: ch.z, ry: ch.ry, ch: ch };
-    if (this.studyBtn) this.studyBtn.textContent = '起來';
-    if (this.examBtn) this.examBtn.style.display = '';
+    this.syncSeatButtons();
     this.pushMember(true);
   };
+  DiscussRoom.prototype.toggleStudy = function () { this.toggleSeatMode('study'); };
+  DiscussRoom.prototype.toggleSit = function () { this.toggleSeatMode('sit'); };
+  DiscussRoom.prototype.togglePhone = function () { this.toggleSeatMode('phone'); };
   DiscussRoom.prototype.tickStudyCoins = function () {
-    if (!this.sitting || !this.studyT0) return 0;
+    if (!this.sitting || this.seatMode !== 'study' || !this.studyT0) return 0;
     var sec = Math.floor((Date.now() - this.studyT0) / 1000);
     var paidNow = Math.floor(sec / 600);
     if (paidNow > this.studyPaid) {
@@ -1484,7 +1582,7 @@
     return sec;
   };
   DiscussRoom.prototype.enterExamMode = function () {
-    if (this.seatIdx < 0 || this.state === 'closed') { toast('請先按下讀書模式'); return false; }
+    if (this.seatIdx < 0 || this.seatMode !== 'study' || this.state === 'closed') { toast('請先按下讀書模式'); return false; }
     if (!this.sitting) {
       if (this.auto && this.me && this.me.root) {
         this.me.root.position.set(this.auto.x, 0, this.auto.z);
@@ -1548,9 +1646,8 @@
   DiscussRoom.prototype.standUp = function () {
     var sec = this.saveStudy();
     var ch = this.auto && this.auto.ch;
-    this.seatIdx = -1; this.auto = null; this.sitting = false;
-    if (this.studyBtn) this.studyBtn.textContent = '讀書';
-    if (this.examBtn) this.examBtn.style.display = 'none';
+    this.seatIdx = -1; this.seatMode = ''; this.auto = null; this.sitting = false;
+    this.syncSeatButtons();
     if (this.statusEl) this.statusEl.style.display = 'none';
     if (ch && this.me) {
       this.me.root.position.x = ch.x - Math.sin(ch.ry) * 0.75;
@@ -1742,8 +1839,8 @@
     if (!force && this._lastPush && now - this._lastPush < 1100) return;
     this._lastPush = now;
     var r = this.me.root;
-    var pets = (S() && S().pets || []).filter(function (p) { return root.PetCore && root.PetCore.spOf(p) !== 'fish'; }).slice(0, 2);
-    var sum = root.PetSocial && root.PetSocial.petSummary ? pets.map(root.PetSocial.petSummary) : [];
+    var sum = serializePets((S() && S().pets) || []);
+    var curAct = this.sitting ? (this.seatMode || 'study') : (this.moving ? 'walk' : 'idle');
     var mEntry = {
       code: o.friendCode,
       name: o.name || '同學',
@@ -1753,7 +1850,7 @@
       z: Math.round(r.position.z * 100) / 100,
       ry: Math.round(r.rotation.y * 100) / 100,
       seatIdx: this.seatIdx,
-      act: this.sitting ? 'study' : (this.moving ? 'walk' : 'idle'),
+      act: curAct,
       micOn: !!this.voice.active,
       muted: !!this.voice.muted,
       camOn: !!this.voice.camOn,
@@ -1828,6 +1925,7 @@
       } else {
         pl.data = v;
         pl.name = v.name;
+        if (pl.c && self.syncAvatarPets) self.syncAvatarPets(pl.c, v.pets || []);
       }
       self.voice.prunePeerVideos(v.code, !!v.camOn, !!v.screenOn);
     });
@@ -2083,7 +2181,7 @@
     if (!body || !o) return;
     body.innerHTML = '';
     var host = this.isHost();
-    var all = [{ code: o.friendCode, name: o.name || '我', seatIdx: this.seatIdx, act: this.sitting ? 'study' : 'idle', micOn: this.voice.active, muted: this.voice.muted, isMe: true }];
+    var all = [{ code: o.friendCode, name: o.name || '我', seatIdx: this.seatIdx, act: this.sitting ? (this.seatMode || 'study') : 'idle', micOn: this.voice.active, muted: this.voice.muted, isMe: true }];
     Object.keys(this.players).forEach(function (k) {
       var d = self.players[k].data || {};
       all.push({ code: k, name: d.name || k, seatIdx: d.seatIdx, act: d.act, micOn: !!d.micOn, muted: !!d.muted, isMe: false });
@@ -2096,6 +2194,8 @@
       if (m.code === self.room.hostCode) tags.push('房主');
       if (m.isMe) tags.push('你');
       if (m.act === 'study') tags.push('讀書中');
+      else if (m.act === 'sit') tags.push('坐下中');
+      else if (m.act === 'phone') tags.push('滑手機中');
       if (m.micOn) tags.push(m.muted ? '🔇 靜音' : '🎙️ 通話中');
       var tx = el('div', 'flex:1;min-width:0');
       tx.appendChild(el('div', 'font-size:14px;font-weight:700', m.name));
@@ -2207,8 +2307,20 @@
       } else {
         r.position.x = this.auto.x; r.position.z = this.auto.z;
         r.rotation.y += angDiff(this.auto.ry, r.rotation.y) * Math.min(1, dt * 8);
-        if (!this.sitting) { this.sitting = true; this.studyT0 = Date.now(); this.studyPaid = 0; this.pushMember(true); toast('在討論室坐下開始讀書 📖'); }
-        act = 'study';
+        var modeNow = this.seatMode || 'study';
+        if (!this.sitting) {
+          this.sitting = true;
+          if (modeNow === 'study') {
+            this.studyT0 = Date.now(); this.studyPaid = 0;
+            toast('在討論室坐下開始讀書 📖');
+          } else if (modeNow === 'phone') {
+            toast('在討論室坐下滑手機 📱');
+          } else {
+            toast('在討論室坐下休息');
+          }
+          this.pushMember(true);
+        }
+        act = modeNow;
       }
     } else if (mag > 0.1) {
       act = mag > 0.75 ? 'run' : 'walk';
@@ -2221,7 +2333,7 @@
     if (!this.auto) this.collide(r.position, 0.35, false);
     AV.animate(r, this.me.A, dt, act);
 
-    if (this.sitting && this.studyT0) {
+    if (this.sitting && this.seatMode === 'study' && this.studyT0) {
       var sec = Math.floor((Date.now() - this.studyT0) / 1000);
       var paidNow = Math.floor(sec / 600);
       if (paidNow > this.studyPaid) {
@@ -2233,24 +2345,43 @@
       }
       if (this.statusEl) {
         this.statusEl.style.display = 'block';
+        this.statusEl.style.background = 'rgba(63,143,99,.9)';
         this.statusEl.textContent = '讀書中 ' + fmtTimer(sec) + (this.voice.active ? '・🎙️通話中' : '');
+      }
+    } else if (this.sitting && (this.seatMode === 'sit' || this.seatMode === 'phone')) {
+      if (this.statusEl) {
+        this.statusEl.style.display = 'block';
+        this.statusEl.style.background = this.seatMode === 'phone' ? 'rgba(126,87,194,.9)' : 'rgba(90,143,123,.9)';
+        this.statusEl.textContent = (this.seatMode === 'phone' ? '滑手機中 📱' : '坐下休息中') + (this.voice.active ? '・🎙️通話中' : '');
       }
     } else if (this.statusEl) {
       if (this.voice.active) {
         var cCnt = 1 + Object.keys(this.players).filter(function (k) { return self.players[k].data && self.players[k].data.micOn; }).length;
         this.statusEl.style.display = 'block';
+        this.statusEl.style.background = 'rgba(63,143,99,.9)';
         this.statusEl.textContent = (this.voice.muted ? '🔇 靜音中' : '🎙️ 群組通話中') + '（' + cCnt + ' 人）';
       } else {
         this.statusEl.style.display = 'none';
       }
     }
 
-    // 自己寵物跟隨或趴在椅子旁
+    // 自己全部寵物跟隨或趴在椅子旁（不限數量與種類，均勻分佈）
     var ch = this.auto && this.auto.ch;
-    (this.me.pets || []).forEach(function (mp, pi) {
+    var myPetsArr = this.me.pets || [];
+    var myPetCnt = myPetsArr.length;
+    myPetsArr.forEach(function (mp, pi) {
       var pet = mp.pet;
-      var tx = (self.sitting && ch) ? ch.petX + (pi ? 0.55 : -0.2) : r.position.x + Math.sin(r.rotation.y + 2.4 + pi * 0.8) * 1.1;
-      var tz = (self.sitting && ch) ? ch.petZ + (pi ? 0.45 : 0) : r.position.z + Math.cos(r.rotation.y + 2.4 + pi * 0.8) * 1.1;
+      var fanAng = myPetCnt > 1 ? ((pi / (myPetCnt - 1)) - 0.5) * Math.min(2.6, myPetCnt * 0.52) : 0;
+      var ring = 0.72 + Math.floor(pi / 4) * 0.52;
+      var tx, tz;
+      if (self.sitting && ch) {
+        var baseAng = Math.atan2(ch.petX - ch.x, ch.petZ - ch.z);
+        tx = ch.x + Math.sin(baseAng + fanAng) * (0.95 + Math.floor(pi / 4) * 0.55);
+        tz = ch.z + Math.cos(baseAng + fanAng) * (0.95 + Math.floor(pi / 4) * 0.55);
+      } else {
+        tx = r.position.x + Math.sin(r.rotation.y + Math.PI + fanAng) * (1.05 + Math.floor(pi / 4) * 0.52);
+        tz = r.position.z + Math.cos(r.rotation.y + Math.PI + fanAng) * (1.05 + Math.floor(pi / 4) * 0.52);
+      }
       var dx = tx - pet.position.x, dz = tz - pet.position.z, dd = Math.sqrt(dx * dx + dz * dz), pa = 'idle';
       if (dd > 0.25) {
         pa = dd > 2.5 ? 'run' : 'walk';
@@ -2258,29 +2389,46 @@
         pet.position.z += dz / dd * Math.min(dd * 2.2, WALK) * dt;
         pet.rotation.y += angDiff(Math.atan2(dx, dz), pet.rotation.y) * Math.min(1, dt * 8);
       }
-      self.collide(pet.position, 0.35, self.sitting);
-      if (SH && SH.petPose) SH.petPose(pet, mp.ps, dt, pa, self.sitting && dd <= 0.25);
+      self.collide(pet.position, 0.32, self.sitting);
+      if (mp.isFish) {
+        pet.position.y = (mp.baseY || 0.52) + Math.sin(self.tt * 2.2 + pi) * 0.05;
+      }
+      if (SH && SH.petPose) SH.petPose(pet, mp.ps, dt, pa, !mp.isFish && self.sitting && dd <= 0.25);
     });
 
-    // 遠端成員平滑移動與動畫
+    // 遠端成員平滑移動與動畫（同步讀書／坐下／滑手機與全部寵物）
     Object.keys(this.players).forEach(function (code) {
       var pl = self.players[code], v = pl.data || {}, c = pl.c, rp = c.root.position;
       var rch = (typeof v.seatIdx === 'number' && v.seatIdx >= 0) ? self.world.chairs[v.seatIdx] : null;
       var tx = rch ? rch.x : (v.x || 0), tz = rch ? rch.z : (v.z || 2);
       var ex = tx - rp.x, ez = tz - rp.z, ed = Math.sqrt(ex * ex + ez * ez);
-      var ract = v.act === 'study' ? 'study' : 'idle';
+      var seatedAct = (v.act === 'study' || v.act === 'sit' || v.act === 'phone') ? v.act : '';
+      var ract = seatedAct || 'idle';
       if (ed > 0.08) {
         rp.x += ex / ed * Math.min(ed * 3, RUN) * dt; rp.z += ez / ed * Math.min(ed * 3, RUN) * dt;
-        if (ract !== 'study') ract = 'walk';
+        if (!seatedAct) ract = 'walk';
       }
       c.root.rotation.y += angDiff(rch ? rch.ry : (v.ry || 0), c.root.rotation.y) * Math.min(1, dt * 8);
       AV.animate(c.root, c.A, dt, ract);
-      (c.pets || []).forEach(function (rmp, ri) {
-        var px = rch ? rch.petX + ri * 0.5 : rp.x + 0.8 + ri * 0.5;
-        var pz = rch ? rch.petZ : rp.z + 0.7;
+      var rpArr = c.pets || [], rpCnt = rpArr.length;
+      rpArr.forEach(function (rmp, ri) {
+        var rFan = rpCnt > 1 ? ((ri / (rpCnt - 1)) - 0.5) * Math.min(2.6, rpCnt * 0.52) : 0;
+        var px, pz;
+        if (rch) {
+          var rBaseAng = Math.atan2(rch.petX - rch.x, rch.petZ - rch.z);
+          px = rch.x + Math.sin(rBaseAng + rFan) * (0.95 + Math.floor(ri / 4) * 0.55);
+          pz = rch.z + Math.cos(rBaseAng + rFan) * (0.95 + Math.floor(ri / 4) * 0.55);
+        } else {
+          px = rp.x + Math.sin((v.ry || 0) + Math.PI + rFan) * (1.05 + Math.floor(ri / 4) * 0.52);
+          pz = rp.z + Math.cos((v.ry || 0) + Math.PI + rFan) * (1.05 + Math.floor(ri / 4) * 0.52);
+        }
         rmp.pet.position.x += (px - rmp.pet.position.x) * Math.min(1, dt * 4);
         rmp.pet.position.z += (pz - rmp.pet.position.z) * Math.min(1, dt * 4);
-        if (SH && SH.petPose) SH.petPose(rmp.pet, rmp.ps, dt, 'idle', !!rch);
+        self.collide(rmp.pet.position, 0.32, !!rch);
+        if (rmp.isFish) {
+          rmp.pet.position.y = (rmp.baseY || 0.52) + Math.sin(self.tt * 2.2 + ri) * 0.05;
+        }
+        if (SH && SH.petPose) SH.petPose(rmp.pet, rmp.ps, dt, 'idle', !rmp.isFish && !!rch);
       });
     });
 

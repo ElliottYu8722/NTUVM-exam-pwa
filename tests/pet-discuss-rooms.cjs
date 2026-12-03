@@ -152,7 +152,7 @@ function makeNode3D(kind, geo, mat) {
     innerWidth: 1024, innerHeight: 768, devicePixelRatio: 1, document, localStorage, navigator,
     PetCore: {
       CLOTHES: {},
-      spOf: (p) => p.sp || 'dog',
+      spOf: (p) => p.sp || ((p.breedId === 'betta' || p.breedId === 'goldfish') ? 'fish' : 'dog'),
       findPet: (S, id) => S.pets.find((p) => p.id === id) || null,
       recordStudy: (S, sec, src) => { S.studyLog.push({ sec, src }); }
     },
@@ -659,9 +659,67 @@ function makeNode3D(kind, geo, mat) {
   drFix.close();
   assert.strictEqual(drFix.cssEl, null, 'unblockUi must clean up side-panel blocker style on close');
 
+  // 11. Test 坐下 (sit), 滑手機 (phone), switching modes, and ALL pets (no 2-pet cap & including fish!) for BOTH self and remote peers!
+  state.pets = [
+    { id: 'p1', breedId: 'shiba', sp: 'dog', name: '柴柴', bcs: 5, muscle: 0, wear: '' },
+    { id: 'p2', breedId: 'ragdoll', sp: 'cat', name: '布偶', bcs: 5, muscle: 0, wear: '' },
+    { id: 'p3', breedId: 'budgie', sp: 'bird', name: '虎皮', bcs: 5, muscle: 0, wear: '' },
+    { id: 'p4', breedId: 'redEar', sp: 'turtle', name: '小龜', bcs: 5, muscle: 0, wear: '' },
+    { id: 'p5', breedId: 'betta', sp: 'fish', name: '鬥魚', bcs: 5, muscle: 0, wear: '' },
+  ];
+  const rAll = await win.PetDiscuss.createRoom({ name: '全員寵物室', seatCount: 6 });
+  assert(rAll.ok && rAll.room, 'Must create room with all 5 pets');
+  assert.strictEqual(rAll.room.members.HOST1111.pets.length, 5, 'createRoom must serialize all 5 pets including fish');
+  await win.PetDiscuss.enterRoom(rAll.room.id);
+  const drAll = win.PetDiscuss.current();
+  assert(drAll, 'Must enter discussion room');
+  assert.strictEqual(drAll.me.pets.length, 5, 'All 5 local pets (including fish) must spawn in discussion room');
+  assert(drAll.me.pets.some((mp) => mp.isFish && mp.baseY > 0), 'Fish pet must spawn elevated inside bubble');
+
+  // Verify 坐下 & 滑手機 buttons exist and work smoothly (including switching without standing up)
+  assert(drAll.sitBtn && drAll.sitBtn.textContent === '坐下', 'Must render 坐下 button');
+  assert(drAll.phoneBtn && drAll.phoneBtn.textContent === '滑手機', 'Must render 滑手機 button');
+  drAll.toggleSit();
+  for (let i = 0; i < 60; i++) drAll.step(0.1);
+  assert.strictEqual(drAll.sitting, true, 'toggleSit must walk to chair and sit down');
+  assert.strictEqual(drAll.seatMode, 'sit');
+  assert.strictEqual(drAll.sitBtn.textContent, '起來');
+  assert.strictEqual(drAll.room.members.HOST1111.act, 'sit', 'Sitting state must sync act=sit');
+  assert.strictEqual(drAll.statusEl.textContent, '坐下休息中');
+
+  // Switch directly from 坐下 -> 滑手機 without standing up!
+  drAll.togglePhone();
+  drAll.step(0.05);
+  assert.strictEqual(drAll.sitting, true, 'Switching to 滑手機 must keep player seated');
+  assert.strictEqual(drAll.seatMode, 'phone');
+  assert.strictEqual(drAll.phoneBtn.textContent, '起來');
+  assert.strictEqual(drAll.sitBtn.textContent, '坐下');
+  assert.strictEqual(drAll.room.members.HOST1111.act, 'phone', 'Phone state must sync act=phone');
+  assert(drAll.statusEl.textContent.includes('滑手機中'), 'Status bar must show 滑手機中');
+
+  // Clicking 滑手機 again stands up cleanly
+  drAll.togglePhone();
+  assert.strictEqual(drAll.sitting, false, 'Clicking active 滑手機 button again must stand up');
+  assert.strictEqual(drAll.seatMode, '');
+  assert.strictEqual(drAll.phoneBtn.textContent, '滑手機');
+
+  // Remote peer initially joins with 0 pets, then updates with 4 pets (including fish) and act='phone' -> ALL 4 remote pets spawn!
+  drAll.syncMembers([{ code: 'PEER9999', name: '同學乙', look: {}, pets: [], seatIdx: 1, act: 'sit', ts: Date.now() }]);
+  assert(drAll.players.PEER9999 && drAll.players.PEER9999.c.pets.length === 0);
+  const remotePets4 = [
+    { id: 'rp1', breedId: 'corgi', sp: 'dog', name: '柯基', bcs: 5, muscle: 0, wear: '' },
+    { id: 'rp2', breedId: 'shiba', sp: 'dog', name: '赤柴', bcs: 5, muscle: 0, wear: '' },
+    { id: 'rp3', breedId: 'hamster', sp: 'rodent', name: '倉鼠', bcs: 5, muscle: 0, wear: '' },
+    { id: 'rp4', breedId: 'goldfish', sp: 'fish', name: '金魚', bcs: 5, muscle: 0, wear: '' },
+  ];
+  drAll.syncMembers([{ code: 'PEER9999', name: '同學乙', look: {}, pets: remotePets4, seatIdx: 1, act: 'phone', ts: Date.now() }]);
+  assert.strictEqual(drAll.players.PEER9999.c.pets.length, 4, 'All 4 remote peer pets (including fish) must dynamically spawn in discussion room');
+  drAll.step(0.05);
+  drAll.close();
+
   assert(boardTexts.includes('總圖討論室'), 'Whiteboard must display 總圖討論室');
   assert(!boardTexts.some((t) => /ntu/i.test(t)), 'Whiteboard must NOT contain NTU text');
-  console.log('PASS: Main Library discussion room buttons, lobby menu, 3D round table & rolling swivel chairs (default 5 / custom), study, group voice call, password copy/parse, permanent save, host-only delete, host kick & cross-device petLobby/petMsg fallback tests passed');
+  console.log('PASS: Main Library discussion room buttons, lobby menu, 3D round table & rolling swivel chairs (default 5 / custom), study/sit/phone modes, all-pets entry (incl. fish & remote sync), group voice call, password copy/parse, permanent save, host-only delete, host kick & cross-device petLobby/petMsg fallback tests passed');
   process.exit(0);
 })().catch((e) => {
   console.error('FAIL: pet-discuss-rooms.cjs', e);
