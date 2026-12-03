@@ -2228,25 +2228,21 @@
           head.add(wh); ffDetails.push(wh);
         }
       });
-      // 高位平塌小圓鼻（與雙眼近乎齊平的招牌鼻折！）
-      var flatNose = mesh(sph(hr * 0.095), pr.noseCol || '#df7b7b', 0, hr * 0.01, hr * 0.79, 1.32, 0.62, 0.42);
+      // 高位平塌小圓鼻（與雙眼近乎齊平的招牌扁臉小鼻頭）
+      var flatNose = mesh(sph(hr * 0.085), pr.noseCol || '#df7b7b', 0, -hr * 0.01, hr * 0.77, 1.25, 0.62, 0.40);
       head.add(flatNose); ffDetails.push(flatNose);
-      // 鼻樑深折陰影紋
-      var noseBreak = mesh(new T.CapsuleGeometry(hr * 0.022, hr * 0.22, 4, 8), pr.col3, 0, hr * 0.085, hr * 0.76, 1, 1, 0.45);
-      noseBreak.rotation.z = Math.PI / 2;
-      head.add(noseBreak); ffDetails.push(noseBreak);
       // 圓潤短下巴
       var chin = mesh(sph(hr * 0.15), pr.col2, 0, -hr * 0.35, hr * 0.65, 1.1, 0.68, 0.52);
       head.add(chin); ffDetails.push(chin);
       // 額頭 M 字虎斑紋與兩頰花紋
       [-0.22, 0, 0.22].forEach(function (fx, fi) {
-        var fMark = mesh(new T.CapsuleGeometry(hr * 0.028, hr * (fi === 1 ? 0.26 : 0.22), 4, 6), pr.col3, fx * hr, hr * 0.44, hr * 0.63, 1, 1, 0.38);
+        var fMark = mesh(new T.CapsuleGeometry(hr * 0.024, hr * (fi === 1 ? 0.24 : 0.20), 4, 6), pr.col3, fx * hr, hr * 0.46, hr * 0.60, 1, 1, 0.35);
         fMark.rotation.z = -fx * 0.7; fMark.rotation.x = -0.35;
         head.add(fMark); ffDetails.push(fMark);
       });
       [-1, 1].forEach(function (sd) {
         [0, 1].forEach(function (ci) {
-          var cStr = mesh(new T.CapsuleGeometry(hr * 0.026, hr * 0.28, 4, 6), pr.col3, sd * hr * 0.72, hr * (0.04 - ci * 0.16), hr * 0.48, 1, 1, 0.42);
+          var cStr = mesh(new T.CapsuleGeometry(hr * 0.022, hr * 0.24, 4, 6), pr.col3, sd * hr * 0.72, hr * (0.04 - ci * 0.16), hr * 0.45, 1, 1, 0.38);
           cStr.rotation.z = Math.PI / 2 + sd * (0.18 - ci * 0.22);
           cStr.rotation.y = sd * 0.55;
           head.add(cStr); ffDetails.push(cStr);
@@ -2260,22 +2256,14 @@
 
     var dark = luma(pr.col) < 80 ? '#d9a86a' : '#3a2a22';
     [-1, 1].forEach(function (sd) {
-      var r = hr * (pr.flatFace ? 0.265 : 0.23);
+      var r = hr * (pr.flatFace ? 0.235 : 0.23);
       var e;
       if (pr.flatFace) {
-        // 扁臉貓招牌大圓琥珀銅色眼＋圓瞳孔＋雙重高光＋微垂厚實上眼瞼（無辜微厭世萌感！）
-        e = mesh(sph(r), pr.eyeCol || '#e08a1e', sd * hr * 0.49, hr * 0.07, hr * 0.71, 1.04, 1.02, 0.52);
-        e.add(mesh(sph(r * 0.64), '#14100e', 0, 0, r * 0.34, 0.96, 1.02, 0.52));
-        e.add(mesh(sph(r * 0.34), '#ffffff', r * 0.28, r * 0.32, r * 0.64, 1, 1, 0.5));
-        e.add(mesh(sph(r * 0.16), '#ffffff', -r * 0.28, -r * 0.26, r * 0.66, 1, 1, 0.5));
-        // 上眼瞼弧線（微壓眼上緣，塑造扁臉貓獨特呆萌微皺神態）
-        var lid = mesh(new T.CapsuleGeometry(hr * 0.042, hr * 0.34, 4, 8), pr.col, sd * hr * 0.49, hr * 0.29, hr * 0.74, 1, 0.8, 0.65);
-        lid.rotation.z = Math.PI / 2 - sd * 0.14;
-        head.add(lid); ffDetails.push(lid);
-        // 內眼角淡淡淚溝陰影
-        var tear = mesh(new T.CapsuleGeometry(hr * 0.018, hr * 0.14, 3, 6), pr.col3, sd * hr * 0.24, -hr * 0.02, hr * 0.75, 1, 1, 0.4);
-        tear.rotation.z = sd * 0.26;
-        head.add(tear); ffDetails.push(tear);
+        // 扁臉貓可愛清澈大圓眼：貼合扁平臉盤的亮黑水汪汪圓眼＋雙重高光＋細緻微琥珀眼圈（自然萌感不突兀）
+        e = mesh(sph(r), '#14100e', sd * hr * 0.46, hr * 0.07, hr * 0.65, 1, 1, 0.52);
+        e.add(mesh(sph(r * 0.38), '#ffffff', r * 0.3, r * 0.36, r * 0.62, 1, 1, 0.55));
+        e.add(mesh(sph(r * 0.18), '#ffffff', -r * 0.28, -r * 0.28, r * 0.64, 1, 1, 0.55));
+        e.add(mesh(sph(r * 1.14), pr.eyeCol || '#c98834', 0, 0, -r * 0.26, 1, 1, 0.42));
       } else {
         e = mesh(sph(r), '#14100e', sd * hr * 0.43, hr * 0.12, hr * 0.86, 1, 1, 0.6);
         e.add(mesh(sph(r * 0.38), '#ffffff', r * 0.3, r * 0.36, r * 0.62, 1, 1, 0.6));
@@ -2283,7 +2271,7 @@
         if (luma(pr.col) < 80 || pr.mask || pr.borderCollie) { e.scale.setScalar(0.85); e.add(mesh(sph(r * 1.3), pr.borderCollie ? '#9a5d24' : '#8a5a32', 0, 0, -r * 0.25, 1, 1, 0.45)); }
       }
       head.add(e); U.eyes.push(e);
-      var bg = new T.Group(); bg.position.set(sd * hr * (pr.flatFace ? 0.49 : 0.43), hr * (pr.flatFace ? 0.37 : 0.42), hr * (pr.flatFace ? 0.70 : 0.8));
+      var bg = new T.Group(); bg.position.set(sd * hr * (pr.flatFace ? 0.46 : 0.43), hr * (pr.flatFace ? 0.36 : 0.42), hr * (pr.flatFace ? 0.64 : 0.8));
       var cap2 = new T.CapsuleGeometry(hr * 0.035, hr * 0.2, 4, 8); cap2.rotateZ(Math.PI / 2);
       bg.add(new T.Mesh(cap2, toon(dark)));
       head.add(bg); U.brows.push(bg);
