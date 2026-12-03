@@ -38,7 +38,8 @@ function findAll(node, pred, out) {
   const state = {
     owner: { name: '小明挑戰者', friendCode: 'HOST01', look: {} },
     friends: [{ code: 'OPP002', name: '小華對手' }],
-    pets: []
+    pets: [],
+    coins: 20
   };
 
   // Load real 115 questions to verify real question bank works inside battle
@@ -85,6 +86,8 @@ function findAll(node, pred, out) {
   assert(yearBtns.includes('115'), 'Year picker must include 115');
   const subjBtns = findAll(mk, n => n.getAttribute('data-battle-subj'));
   assert.strictEqual(subjBtns.length, 6, 'Subject picker must include all 6 subjects');
+  const wagerBtns = findAll(mk, n => n.getAttribute('data-battle-wager')).map(n => n.getAttribute('data-battle-wager'));
+  assert.deepStrictEqual(wagerBtns, ['1', '3', '5'], 'Must offer 1, 3, 5 gold coin wager checkboxes');
   BT.close();
 
   // 3. Run full 3-round battle (2 questions per round = 6 questions) with fast test animation timing
@@ -418,7 +421,120 @@ function findAll(node, pred, out) {
   assert(stEl && stEl.textContent.includes('逾時'), 'Waiting screen must show timeout message after countdown reaches 0');
   p1.BT.close();
 
-  console.log('PASS: pet-battle (Battle Hub entry, no swords icon, strict Firestore PvP invite/accept, 30s waiting screen with cancel/AI fallback/timeout, 2s Round animations & settlement)');
+  // 8. Verify Battle Coin Wager (1 / 3 / 5 coins): both sides stake, winner takes opponent's coins, draw refunds!
+  // 8a. AI Win (+3 net), Lose (-3 net), Draw (0 net refund)
+  state.coins = 10;
+  const wWin = new BT._BattleSession({
+    id: 'WWIN01', isHost: true, isAi: true, oppName: 'AI',
+    subjects: ['獸醫病理學'], years: ['115'], qPerRound: 1, secPerQ: 10, rounds: 1, wager: 3,
+    questions: sampleQs.slice(0, 1), roundAnimMs: 10, feedbackMs: 10
+  });
+  wWin.aiPlan = [0];
+  wWin.start();
+  assert.strictEqual(state.coins, 7, 'Starting 3-coin wager battle must deduct 3 coins immediately');
+  await new Promise(r => setTimeout(r, 25));
+  findAll(wWin.card, n => n.getAttribute('data-battle-opt') === sampleQs[0].answerSet[0])[0].click();
+  await new Promise(r => setTimeout(r, 25));
+  assert.strictEqual(state.coins, 13, 'Winning 3-coin battle must award +6 pot (net +3 coins)');
+  assert(wWin.card.textContent.includes('贏得對手 3 金幣'), 'Settlement must show coins won');
+  BT.close();
+
+  const wDraw = new BT._BattleSession({
+    id: 'WDRW01', isHost: true, isAi: true, oppName: 'AI',
+    subjects: ['獸醫病理學'], years: ['115'], qPerRound: 1, secPerQ: 10, rounds: 1, wager: 5,
+    questions: sampleQs.slice(0, 1), roundAnimMs: 10, feedbackMs: 10
+  });
+  wDraw.aiPlan = [0];
+  wDraw.start();
+  assert.strictEqual(state.coins, 8, 'Starting 5-coin wager battle must deduct 5 coins (13 -> 8)');
+  await new Promise(r => setTimeout(r, 25));
+  wDraw.onTimeout(sampleQs[0], {});
+  assert.strictEqual(state.coins, 13, 'Draw must refund staked 5 coins (8 -> 13)');
+  BT.close();
+
+  const wLose = new BT._BattleSession({
+    id: 'WLOS01', isHost: true, isAi: true, oppName: 'AI',
+    subjects: ['獸醫病理學'], years: ['115'], qPerRound: 1, secPerQ: 10, rounds: 1, wager: 1,
+    questions: sampleQs.slice(0, 1), roundAnimMs: 10, feedbackMs: 10
+  });
+  wLose.aiPlan = [1];
+  wLose.start();
+  assert.strictEqual(state.coins, 12, 'Starting 1-coin wager battle must deduct 1 coin (13 -> 12)');
+  await new Promise(r => setTimeout(r, 25));
+  wLose.onTimeout(sampleQs[0], {});
+  assert.strictEqual(state.coins, 12, 'Losing 1-coin battle keeps stake deducted (net -1 coin)');
+  BT.close();
+
+  // 8b. Two-player online PvP coin wager: insufficient coin check + simultaneous stake + winner takes opponent's 5 coins!
+  function makeCoinPlayerEnv(code, name, friends, startCoins) {
+    const pStore = {};
+    const pHead = makeEl('head');
+    const pBody = makeEl('body');
+    const pState = { owner: { name, friendCode: code, look: {} }, friends: friends || [], pets: [], coins: startCoins };
+    const toasts = [];
+    const pWin = {
+      db: makeStrictDb(),
+      localStorage: { getItem: k => pStore[k] || null, setItem: (k, v) => { pStore[k] = String(v); }, removeItem: k => delete pStore[k] },
+      PetUI: { state: () => pState, toast: t => toasts.push(t), rerender() {} },
+      PetStore: { save() {} },
+      collectRandomQuizCandidates: async () => sampleQs.slice(0, 1),
+      resolveImage: (src) => './data/圖片/' + path.basename(String(src || '')),
+      addEventListener() {}, removeEventListener() {},
+      setInterval, clearInterval, setTimeout, clearTimeout,
+      document: { readyState: 'complete', head: pHead, body: pBody, createElement: makeEl, addEventListener() {} }
+    };
+    const pCtx = vm.createContext(Object.assign({}, pWin, {
+      console, Math, Date, Number, String, Object, Array, Set, Map, Promise, JSON, parseInt, parseFloat, isNaN, isFinite
+    }));
+    pCtx.window = pCtx; pCtx.globalThis = pCtx;
+    vm.runInContext(btSrc, pCtx);
+    pCtx.PetBattle._startInviteListener();
+    return { BT: pCtx.PetBattle, body: pBody, state: pState, toasts };
+  }
+
+  const cp1 = makeCoinPlayerEnv('COIN0001', '富豪一號', [{ code: 'COIN0002', name: '挑戰二號' }], 10);
+  const cp2 = makeCoinPlayerEnv('COIN0002', '挑戰二號', [{ code: 'COIN0001', name: '富豪一號' }], 2);
+  const cmk = cp1.BT.openCreate({ targetCode: 'COIN0002', targetName: '挑戰二號' });
+  // Check 5-coin wager checkbox
+  const w5Btn = findAll(cmk, n => n.getAttribute('data-battle-wager') === '5')[0];
+  w5Btn.click();
+  findAll(cmk, n => n.getAttribute('data-battle-start') === '1')[0].click();
+  await new Promise(r => setTimeout(r, 40));
+  assert.strictEqual(cp1.state.coins, 10, 'Coins must NOT be deducted while still waiting for opponent');
+  const cInv = findAll(cp2.body, n => n.getAttribute('data-battle-invite-banner'))[0];
+  assert(cInv && cInv.textContent.includes('投入 5 金幣'), 'Invite banner must announce 5-coin wager');
+  const cRoomId = cInv.getAttribute('data-battle-invite-banner');
+
+  // cp2 only has 2 coins -> joining 5-coin battle must be blocked!
+  const joinedPoor = await cp2.BT.joinRoom(cRoomId);
+  assert.strictEqual(joinedPoor, false, 'Opponent with insufficient coins must be blocked from joining 5-coin battle');
+  assert.strictEqual(cp2.state.coins, 2, 'Blocked opponent coins must stay untouched');
+
+  // Give cp2 10 coins -> accepts & joins -> BOTH stake 5 coins (5 left each)!
+  cp2.state.coins = 10;
+  const joinedRich = await cp2.BT.joinRoom(cRoomId);
+  assert.strictEqual(joinedRich, true, 'Opponent with enough coins must join 5-coin battle');
+  await new Promise(r => setTimeout(r, 40));
+  assert.strictEqual(cp1.state.coins, 5, 'Host must stake 5 coins on match start (10 -> 5)');
+  assert.strictEqual(cp2.state.coins, 5, 'Guest must stake 5 coins on match start (10 -> 5)');
+
+  // Settle PvP: cp1 scores 1, cp2 scores 0 -> cp1 wins 5 coins from cp2 (15 vs 5)!
+  const s1 = cp1.BT._active(), s2 = cp2.BT._active();
+  s1.roundAnimMs = 5; s2.roundAnimMs = 5;
+  s1.myScore = 1; s1.oppScore = 0; s1.myDone = true; s1.oppDone = true; s1.renderSettlement();
+  s2.myScore = 0; s2.oppScore = 1; s2.myDone = true; s2.oppDone = true; s2.renderSettlement();
+  assert.strictEqual(cp1.state.coins, 15, 'PvP winner must take opponent 5 coins (10 + 5 = 15)');
+  assert.strictEqual(cp2.state.coins, 5, 'PvP loser loses staked 5 coins (10 - 5 = 5)');
+  cp1.BT.close();
+  cp2.BT.close();
+
+  // 9. Verify Pet Page tip line right under 我的寵物 header and above pet name chips!
+  const tipIdx = uiSrc.indexOf('遊戲小tips: 進入房間讀書10分鐘不間斷可得金幣2塊');
+  const renderPetIdx = uiSrc.indexOf('function renderPet()');
+  const petChipsIdx = uiSrc.indexOf("var chips = h('div', { class: 'chips' });", renderPetIdx);
+  assert(renderPetIdx > 0 && tipIdx > renderPetIdx && tipIdx < petChipsIdx, 'Pet page tip must appear at top of renderPet() above pet name chips');
+
+  console.log('PASS: pet-battle (Battle Hub, review, delete, 1/3/5 coin wager PvP/AI settlement, 30s wait screen, pet page game tip)');
 })().catch(e => {
   console.error(e);
   process.exit(1);

@@ -10,6 +10,37 @@
   var ROUND_ANIM_MS = 2000; // 每輪開始前 Round X 動畫 2 秒
   var ANSWER_FEEDBACK_MS = 650;
   var WAIT_TIMEOUT_SEC = 30; // 等待對手回應秒數
+  var WAGER_OPTIONS = [1, 3, 5]; // 投入金幣選項（雙方同時投入，贏家拿走對方金幣）
+
+  function getMyCoins() {
+    var s = S();
+    return s && Number.isFinite(Number(s.coins)) ? Math.max(0, Math.floor(Number(s.coins))) : 0;
+  }
+  function adjustCoins(delta) {
+    var s = S();
+    if (!s || !delta) return getMyCoins();
+    s.coins = Math.max(0, Math.floor((Number(s.coins) || 0) + delta));
+    if (root.PetStore && root.PetStore.save) {
+      try { root.PetStore.save(s); } catch (e) {}
+    }
+    if (typeof root.dispatchEvent === 'function' && typeof root.CustomEvent === 'function') {
+      try { root.dispatchEvent(new root.CustomEvent('petui:coins', { detail: { coins: s.coins, delta: delta } })); } catch (e) {}
+    }
+    if (root.PetUI && root.PetUI.rerender) {
+      try { root.PetUI.rerender(); } catch (e) {}
+    }
+    if (root.PetRoom && root.PetRoom.current && root.PetRoom.current() && root.PetRoom.current().updCoins) {
+      try { root.PetRoom.current().updCoins(); } catch (e) {}
+    }
+    if (root.PetLobby && root.PetLobby.current && root.PetLobby.current() && root.PetLobby.current().updCoins) {
+      try { root.PetLobby.current().updCoins(); } catch (e) {}
+    }
+    return s.coins;
+  }
+  function normalizeWager(v) {
+    var n = Number(v) || 0;
+    return WAGER_OPTIONS.indexOf(n) >= 0 ? n : 0;
+  }
 
   function roomDocId(code) {
     var clean = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
@@ -362,6 +393,9 @@
     this.qPerRound = Number(cfg.qPerRound) || 5;
     this.secPerQ = [10, 20, 30].indexOf(Number(cfg.secPerQ)) >= 0 ? Number(cfg.secPerQ) : 20;
     this.rounds = [1, 2, 3].indexOf(Number(cfg.rounds)) >= 0 ? Number(cfg.rounds) : 1;
+    this.wager = normalizeWager(cfg.wager);
+    this.wagerDeducted = false;
+    this.wagerSettled = false;
     this.questions = Array.isArray(cfg.questions) ? cfg.questions : [];
     this.roundAnimMs = typeof cfg.roundAnimMs === 'number' ? cfg.roundAnimMs : ROUND_ANIM_MS;
     this.feedbackMs = typeof cfg.feedbackMs === 'number' ? cfg.feedbackMs : ANSWER_FEEDBACK_MS;
@@ -471,6 +505,15 @@
 
   BattleSession.prototype.start = function () {
     injectStyle();
+    if (this.wager > 0 && !this.wagerDeducted) {
+      if (getMyCoins() < this.wager) {
+        toast('金幣不足，無法開始 ' + this.wager + ' 金幣對戰');
+        closeAll();
+        return;
+      }
+      adjustCoins(-this.wager);
+      this.wagerDeducted = true;
+    }
     if (activeOverlay) { activeOverlay.remove(); activeOverlay = null; }
     var mk = el('div', 'petbt-mask');
     mk.id = 'petBattleOverlay';
@@ -541,7 +584,7 @@
     pLeft.appendChild(this.myScoreEl);
 
     var tBox = el('div', 'petbt-timer-box');
-    var rTag = el('div', '', 'Round ' + (this.curRound + 1) + '/' + this.rounds + '・第 ' + (this.curQIdx + 1) + '/' + rQs.length + ' 題');
+    var rTag = el('div', '', 'Round ' + (this.curRound + 1) + '/' + this.rounds + '・第 ' + (this.curQIdx + 1) + '/' + rQs.length + ' 題' + (this.wager > 0 ? '・投入 ' + this.wager + ' 金幣' : ''));
     rTag.style.cssText = 'font-size:11px;color:#d6c7ff;font-weight:700';
     this.timerEl = el('div', 'petbt-timer-num', this.secPerQ + 's');
     this.timerEl.setAttribute('data-battle-timer', '1');
@@ -761,6 +804,21 @@
     var result = this.myScore > this.oppScore ? 'win' : (this.myScore < this.oppScore ? 'lose' : 'draw');
     var winnerName = result === 'win' ? this.myName : (result === 'lose' ? this.oppName : '平手');
 
+    // 金幣對戰結算（雙方同時投入，贏家拿走對方金幣，平手退還）
+    var coinDelta = 0;
+    if (this.wager > 0 && this.wagerDeducted && !this.wagerSettled) {
+      this.wagerSettled = true;
+      if (result === 'win') {
+        adjustCoins(this.wager * 2);
+        coinDelta = this.wager;
+      } else if (result === 'draw') {
+        adjustCoins(this.wager);
+        coinDelta = 0;
+      } else {
+        coinDelta = -this.wager;
+      }
+    }
+
     // 寫入對戰記錄
     var rec = {
       id: this.id + '_' + Date.now(),
@@ -778,6 +836,8 @@
       rounds: this.rounds,
       qPerRound: this.qPerRound,
       secPerQ: this.secPerQ,
+      wager: this.wager,
+      coinDelta: coinDelta,
       subjects: this.subjects.slice(),
       years: this.years.slice(),
       result: result,
@@ -809,6 +869,15 @@
     var sub = el('div', '', '共 ' + this.rounds + ' 輪・每輪 ' + this.qPerRound + ' 題・每題 ' + this.secPerQ + ' 秒');
     sub.style.cssText = 'font-size:13px;opacity:.85;margin-top:4px';
     banner.appendChild(big); banner.appendChild(sub);
+    if (rec.wager > 0) {
+      var coinMsg = result === 'win'
+        ? '贏得對手 ' + rec.wager + ' 金幣！（共領回 ' + (rec.wager * 2) + ' 金幣）'
+        : (result === 'draw' ? '平手退還投入的 ' + rec.wager + ' 金幣' : '對方贏走了你投入的 ' + rec.wager + ' 金幣');
+      var cEl = el('div', '', coinMsg);
+      cEl.setAttribute('data-battle-wager-result', String(rec.coinDelta));
+      cEl.style.cssText = 'margin-top:8px;display:inline-block;padding:4px 12px;border-radius:999px;background:rgba(255,255,255,.72);font-size:13px;font-weight:800';
+      banner.appendChild(cEl);
+    }
     bd.appendChild(banner);
 
     var vs = el('div', 'petbt-vs-grid');
@@ -1123,7 +1192,8 @@
           info.style.cssText = 'flex:1;min-width:0';
           var topLine = el('div', '', 'VS ' + (r.oppName || '對手') + '  (' + r.myScore + ' : ' + r.oppScore + ')');
           topLine.style.cssText = 'font-size:14px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap';
-          var subLine = el('div', '', (r.rounds || 1) + '輪・每題' + (r.secPerQ || 20) + '秒' + (rdTxt ? '・' + rdTxt : '') + (dtTxt ? '・' + dtTxt : ''));
+          var wagerTxt = r.wager > 0 ? ('・' + (r.result === 'win' ? '+' + r.wager + '金幣' : (r.result === 'lose' ? '-' + r.wager + '金幣' : '退還' + r.wager + '金幣'))) : '';
+          var subLine = el('div', '', (r.rounds || 1) + '輪・每題' + (r.secPerQ || 20) + '秒' + wagerTxt + (rdTxt ? '・' + rdTxt : '') + (dtTxt ? '・' + dtTxt : ''));
           subLine.style.cssText = 'font-size:11px;color:#5a6982;margin-top:2px';
           info.appendChild(topLine);
           info.appendChild(subLine);
@@ -1177,6 +1247,7 @@
     var qPerRound = 5;
     var secPerQ = 20;
     var rounds = 1;
+    var wager = normalizeWager(opts.wager);
     var oppMode = opts.targetCode ? 'pvp' : 'pvp'; // 'pvp' | 'ai'
     var targetCode = opts.targetCode || '';
     var targetName = opts.targetName || '';
@@ -1322,9 +1393,43 @@
       rSec.appendChild(rChips);
       bd.appendChild(rSec);
 
-      var goBtn = el('button', 'petbt-cta', oppMode === 'ai' ? '開始對戰' : (targetName ? '向 ' + targetName + ' 發起挑戰' : '建立對戰房'));
+      // 7. 投入金幣勾選（1 塊 / 3 塊 / 5 塊）：雙方同時投入，贏家拿走對方金幣
+      var myCoins = getMyCoins();
+      var wSec = el('div');
+      wSec.setAttribute('data-battle-wager-sec', '1');
+      wSec.appendChild(el('div', 'petbt-lbl', '投入金幣（持有 ' + myCoins + ' 金幣・雙方各投入，贏家拿走對方金幣）'));
+      var wChips = el('div', 'petbt-chips');
+      WAGER_OPTIONS.forEach(function (amt) {
+        var checked = wager === amt;
+        var b = el('button', 'petbt-chip' + (checked ? ' on' : ''), (checked ? '☑ ' : '☐ ') + amt + ' 塊');
+        b.type = 'button';
+        b.setAttribute('data-battle-wager', String(amt));
+        b.setAttribute('aria-pressed', checked ? 'true' : 'false');
+        if (myCoins < amt && !checked) b.style.opacity = '0.5';
+        b.onclick = function () {
+          if (wager === amt) {
+            wager = 0;
+          } else {
+            if (getMyCoins() < amt) {
+              toast('金幣不足，目前持有 ' + getMyCoins() + ' 金幣');
+              return;
+            }
+            wager = amt;
+          }
+          renderForm();
+        };
+        wChips.appendChild(b);
+      });
+      wSec.appendChild(wChips);
+      bd.appendChild(wSec);
+
+      var goBtn = el('button', 'petbt-cta', (oppMode === 'ai' ? '開始對戰' : (targetName ? '向 ' + targetName + ' 發起挑戰' : '建立對戰房')) + (wager > 0 ? '（投入 ' + wager + ' 金幣）' : ''));
       goBtn.setAttribute('data-battle-start', '1');
       goBtn.onclick = function () {
+        if (wager > 0 && getMyCoins() < wager) {
+          toast('金幣不足，無法投入 ' + wager + ' 金幣');
+          return;
+        }
         goBtn.disabled = true;
         goBtn.textContent = '抽題準備中…';
         var subArr = Array.from(selSubjects);
@@ -1347,6 +1452,7 @@
             var sess = new BattleSession({
               id: roomId, isHost: true, isAi: true,
               subjects: subArr, years: yrArr, qPerRound: actualPerRound, secPerQ: secPerQ, rounds: rounds,
+              wager: wager,
               questions: finalQs
             });
             activeMatch = sess;
@@ -1357,6 +1463,7 @@
           createOnlineBattleRoom({
             roomId: roomId, subjects: subArr, years: yrArr,
             qPerRound: actualPerRound, secPerQ: secPerQ, rounds: rounds,
+            wager: wager,
             questions: finalQs, targetCode: targetCode, targetName: targetName,
             waitSec: opts.waitSec
           });
@@ -1405,6 +1512,7 @@
       qPerRound: cfg.qPerRound,
       secPerQ: cfg.secPerQ,
       rounds: cfg.rounds,
+      wager: normalizeWager(cfg.wager),
       questions: cfg.questions,
       players: players,
       ts: now,
@@ -1419,7 +1527,8 @@
           r: cfg.roomId,
           rd: cfg.rounds,
           q: cfg.qPerRound,
-          s: cfg.secPerQ
+          s: cfg.secPerQ,
+          w: normalizeWager(cfg.wager)
         });
         invPromise = d.collection(INV_COL).add({
           pair: invitePair(cfg.targetCode),
@@ -1517,7 +1626,8 @@
       bd.appendChild(cpBtn);
     }
 
-    var metaEl = el('div', '', roomDoc.rounds + ' 輪・每輪 ' + roomDoc.qPerRound + ' 題・每題 ' + roomDoc.secPerQ + ' 秒');
+    var roomWager = normalizeWager(roomDoc.wager);
+    var metaEl = el('div', '', roomDoc.rounds + ' 輪・每輪 ' + roomDoc.qPerRound + ' 題・每題 ' + roomDoc.secPerQ + ' 秒' + (roomWager > 0 ? '・雙方各投入 ' + roomWager + ' 金幣' : ''));
     metaEl.style.cssText = 'font-size:13px;color:#5a6982;font-weight:600';
     bd.appendChild(metaEl);
 
@@ -1538,6 +1648,7 @@
       var sess = new BattleSession({
         id: roomDoc.roomId, isHost: true, isAi: true,
         subjects: roomDoc.subjects, years: roomDoc.years, qPerRound: roomDoc.qPerRound, secPerQ: roomDoc.secPerQ, rounds: roomDoc.rounds,
+        wager: roomWager,
         questions: roomDoc.questions
       });
       activeMatch = sess;
@@ -1590,6 +1701,7 @@
             id: roomDoc.roomId, isHost: true, isAi: false,
             oppCode: oppCode, oppName: (opp && opp.name) || '對手',
             subjects: data.subjects, years: data.years, qPerRound: data.qPerRound, secPerQ: data.secPerQ, rounds: data.rounds,
+            wager: normalizeWager(data.wager != null ? data.wager : roomWager),
             questions: data.questions
           });
           activeMatch = sess;
@@ -1613,6 +1725,11 @@
         return false;
       }
       if (!Array.isArray(data.questions) || !data.questions.length) { toast('對戰房題目無效'); return false; }
+      var roomWager = normalizeWager(data.wager);
+      if (roomWager > 0 && getMyCoins() < roomWager) {
+        toast('金幣不足，需要 ' + roomWager + ' 金幣才能加入這場對戰');
+        return false;
+      }
       var now = Date.now();
       var players = {};
       players[o.friendCode] = { code: o.friendCode, name: o.name || '玩家', score: 0, roundScores: [], done: false, updatedAt: now };
@@ -1621,6 +1738,7 @@
           id: code, isHost: false, isAi: false,
           oppCode: data.hostCode, oppName: data.hostName || '房主',
           subjects: data.subjects, years: data.years, qPerRound: data.qPerRound, secPerQ: data.secPerQ, rounds: data.rounds,
+          wager: roomWager,
           questions: data.questions
         });
         activeMatch = sess;
@@ -1670,6 +1788,7 @@
         rounds: Number(v.rounds) || 1,
         qPerRound: Number(v.qPerRound) || 5,
         secPerQ: Number(v.secPerQ) || 20,
+        wager: normalizeWager(v.wager),
         ts: Number(v.ts) || 0
       };
     }
@@ -1684,6 +1803,7 @@
             rounds: Number(p.rd) || 1,
             qPerRound: Number(p.q) || 5,
             secPerQ: Number(p.s) || 20,
+            wager: normalizeWager(p.w),
             ts: Number(v.ts) || 0
           };
         }
@@ -1697,7 +1817,8 @@
     if (invBanner) { invBanner.remove(); invBanner = null; }
     var bn = el('div', 'petbt-inv');
     bn.setAttribute('data-battle-invite-banner', inv.roomId);
-    var txt = el('div', '', (inv.fromName || '玩家') + ' 向你發起測驗對戰！（' + inv.rounds + ' 輪・每輪 ' + inv.qPerRound + ' 題・每題 ' + inv.secPerQ + ' 秒）');
+    var wagerNote = inv.wager > 0 ? '・投入 ' + inv.wager + ' 金幣' : '';
+    var txt = el('div', '', (inv.fromName || '玩家') + ' 向你發起測驗對戰！（' + inv.rounds + ' 輪・每輪 ' + inv.qPerRound + ' 題・每題 ' + inv.secPerQ + ' 秒' + wagerNote + '）');
     txt.style.cssText = 'font-size:14px;font-weight:800;line-height:1.45';
     bn.appendChild(txt);
     var row = el('div'); row.style.cssText = 'display:flex;gap:8px';
@@ -1753,6 +1874,7 @@
   root.PetBattle = {
     ROUND_ANIM_MS: ROUND_ANIM_MS,
     WAIT_TIMEOUT_SEC: WAIT_TIMEOUT_SEC,
+    WAGER_OPTIONS: WAGER_OPTIONS,
     openHub: openHub,
     openReview: openReview,
     openCreate: openCreate,

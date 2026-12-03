@@ -482,6 +482,12 @@
     if (!p || adoptOpen) { renderAdopt(); return; }
     var b = C.breed(p.breedId), N = C.need(p), t = now(), cat = b.sp === 'cat', fd = C.food(p);
 
+    body.appendChild(h('div', {
+      'data-pet-game-tip': '1',
+      style: 'margin:8px 0 4px;padding:7px 11px;border-radius:10px;background:#fef6e4;border:1px solid #f0dfc0;color:#8c5319;font-size:12px;font-weight:600;line-height:1.45',
+      text: '遊戲小tips: 進入房間讀書10分鐘不間斷可得金幣2塊'
+    }));
+
     var chips = h('div', { class: 'chips' });
     S.pets.forEach(function (x) {
       chips.appendChild(h('button', { class: 'chip' + (x.id === p.id ? ' on' : ''), text: x.name, onclick: function () { selId = x.id; render(); } }));
