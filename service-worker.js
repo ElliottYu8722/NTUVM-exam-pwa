@@ -1,5 +1,5 @@
 // 更新檔案時改版本字串，強制更新快取
-const CACHE_CORE = 'ntuvm-core-v127';
+const CACHE_CORE = 'ntuvm-core-v128';
 // 離線資料庫快取（跨版本保留，不隨 CACHE_CORE 升級清空）
 const CACHE_OFFLINE = 'ntuvm-offline-data-v1';
 

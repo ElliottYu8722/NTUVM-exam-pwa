@@ -1155,6 +1155,7 @@
   </div>
   <!-- Firebase（要在 app.js 之前載入） -->
   <script src="https://www.gstatic.com/firebasejs/12.6.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/12.6.0/firebase-app-check-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/12.6.0/firebase-analytics-compat.js"></script>
 
@@ -1172,6 +1173,16 @@
     if (typeof firebase !== "undefined") {
       try {
         firebase.initializeApp(firebaseConfig);
+        try {
+          if (typeof firebase.appCheck === "function" && firebase.appCheck.ReCaptchaEnterpriseProvider) {
+            firebase.appCheck().activate(
+              new firebase.appCheck.ReCaptchaEnterpriseProvider("6Ld-xEMuAAAAALc3EhDptL9WSKvRnRpbrO-bf5SY"),
+              true
+            );
+          }
+        } catch (acErr) {
+          console.warn("[appCheck] init failed:", acErr);
+        }
         window.db = firebase.firestore();
       } catch (err) {
         console.warn("[firebase] init failed (offline?):", err);
