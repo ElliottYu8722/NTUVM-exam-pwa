@@ -1,0 +1,4740 @@
+/* pet-3d.js  3D 房間與寵物（Three.js） */
+(function (root) {
+  'use strict';
+  var URLS = ['./three.module.js', 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js'];
+  var T = null, loadP = null;
+
+  function loadThree() {
+    if (T) return Promise.resolve(T);
+    if (loadP) return loadP;
+    function go(i) {
+      if (i >= URLS.length) return Promise.reject(new Error('Three.js 載入失敗'));
+      return import(URLS[i]).then(function (m) { T = m; return m; }, function () { return go(i + 1); });
+    }
+    loadP = go(0).catch(function (e) { loadP = null; throw e; });
+    return loadP;
+  }
+
+  function D(o) {
+    var d = { sp: 'dog', s: 1, l: 1, w: 1, h: 1, leg: 1, head: 1, snout: 0.24, ear: 'prick', es: 1, tail: 'long',
+      col: '#c28e4c', col2: '#e8cfa0', col3: null, earCol: null, fluffy: false, chest: false, pts: false,
+      beard: false, stripes: false, patches: null, saddle: false };
+    for (var k in o) d[k] = o[k];
+    return d;
+  }
+  var PARAMS = {
+    akita: D({ s: 1.25, w: 1.05, head: 1.05, snout: 0.22, tail: 'curl', col: '#d9a066', col2: '#fff3e0', chest: true }),
+    doberman: D({ s: 1.2, w: 0.85, leg: 1.25, head: 0.95, snout: 0.34, es: 1.2, tail: 'stub', col: '#2a2a2e', col2: '#b8692a' }),
+    labrador: D({ s: 1.15, w: 1.05, snout: 0.25, ear: 'floppy', col: '#e6c26b', col2: '#e6c26b' }),
+    blacklab: D({ s: 1.15, w: 1.05, snout: 0.25, ear: 'floppy', col: '#262224', col2: '#262224' }),
+    golden: D({ s: 1.15, w: 1.05, snout: 0.25, ear: 'floppy', tail: 'fluffy', col: '#d9992f', col2: '#efc37a', fluffy: true }),
+    samoyed: D({ s: 1.12, w: 1.05, head: 1.05, snout: 0.2, tail: 'curl', col: '#fbf8f2', col2: '#ffffff', fluffy: true }),
+    gsd: D({ s: 1.2, leg: 1.15, snout: 0.3, es: 1.2, tail: 'fluffy', col: '#c68a45', col2: '#2c2c2c', col3: '#2f2a26', saddle: true }),
+    twnative: D({ snout: 0.24, tail: 'curl', col: '#c28e4c', col2: '#e8cfa0' }),
+    shiba: D({ s: 0.95, snout: 0.2, tail: 'curl', col: '#d9843f', col2: '#fff3e0', chest: true }),
+    borderCollie: D({ s: 1.08, l: 1.04, w: 0.96, leg: 1.08, head: 1.0, snout: 0.25, ear: 'collie', es: 1.08, tail: 'fluffy', col: '#1f2126', col2: '#ffffff', col3: '#d89b66', earCol: '#1b1d22', fluffy: true, chest: true, borderCollie: true }),
+    borderCollieGold: D({ s: 1.08, l: 1.04, w: 0.96, leg: 1.08, head: 1.0, snout: 0.25, ear: 'collie', es: 1.08, tail: 'fluffy', col: '#d89238', col2: '#fffaf0', col3: '#f2c780', earCol: '#c67d26', fluffy: true, chest: true, borderCollie: true }),
+    mixdog: D({ ear: 'floppy', col: '#a9835a', col2: '#f1e3cf', chest: true }),
+    twdog: D({ s: 1.05, leg: 1.1, snout: 0.26, tail: 'curl', col: '#3a3029', col2: '#c9a27a' }),
+    corgi: D({ s: 0.85, l: 1.1, leg: 0.5, es: 1.3, tail: 'stub', col: '#e0953c', col2: '#ffffff', chest: true }),
+    beagle: D({ s: 0.9, snout: 0.22, ear: 'floppy', col: '#f2e4c4', col2: '#ffffff', col3: '#a0602a', earCol: '#9a5a26', saddle: true }),
+    maltese: D({ s: 0.55, l: 0.85, leg: 0.7, head: 1.15, snout: 0.1, ear: 'long', earCol: '#fff0d8', tail: 'curl', col: '#fffaf0', col2: '#fffaf0', fluffy: true }),
+    pom: D({ s: 0.5, l: 0.8, leg: 0.65, head: 1.2, snout: 0.08, es: 0.6, tail: 'curl', col: '#e8963c', col2: '#ffd9a0', fluffy: true }),
+    yorkie: D({ s: 0.5, l: 0.9, leg: 0.7, head: 1.1, snout: 0.12, es: 0.7, tail: 'stub', col: '#5f5a66', col2: '#d9a860' }),
+    schnauzer: D({ s: 0.65, l: 0.95, leg: 0.9, snout: 0.28, ear: 'fold', tail: 'stub', col: '#8d8d93', col2: '#d8d8dc', beard: true }),
+    chihuahua: D({ s: 0.45, l: 0.8, leg: 0.8, head: 1.35, snout: 0.1, es: 1.6, col: '#e5c9a0', col2: '#f6e6c8' }),
+    poodleBlack: D({ l: 0.85, w: 0.95, leg: 1.1, snout: 0.2, ear: 'floppy', tail: 'stub', col: '#8b8689', col2: '#8b8689', curly: true }),
+    poodleOrange: D({ l: 0.85, w: 0.95, leg: 1.1, snout: 0.2, ear: 'floppy', tail: 'stub', col: '#dc8f45', col2: '#dc8f45', curly: true }),
+    poodleCream: D({ l: 0.85, w: 0.95, leg: 1.1, snout: 0.2, ear: 'floppy', tail: 'stub', col: '#ecd6af', col2: '#ecd6af', curly: true }),
+    poodleRed: D({ l: 0.85, w: 0.95, leg: 1.1, snout: 0.2, ear: 'floppy', tail: 'stub', col: '#b34722', col2: '#b34722', curly: true }),
+    chiBW: D({ s: 0.45, l: 0.8, leg: 0.8, head: 1.35, snout: 0.1, es: 1.6, tail: 'fluffy', col: '#f7f7fa', col2: '#fbfbfd', earCol: '#8d96a8', fluffy: true, patches: ['#5b6270', '#8d96a8'], mask: '#4a5060' }),
+    orange: D({ sp: 'cat', s: 1.1, w: 1.2, h: 1.1, leg: 0.8, snout: 0.03, ear: 'cat', col: '#f0922b', col2: '#ffd9a8', col3: '#d9741a', stripes: true }),
+    bsh: D({ sp: 'cat', s: 0.95, w: 1.1, leg: 0.8, head: 1.1, snout: 0.02, ear: 'cat', col: '#8c9bab', col2: '#a9b6c4' }),
+    ash: D({ sp: 'cat', s: 0.95, w: 0.95, leg: 0.8, snout: 0.03, ear: 'cat', col: '#b9b9bd', col2: '#e8e8ea', col3: '#6f6f75', stripes: true }),
+    tabby: D({ sp: 'cat', s: 0.9, w: 0.9, leg: 0.8, snout: 0.03, ear: 'cat', col: '#a08560', col2: '#e0cfae', col3: '#6a5238', stripes: true }),
+    persian: D({ sp: 'cat', s: 0.95, w: 1.1, leg: 0.7, head: 1.15, snout: 0, ear: 'cat', col: '#f5efe6', col2: '#f5efe6', fluffy: true }),
+    calico: D({ sp: 'cat', s: 0.9, w: 0.9, leg: 0.8, snout: 0.03, ear: 'cat', col: '#ffffff', col2: '#ffffff', patches: ['#f0922b', '#2a2a2e', '#f0922b'] }),
+    siamese: D({ sp: 'cat', s: 0.9, w: 0.8, leg: 1.0, snout: 0.05, ear: 'cat', col: '#f2e6d0', col2: '#5a4636', pts: true }),
+    rblue: D({ sp: 'cat', s: 0.9, w: 0.85, leg: 0.9, snout: 0.03, ear: 'cat', col: '#7d8da0', col2: '#7d8da0' }),
+    abys: D({ sp: 'cat', s: 0.9, w: 0.85, leg: 0.95, snout: 0.03, ear: 'cat', col: '#b5733a', col2: '#c98a52' }),
+    singa: D({ sp: 'cat', s: 0.75, w: 0.8, leg: 0.8, snout: 0.03, ear: 'cat', es: 1.2, col: '#d8b890', col2: '#f0e0c8' }),
+    bombay: D({ sp: 'cat', s: 0.9, w: 0.9, leg: 0.8, snout: 0.02, ear: 'cat', col: '#1f1f24', col2: '#1f1f24' })
+  };
+  var MOODS = {
+    neutral: { joy: 0.25 }, happy: { joy: 0.9 }, excited: { joy: 0.85, excited: 1 },
+    sad: { sad: 0.9 }, sleepy: { sleepy: 0.9, joy: 0.1 }, angry: { angry: 0.9 }, hungry: { sad: 0.5 }
+  };
+  var EK = ['joy', 'sad', 'sleepy', 'excited', 'angry'];
+
+  function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+  function lerp(a, b, k) { return a + (b - a) * k; }
+  function luma(hex) { var c = parseInt(hex.slice(1), 16); return 0.3 * ((c >> 16) & 255) + 0.59 * ((c >> 8) & 255) + 0.11 * (c & 255); }
+
+  var gradTex = null, OUT = null;
+  function grad() {
+    if (!gradTex) {
+      gradTex = new T.DataTexture(new Uint8Array([100, 175, 255]), 3, 1, T.RedFormat);
+      gradTex.minFilter = T.NearestFilter; gradTex.magFilter = T.NearestFilter; gradTex.needsUpdate = true;
+    }
+    return gradTex;
+  }
+  function toon(col, extra) {
+    var o = { color: col, gradientMap: grad() };
+    if (extra) for (var k in extra) o[k] = extra[k];
+    return new T.MeshToonMaterial(o);
+  }
+  function outline(m, w) {
+    if (!OUT) OUT = new T.MeshBasicMaterial({ color: 0x2a1a14, side: T.BackSide });
+    var o = new T.Mesh(m.geometry, OUT);
+    o.scale.setScalar(1 + (w || 0.05));
+    m.add(o); return o;
+  }
+  function mesh(geo, col, x, y, z, sx, sy, sz, ol) {
+    var m = new T.Mesh(geo, typeof col === 'string' ? toon(col) : col);
+    m.position.set(x || 0, y || 0, z || 0);
+    m.scale.set(sx == null ? 1 : sx, sy == null ? 1 : sy, sz == null ? 1 : sz);
+    if (ol) outline(m, ol === true ? 0.05 : ol);
+    return m;
+  }
+  function sph(r) { return new T.SphereGeometry(r, 20, 14); }
+
+  var SIZE = { L: 1.1, M: 0.85, S: 0.55, C: 0.65 };
+  var SIZE_OF = { akita: 'L', doberman: 'L', labrador: 'L', blacklab: 'L', golden: 'L', samoyed: 'L', gsd: 'L',
+    twnative: 'M', shiba: 'M', mixdog: 'M', twdog: 'M', corgi: 'M', beagle: 'M',
+    maltese: 'S', pom: 'S', yorkie: 'S', schnauzer: 'S', chihuahua: 'S', chiBW: 'S', poodleBlack: 'S', poodleOrange: 'S', poodleCream: 'S', poodleRed: 'S' };
+  for (var pk in PARAMS) PARAMS[pk].s = SIZE[PARAMS[pk].sp === 'cat' ? 'C' : (SIZE_OF[pk] || 'M')];
+  function B(o) {
+    var d = { sp: 'bird', s: 0.6, col: '#7ccf5a', col2: '#c9ec8a', col3: '#4a9a3a', hc: null, ck: null, bk: '#e8e0c8', crest: null, crestN: 0, tc: null, tail: 0.5, leg: '#9a8f8a', bars: false, cap: null, face: null, eye: '#14100e' };
+    for (var k in o) d[k] = o[k];
+    return d;
+  }
+  var EXO = {
+    cockatoo: B({ s: 0.72, col: '#fbfbf6', col2: '#ffffff', col3: '#f1f1ea', bk: '#2a2a2e', crest: '#f6d33a', crestN: 6, tail: 0.45 }),
+    grey: B({ s: 0.66, col: '#9aa0a8', col2: '#b8bdc4', col3: '#7b818a', bk: '#1f1f22', tc: '#d9332b', tail: 0.3, face: '#e9ecef' }),
+    myna: B({ s: 0.56, col: '#232326', col2: '#2e2e33', col3: '#1a1a1d', bk: '#f2c230', leg: '#f2c230', tail: 0.4, face: '#f2c230', wingSpot: '#ffffff' }),
+    monk: B({ s: 0.56, col: '#6ccf5a', col2: '#c9cdd2', col3: '#3f9a45', hc: '#cfd3d8', bk: '#e8b890', tc: '#3f9a45', tail: 0.6 }),
+    gcaique: B({ s: 0.54, col: '#62b84a', col2: '#fbfaf2', col3: '#4a9a3a', hc: '#f2a53a', bk: '#2f2f33', tc: '#62b84a', tail: 0.3, belly: true }),
+    bcaique: B({ s: 0.54, col: '#62b84a', col2: '#fbfaf2', col3: '#4a9a3a', hc: '#f2a53a', cap: '#1f1f22', bk: '#2f2f33', tc: '#62b84a', tail: 0.3, belly: true }),
+    lory: B({ s: 0.54, col: '#3fae4a', col2: '#ef5a2a', col3: '#2f8a3a', hc: '#3f5fd0', bk: '#ef4a2a', tc: '#3fae4a', tail: 0.55, belly: true }),
+    budgie: B({ s: 0.48, col: '#7ccf5a', col2: '#8fdc62', col3: '#3b4a2a', hc: '#f6e45a', bk: '#e8c89a', tc: '#2f5fa8', tail: 0.8, bars: true, ck: '#3a5fd0' }),
+    tielk: B({ s: 0.52, col: '#8e9096', col2: '#9a9ca2', col3: '#7a7c82', hc: '#f6e06a', ck: '#f08a3a', crest: '#b8b0a0', crestN: 3, bk: '#9a9a9e', tc: '#6e7076', tail: 1.0, wingSpot: '#ffffff' }),
+    tielw: B({ s: 0.52, col: '#fbfaf4', col2: '#ffffff', col3: '#f1efe6', hc: '#ffffff', crest: '#fbfaf4', crestN: 3, bk: '#e8d8c8', tc: '#f1efe6', tail: 1.0, eye: '#5a1f2a' }),
+    tiely: B({ s: 0.52, col: '#f6eab0', col2: '#fbf2c8', col3: '#efdf98', hc: '#f9e66a', ck: '#f08a3a', crest: '#f6e06a', crestN: 3, bk: '#e8d8c8', tc: '#efdf98', tail: 1.0, eye: '#5a1f2a' }),
+    slider: { sp: 'turtle', s: 0.62, col: '#5f8a3a', col2: '#e3d27a', col3: '#3f5f2a', skin: '#6f9a4a', ear: '#d9332b' },
+    stripedTurtle: { sp: 'turtle', s: 0.64, striped: true, col: '#55442b', col2: '#e4c96d', col3: '#3e3220', shellMot: '#7d6741', skin: '#363d24', stripe: '#d8df66', chin: '#dce378', spot: '#2e261c' },
+    hedgehog: { sp: 'hedgehog', s: 0.58, col: '#7a5c47', col2: '#f4e6d2', col3: '#4a3527', col4: '#dfd0ba', skin: '#ebd6be' },
+    ferret: { sp: 'ferret', s: 0.64, col: '#eadcc3', col2: '#fffaf0', col3: '#3b2b22', col4: '#6e5240', skin: '#f0b2ba' },
+    guineaPig: { sp: 'rodent', kind: 'guinea', s: 0.60, col: '#d97c3a', col2: '#fff8ee', col3: '#5b3a24', skin: '#f0b6be' },
+    mapleHamster: { sp: 'rodent', kind: 'hamster', s: 0.50, col: '#b86d3b', col2: '#f8ead6', col3: '#5c3318', skin: '#f2b0bc' },
+    hamsterYellow: { sp: 'rodent', kind: 'hamster', s: 0.50, col: '#f0be5e', col2: '#fff5dc', col3: '#c98c2b', skin: '#f5b6c2' },
+    hamsterGray: { sp: 'rodent', kind: 'hamster', s: 0.50, col: '#9ea6b2', col2: '#f5f7fa', col3: '#555c68', skin: '#f2b5c0' },
+    fancyRat: { sp: 'rodent', kind: 'rat', s: 0.56, col: '#3a3840', col2: '#f7f5f0', col3: '#4d4a54', skin: '#efb4b8' },
+    leo: { sp: 'gecko', s: 0.58, col: '#f2c54a', col2: '#fbe9b0', col3: '#3a2a22', skin: '#f2c54a' },
+    leoBW: { sp: 'gecko', s: 0.58, col: '#f2f3f6', col2: '#ffffff', col3: '#1e2026', skin: '#eceef2' },
+    iguana: { sp: 'iguana', s: 0.72, col: '#4ca946', col2: '#b6e292', col3: '#265c2b', col4: '#72cf5d', skin: '#3b8d39' },
+    horned: { sp: 'frog', s: 0.62, col: '#8cc04a', col2: '#f3ecd2', col3: '#4f7a2c', col4: '#a5532e', skin: '#8cc04a' },
+    tai: { sp: 'fish', s: 0.6, col: '#ef8a86', col2: '#fbe3da', col3: '#5ab4ec', fin: '#f4a6a0' }
+  };
+  for (var ek in EXO) PARAMS[ek] = EXO[ek];
+  PARAMS.munchkin = D({ sp: 'cat', s: SIZE.C, w: 0.95, leg: 0.42, snout: 0.03, ear: 'cat', col: '#f2c26b', col2: '#fbe3b0', col3: '#d99a3a', stripes: true });
+  PARAMS.flatCatOrange = D({ sp: 'cat', s: SIZE.C, w: 1.22, h: 1.08, l: 0.92, leg: 0.68, head: 1.28, snout: -0.08, ear: 'flatcat', tail: 'fluffy', col: '#eb9338', col2: '#fff1d9', col3: '#c86416', eyeCol: '#e38a1b', noseCol: '#df7b7b', fluffy: true, stripes: true, flatFace: true });
+  PARAMS.flatCatGray = D({ sp: 'cat', s: SIZE.C, w: 1.22, h: 1.08, l: 0.92, leg: 0.68, head: 1.28, snout: -0.08, ear: 'flatcat', tail: 'fluffy', col: '#7d8592', col2: '#dbe0e8', col3: '#4c5360', eyeCol: '#dca026', noseCol: '#69585e', fluffy: true, stripes: true, flatFace: true });
+
+  function faceKit(head, U, hr, eyeAt, eyeR, eyeCol, ckCol, ringCol) {
+    [-1, 1].forEach(function (sd) {
+      var r = eyeR * 1.3, ex = eyeAt[0], ey = eyeAt[1], ez = eyeAt[2], el = Math.sqrt(ex * ex + ey * ey + ez * ez), ek = el < hr * 0.93 ? hr * 0.93 / el : 1;
+      var e = mesh(sph(r), eyeCol || '#14100e', sd * ex * ek, ey * ek, ez * ek, 1, 1, 0.6);
+      e.rotation.y = sd * 0.75;
+      e.add(mesh(sph(r * 1.32), ringCol || '#f4efe4', 0, 0, -r * 0.22, 1, 1, 0.45));
+      e.add(mesh(sph(r * 0.42), '#ffffff', sd * r * 0.28, r * 0.36, r * 0.7, 1, 1, 0.6));
+      e.add(mesh(sph(r * 0.18), '#ffffff', -sd * r * 0.3, -r * 0.3, r * 0.72, 1, 1, 0.6));
+      head.add(e); U.eyes.push(e);
+      var bg = new T.Group(); bg.visible = false; head.add(bg); U.brows.push(bg);
+      var ch = new T.Mesh(new T.CircleGeometry(hr * 0.2, 16), new T.MeshBasicMaterial({ color: new T.Color(ckCol || '#ff7aa2'), transparent: true, opacity: 0.3 }));
+      ch.position.set(sd * hr * 0.78, -hr * 0.12, hr * 0.32); ch.rotation.y = sd * 1.25;
+      if (!ckCol) ch.visible = false;
+      head.add(ch); U.cheeks.push(ch);
+      var eg = new T.Group(); eg.userData = { side: sd, kind: 'hang' }; head.add(eg); U.ears.push(eg);
+    });
+    var mo = new T.Group(); head.add(mo); U.mouth = mo;
+    var tg = new T.Group(); tg.visible = false; head.add(tg); U.teeth = tg;
+  }
+  function limb(g, U, pr, x, y, z, len, r, col, front, toes) {
+    var pv = new T.Group(); pv.position.set(x, y, z);
+    pv.add(mesh(new T.CapsuleGeometry(r, Math.max(0.02, len - r * 2), 5, 10), col, 0, -len / 2, 0, 1, 1, 1, 0.07));
+    var pwY = -len + r * 0.4, cl = [];
+    (toes || [-0.6, 0, 0.6]).forEach(function (cx) {
+      var c = mesh(new T.ConeGeometry(r * 0.35, r * 1.6, 6), front && pr.sp === 'bird' ? pr.leg : '#fbfbf4', cx * r * 1.4, pwY, r * 1.2);
+      c.rotation.x = Math.PI / 2 + 0.3; c.rotation.y = cx * 0.5; pv.add(c); cl.push(c);
+    });
+    if (front) { (U.claws = U.claws || []).push(cl); U.pawY = pwY; U.legR = r; U.legLen = len; }
+    g.add(pv); U.legs.push(pv);
+    return pv;
+  }
+  function buildBird(p, pr) {
+    var bc = p.bcs || 5, bw = 0.7 + 0.06 * bc;
+    var tw = 0.3 * bw, th = 0.36, tl = 0.34 * (0.9 + 0.02 * bc), leg = 0.26, hr = 0.24;
+    var g = new T.Group();
+    var U = { pr: pr, th: th, tl: tl, tw: tw, leg: leg, hr: hr, legs: [], ears: [], brows: [], cheeks: [], eyes: [], bird: true };
+    var upper = new T.Group(); upper.position.y = leg + th * 0.8; g.add(upper); U.upper = upper; U.upperBase = upper.position.y;
+    var torso = mesh(sph(1), pr.col, 0, 0, 0, tw, th, tl, 0.04); torso.rotation.x = -0.55; upper.add(torso); U.torso = torso;
+    var bel = mesh(sph(1), pr.col2, 0, -th * 0.12, tl * 0.32, tw * 0.82, th * 0.8, tl * 0.62); bel.rotation.x = -0.55; upper.add(bel);
+    U.wings = [];
+    [-1, 1].forEach(function (sd) {
+      var wp = new T.Group(); wp.position.set(sd * tw * 0.86, th * 0.35, -tl * 0.05); upper.add(wp);
+      var w = mesh(sph(1), pr.col3, 0, -th * 0.45, -tl * 0.18, tw * 0.28, th * 0.78, tl * 0.75, 0.05); w.rotation.x = -0.5; wp.add(w);
+      if (pr.wingSpot) wp.add(mesh(sph(1), pr.wingSpot, sd * tw * 0.12, -th * 0.2, tl * 0.05, tw * 0.1, th * 0.22, tl * 0.26));
+      if (pr.bars) for (var i = 0; i < 4; i++) wp.add(mesh(new T.BoxGeometry(0.01, 0.012, tl * 0.9), '#1f2a14', sd * tw * 0.2, -th * (0.15 + i * 0.2), -tl * 0.15));
+      wp.rotation.z = sd * 0.05; U.wings.push(wp);
+    });
+    limb(g, U, pr, -tw * 0.42, leg + 0.02, tl * 0.05, leg, 0.035, pr.leg, true, [-0.7, 0, 0.7]);
+    limb(g, U, pr, tw * 0.42, leg + 0.02, tl * 0.05, leg, 0.035, pr.leg, true, [-0.7, 0, 0.7]);
+    var d1 = new T.Group(), d2 = new T.Group(); g.add(d1); g.add(d2); U.legs.push(d1, d2);
+    var head = new T.Group(); head.position.set(0, th * 0.95, tl * 0.42); upper.add(head); U.head = head; U.headBase = head.position.y;
+    head.add(mesh(sph(hr), pr.hc || pr.col, 0, 0, 0, 1, 1, 1, 0.045));
+    if (pr.face) head.add(mesh(sph(hr * 0.5), pr.face, 0, 0, hr * 0.62, 1.2, 1, 0.5));
+    if (pr.cap) { var cp = new T.SphereGeometry(1, 18, 10, 0, Math.PI * 2, 0, 1.1); head.add(mesh(cp, toon(pr.cap, { side: T.DoubleSide }), 0, hr * 0.05, -hr * 0.05, hr * 1.03, hr * 1.03, hr * 1.03)); }
+    if (pr.bars) for (var b = 0; b < 4; b++) { var br = mesh(new T.TorusGeometry(hr * 0.9, 0.008, 4, 20, Math.PI * 0.7), '#1f2a14', 0, hr * (0.15 - b * 0.17), -hr * 0.25); br.rotation.set(Math.PI / 2 - 0.4, 0, Math.PI * 1.15); head.add(br); }
+    var bk = new T.ConeGeometry(hr * 0.36, hr * 0.72, 10); bk.rotateX(Math.PI / 2 + 0.5);
+    head.add(mesh(bk, pr.bk, 0, -hr * 0.18, hr * 0.95, 1, 1, 1, 0.06));
+    var jaw = mesh(sph(hr * 0.14), '#5a2a30', 0, -hr * 0.42, hr * 0.82, 1, 0.01, 0.8);
+    head.add(jaw); U.jaw = jaw; U.jawR = hr * 0.14;
+    faceKit(head, U, hr, [hr * 0.6, hr * 0.15, hr * 0.62], hr * 0.17, pr.eye, pr.ck);
+    if (pr.crest) for (var c = 0; c < pr.crestN; c++) {
+      var f = (c / Math.max(1, pr.crestN - 1)) - 0.5, cl = pr.crestN > 3 ? 0.75 : 0.62;
+      var cg = new T.ConeGeometry(hr * 0.09, hr * cl * 1.6, 6); cg.translate(0, hr * cl * 0.8, 0);
+      var cm = mesh(cg, pr.crest, f * hr * 0.35, hr * 0.75, hr * 0.15 - Math.abs(f) * hr * 0.1, 1, 1, 0.7, 0.06);
+      cm.rotation.x = -0.45 - c * 0.08; cm.rotation.z = -f * 0.6; head.add(cm);
+    }
+    var tail = new T.Group(); tail.position.set(0, -th * 0.55, -tl * 0.8); tail.rotation.order = 'YXZ'; upper.add(tail); U.tail = tail;
+    var tlen = 0.18 + pr.tail * 0.42, tg2 = new T.BoxGeometry(tw * 0.6, tlen, 0.03); tg2.translate(0, tlen / 2, 0);
+    tail.add(mesh(tg2, pr.tc || pr.col3, 0, 0, 0, 1, 1, 1, 0.06));
+    tail.rotation.x = -2.35; U.tailBase = tail.rotation.x;
+    g.scale.setScalar(pr.s); U.scale = pr.s; g.userData = U;
+    return g;
+  }
+  function buildTurtle(p, pr) {
+    var bc = p.bcs || 5, bw = 0.8 + 0.04 * bc, isStriped = !!pr.striped;
+    var tw = (isStriped ? 0.43 : 0.42) * bw, th = (isStriped ? 0.21 : 0.2) * (0.85 + 0.03 * bc), tl = isStriped ? 0.54 : 0.5, leg = isStriped ? 0.14 : 0.12, hr = 0.13;
+    var g = new T.Group();
+    var U = { pr: pr, th: th, tl: tl, tw: tw, leg: leg, hr: hr, legs: [], ears: [], brows: [], cheeks: [], eyes: [], reptile: true };
+    if (isStriped) { U.stripedTurtle = true; U.neckStripes = []; U.plastronSpots = []; }
+    var upper = new T.Group(); upper.position.y = leg + 0.02; g.add(upper); U.upper = upper; U.upperBase = upper.position.y;
+    var dome = new T.SphereGeometry(1, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2);
+    var torso = mesh(dome, pr.col, 0, 0, 0, tw, th * 1.6, tl, 0.035); upper.add(torso); U.torso = torso;
+
+    if (isStriped) {
+      // 斑龜（台灣斑龜 / Mauremys sinensis）：
+      // 1. 較厚實的金黃腹甲與甲橋，兩側帶有招牌深褐黑色大斑塊與小斑點
+      upper.add(mesh(new T.CylinderGeometry(1.01, 0.9, 0.095, 24), pr.col2, 0, -0.032, 0, tw, 1, tl));
+      upper.add(mesh(new T.TorusGeometry(1, 0.026, 6, 28), pr.col2, 0, 0.012, 0, tw * 1.005, tl * 1.005, 1).rotateX(Math.PI / 2));
+      // 背甲六角盾片（含深色邊線與內部淺橄欖棕紋路）
+      [
+        [0, 0.92, 0, 0.2], [0, 0.78, 0.48, 0.18], [0, 0.78, -0.48, 0.18],
+        [0.48, 0.64, 0.42, 0.19], [-0.48, 0.64, 0.42, 0.19],
+        [0.54, 0.62, 0, 0.2], [-0.54, 0.62, 0, 0.2],
+        [0.48, 0.64, -0.42, 0.19], [-0.48, 0.64, -0.42, 0.19]
+      ].forEach(function (q) {
+        var sc = mesh(new T.CircleGeometry(q[3], 6), toon(pr.col3, { side: T.DoubleSide }), q[0] * tw * 0.76, q[1] * th * 1.6, q[2] * tl * 0.82, tw, 1, tl);
+        sc.lookAt(new T.Vector3(q[0] * 4, q[1] * 4 + 2, q[2] * 4)); sc.scale.set(tw * 1.15, tl * 1.15, 1); upper.add(sc);
+        sc.add(mesh(new T.TorusGeometry(q[3], 0.013, 4, 6), '#2a2216', 0, 0, 0.002));
+        // 盾片內淡棕橄欖花紋
+        sc.add(mesh(new T.BoxGeometry(q[3] * 0.68, 0.022, 0.006), pr.shellMot, 0, 0.015, 0.004));
+        sc.add(mesh(new T.BoxGeometry(0.022, q[3] * 0.56, 0.006), pr.shellMot, 0.012, -0.01, 0.004));
+      });
+      // 甲橋與腹甲邊緣深色大／小斑點（對照參考圖腹甲花紋！）
+      [-1, 1].forEach(function (sd) {
+        [-0.58, -0.26, 0.08, 0.42].forEach(function (fz, idx) {
+          var ang = fz * 1.05;
+          var sx = sd * tw * (0.94 - Math.abs(fz) * 0.18);
+          var sz = tl * fz * 0.88;
+          var spm = mesh(sph(0.042 - (idx % 2) * 0.007), pr.spot, sx, -0.036, sz, 0.45, 0.62, 1.35);
+          spm.rotation.y = -sd * ang * 0.35;
+          upper.add(spm);
+          U.plastronSpots.push(spm);
+          // 伴隨小黑斑點
+          var spm2 = mesh(sph(0.02), pr.spot, sx * 0.96, -0.06, sz + 0.045, 0.45, 0.55, 0.9);
+          upper.add(spm2);
+          U.plastronSpots.push(spm2);
+        });
+      });
+    } else {
+      upper.add(mesh(new T.CylinderGeometry(1, 1, 0.04, 24), pr.col2, 0, 0, 0, tw * 1.01, 1, tl * 1.01));
+      [[0, 0.9, 0], [0.45, 0.65, 0.45], [-0.45, 0.65, 0.45], [0.45, 0.65, -0.45], [-0.45, 0.65, -0.45], [0, 0.7, 0.55], [0, 0.7, -0.55]].forEach(function (q) {
+        var sc = mesh(new T.CircleGeometry(0.2, 6), toon(pr.col3, { side: T.DoubleSide }), q[0] * tw * 0.75, q[1] * th * 1.6, q[2] * tl * 0.8, tw, 1, tl);
+        sc.lookAt(new T.Vector3(q[0] * 4, q[1] * 4 + 2, q[2] * 4)); sc.scale.set(tw * 1.2, tl * 1.2, 1); upper.add(sc);
+        var ln = mesh(new T.TorusGeometry(0.2, 0.012, 4, 6), pr.col2, 0, 0, 0.002); sc.add(ln);
+      });
+    }
+
+    [[-1, 1], [1, 1], [-1, -1], [1, -1]].forEach(function (lp) {
+      var toes = isStriped ? [-0.9, -0.3, 0.3, 0.9] : [-0.6, 0, 0.6];
+      var pv = limb(g, U, pr, lp[0] * tw * 0.72, leg + 0.04, lp[1] * tl * 0.62, leg + 0.04, isStriped ? 0.056 : 0.05, pr.skin, lp[1] > 0, toes);
+      if (isStriped) {
+        // 深色彎爪＋四肢黃綠細縱紋
+        for (var ci = 1; ci < pv.children.length; ci++) {
+          if (pv.children[ci].material && pv.children[ci].material.color && pv.children[ci].material.color.set) {
+            pv.children[ci].material.color.set('#2a231c');
+          }
+        }
+        [-0.75, -0.25, 0.25, 0.75].forEach(function (ang) {
+          var stL = mesh(new T.CapsuleGeometry(0.0075, Math.max(0.03, leg * 0.72), 3, 6), pr.stripe, Math.sin(ang) * 0.052, -(leg + 0.04) * 0.48, Math.cos(ang) * 0.052);
+          pv.add(stL);
+        });
+      }
+    });
+
+    var head = new T.Group(); head.position.set(0, th * (isStriped ? 0.56 : 0.35), tl * (isStriped ? 1.08 : 1.0)); upper.add(head); U.head = head; U.headBase = head.position.y;
+    var neck = mesh(new T.CapsuleGeometry(hr * (isStriped ? 0.56 : 0.55), hr * (isStriped ? 1.15 : 0.8), 4, 10), pr.skin, 0, -hr * (isStriped ? 0.32 : 0.2), -hr * (isStriped ? 0.88 : 0.8), 1, 1, 1, 0.05);
+    neck.rotation.x = Math.PI / 2 - (isStriped ? 0.48 : 0.3); head.add(neck);
+    head.add(mesh(sph(hr), pr.skin, 0, 0, 0, 0.92, 0.84, isStriped ? 1.32 : 1.25, 0.05));
+
+    if (isStriped) {
+      // 略尖微翹吻端＋淡黃綠下巴
+      head.add(mesh(sph(hr * 0.52), pr.chin, 0, -hr * 0.16, hr * 0.88, 0.82, 0.65, 0.92));
+      head.add(mesh(sph(hr * 0.42), pr.skin, 0, hr * 0.1, hr * 0.92, 0.78, 0.58, 0.88));
+      // 招牌密集淡黃綠縱紋（從臉頰延伸整段修長脖子！）
+      [-1, 1].forEach(function (sd) {
+        for (var si = 0; si < 5; si++) {
+          var yOff = hr * (0.28 - si * 0.18);
+          var xOff = sd * hr * (0.86 - Math.abs(si - 2) * 0.06);
+          var stH = mesh(new T.CapsuleGeometry(hr * 0.045, hr * 1.15, 3, 6), pr.stripe, xOff, yOff, -hr * 0.06);
+          stH.rotation.x = Math.PI / 2 - 0.12;
+          head.add(stH);
+          U.neckStripes.push(stH);
+          var stN = mesh(new T.CapsuleGeometry(hr * 0.042, hr * 1.3, 3, 6), pr.stripe, sd * hr * (0.56 - Math.abs(si - 2) * 0.05), -hr * (0.04 + si * 0.14), -hr * 0.92);
+          stN.rotation.x = Math.PI / 2 - 0.48;
+          head.add(stN);
+          U.neckStripes.push(stN);
+        }
+      });
+      // 喉部中央淡黃綠縱紋
+      [-0.18, 0, 0.18].forEach(function (tx) {
+        var stC = mesh(new T.CapsuleGeometry(hr * 0.04, hr * 1.15, 3, 6), pr.chin, tx * hr, -hr * 0.66, -hr * 0.72);
+        stC.rotation.x = Math.PI / 2 - 0.48;
+        head.add(stC);
+        U.neckStripes.push(stC);
+      });
+    } else {
+      [-1, 1].forEach(function (sd) {
+        head.add(mesh(sph(hr * 0.32), pr.ear, sd * hr * 0.78, -hr * 0.02, -hr * 0.35, 0.4, 0.7, 1.4));
+        for (var i = 0; i < 2; i++) head.add(mesh(new T.CapsuleGeometry(hr * 0.05, hr * 0.9, 3, 6), pr.col2, sd * hr * 0.72, -hr * (0.35 + i * 0.22), -hr * 0.2, 1, 1, 1).rotateX(Math.PI / 2));
+      });
+    }
+
+    var jaw = mesh(sph(hr * 0.3), '#7a3a3a', 0, -hr * 0.35, hr * 0.85, 1, 0.01, 0.6); head.add(jaw); U.jaw = jaw; U.jawR = hr * 0.3;
+    faceKit(head, U, hr, [hr * 0.55, hr * 0.28, hr * 0.7], hr * 0.2, '#1a1410', null, isStriped ? '#d8df66' : '#e8c84a');
+    var tail = new T.Group(); tail.position.set(0, 0.02, -tl * 0.98); tail.rotation.order = 'YXZ'; upper.add(tail); U.tail = tail;
+    var tailLen = isStriped ? 0.28 : 0.16;
+    var tg = new T.ConeGeometry(isStriped ? 0.036 : 0.04, tailLen, 8); tg.translate(0, tailLen * 0.5, 0);
+    tail.add(mesh(tg, pr.skin, 0, 0, 0, 1, 1, 1, 0.06));
+    if (isStriped) {
+      [-1, 1].forEach(function (sd) {
+        tail.add(mesh(new T.CapsuleGeometry(0.006, tailLen * 0.68, 3, 5), pr.stripe, sd * 0.022, tailLen * 0.42, 0.008));
+      });
+    }
+    tail.rotation.x = -1.75; U.tailBase = tail.rotation.x;
+    g.scale.setScalar(pr.s); U.scale = pr.s; g.userData = U;
+    return g;
+  }
+  function buildGecko(p, pr) {
+    var bc = p.bcs || 5, bw = 0.7 + 0.06 * bc;
+    var tw = 0.17 * bw, th = 0.12 * (0.85 + 0.03 * bc), tl = 0.42, leg = 0.13, hr = 0.15;
+    var g = new T.Group();
+    var U = { pr: pr, th: th, tl: tl, tw: tw, leg: leg, hr: hr, legs: [], ears: [], brows: [], cheeks: [], eyes: [], reptile: true };
+    var upper = new T.Group(); upper.position.y = leg * 0.75 + th * 0.6; g.add(upper); U.upper = upper; U.upperBase = upper.position.y;
+    var torso = mesh(sph(1), pr.col, 0, 0, 0, tw, th, tl, 0.04); upper.add(torso); U.torso = torso;
+    upper.add(mesh(sph(1), pr.col2, 0, -th * 0.35, 0, tw * 0.9, th * 0.7, tl * 0.95));
+    [[0.4, 0.5], [-0.5, 0.2], [0.2, -0.1], [-0.3, -0.45], [0.55, -0.4], [0, 0.75], [-0.2, 0.45]].forEach(function (q) {
+      upper.add(mesh(sph(0.022), pr.col3, q[0] * tw * 0.7, th * 0.86, q[1] * tl * 0.85, 1, 0.4, 1));
+    });
+    [[-1, 1], [1, 1], [-1, -1], [1, -1]].forEach(function (lp) {
+      var pv = limb(g, U, pr, lp[0] * tw * 0.95, leg * 0.9, lp[1] * tl * 0.55, leg, 0.032, pr.skin, lp[1] > 0, [-0.9, -0.3, 0.3, 0.9]);
+      pv.children[0].rotation.z = -lp[0] * 0.5; pv.children[0].position.x = lp[0] * leg * 0.2;
+    });
+    var head = new T.Group(); head.position.set(0, th * 0.25, tl * 1.02); upper.add(head); U.head = head; U.headBase = head.position.y;
+    head.add(mesh(sph(hr), pr.col, 0, 0, 0, 1.05, 0.62, 1.15, 0.045));
+    [[0.4, 0.2], [-0.35, 0.3], [0, -0.2]].forEach(function (q) { head.add(mesh(sph(0.018), pr.col3, q[0] * hr, hr * 0.55, q[1] * hr, 1, 0.4, 1)); });
+    var jaw = mesh(sph(hr * 0.32), '#e88a9a', 0, -hr * 0.3, hr * 0.75, 1.4, 0.01, 0.6); head.add(jaw); U.jaw = jaw; U.jawR = hr * 0.32;
+    faceKit(head, U, hr, [hr * 0.62, hr * 0.28, hr * 0.42], hr * 0.27, '#2a2420', null, '#d9c9a0');
+    var tail = new T.Group(); tail.position.set(0, 0, -tl * 0.9); tail.rotation.order = 'YXZ'; upper.add(tail); U.tail = tail;
+    var tg = new T.CapsuleGeometry(tw * 0.62, 0.42, 6, 12); tg.translate(0, 0.27, 0); tail.add(mesh(tg, pr.col, 0, 0, 0, 1, 1, 0.8, 0.05));
+    for (var i = 0; i < 3; i++) { var bd = mesh(new T.CylinderGeometry(tw * 0.62, tw * 0.62, 0.04, 14, 1, true), toon(pr.col3, { side: T.DoubleSide }), 0, 0.14 + i * 0.13, 0, 1.03 - i * 0.12, 1, 0.83 - i * 0.1); tail.add(bd); }
+    tail.rotation.x = -1.6; U.tailBase = tail.rotation.x;
+    g.scale.setScalar(pr.s); U.scale = pr.s; g.userData = U;
+    return g;
+  }
+  function buildFrog(p, pr) {
+    var bc = p.bcs || 5, bw = 0.72 + 0.06 * bc;
+    var tw = 0.3 * bw, th = 0.17 * (0.85 + 0.035 * bc), tl = 0.27, leg = 0.09, hr = 0.24;
+    var g = new T.Group();
+    var U = { pr: pr, th: th, tl: tl, tw: tw, leg: leg, hr: hr, legs: [], ears: [], brows: [], cheeks: [], eyes: [], reptile: true, frog: true };
+    var upper = new T.Group(); upper.position.y = leg * 0.6 + th * 0.85; g.add(upper); U.upper = upper; U.upperBase = upper.position.y;
+    var torso = mesh(sph(1), pr.col, 0, 0, -tl * 0.15, tw, th, tl, 0.04); upper.add(torso); U.torso = torso;
+    upper.add(mesh(sph(1), pr.col2, 0, -th * 0.42, 0, tw * 0.92, th * 0.62, tl * 1.05));
+    [[0.5, -0.1, 0.2, 3], [-0.45, -0.3, 0.18, 3], [0.05, -0.55, 0.16, 4], [0.3, 0.3, 0.13, 4], [-0.25, 0.15, 0.12, 3]].forEach(function (q) {
+      var pc = mesh(sph(1), q[3] === 4 ? pr.col4 : pr.col3, q[0] * tw * 0.7, th * 0.78, q[1] * tl - tl * 0.15, q[2] * tw * 1.2, q[2] * th * 0.5, q[2] * tl * 1.3); upper.add(pc);
+    });
+    [[-1, 1], [1, 1], [-1, -1], [1, -1]].forEach(function (lp) {
+      var hind = lp[1] < 0, pv = limb(g, U, pr, lp[0] * tw * (hind ? 0.85 : 0.7), leg + 0.02, lp[1] * tl * (hind ? 0.75 : 0.55), leg + 0.02, hind ? 0.05 : 0.035, pr.skin, !hind, [-0.9, -0.3, 0.3, 0.9]);
+      pv.children[0].rotation.z = -lp[0] * 0.55; pv.children[0].position.x = lp[0] * leg * 0.25;
+      if (hind) pv.add(mesh(sph(0.075), pr.skin, lp[0] * 0.02, 0.0, -0.02, 1, 0.75, 1.4, 0.05));
+      pv.children.forEach(function (c) { if (c.geometry && c.geometry.type === 'ConeGeometry') { c.material = toon(pr.col3); c.scale.set(1.3, 0.6, 1.3); } });
+    });
+    U.claws = [[], []];
+    var head = new T.Group(); head.position.set(0, th * 0.12, tl * 0.55); upper.add(head); U.head = head; U.headBase = head.position.y;
+    head.add(mesh(sph(hr), pr.col, 0, 0, 0, 1.18, 0.62, 0.95, 0.045));
+    head.add(mesh(sph(hr), pr.col2, 0, -hr * 0.2, hr * 0.05, 1.12, 0.38, 0.9));
+    var lip = mesh(new T.TorusGeometry(hr * 1.02, hr * 0.025, 4, 30, Math.PI * 1.05), '#3d5a22', 0, -hr * 0.12, hr * 0.02, 1.1, 0.9, 1);
+    lip.rotation.set(Math.PI / 2, 0, -Math.PI * 0.025); head.add(lip);
+    var jaw = mesh(sph(hr * 0.75), '#e88a9a', 0, -hr * 0.2, hr * 0.15, 1.35, 0.01, 0.85); head.add(jaw); U.jaw = jaw; U.jawR = hr * 0.75;
+    [-1, 1].forEach(function (sd) { head.add(mesh(sph(hr * 0.26), pr.col, sd * hr * 0.42, hr * 0.4, hr * 0.08, 1, 0.85, 1, 0.045)); });
+    faceKit(head, U, hr * 0.8, [hr * 0.42, hr * 0.58, hr * 0.2], hr * 0.18, '#2a1a10', null, '#e8c84a');
+    [-1, 1].forEach(function (sd) {
+      var hn = mesh(new T.ConeGeometry(hr * 0.11, hr * 0.32, 6), pr.col3, sd * hr * 0.5, hr * 0.68, -hr * 0.1, 1, 1, 1, 0.06);
+      hn.rotation.x = -0.35; hn.rotation.z = -sd * 0.25; head.add(hn);
+    });
+    var tail = new T.Group(); tail.visible = false; upper.add(tail); U.tail = tail; U.tailBase = 0;
+    var tongue = mesh(new T.CapsuleGeometry(hr * 0.09, 1, 4, 8), '#ef7a8f', 0, -hr * 0.15, hr * 0.55); tongue.rotation.x = Math.PI / 2;
+    tongue.geometry.translate(0, 0.5, 0); tongue.scale.set(1, 0.001, 1); tongue.visible = false; head.add(tongue); U.tongue = tongue;
+    var legY = U.legs.map(function (l) { return l.position.y; });
+    U.hopFn = function (ph, amp) {
+      var h = amp > 0 ? Math.max(0, Math.sin(ph * 0.5)) : 0, k = Math.min(1, amp * 2), lift = h * 0.16 * k;
+      for (var i = 0; i < 4; i++) U.legs[i].position.y = legY[i] + lift;
+      if (amp <= 0) return;
+      upper.position.y += lift; upper.rotation.x = -h * 0.25 * k;
+      U.legs[2].rotation.x = U.legs[3].rotation.x = h * 1.1 * k; U.legs[0].rotation.x = U.legs[1].rotation.x = -h * 0.6 * k;
+    };
+    g.scale.setScalar(pr.s); U.scale = pr.s; g.userData = U;
+    return g;
+  }
+  function finMesh(w, h, col) {
+    var sh = new T.Shape(); sh.moveTo(0, 0); sh.lineTo(-w, h * 0.5); sh.quadraticCurveTo(-w * 0.8, 0, -w, -h * 0.5); sh.lineTo(0, 0);
+    var m = new T.Mesh(new T.ShapeGeometry(sh), toon(col, { side: T.DoubleSide })); return m;
+  }
+  function buildFish(p, pr) {
+    var bc = p.bcs || 5, bw = 0.7 + 0.06 * bc;
+    var tw = 0.11 * bw, th = 0.2 * (0.9 + 0.02 * bc), tl = 0.3, hr = 0.15, y0 = 0.62;
+    var g = new T.Group();
+    var U = { pr: pr, th: th, tl: tl, tw: tw, leg: 0.05, hr: hr, legs: [], ears: [], brows: [], cheeks: [], eyes: [], fish: true, claws: [[], []], pawY: 0, legR: 0.03, legLen: 0.1 };
+    var tank = new T.Group(); g.add(tank); U.tank = tank;
+    var W = 1.3, H = 1.15, Dp = 1.75;
+    tank.add(mesh(new T.BoxGeometry(W + 0.06, 0.08, Dp + 0.06), '#3a3f4a', 0, 0.04, 0, 1, 1, 1, 0.03));
+    tank.add(mesh(new T.BoxGeometry(W * 0.96, 0.08, Dp * 0.96), '#d9c6a0', 0, 0.12, 0));
+    var wat = new T.Mesh(new T.BoxGeometry(W * 0.97, H * 0.85, Dp * 0.97), new T.MeshToonMaterial({ color: 0x8fd0f0, gradientMap: grad(), transparent: true, opacity: 0.25, depthWrite: false }));
+    wat.position.y = 0.08 + H * 0.425; tank.add(wat);
+    var gl = new T.MeshToonMaterial({ color: 0xe6f6ff, gradientMap: grad(), transparent: true, opacity: 0.16, depthWrite: false, side: T.DoubleSide });
+    [[0, Dp / 2, 0], [0, -Dp / 2, 0], [W / 2, 0, 1], [-W / 2, 0, 1]].forEach(function (q) {
+      var pl = new T.Mesh(new T.PlaneGeometry(q[2] ? Dp : W, H), gl); pl.position.set(q[2] ? q[0] : 0, H / 2 + 0.04, q[2] ? 0 : q[1]); if (q[2]) pl.rotation.y = Math.PI / 2; tank.add(pl);
+    });
+    tank.add(mesh(new T.BoxGeometry(W + 0.06, 0.05, Dp + 0.06), '#3a3f4a', 0, H + 0.06, 0, 1, 1, 1, 0.03).translateY(0));
+    tank.children[tank.children.length - 1].scale.set(1, 1, 1);
+    [[-0.4, -0.55, 0.5], [0.42, -0.6, 0.38], [-0.45, 0.6, 0.3]].forEach(function (q) {
+      for (var j = 0; j < 3; j++) { var lf = mesh(new T.ConeGeometry(0.04, q[2], 5), j % 2 ? '#3f9a4e' : '#5fb85a', q[0] + (j - 1) * 0.06, 0.15 + q[2] / 2, q[1] + (j - 1) * 0.03); lf.rotation.z = (j - 1) * 0.25; tank.add(lf); }
+    });
+    tank.add(mesh(new T.DodecahedronGeometry(0.13, 0), '#8a8a90', 0.35, 0.2, 0.55, 1.2, 0.8, 1));
+    var upper = new T.Group(); upper.position.y = y0; g.add(upper); U.upper = upper; U.upperBase = y0;
+    var torso = mesh(sph(1), pr.col, 0, 0, 0, tw, th, tl, 0.035); upper.add(torso); U.torso = torso;
+    upper.add(mesh(sph(1), pr.col2, 0, -th * 0.4, tl * 0.05, tw * 0.9, th * 0.6, tl * 0.85));
+    [[0.4, 0.3], [0.2, -0.1], [0.55, -0.35], [0.1, 0.45], [0.35, 0.1], [0.25, -0.5]].forEach(function (q) {
+      [-1, 1].forEach(function (sd) { upper.add(mesh(sph(0.018), pr.col3, sd * tw * 0.93, q[0] * th, q[1] * tl, 0.4, 1, 1)); });
+    });
+    var df = finMesh(tl * 0.9, th * 0.5, pr.fin); df.rotation.set(0, Math.PI / 2, Math.PI / 2 + 0.15); df.position.set(0, th * 0.9, tl * 0.35); df.scale.set(1, 1, 1); upper.add(df);
+    [-1, 1].forEach(function (sd) {
+      var pf = finMesh(0.12, 0.08, pr.fin); pf.position.set(sd * tw * 0.9, -th * 0.2, tl * 0.25); pf.rotation.set(0, sd * 1.9, 0); upper.add(pf); U['pf' + sd] = pf;
+    });
+    var tail = new T.Group(); tail.position.set(0, 0, -tl * 0.92); tail.rotation.order = 'YXZ'; upper.add(tail); U.tail = tail;
+    var tf = finMesh(0.24, 0.3, pr.fin); tf.rotation.y = Math.PI / 2; tail.add(tf);
+    U.tailBase = 0;
+    for (var i = 0; i < 4; i++) { var d0 = new T.Group(); g.add(d0); U.legs.push(d0); }
+    var head = new T.Group(); head.position.set(0, th * 0.05, tl * 0.72); upper.add(head); U.head = head; U.headBase = head.position.y;
+    head.add(mesh(sph(hr), pr.col, 0, 0, 0, 0.75, 1.05, 1.0, 0.035));
+    var jaw = mesh(sph(hr * 0.22), '#b8505a', 0, -hr * 0.3, hr * 0.92, 1, 0.01, 0.6); head.add(jaw); U.jaw = jaw; U.jawR = hr * 0.22;
+    faceKit(head, U, hr, [hr * 0.6, hr * 0.25, hr * 0.42], hr * 0.24, '#1a1410', null, '#f6e7a0');
+    U.swimFn = function (t, still) {
+      var a = t * 0.55, rx = still ? 0.04 : 0.3, rz = still ? 0.06 : 0.48;
+      upper.position.x = Math.sin(a) * rx; upper.position.z = Math.cos(a) * rz;
+      upper.position.y = U.upperBase + Math.sin(t * 1.7) * 0.05;
+      upper.rotation.y = still ? 0 : Math.atan2(Math.cos(a) * rx, -Math.sin(a) * rz);
+      tail.rotation.y = Math.sin(t * 9) * 0.45;
+      if (U['pf-1']) { U['pf-1'].rotation.z = Math.sin(t * 7) * 0.4; U.pf1.rotation.z = -Math.sin(t * 7) * 0.4; }
+    };
+    g.scale.setScalar(pr.s); U.scale = pr.s; g.userData = U;
+    return g;
+  }
+  function buildHedgehog(p, pr) {
+    var bc = p.bcs || 5, bw = 0.75 + 0.05 * bc;
+    var tw = 0.34 * bw, th = 0.25 * (0.86 + 0.03 * bc), tl = 0.42, leg = 0.11, hr = 0.21;
+    var g = new T.Group();
+    var U = { pr: pr, th: th, tl: tl, tw: tw, leg: leg, hr: hr, legs: [], ears: [], brows: [], cheeks: [], eyes: [], hedgehog: true };
+    var upper = new T.Group(); upper.position.y = leg * 0.7 + th * 0.88; g.add(upper); U.upper = upper; U.upperBase = upper.position.y;
+    // Soft cream round body + dark spiky back mantle
+    var torso = mesh(sph(1), pr.col2, 0, -th * 0.06, 0, tw, th * 0.94, tl, 0.04); upper.add(torso); U.torso = torso;
+    var mantleGeo = new T.SphereGeometry(1, 20, 12, 0, Math.PI * 2, 0, Math.PI * 0.64);
+    var mantle = mesh(mantleGeo, pr.col, 0, th * 0.08, -tl * 0.1, tw * 1.04, th * 1.06, tl * 0.98, 0.035);
+    mantle.rotation.x = -0.22; upper.add(mantle);
+    // Cute layered 3D quills along back and flanks
+    var qCols = [pr.col3, pr.col, pr.col4 || '#dfd0ba'];
+    for (var qi = 0; qi < 38; qi++) {
+      var u = (qi + 0.5) / 38, phi = Math.acos(1 - 0.85 * u), theta = qi * 2.399963;
+      var qx = Math.sin(phi) * Math.cos(theta), qy = Math.cos(phi), qz = Math.sin(phi) * Math.sin(theta);
+      if (qz > 0.62 && qy < 0.52) continue;
+      var qm = mesh(new T.ConeGeometry(0.032, 0.14, 5), qCols[qi % 3], qx * tw * 0.98, qy * th * 1.0 + th * 0.06, qz * tl * 0.92 - tl * 0.1);
+      qm.rotation.set(-0.65 - qz * 0.35, 0, -qx * 0.75);
+      upper.add(qm);
+    }
+    [[-1, 1], [1, 1], [-1, -1], [1, -1]].forEach(function (lp) {
+      limb(g, U, pr, lp[0] * tw * 0.58, leg + 0.03, lp[1] * tl * 0.5, leg + 0.02, 0.042, pr.skin, lp[1] > 0, [-0.5, 0, 0.5]);
+    });
+    // Pointed cute hedgehog head, snout, round ears & button nose
+    var head = new T.Group(); head.position.set(0, -th * 0.02, tl * 0.82); upper.add(head); U.head = head; U.headBase = head.position.y;
+    head.add(mesh(sph(hr), pr.skin, 0, 0, 0, 0.96, 0.86, 1.05, 0.045));
+    var snout = mesh(new T.ConeGeometry(hr * 0.42, hr * 0.95, 12), pr.skin, 0, -hr * 0.14, hr * 0.95, 1, 0.82, 1, 0.05);
+    snout.rotation.x = Math.PI / 2; head.add(snout);
+    head.add(mesh(sph(hr * 0.15), '#221816', 0, -hr * 0.14, hr * 1.4, 1.1, 0.95, 0.95));
+    [-1, 1].forEach(function (sd) {
+      var er = mesh(sph(hr * 0.25), pr.skin, sd * hr * 0.86, hr * 0.34, -hr * 0.14, 0.42, 0.95, 0.9, 0.05);
+      er.add(mesh(sph(hr * 0.16), '#eab3b8', 0, 0, hr * 0.05, 0.5, 0.75, 0.5));
+      head.add(er);
+    });
+    var jaw = mesh(sph(hr * 0.18), '#a84a5a', 0, -hr * 0.34, hr * 0.82, 1, 0.01, 0.7); head.add(jaw); U.jaw = jaw; U.jawR = hr * 0.18;
+    faceKit(head, U, hr, [hr * 0.55, hr * 0.18, hr * 0.68], hr * 0.16, '#1a1210', '#ff8aa8', '#fffaf2');
+    var tail = new T.Group(); tail.position.set(0, -th * 0.22, -tl * 0.95); tail.rotation.order = 'YXZ'; upper.add(tail); U.tail = tail;
+    tail.add(mesh(sph(0.045), pr.skin, 0, 0.03, 0, 1, 1.1, 1, 0.06));
+    tail.rotation.x = -1.2; U.tailBase = tail.rotation.x;
+    g.scale.setScalar(pr.s); U.scale = pr.s; g.userData = U;
+    return g;
+  }
+  function buildRodent(p, pr) {
+    var kind = pr.kind || 'hamster', bc = p.bcs || 5, bw = 0.78 + 0.045 * bc;
+    var isGuinea = kind === 'guinea', isRat = kind === 'rat';
+    var tw = (isGuinea ? 0.35 : isRat ? 0.27 : 0.33) * bw;
+    var th = (isGuinea ? 0.27 : isRat ? 0.22 : 0.26) * (0.88 + 0.028 * bc);
+    var tl = isGuinea ? 0.48 : isRat ? 0.45 : 0.36;
+    var leg = isRat ? 0.12 : 0.10;
+    var hr = isGuinea ? 0.24 : isRat ? 0.20 : 0.22;
+    var g = new T.Group();
+    var U = { pr: pr, th: th, tl: tl, tw: tw, leg: leg, hr: hr, legs: [], ears: [], brows: [], cheeks: [], eyes: [], rodent: true, rodentKind: kind };
+    var upper = new T.Group(); upper.position.y = leg * 0.7 + th * 0.88; g.add(upper); U.upper = upper; U.upperBase = upper.position.y;
+
+    // Body: cream belly + species-specific coat markings
+    var baseBodyCol = isGuinea ? pr.col2 : (isRat ? pr.col2 : pr.col);
+    var torso = mesh(sph(1), baseBodyCol, 0, -th * 0.04, 0, tw, th * 0.96, tl, 0.04); upper.add(torso); U.torso = torso;
+    if (isGuinea) {
+      // Tri-color guinea pig patches (warm ginger saddle + dark chocolate rump patch)
+      upper.add(mesh(sph(1), pr.col, tw * 0.22, th * 0.18, tl * 0.12, tw * 0.88, th * 0.82, tl * 0.56, 0.04));
+      upper.add(mesh(sph(1), pr.col3, -tw * 0.24, th * 0.12, -tl * 0.38, tw * 0.78, th * 0.76, tl * 0.52, 0.04));
+    } else if (isRat) {
+      // Hooded fancy rat dark shoulder/back saddle patch
+      upper.add(mesh(sph(1), pr.col, 0, th * 0.18, tl * 0.44, tw * 0.96, th * 0.84, tl * 0.46, 0.04));
+      upper.add(mesh(sph(1), pr.col, 0, th * 0.44, -tl * 0.05, tw * 0.42, th * 0.56, tl * 0.62, 0.04));
+    } else {
+      // Hamster cream belly + iconic dorsal stripe
+      upper.add(mesh(sph(1), pr.col2, 0, -th * 0.26, tl * 0.04, tw * 0.88, th * 0.72, tl * 0.86, 0.04));
+      if (pr.col3) upper.add(mesh(sph(1), pr.col3, 0, th * 0.86, -tl * 0.04, tw * 0.18, th * 0.14, tl * 0.76, 0.03));
+    }
+
+    // Short cute paws
+    var pawCol = pr.skin || '#f2b5c0';
+    [[-1, 1], [1, 1], [-1, -1], [1, -1]].forEach(function (lp) {
+      limb(g, U, pr, lp[0] * tw * 0.56, leg + 0.03, lp[1] * tl * 0.48, leg + 0.02, 0.042, pawCol, lp[1] > 0, [-0.5, 0, 0.5]);
+    });
+
+    // Head, snout, ears, cheeks & whiskers
+    var head = new T.Group(); head.position.set(0, isRat ? th * 0.04 : th * 0.02, tl * (isGuinea ? 0.78 : isRat ? 0.86 : 0.76));
+    upper.add(head); U.head = head; U.headBase = head.position.y;
+    var headCol = isRat ? pr.col : pr.col;
+    head.add(mesh(sph(hr), headCol, 0, 0, 0, isGuinea ? 1.02 : isRat ? 0.92 : 1.04, isGuinea ? 0.92 : 0.9, isRat ? 1.12 : 0.96, 0.045));
+
+    if (isGuinea) {
+      // White blaze down forehead + plump lower snout
+      head.add(mesh(sph(hr * 0.48), pr.col2, 0, -hr * 0.04, hr * 0.72, 0.72, 0.96, 0.62, 0.04));
+      head.add(mesh(sph(hr * 0.46), pr.col2, 0, -hr * 0.22, hr * 0.78, 1.12, 0.76, 0.72, 0.04));
+      head.add(mesh(sph(hr * 0.14), pawCol, 0, -hr * 0.16, hr * 1.14, 1.15, 0.85, 0.75));
+      // Soft folded petal ears
+      [-1, 1].forEach(function (sd) {
+        var er = mesh(sph(hr * 0.34), pr.col3, sd * hr * 0.92, hr * 0.34, -hr * 0.08, 0.32, 0.88, 0.95, 0.05);
+        er.rotation.z = sd * 0.58; er.rotation.y = sd * 0.25;
+        er.add(mesh(sph(hr * 0.22), pawCol, 0, -hr * 0.02, hr * 0.05, 0.36, 0.72, 0.6));
+        head.add(er); U.ears.push(er);
+      });
+    } else if (isRat) {
+      // Pointed cute rat muzzle + pink nose + large rounded pink ears
+      var snout = mesh(new T.ConeGeometry(hr * 0.44, hr * 1.05, 12), pr.col, 0, -hr * 0.12, hr * 0.95, 1, 0.82, 1, 0.045);
+      snout.rotation.x = Math.PI / 2; head.add(snout);
+      head.add(mesh(sph(hr * 0.14), pawCol, 0, -hr * 0.12, hr * 1.46, 1.1, 0.92, 0.9));
+      [-1, 1].forEach(function (sd) {
+        var er = mesh(sph(hr * 0.44), pawCol, sd * hr * 0.76, hr * 0.64, -hr * 0.18, 0.28, 1.0, 0.96, 0.04);
+        er.rotation.z = -sd * 0.38; er.rotation.y = sd * 0.35;
+        er.add(mesh(sph(hr * 0.3), '#f6cbd4', 0, 0, hr * 0.04, 0.35, 0.8, 0.7));
+        head.add(er); U.ears.push(er);
+      });
+    } else {
+      // Hamster puffy cheek pouches, cute nose & perky small round ears
+      [-1, 1].forEach(function (sd) {
+        head.add(mesh(sph(hr * 0.42), pr.col2, sd * hr * 0.52, -hr * 0.22, hr * 0.56, 1.05, 0.86, 0.86, 0.045));
+      });
+      head.add(mesh(sph(hr * 0.28), pr.col2, 0, -hr * 0.18, hr * 0.82, 1.08, 0.82, 0.74, 0.04));
+      head.add(mesh(sph(hr * 0.12), pawCol, 0, -hr * 0.1, hr * 1.04, 1.15, 0.85, 0.8));
+      [-1, 1].forEach(function (sd) {
+        var er = mesh(sph(hr * 0.26), pr.col, sd * hr * 0.74, hr * 0.7, -hr * 0.1, 0.36, 0.96, 0.92, 0.05);
+        er.rotation.z = -sd * 0.32;
+        er.add(mesh(sph(hr * 0.17), pawCol, 0, 0, hr * 0.05, 0.42, 0.75, 0.5));
+        head.add(er); U.ears.push(er);
+      });
+    }
+    // Delicate whiskers
+    [-1, 1].forEach(function (sd) {
+      [-0.14, 0.08].forEach(function (wy) {
+        var wh = mesh(new T.CylinderGeometry(0.004, 0.003, hr * 0.7, 5), '#ffffff', sd * hr * 0.58, -hr * 0.18 + wy * hr, hr * (isRat ? 1.1 : 0.85));
+        wh.rotation.z = Math.PI / 2 + sd * (wy * 1.4); wh.rotation.y = -sd * 0.22;
+        head.add(wh);
+      });
+    });
+
+    var jaw = mesh(sph(hr * 0.16), '#a84a5a', 0, -hr * 0.32, hr * 0.78, 1, 0.01, 0.7); head.add(jaw); U.jaw = jaw; U.jawR = hr * 0.16;
+    faceKit(head, U, hr, [hr * 0.52, hr * 0.18, hr * 0.68], hr * 0.16, '#141010', '#ff8aa8', '#fffaf2');
+
+    // Tail: long sleek pink rat tail vs tiny hamster puff vs guinea pig stub
+    var tail = new T.Group(); tail.position.set(0, -th * 0.18, -tl * 0.94); tail.rotation.order = 'YXZ'; upper.add(tail); U.tail = tail;
+    if (isRat) {
+      for (var ti = 0; ti < 5; ti++) {
+        var r0 = 0.036 * (1 - ti * 0.14), r1 = 0.036 * (1 - (ti + 1) * 0.14);
+        var seg = mesh(new T.CylinderGeometry(r1, r0, 0.12, 8), pawCol, 0, ti * 0.012 - 0.02, -0.06 - ti * 0.11);
+        seg.rotation.x = Math.PI / 2 - 0.12 + ti * 0.05;
+        tail.add(seg);
+      }
+      tail.rotation.x = 0.08;
+    } else if (isGuinea) {
+      tail.add(mesh(sph(0.032), pr.col3, 0, 0, 0, 1, 0.9, 0.8));
+      tail.rotation.x = -1.2;
+    } else {
+      tail.add(mesh(sph(0.052), pr.col2, 0, 0.03, -0.02, 1, 1.05, 1.05, 0.05));
+      tail.rotation.x = -1.1;
+    }
+    U.tailBase = tail.rotation.x;
+    g.scale.setScalar(pr.s); U.scale = pr.s; g.userData = U;
+    return g;
+  }
+  function buildFerret(p, pr) {
+    var bc = p.bcs || 5, bw = 0.78 + 0.045 * bc;
+    var tw = 0.23 * bw, th = 0.21 * (0.88 + 0.028 * bc), tl = 0.66, leg = 0.16, hr = 0.20;
+    var g = new T.Group();
+    var U = { pr: pr, th: th, tl: tl, tw: tw, leg: leg, hr: hr, legs: [], ears: [], brows: [], cheeks: [], eyes: [], ferret: true };
+    var upper = new T.Group(); upper.position.y = leg * 0.72 + th * 0.92; g.add(upper); U.upper = upper; U.upperBase = upper.position.y;
+
+    // 長身柔韌的貂軀幹（奶油底毛＋淺棕背毛＋奶白腹部）
+    var torso = mesh(sph(1), pr.col, 0, 0, 0, tw, th, tl, 0.04); upper.add(torso); U.torso = torso;
+    upper.add(mesh(sph(1), pr.col2, 0, -th * 0.26, tl * 0.05, tw * 0.86, th * 0.72, tl * 0.88, 0.035));
+    upper.add(mesh(sph(1), pr.col4, 0, th * 0.28, -tl * 0.08, tw * 0.84, th * 0.68, tl * 0.72, 0.035));
+    // 細長微仰的頸部
+    var neck = mesh(new T.CapsuleGeometry(tw * 0.68, tl * 0.28, 6, 12), pr.col, 0, th * 0.34, tl * 0.78, 1, 1, 1, 0.045);
+    neck.rotation.x = Math.PI / 2 - 0.55; upper.add(neck);
+
+    // 四隻深巧克力色短腿與小腳掌（經典重點色雪貂）
+    [[-1, 1], [1, 1], [-1, -1], [1, -1]].forEach(function (lp) {
+      limb(g, U, pr, lp[0] * tw * 0.68, leg + 0.04, lp[1] * tl * 0.54, leg + 0.03, 0.046, pr.col3, lp[1] > 0, [-0.55, 0, 0.55]);
+    });
+
+    // 頭部：經典雪貂小盜賊眼罩（bandit mask）、奶油吻部、粉紅小鼻、圓潤小耳、白鬍鬚
+    var head = new T.Group(); head.position.set(0, th * 0.68, tl * 0.96);
+    upper.add(head); U.head = head; U.headBase = head.position.y;
+    head.add(mesh(sph(hr), pr.col2, 0, 0, 0, 0.96, 0.86, 1.06, 0.045));
+    // 頭頂淺棕毛暈
+    head.add(mesh(sph(hr * 0.78), pr.col4, 0, hr * 0.26, -hr * 0.22, 1.05, 0.82, 0.96, 0.04));
+    // 標誌性深色眼罩（左、右眼罩＋鼻樑橫帶）
+    var maskBridge = mesh(sph(hr * 0.44), pr.col3, 0, hr * 0.14, hr * 0.68, 1.55, 0.58, 0.62, 0.03);
+    maskBridge.userData = { part: 'ferret_mask' };
+    head.add(maskBridge);
+    [-1, 1].forEach(function (sd) {
+      var mk = mesh(sph(hr * 0.34), pr.col3, sd * hr * 0.48, hr * 0.12, hr * 0.58, 1.05, 0.88, 0.78, 0.03);
+      mk.userData = { part: 'ferret_mask' };
+      head.add(mk);
+    });
+    // 尖巧奶油吻部與粉紅小鼻頭
+    head.add(mesh(sph(hr * 0.44), pr.col2, 0, -hr * 0.14, hr * 0.88, 0.92, 0.76, 1.06, 0.04));
+    head.add(mesh(sph(hr * 0.14), pr.skin, 0, -hr * 0.08, hr * 1.32, 1.15, 0.88, 0.85));
+    // 圓潤小耳朵（深色耳背＋奶油耳緣＋粉紅耳內）
+    [-1, 1].forEach(function (sd) {
+      var er = mesh(sph(hr * 0.28), pr.col3, sd * hr * 0.74, hr * 0.62, -hr * 0.14, 0.42, 0.96, 0.92, 0.045);
+      er.rotation.z = -sd * 0.34;
+      er.add(mesh(sph(hr * 0.22), pr.col2, 0, 0, hr * 0.03, 0.48, 0.86, 0.78));
+      er.add(mesh(sph(hr * 0.15), pr.skin, 0, -hr * 0.02, hr * 0.06, 0.46, 0.72, 0.55));
+      head.add(er); U.ears.push(er);
+    });
+    // 細長白鬍鬚
+    [-1, 1].forEach(function (sd) {
+      [-0.14, 0.06].forEach(function (wy) {
+        var wh = mesh(new T.CylinderGeometry(0.004, 0.003, hr * 0.78, 5), '#ffffff', sd * hr * 0.52, -hr * 0.14 + wy * hr, hr * 1.02);
+        wh.rotation.z = Math.PI / 2 + sd * (wy * 1.3); wh.rotation.y = -sd * 0.22;
+        head.add(wh);
+      });
+    });
+
+    var jaw = mesh(sph(hr * 0.16), '#a84a5a', 0, -hr * 0.30, hr * 0.88, 1, 0.01, 0.75); head.add(jaw); U.jaw = jaw; U.jawR = hr * 0.16;
+    faceKit(head, U, hr, [hr * 0.48, hr * 0.16, hr * 0.72], hr * 0.15, '#141010', '#ff8aa8', '#f6efe4');
+
+    // 長而蓬鬆、尾端深巧克力色的貂尾
+    var tail = new T.Group(); tail.position.set(0, -th * 0.06, -tl * 0.94); tail.rotation.order = 'YXZ'; upper.add(tail); U.tail = tail;
+    for (var ti = 0; ti < 4; ti++) {
+      var tr = 0.085 * (1 - ti * 0.14);
+      var tcol = ti >= 2 ? pr.col3 : pr.col4;
+      var seg = mesh(new T.CapsuleGeometry(tr, 0.14, 5, 10), tcol, 0, ti * 0.03, -0.08 - ti * 0.14, 1, 1, 1, 0.04);
+      seg.rotation.x = Math.PI / 2 - 0.18 + ti * 0.08;
+      tail.add(seg);
+    }
+    tail.rotation.x = 0.12; U.tailBase = tail.rotation.x;
+    g.scale.setScalar(pr.s); U.scale = pr.s; g.userData = U;
+    return g;
+  }
+  function buildIguana(p, pr) {
+    var bc = p.bcs || 5, bw = 0.72 + 0.055 * bc;
+    var tw = 0.21 * bw, th = 0.16 * (0.86 + 0.03 * bc), tl = 0.48, leg = 0.19, hr = 0.18;
+    var g = new T.Group();
+    var U = { pr: pr, th: th, tl: tl, tw: tw, leg: leg, hr: hr, legs: [], ears: [], brows: [], cheeks: [], eyes: [], reptile: true, iguana: true };
+    var upper = new T.Group(); upper.position.y = leg * 0.76 + th * 0.68; g.add(upper); U.upper = upper; U.upperBase = upper.position.y;
+
+    // 翠綠厚實身軀＋淺嫩綠腹部＋深綠體側斑紋
+    var torso = mesh(sph(1), pr.col, 0, 0, 0, tw, th, tl, 0.04); upper.add(torso); U.torso = torso;
+    upper.add(mesh(sph(1), pr.col2, 0, -th * 0.34, tl * 0.02, tw * 0.90, th * 0.68, tl * 0.92));
+    [-0.36, 0.02, 0.38].forEach(function (zf) {
+      [-1, 1].forEach(function (sd) {
+        var stripe = mesh(sph(1), pr.col3, sd * tw * 0.86, th * 0.14, zf * tl, tw * 0.18, th * 0.52, tl * 0.08);
+        stripe.rotation.z = sd * 0.18;
+        upper.add(stripe);
+      });
+    });
+
+    // 標誌性背脊棘刺冠（從頸背一路延伸至尾根）
+    for (var si = 0; si < 8; si++) {
+      var u = si / 7;
+      var spZ = tl * (0.76 - u * 1.56);
+      var spH = 0.075 + 0.048 * Math.sin(u * Math.PI * 0.85 + 0.2);
+      var spR = 0.026 * (1 - u * 0.22);
+      var spY = th * (0.92 - Math.abs(u - 0.35) * 0.28) + spH * 0.42;
+      var spine = mesh(new T.ConeGeometry(spR, spH, 5), pr.col4, 0, spY, spZ, 0.65, 1, 1.15, 0.04);
+      spine.rotation.x = -0.32 - u * 0.16;
+      spine.userData = { part: 'iguana_crest' };
+      upper.add(spine);
+    }
+
+    // 強壯外張爬蟲四肢＋長爪四趾
+    [[-1, 1], [1, 1], [-1, -1], [1, -1]].forEach(function (lp) {
+      var pv = limb(g, U, pr, lp[0] * tw * 0.96, leg * 0.94, lp[1] * tl * 0.56, leg, 0.040, pr.skin, lp[1] > 0, [-0.95, -0.32, 0.32, 0.95]);
+      pv.children[0].rotation.z = -lp[0] * 0.42;
+      pv.children[0].position.x = lp[0] * leg * 0.18;
+    });
+
+    // 昂揚頸部、方潤蜥蜴頭、標誌性喉垂 (dewlap) 與頰下大型圓鱗 (subtympanic scale)
+    var head = new T.Group(); head.position.set(0, th * 0.52, tl * 0.96); upper.add(head); U.head = head; U.headBase = head.position.y;
+    var neck = mesh(new T.CapsuleGeometry(hr * 0.52, hr * 0.72, 4, 10), pr.col, 0, -hr * 0.28, -hr * 0.62, 1, 1, 1, 0.04);
+    neck.rotation.x = Math.PI / 2 - 0.45; head.add(neck);
+    head.add(mesh(sph(hr), pr.col, 0, 0, 0, 0.96, 0.76, 1.24, 0.045));
+    // 略微收窄的吻部與鼻孔
+    head.add(mesh(sph(hr * 0.62), pr.col, 0, -hr * 0.06, hr * 0.76, 0.96, 0.78, 0.95, 0.04));
+    [-1, 1].forEach(function (sd) {
+      head.add(mesh(sph(hr * 0.06), pr.col3, sd * hr * 0.26, hr * 0.04, hr * 1.24));
+    });
+    // 頸部小棘刺
+    for (var ni = 0; ni < 3; ni++) {
+      var nsp = mesh(new T.ConeGeometry(hr * 0.11, hr * (0.34 - ni * 0.04), 5), pr.col4, 0, hr * (0.76 - ni * 0.06), -hr * (0.28 + ni * 0.30), 0.65, 1, 1.1);
+      nsp.rotation.x = -0.38;
+      nsp.userData = { part: 'iguana_crest' };
+      head.add(nsp);
+    }
+    // 喉垂（Dewlap）：下巴至喉部垂掛的肉垂＋下緣小鋸齒
+    var dewlap = mesh(sph(hr * 0.72), pr.col2, 0, -hr * 0.86, hr * 0.02, 0.24, 0.95, 0.86, 0.04);
+    dewlap.userData = { part: 'iguana_dewlap' };
+    head.add(dewlap);
+    var dewEdge = mesh(sph(hr * 0.58), pr.col, 0, -hr * 0.72, hr * 0.06, 0.30, 0.78, 0.76);
+    dewEdge.userData = { part: 'iguana_dewlap' };
+    head.add(dewEdge);
+    for (var di = 0; di < 4; di++) {
+      var dsp = mesh(new T.ConeGeometry(hr * 0.07, hr * 0.18, 4), pr.col4, 0, -hr * (1.36 - Math.abs(di - 1.5) * 0.12), hr * (0.38 - di * 0.26));
+      dsp.rotation.x = Math.PI + 0.22;
+      dsp.userData = { part: 'iguana_dewlap' };
+      head.add(dsp);
+    }
+    // 頰下大圓鱗（Subtympanic scale）：綠鬣蜥最具辨識度的左右大圓鱗片
+    [-1, 1].forEach(function (sd) {
+      var ring = mesh(new T.CylinderGeometry(hr * 0.29, hr * 0.29, hr * 0.06, 14), pr.col3, sd * hr * 0.88, -hr * 0.26, -hr * 0.22);
+      ring.rotation.z = Math.PI / 2;
+      ring.userData = { part: 'iguana_subtympanic' };
+      head.add(ring);
+      var disc = mesh(new T.CylinderGeometry(hr * 0.23, hr * 0.23, hr * 0.075, 14), pr.col2, sd * hr * 0.90, -hr * 0.26, -hr * 0.22);
+      disc.rotation.z = Math.PI / 2;
+      disc.userData = { part: 'iguana_subtympanic' };
+      head.add(disc);
+    });
+
+    var jaw = mesh(sph(hr * 0.30), '#e58894', 0, -hr * 0.28, hr * 0.82, 1.25, 0.01, 0.72); head.add(jaw); U.jaw = jaw; U.jawR = hr * 0.30;
+    faceKit(head, U, hr, [hr * 0.64, hr * 0.26, hr * 0.42], hr * 0.21, '#1c1812', null, '#e9c64b');
+
+    // 修長帶深綠環紋的鞭狀鬣蜥長尾
+    var tail = new T.Group(); tail.position.set(0, -th * 0.04, -tl * 0.94); tail.rotation.order = 'YXZ'; upper.add(tail); U.tail = tail;
+    for (var ti = 0; ti < 5; ti++) {
+      var tr = tw * (0.48 - ti * 0.072);
+      var segLen = 0.16 + ti * 0.015;
+      var tcol = ti % 2 === 1 ? pr.col3 : pr.col;
+      var seg = mesh(new T.CapsuleGeometry(Math.max(0.022, tr), segLen, 5, 10), tcol, 0, -ti * 0.012, -0.09 - ti * 0.17, 1, 1, 1, 0.04);
+      seg.rotation.x = Math.PI / 2 + 0.04;
+      seg.userData = { part: 'iguana_tail' };
+      tail.add(seg);
+    }
+    tail.rotation.x = -0.06; U.tailBase = tail.rotation.x;
+    g.scale.setScalar(pr.s); U.scale = pr.s; g.userData = U;
+    return g;
+  }
+  var SP_OUTFIT = {
+    dog:      { hat: 0.8,  hs: 1,    cy: -0.5,  cz: -0.22, sx: 0.93, sy: 0.93, rx: 1.15, by: -0.9,  bz: 0.28, wingY: 0.92, wingZ: 0.05, wingS: 1.0,  eyeY: 0.12, eyeZ: 0.96, eyeW: 0.95, chestY: -0.82, chestZ: 0.36 },
+    cat:      { hat: 0.8,  hs: 1,    cy: -0.5,  cz: -0.22, sx: 0.93, sy: 0.93, rx: 1.15, by: -0.9,  bz: 0.28, wingY: 0.92, wingZ: 0.05, wingS: 1.0,  eyeY: 0.12, eyeZ: 0.96, eyeW: 0.95, chestY: -0.82, chestZ: 0.36 },
+    bird:     { hat: 0.82, hs: 0.9,  cy: -0.55, cz: -0.12, sx: 0.85, sy: 0.85, rx: 1.15, by: -0.9,  bz: 0.28, wingY: 0.45, wingZ: -0.55, wingS: 0.85, eyeY: 0.15, eyeZ: 0.92, eyeW: 1.05, chestY: -0.8,  chestZ: 0.35 },
+    turtle:   { hat: 0.62, hs: 0.9,  cy: -0.2,  cz: -0.8,  sx: 0.7,  sy: 0.62, rx: 0,    by: -0.82, bz: -0.8, wingY: 1.35, wingZ: -0.05, wingS: 0.95, eyeY: 0.28, eyeZ: 1.05, eyeW: 0.95, chestY: -0.78, chestZ: -0.65 },
+    hedgehog: { hat: 0.68, hs: 0.85, cy: -0.15, cz: -0.62, sx: 0.88, sy: 0.75, rx: 0.2,  by: -0.78, bz: -0.42, wingY: 1.12, wingZ: -0.08, wingS: 0.9,  eyeY: 0.18, eyeZ: 0.96, eyeW: 0.98, chestY: -0.68, chestZ: -0.25 },
+    ferret:   { hat: 0.72, hs: 0.88, cy: -0.42, cz: -0.35, sx: 0.88, sy: 0.82, rx: 0.85, by: -0.82, bz: -0.12, wingY: 1.02, wingZ: 0.02,  wingS: 0.92, eyeY: 0.16, eyeZ: 0.98, eyeW: 0.96, chestY: -0.76, chestZ: 0.10 },
+    rodent:   { hat: 0.72, hs: 0.88, cy: -0.2,  cz: -0.58, sx: 0.9,  sy: 0.78, rx: 0.3,  by: -0.78, bz: -0.35, wingY: 1.05, wingZ: -0.04, wingS: 0.9,  eyeY: 0.18, eyeZ: 0.96, eyeW: 0.98, chestY: -0.70, chestZ: -0.20 },
+    gecko:    { hat: 0.42, hs: 0.85, cy: -0.05, cz: -0.8,  sx: 0.8,  sy: 0.5,  rx: 0,    by: -0.56, bz: -0.8, wingY: 0.95, wingZ: 0.0,  wingS: 0.85, eyeY: 0.26, eyeZ: 0.95, eyeW: 1.05, chestY: -0.52, chestZ: -0.6 },
+    iguana:   { hat: 0.56, hs: 0.88, cy: -0.25, cz: -0.58, sx: 0.84, sy: 0.68, rx: 0.45, by: -0.68, bz: -0.45, wingY: 1.05, wingZ: -0.02, wingS: 0.90, eyeY: 0.24, eyeZ: 0.96, eyeW: 1.02, chestY: -0.64, chestZ: -0.35 },
+    frog:     { hat: 0.42, hs: 0.75, cy: -0.05, cz: -0.7,  sx: 0.85, sy: 0.46, rx: 0,    by: -0.52, bz: -0.7, wingY: 0.92, wingZ: -0.15, wingS: 0.9,  eyeY: 0.52, eyeZ: 0.68, eyeW: 0.95, chestY: -0.45, chestZ: -0.52 },
+    fish:     { hat: 0.88, hs: 0.8,  cy: 0,     cz: -0.65, sx: 0.6,  sy: 0.85, rx: 0,    by: -0.88, bz: -0.65, wingY: 0.82, wingZ: -0.05, wingS: 0.75, eyeY: 0.24, eyeZ: 0.86, eyeW: 0.95, chestY: -0.82, chestZ: -0.48 }
+  };
+  function addOutfitAnim(U, fn) {
+    if (!U.outfitAnims) {
+      U.outfitAnims = [];
+      U.outfitAnim = function (t, dt) {
+        for (var i = 0; i < U.outfitAnims.length; i++) U.outfitAnims[i](t, dt);
+      };
+    }
+    U.outfitAnims.push(fn);
+  }
+  function addBodyWrap(U, sp, mat, zOff, lenRatio, scMul) {
+    var mam = sp === 'dog' || sp === 'cat', s = scMul || 1.05;
+    if (mam) {
+      var cg = new T.CylinderGeometry(1, 1, 1, 24, 1, true); cg.rotateX(Math.PI / 2);
+      var m = mesh(cg, mat, 0, 0.005, U.tl * (zOff == null ? 0.1 : zOff), U.tw * s, U.th * s, U.tl * (lenRatio || 0.5));
+      U.upper.add(m); return m;
+    } else if (U.torso) {
+      var half = sp === 'turtle', rg = new T.CylinderGeometry(1, 1, 1, 24, 1, true, half ? Math.PI / 2 : 0, half ? Math.PI : Math.PI * 2); rg.rotateX(Math.PI / 2);
+      var m2 = mesh(rg, mat, 0, 0, zOff == null ? 0.15 : zOff, s, s, lenRatio || 0.34);
+      U.torso.add(m2); return m2;
+    }
+    return null;
+  }
+  function sparkleStarGeo(r) {
+    var sh = new T.Shape();
+    for (var i = 0; i < 8; i++) {
+      var a = i * Math.PI / 4, rad = i % 2 === 0 ? r : r * 0.24;
+      if (i === 0) sh.moveTo(Math.cos(a) * rad, Math.sin(a) * rad);
+      else sh.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
+    }
+    sh.closePath();
+    return new T.ShapeGeometry(sh);
+  }
+  function addSparkles(U, count, colors, radMul) {
+    var list = U.sparkles || (U.sparkles = []);
+    var cols = colors || [0xfff6a8, 0xffd740, 0xffffff, 0xffc107];
+    var rx = Math.max(0.22, U.tw * (radMul || 1.45)), ry = Math.max(0.24, U.th * 1.5), rz = Math.max(0.26, U.tl * (radMul || 1.35));
+    var dotR = Math.max(0.018, Math.min(U.tw, U.th) * 0.095);
+    var starG = sparkleStarGeo(dotR * 1.9), orbG = new T.SphereGeometry(dotR, 6, 5);
+    var grp = new T.Group(); U.upper.add(grp);
+    for (var i = 0; i < count; i++) {
+      var ang = i * 2.399963, elev = ((i % 7) / 6 - 0.32) * 1.7;
+      var bx = Math.cos(ang) * rx * (0.78 + (i % 3) * 0.16);
+      var by = elev * ry + U.th * 0.35;
+      var bz = Math.sin(ang) * rz * (0.78 + ((i + 1) % 3) * 0.16);
+      var isStar = i % 2 === 0;
+      var mat = new T.MeshBasicMaterial({ color: cols[i % cols.length], transparent: true, opacity: 0.9, side: T.DoubleSide, depthWrite: false });
+      var m = new T.Mesh(isStar ? starG : orbG, mat);
+      m.position.set(bx, by, bz);
+      grp.add(m);
+      list.push({
+        m: m, bx: bx, by: by, bz: bz,
+        phase: i * 0.93, speed: 3.2 + (i % 5) * 0.85,
+        bob: Math.max(0.03, ry * 0.14), spin: 1.6 + (i % 4) * 0.5,
+        baseScale: 0.8 + (i % 3) * 0.22, orbit: (i % 2 ? 1 : -1) * 0.25
+      });
+    }
+    addOutfitAnim(U, function (t) {
+      for (var j = 0; j < list.length; j++) {
+        var s = list[j];
+        var tw = 0.5 + 0.5 * Math.sin(t * s.speed + s.phase);
+        var sc = s.baseScale * (0.2 + 1.25 * tw * tw);
+        s.m.scale.setScalar(sc);
+        if (s.m.material) s.m.material.opacity = 0.18 + 0.82 * tw;
+        var ca = Math.cos(t * s.orbit), sa = Math.sin(t * s.orbit);
+        s.m.position.set(s.bx * ca - s.bz * sa, s.by + Math.sin(t * 1.9 + s.phase) * s.bob, s.bx * sa + s.bz * ca);
+        s.m.rotation.y = t * s.spin + s.phase;
+        s.m.rotation.z = t * s.spin * 0.5;
+      }
+    });
+  }
+  function goldGear(U, sp) {
+    var hr = U.hr, head = U.head, k = SP_OUTFIT[sp] || SP_OUTFIT.dog, hs = k.hs;
+    var gMat = toon('#ffd34a', { side: T.DoubleSide }); gMat.emissive = new T.Color(0x996b00);
+    var gBright = toon('#ffe97a', { side: T.DoubleSide }); gBright.emissive = new T.Color(0xb8860b);
+    var wMat = toon('#fffdf5', { side: T.DoubleSide });
+    var ruby = toon('#e63946', { side: T.DoubleSide }); ruby.emissive = new T.Color(0x660011);
+    var mam = sp === 'dog' || sp === 'cat';
+    if (mam) {
+      addBodyWrap(U, sp, gMat, 0.1, 0.54, 1.055);
+      addBodyWrap(U, sp, wMat, -0.17, 0.06, 1.075);
+      addBodyWrap(U, sp, wMat, 0.37, 0.06, 1.075);
+      addBodyWrap(U, sp, ruby, 0.1, 0.1, 1.07);
+      [-1, 1].forEach(function (sd) {
+        U.upper.add(mesh(sph(Math.min(U.tw, U.th) * 0.14), ruby, sd * U.tw * 1.08, 0.02, U.tl * 0.1, 0.5, 1, 1));
+        U.upper.add(mesh(sph(Math.min(U.tw, U.th) * 0.09), gBright, sd * U.tw * 1.08, 0.02, U.tl * 0.25, 0.5, 1, 1));
+        U.upper.add(mesh(sph(Math.min(U.tw, U.th) * 0.09), gBright, sd * U.tw * 1.08, 0.02, -U.tl * 0.05, 0.5, 1, 1));
+      });
+    } else {
+      addBodyWrap(U, sp, gMat, 0.15, 0.34, 1.045);
+      addBodyWrap(U, sp, wMat, -0.02, 0.06, 1.065);
+      addBodyWrap(U, sp, wMat, 0.32, 0.06, 1.065);
+      addBodyWrap(U, sp, ruby, 0.15, 0.08, 1.06);
+    }
+    var col = mesh(new T.TorusGeometry(1, 0.12, 8, 28), gBright, 0, k.cy * hr, k.cz * hr, k.sx * hr, k.sy * hr, Math.min(k.sx, k.sy) * hr * 0.75);
+    col.rotation.x = k.rx; head.add(col);
+    var bx = k.rx ? k.by * hr : (k.cy - k.sy) * hr - hr * 0.04, bz = k.rx ? k.bz * hr : k.cz * hr;
+    head.add(mesh(T.OctahedronGeometry ? new T.OctahedronGeometry(hr * 0.14) : sph(hr * 0.14), ruby, 0, bx, bz + hr * 0.05, 0.9, 1.2, 0.7));
+    var crown = new T.Group(); crown.position.set(0, k.hat * hr, -hr * 0.02);
+    var crR = hr * 0.38 * hs;
+    crown.add(mesh(new T.CylinderGeometry(crR * 1.08, crR * 0.92, hr * 0.24 * hs, 16, 1, true), gMat, 0, hr * 0.12 * hs, 0));
+    var baseRing = mesh(new T.TorusGeometry(crR * 0.95, hr * 0.05 * hs, 6, 18), gBright, 0, hr * 0.02 * hs, 0); baseRing.rotation.x = Math.PI / 2; crown.add(baseRing);
+    for (var ci = 0; ci < 5; ci++) {
+      var ca = ci * Math.PI * 2 / 5;
+      crown.add(mesh(new T.ConeGeometry(crR * 0.26, hr * 0.34 * hs, 4), gBright, Math.cos(ca) * crR * 0.92, hr * 0.36 * hs, Math.sin(ca) * crR * 0.92));
+      crown.add(mesh(sph(hr * 0.055 * hs), ci % 2 === 0 ? '#ff3b5c' : '#40d9ff', Math.cos(ca) * crR * 0.96, hr * 0.52 * hs, Math.sin(ca) * crR * 0.96));
+    }
+    crown.add(mesh(sph(hr * 0.075 * hs), '#ff3b5c', 0, hr * 0.16 * hs, crR * 1.02));
+    head.add(crown);
+    addSparkles(U, 22, [0xfff6a8, 0xffd740, 0xffffff, 0xffc107], 1.48);
+  }
+  function morphoWing(sd, ws) {
+    var pv = new T.Group();
+    function shapeGeo(pts, scaleX, scaleY) {
+      var sh = new T.Shape();
+      sh.moveTo(0, 0);
+      for (var i = 0; i < pts.length; i++) sh.lineTo(pts[i][0] * sd * ws * scaleX, pts[i][1] * ws * scaleY);
+      sh.closePath();
+      return new T.ShapeGeometry(sh);
+    }
+    var forePts = [[0.18, 0.25], [0.55, 0.68], [0.98, 0.84], [1.18, 0.65], [1.12, 0.28], [0.85, 0.02], [0.35, -0.05]];
+    var hindPts = [[0.32, 0.02], [0.82, -0.04], [0.95, -0.34], [0.76, -0.68], [0.42, -0.78], [0.16, -0.52], [0.06, -0.18]];
+    var blkMat = toon('#15161f', { side: T.DoubleSide });
+    var blueMat = toon('#008cff', { side: T.DoubleSide }); blueMat.emissive = new T.Color(0x004499);
+    var cyanMat = toon('#42d9ff', { side: T.DoubleSide }); cyanMat.emissive = new T.Color(0x0077bb);
+    var dotMat = new T.MeshBasicMaterial({ color: 0xffffff, side: T.DoubleSide });
+
+    // Outer black Morpho border
+    pv.add(new T.Mesh(shapeGeo(forePts, 1.0, 1.0), blkMat));
+    pv.add(new T.Mesh(shapeGeo(hindPts, 1.0, 1.0), blkMat));
+    // Iridescent royal-blue inner wing (front & back faces so visible from all angles)
+    [-0.008, 0.008].forEach(function (dz) {
+      var fm = new T.Mesh(shapeGeo(forePts, 0.86, 0.86), blueMat); fm.position.z = dz; pv.add(fm);
+      var hm = new T.Mesh(shapeGeo(hindPts, 0.85, 0.85), blueMat); hm.position.z = dz; pv.add(hm);
+    });
+    // Bright cyan iridescent sheen near center
+    [-0.014, 0.014].forEach(function (dz) {
+      var fc = new T.Mesh(shapeGeo(forePts, 0.62, 0.62), cyanMat); fc.position.z = dz; pv.add(fc);
+      var hc = new T.Mesh(shapeGeo(hindPts, 0.6, 0.6), cyanMat); hc.position.z = dz; pv.add(hc);
+    });
+    // Characteristic white spots along the black outer margin of Blue Morpho
+    var spots = [[1.08, 0.62], [1.04, 0.42], [0.95, 0.2], [0.84, -0.22], [0.74, -0.5], [0.54, -0.66]];
+    spots.forEach(function (q) {
+      var spMesh = new T.Mesh(new T.CircleGeometry(ws * 0.042, 8), dotMat);
+      spMesh.position.set(q[0] * sd * ws, q[1] * ws, 0.016);
+      pv.add(spMesh);
+      var spBack = new T.Mesh(new T.CircleGeometry(ws * 0.042, 8), dotMat);
+      spBack.position.set(q[0] * sd * ws, q[1] * ws, -0.016);
+      pv.add(spBack);
+    });
+    return pv;
+  }
+  function butterflyGear(U, sp) {
+    var hr = U.hr, head = U.head, k = SP_OUTFIT[sp] || SP_OUTFIT.dog, hs = k.hs;
+    var navy = toon('#162447', { side: T.DoubleSide });
+    var blue = toon('#00a8ff', { side: T.DoubleSide }); blue.emissive = new T.Color(0x004488);
+    addBodyWrap(U, sp, navy, sp === 'dog' || sp === 'cat' ? 0.1 : 0.15, sp === 'dog' || sp === 'cat' ? 0.46 : 0.3, 1.05);
+    addBodyWrap(U, sp, blue, sp === 'dog' || sp === 'cat' ? 0.1 : 0.15, sp === 'dog' || sp === 'cat' ? 0.1 : 0.08, 1.065);
+    var mount = new T.Group();
+    mount.position.set(0, U.th * k.wingY, U.tl * k.wingZ);
+    mount.rotation.x = -0.35;
+    U.upper.add(mount);
+    var ws = Math.max(0.28, Math.max(U.tw, U.th) * 1.65 * k.wingS);
+    mount.add(mesh(new T.CapsuleGeometry(ws * 0.06, ws * 0.28, 4, 8), '#15161f', 0, 0, 0).rotateX(Math.PI / 2));
+    var wingL = morphoWing(-1, ws), wingR = morphoWing(1, ws);
+    wingL.position.x = -ws * 0.04; wingR.position.x = ws * 0.04;
+    mount.add(wingL); mount.add(wingR);
+    // Cute butterfly antennae on head
+    [-1, 1].forEach(function (sd) {
+      var ant = new T.Group(); ant.position.set(sd * hr * 0.22 * hs, k.hat * hr, hr * 0.08);
+      ant.rotation.set(0.25, 0, -sd * 0.38);
+      ant.add(mesh(new T.CylinderGeometry(hr * 0.022 * hs, hr * 0.028 * hs, hr * 0.65 * hs, 6), '#181820', 0, hr * 0.32 * hs, 0));
+      ant.add(mesh(sph(hr * 0.065 * hs), blue, 0, hr * 0.68 * hs, 0));
+      head.add(ant);
+    });
+    addSparkles(U, 8, [0x42d9ff, 0x00a8ff, 0xffffff], 1.35);
+    U.outfitWings = { type: 'butterfly', left: wingL, right: wingR, freq: 2.0 };
+    addOutfitAnim(U, function (t) {
+      var s = Math.sin(t * 2.0);
+      var flap = 0.24 + 0.56 * (0.5 + 0.5 * s);
+      wingL.rotation.z = flap;
+      wingR.rotation.z = -flap;
+      wingL.rotation.y = 0.22 + 0.18 * s;
+      wingR.rotation.y = -(0.22 + 0.18 * s);
+    });
+  }
+  function angelWing(sd, ws) {
+    var pv = new T.Group();
+    var wMat = toon('#ffffff', { side: T.DoubleSide }); wMat.emissive = new T.Color(0x283040);
+    var cMat = toon('#fff6e0', { side: T.DoubleSide }); cMat.emissive = new T.Color(0x2a2414);
+    var sh = new T.Shape();
+    sh.moveTo(0, 0);
+    sh.lineTo(sd * ws * 0.22, ws * 0.36);
+    sh.lineTo(sd * ws * 0.68, ws * 0.68);
+    sh.lineTo(sd * ws * 1.15, ws * 0.58);
+    sh.lineTo(sd * ws * 1.05, ws * 0.22);
+    sh.lineTo(sd * ws * 0.85, -ws * 0.12);
+    sh.lineTo(sd * ws * 0.52, -ws * 0.36);
+    sh.lineTo(sd * ws * 0.18, -ws * 0.22);
+    sh.closePath();
+    pv.add(new T.Mesh(new T.ShapeGeometry(sh), wMat));
+    // Sculpted layered feather plumes for fluffy 3D volume
+    var plumes = [
+      [0.48, 0.46, 0.55, -0.35],
+      [0.78, 0.42, 0.62, -0.58],
+      [0.92, 0.18, 0.58, -0.95],
+      [0.74, -0.08, 0.50, -1.28],
+      [0.46, -0.22, 0.42, -1.55]
+    ];
+    plumes.forEach(function (q, idx) {
+      var fg = new T.CapsuleGeometry(ws * 0.085, ws * q[2] * 0.55, 4, 8);
+      var fm = mesh(fg, idx % 2 === 0 ? wMat : cMat, sd * ws * q[0], ws * q[1], 0.015 * (idx % 2 ? 1 : -1), 1, 1, 0.45);
+      fm.rotation.z = sd * q[3];
+      pv.add(fm);
+    });
+    return pv;
+  }
+  function angelGear(U, sp) {
+    var hr = U.hr, head = U.head, k = SP_OUTFIT[sp] || SP_OUTFIT.dog, hs = k.hs;
+    var wMat = toon('#ffffff', { side: T.DoubleSide }); wMat.emissive = new T.Color(0x222630);
+    var gMat = toon('#ffe066', { side: T.DoubleSide }); gMat.emissive = new T.Color(0xaa7c00);
+    var mam = sp === 'dog' || sp === 'cat';
+    addBodyWrap(U, sp, wMat, mam ? 0.1 : 0.15, mam ? 0.5 : 0.32, 1.05);
+    addBodyWrap(U, sp, gMat, mam ? -0.14 : 0.0, mam ? 0.05 : 0.05, 1.065);
+    addBodyWrap(U, sp, gMat, mam ? 0.34 : 0.3, mam ? 0.05 : 0.05, 1.065);
+    // Floating golden halo above head
+    var haloY = (k.hat + 0.44 * hs) * hr;
+    var halo = new T.Group(); halo.position.set(0, haloY, -hr * 0.04);
+    var ring = mesh(new T.TorusGeometry(hr * 0.48 * hs, hr * 0.055 * hs, 8, 28), gMat, 0, 0, 0);
+    ring.rotation.x = Math.PI / 2; halo.add(ring);
+    var glow = new T.Mesh(new T.TorusGeometry(hr * 0.48 * hs, hr * 0.095 * hs, 6, 24), new T.MeshBasicMaterial({ color: 0xfff2a6, transparent: true, opacity: 0.32, depthWrite: false }));
+    glow.rotation.x = Math.PI / 2; halo.add(glow);
+    head.add(halo);
+    // Feathered angel wings on back
+    var mount = new T.Group();
+    mount.position.set(0, U.th * k.wingY, U.tl * k.wingZ);
+    mount.rotation.x = -0.25;
+    U.upper.add(mount);
+    var ws = Math.max(0.28, Math.max(U.tw, U.th) * 1.6 * k.wingS);
+    mount.add(mesh(sph(ws * 0.09), gMat, 0, 0, 0));
+    var wingL = angelWing(-1, ws), wingR = angelWing(1, ws);
+    wingL.position.x = -ws * 0.05; wingR.position.x = ws * 0.05;
+    mount.add(wingL); mount.add(wingR);
+    addSparkles(U, 10, [0xffffff, 0xfff6c4, 0xffe066], 1.4);
+    U.outfitWings = { type: 'angel', left: wingL, right: wingR, halo: halo, freq: 1.6 };
+    addOutfitAnim(U, function (t) {
+      var s = Math.sin(t * 1.6);
+      var flap = 0.16 + 0.38 * (0.5 + 0.5 * s);
+      wingL.rotation.z = flap;
+      wingR.rotation.z = -flap;
+      wingL.rotation.y = 0.28 + 0.14 * s;
+      wingR.rotation.y = -(0.28 + 0.14 * s);
+      halo.position.y = haloY + Math.sin(t * 2.1) * hr * 0.07;
+    });
+  }
+  function addGlasses(head, hr, k, lensCol, frameCol, opaque) {
+    var gg = new T.Group(), w = hr * k.eyeW, y = hr * k.eyeY, z = hr * k.eyeZ;
+    var fMat = toon(frameCol || '#22242a');
+    var lMat = opaque
+      ? toon(lensCol || '#14151a')
+      : new T.MeshToonMaterial({ color: new T.Color(lensCol || '#dff2ff'), gradientMap: grad(), transparent: true, opacity: 0.45 });
+    var rw = w * 0.44, rh = w * 0.28;
+    [-1, 1].forEach(function (sd) {
+      gg.add(mesh(new T.BoxGeometry(rw + hr * 0.05, rh + hr * 0.05, hr * 0.04), fMat, sd * w * 0.44, y, z));
+      gg.add(mesh(new T.BoxGeometry(rw, rh, hr * 0.055), lMat, sd * w * 0.44, y, z + hr * 0.01));
+    });
+    gg.add(mesh(new T.BoxGeometry(w * 0.22, hr * 0.045, hr * 0.04), fMat, 0, y + hr * 0.03, z + hr * 0.01));
+    head.add(gg);
+    return gg;
+  }
+  function salesGear(U, sp) {
+    var hr = U.hr, head = U.head, k = SP_OUTFIT[sp] || SP_OUTFIT.dog, mam = sp === 'dog' || sp === 'cat';
+    var white = toon('#ffffff', { side: T.DoubleSide });
+    var navy = toon('#24344d', { side: T.DoubleSide });
+    var red = toon('#c92a2a', { side: T.DoubleSide });
+    var gold = toon('#f2c230', { side: T.DoubleSide });
+    addBodyWrap(U, sp, white, mam ? 0.14 : 0.16, mam ? 0.52 : 0.34, 1.05);
+    addBodyWrap(U, sp, navy, mam ? -0.02 : 0.06, mam ? 0.28 : 0.16, 1.062);
+    // Crisp white shirt collar around neck
+    var col = mesh(new T.TorusGeometry(1, 0.14, 8, 28), white, 0, k.cy * hr, k.cz * hr, k.sx * hr, k.sy * hr, Math.min(k.sx, k.sy) * hr * 0.78);
+    col.rotation.x = k.rx; head.add(col);
+    // Red necktie + knot + golden tie clip
+    var ty = k.rx ? k.chestY * hr : (k.cy - k.sy) * hr - hr * 0.02;
+    var tz = k.rx ? k.chestZ * hr : k.cz * hr + hr * 0.06;
+    var tie = new T.Group(); tie.position.set(0, ty, tz);
+    tie.add(mesh(new T.BoxGeometry(hr * 0.16, hr * 0.12, hr * 0.08), red, 0, 0, 0));
+    var blade = new T.ConeGeometry(hr * 0.12, hr * 0.44, 4); blade.rotateX(Math.PI);
+    tie.add(mesh(blade, red, 0, -hr * 0.26, hr * 0.01, 1, 1, 0.35));
+    tie.add(mesh(new T.BoxGeometry(hr * 0.14, hr * 0.03, hr * 0.09), gold, 0, -hr * 0.2, hr * 0.03));
+    head.add(tie);
+    // Employee ID badge on lanyard
+    var badge = new T.Group(); badge.position.set(hr * 0.22, ty - hr * 0.18, tz + hr * 0.03);
+    badge.rotation.z = -0.15;
+    badge.add(mesh(new T.BoxGeometry(hr * 0.16, hr * 0.22, hr * 0.025), white, 0, 0, 0));
+    badge.add(mesh(new T.BoxGeometry(hr * 0.16, hr * 0.06, hr * 0.03), '#2f7de1', 0, hr * 0.08, 0));
+    head.add(badge);
+    addGlasses(head, hr, k, '#e6f4ff', '#22262e', false);
+    U.outfitTag = 'sales';
+  }
+  function sailorGear(U, sp) {
+    var hr = U.hr, head = U.head, k = SP_OUTFIT[sp] || SP_OUTFIT.dog, hs = k.hs, mam = sp === 'dog' || sp === 'cat';
+    var white = toon('#ffffff', { side: T.DoubleSide });
+    var navy = toon('#1d3566', { side: T.DoubleSide });
+    var red = toon('#e03c3c', { side: T.DoubleSide });
+    var gold = toon('#ffd34a', { side: T.DoubleSide });
+    addBodyWrap(U, sp, white, mam ? 0.12 : 0.15, mam ? 0.5 : 0.32, 1.05);
+    addBodyWrap(U, sp, navy, mam ? -0.1 : 0.02, mam ? 0.14 : 0.1, 1.065);
+    addBodyWrap(U, sp, white, mam ? -0.1 : 0.02, mam ? 0.035 : 0.03, 1.072);
+    // Navy sailor collar with white stripe
+    var col = mesh(new T.TorusGeometry(1, 0.16, 8, 28), navy, 0, k.cy * hr, k.cz * hr, k.sx * hr * 1.03, k.sy * hr * 1.03, Math.min(k.sx, k.sy) * hr * 0.8);
+    col.rotation.x = k.rx; head.add(col);
+    var stp = mesh(new T.TorusGeometry(1, 0.045, 6, 28), white, 0, (k.cy - 0.03) * hr, (k.cz + 0.04) * hr, k.sx * hr * 1.06, k.sy * hr * 1.06, Math.min(k.sx, k.sy) * hr * 0.8);
+    stp.rotation.x = k.rx; head.add(stp);
+    // Red sailor ribbon bow at chest
+    var by = k.rx ? k.chestY * hr : (k.cy - k.sy) * hr - hr * 0.02;
+    var bz = k.rx ? k.chestZ * hr : k.cz * hr + hr * 0.06;
+    var bow = new T.Group(); bow.position.set(0, by, bz);
+    bow.add(mesh(sph(hr * 0.08), red, 0, 0, 0));
+    [-1, 1].forEach(function (sd) {
+      var wing = mesh(new T.ConeGeometry(hr * 0.12, hr * 0.24, 4), red, sd * hr * 0.14, 0, 0, 1, 1, 0.4);
+      wing.rotation.z = sd * Math.PI / 2; bow.add(wing);
+      var tail = mesh(new T.BoxGeometry(hr * 0.08, hr * 0.26, hr * 0.025), red, sd * hr * 0.08, -hr * 0.18, 0);
+      tail.rotation.z = -sd * 0.28; bow.add(tail);
+    });
+    head.add(bow);
+    // Sailor cap on head
+    var cap = new T.Group(); cap.position.set(0, k.hat * hr, -hr * 0.04); cap.rotation.set(-0.15, 0, -0.1);
+    cap.add(mesh(new T.CylinderGeometry(hr * 0.44 * hs, hr * 0.36 * hs, hr * 0.2 * hs, 18), white, 0, hr * 0.14 * hs, 0, 1, 1, 1, 0.04));
+    cap.add(mesh(new T.CylinderGeometry(hr * 0.37 * hs, hr * 0.37 * hs, hr * 0.09 * hs, 18), navy, 0, hr * 0.04 * hs, 0));
+    cap.add(mesh(sph(hr * 0.06 * hs), gold, 0, hr * 0.14 * hs, hr * 0.41 * hs));
+    head.add(cap);
+    U.outfitTag = 'sailor';
+  }
+  function rockerGear(U, sp) {
+    var hr = U.hr, head = U.head, k = SP_OUTFIT[sp] || SP_OUTFIT.dog, hs = k.hs, mam = sp === 'dog' || sp === 'cat';
+    var leather = toon('#1d1d24', { side: T.DoubleSide });
+    var silver = toon('#d5dce6', { side: T.DoubleSide }); silver.emissive = new T.Color(0x3a404a);
+    var red = toon('#d62839', { side: T.DoubleSide });
+    addBodyWrap(U, sp, leather, mam ? 0.1 : 0.15, mam ? 0.52 : 0.34, 1.055);
+    addBodyWrap(U, sp, red, mam ? 0.1 : 0.15, mam ? 0.08 : 0.07, 1.068);
+    // Studded punk collar
+    var colG = new T.Group(); colG.position.set(0, k.cy * hr, k.cz * hr); colG.rotation.x = k.rx;
+    colG.add(mesh(new T.TorusGeometry(1, 0.13, 8, 28), leather, 0, 0, 0, k.sx * hr, k.sy * hr, Math.min(k.sx, k.sy) * hr * 0.75));
+    for (var si = 0; si < 7; si++) {
+      var sa = si * Math.PI * 2 / 7;
+      var stud = mesh(new T.ConeGeometry(hr * 0.065, hr * 0.15, 4), silver, Math.cos(sa) * k.sx * hr * 1.1, Math.sin(sa) * k.sy * hr * 1.1, 0);
+      stud.rotation.z = sa - Math.PI / 2;
+      colG.add(stud);
+    }
+    head.add(colG);
+    // Dark rock sunglasses
+    addGlasses(head, hr, k, '#111116', '#d62839', true);
+    // Punk spiky mohawk crest
+    var mk = new T.Group(); mk.position.set(0, k.hat * hr, -hr * 0.04);
+    for (var mi = -2; mi <= 2; mi++) {
+      var spk = mesh(new T.ConeGeometry(hr * 0.11 * hs, hr * (0.42 - Math.abs(mi) * 0.05) * hs, 5), mi % 2 === 0 ? red : '#1d1d24', 0, hr * 0.18 * hs, mi * hr * 0.15 * hs);
+      spk.rotation.x = mi * 0.14;
+      mk.add(spk);
+    }
+    head.add(mk);
+    // Mini crimson electric guitar slung on back
+    var gt = new T.Group();
+    gt.position.set(0, U.th * k.wingY + 0.02, U.tl * k.wingZ);
+    gt.rotation.set(Math.PI / 2 - 0.18, 0, 0.55);
+    var gs = Math.max(0.24, Math.max(U.tw, U.th) * 0.95);
+    gt.add(mesh(new T.BoxGeometry(gs * 0.55, gs * 0.65, gs * 0.1), red, 0, -gs * 0.2, 0, 1, 1, 1, 0.04));
+    gt.add(mesh(new T.BoxGeometry(gs * 0.25, gs * 0.35, gs * 0.11), '#ffffff', gs * 0.08, -gs * 0.22, 0.01));
+    gt.add(mesh(new T.BoxGeometry(gs * 0.12, gs * 0.85, gs * 0.07), '#222228', 0, gs * 0.45, 0));
+    gt.add(mesh(new T.BoxGeometry(gs * 0.22, gs * 0.22, gs * 0.08), red, 0, gs * 0.92, 0));
+    U.upper.add(gt);
+    U.outfitTag = 'rocker';
+  }
+  function vetGear(U, sp) {
+    var hr = U.hr, head = U.head, k = SP_OUTFIT[sp] || SP_OUTFIT.dog, mam = sp === 'dog' || sp === 'cat';
+    var white = toon('#ffffff', { side: T.DoubleSide });
+    var teal = toon('#2a9d8f', { side: T.DoubleSide });
+    var silver = toon('#cfd6e0', { side: T.DoubleSide });
+    var red = toon('#e63946', { side: T.DoubleSide });
+    addBodyWrap(U, sp, white, mam ? 0.1 : 0.15, mam ? 0.54 : 0.34, 1.055);
+    addBodyWrap(U, sp, teal, mam ? 0.32 : 0.28, mam ? 0.08 : 0.07, 1.066);
+    if (mam) [-1, 1].forEach(function (sd) {
+      U.upper.add(mesh(new T.BoxGeometry(0.02, U.th * 0.28, U.th * 0.09), red, sd * U.tw * 1.08, 0.02, U.tl * 0.1));
+      U.upper.add(mesh(new T.BoxGeometry(0.02, U.th * 0.09, U.th * 0.28), red, sd * U.tw * 1.08, 0.02, U.tl * 0.1));
+    });
+    // Stethoscope draped around neck
+    var st = mesh(new T.TorusGeometry(1, 0.1, 8, 28), teal, 0, k.cy * hr, k.cz * hr, k.sx * hr, k.sy * hr, Math.min(k.sx, k.sy) * hr * 0.78);
+    st.rotation.x = k.rx; head.add(st);
+    var sy = k.rx ? k.chestY * hr : (k.cy - k.sy) * hr - hr * 0.02;
+    var sz = k.rx ? k.chestZ * hr : k.cz * hr + hr * 0.06;
+    head.add(mesh(new T.CylinderGeometry(hr * 0.03, hr * 0.03, hr * 0.26, 8), teal, 0, sy - hr * 0.12, sz));
+    var drum = mesh(new T.CylinderGeometry(hr * 0.12, hr * 0.12, hr * 0.05, 16), silver, 0, sy - hr * 0.28, sz + hr * 0.02);
+    drum.rotation.x = Math.PI / 2; head.add(drum);
+    // Cute vet medical cap with red cross on head
+    var hs = k.hs, cap = new T.Group(); cap.position.set(0, k.hat * hr, -hr * 0.03);
+    cap.add(mesh(new T.CylinderGeometry(hr * 0.38 * hs, hr * 0.4 * hs, hr * 0.18 * hs, 16), white, 0, hr * 0.09 * hs, 0, 1, 1, 0.85, 0.04));
+    cap.add(mesh(new T.BoxGeometry(hr * 0.18 * hs, hr * 0.055 * hs, hr * 0.04 * hs), red, 0, hr * 0.11 * hs, hr * 0.34 * hs));
+    cap.add(mesh(new T.BoxGeometry(hr * 0.055 * hs, hr * 0.18 * hs, hr * 0.04 * hs), red, 0, hr * 0.11 * hs, hr * 0.34 * hs));
+    head.add(cap);
+    U.outfitTag = 'vet';
+  }
+  function wizardGear(U, sp) {
+    var hr = U.hr, head = U.head, k = SP_OUTFIT[sp] || SP_OUTFIT.dog, hs = k.hs, mam = sp === 'dog' || sp === 'cat';
+    var purple = toon('#3a1f6d', { side: T.DoubleSide }); purple.emissive = new T.Color(0x160830);
+    var gold = toon('#ffd34a', { side: T.DoubleSide }); gold.emissive = new T.Color(0x886600);
+    addBodyWrap(U, sp, purple, mam ? 0.1 : 0.15, mam ? 0.54 : 0.34, 1.055);
+    addBodyWrap(U, sp, gold, mam ? -0.15 : 0.0, mam ? 0.05 : 0.05, 1.068);
+    addBodyWrap(U, sp, gold, mam ? 0.35 : 0.3, mam ? 0.05 : 0.05, 1.068);
+    // Pointed wizard hat with wide brim and golden band
+    var hat = new T.Group(); hat.position.set(0, k.hat * hr, -hr * 0.04); hat.rotation.set(-0.18, 0, 0.1);
+    hat.add(mesh(new T.CylinderGeometry(hr * 0.68 * hs, hr * 0.72 * hs, hr * 0.05 * hs, 22), purple, 0, 0, 0, 1, 1, 1, 0.04));
+    hat.add(mesh(new T.ConeGeometry(hr * 0.42 * hs, hr * 1.15 * hs, 16), purple, 0, hr * 0.58 * hs, 0, 1, 1, 1, 0.04));
+    var band = mesh(new T.TorusGeometry(hr * 0.4 * hs, hr * 0.055 * hs, 8, 20), gold, 0, hr * 0.12 * hs, 0); band.rotation.x = Math.PI / 2; hat.add(band);
+    hat.add(mesh(sparkleStarGeo(hr * 0.15 * hs), gold, 0, hr * 0.36 * hs, hr * 0.34 * hs));
+    head.add(hat);
+    addSparkles(U, 12, [0xc77dff, 0xffd740, 0x72efdd, 0xffffff], 1.42);
+    U.outfitTag = 'wizard';
+  }
+  var vmBadgeTex = null;
+  function makeVmTex() {
+    if (vmBadgeTex) return vmBadgeTex;
+    if (!T || !T.CanvasTexture || typeof document === 'undefined' || !document.createElement) return null;
+    var c = document.createElement('canvas');
+    if (!c || typeof c.getContext !== 'function') return null;
+    c.width = 256; c.height = 192;
+    var ctx = c.getContext('2d');
+    if (!ctx) return null;
+    // Cream varsity patch with royal-blue double border and bold "VM" lettering
+    ctx.fillStyle = '#f8f0dc';
+    ctx.fillRect(0, 0, 256, 192);
+    ctx.strokeStyle = '#2456a8';
+    ctx.lineWidth = 14;
+    if (ctx.strokeRect) ctx.strokeRect(10, 10, 236, 172);
+    ctx.strokeStyle = '#d9b56a';
+    ctx.lineWidth = 4;
+    if (ctx.strokeRect) ctx.strokeRect(22, 22, 212, 148);
+    ctx.font = '900 112px Georgia,"Times New Roman",serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    if (ctx.strokeText) {
+      ctx.strokeStyle = '#15366e';
+      ctx.lineWidth = 10;
+      ctx.strokeText('VM', 128, 102);
+    }
+    ctx.fillStyle = '#2456a8';
+    if (ctx.fillText) ctx.fillText('VM', 128, 102);
+    var tex = new T.CanvasTexture(c);
+    if (T.SRGBColorSpace) tex.colorSpace = T.SRGBColorSpace;
+    tex.needsUpdate = true;
+    vmBadgeTex = tex;
+    return tex;
+  }
+  function varsityGear(U, sp) {
+    var hr = U.hr, head = U.head, k = SP_OUTFIT[sp] || SP_OUTFIT.dog, hs = k.hs, mam = sp === 'dog' || sp === 'cat';
+    var cream = toon('#f7eed8', { side: T.DoubleSide });
+    var blue = toon('#2456a8', { side: T.DoubleSide });
+    var navy = toon('#193d7a', { side: T.DoubleSide });
+    // Cream varsity jacket body + varsity blue ribbed collar/hem trim & stripe accents
+    addBodyWrap(U, sp, cream, mam ? 0.1 : 0.14, mam ? 0.54 : 0.36, 1.055);
+    addBodyWrap(U, sp, blue, mam ? 0.36 : 0.32, mam ? 0.08 : 0.075, 1.068);
+    addBodyWrap(U, sp, blue, mam ? -0.16 : -0.04, mam ? 0.08 : 0.075, 1.068);
+    addBodyWrap(U, sp, cream, mam ? 0.36 : 0.32, mam ? 0.025 : 0.025, 1.074);
+    addBodyWrap(U, sp, cream, mam ? -0.16 : -0.04, mam ? 0.025 : 0.025, 1.074);
+
+    // Varsity blue raglan sleeve/shoulder panels on both flanks
+    if (U.upper) {
+      [-1, 1].forEach(function (sd) {
+        var sl = mesh(sph(1), blue, sd * U.tw * (mam ? 0.94 : 0.92), -U.th * 0.05, U.tl * (mam ? 0.2 : 0.15), U.tw * 0.22, U.th * 0.62, U.tl * (mam ? 0.36 : 0.28), 0.03);
+        U.upper.add(sl);
+      });
+    }
+
+    // "VM" varsity badges (back patch + side badges)
+    var vmTex = makeVmTex();
+    var badgeMat = vmTex
+      ? new T.MeshBasicMaterial({ map: vmTex, side: T.DoubleSide })
+      : toon('#2456a8', { side: T.DoubleSide });
+    var badges = [];
+    if (U.upper) {
+      var bW = Math.max(0.14, Math.min(U.tw, U.tl) * (mam ? 0.95 : 0.78));
+      var bH = bW * 0.75;
+      var backBadge = new T.Mesh(new T.PlaneGeometry(bW, bH), badgeMat);
+      backBadge.position.set(0, U.th * (sp === 'turtle' ? 1.24 : sp === 'hedgehog' ? 1.12 : 1.08), U.tl * (mam ? 0.06 : 0.02));
+      backBadge.rotation.x = -Math.PI / 2;
+      backBadge.userData = { text: 'VM' };
+      U.upper.add(backBadge); badges.push(backBadge);
+      [-1, 1].forEach(function (sd) {
+        var sW = bW * 0.66, sH = sW * 0.75;
+        var sb = new T.Mesh(new T.PlaneGeometry(sW, sH), badgeMat);
+        sb.position.set(sd * U.tw * 1.09, U.th * (sp === 'turtle' ? 0.45 : 0.04), U.tl * (mam ? 0.08 : 0.06));
+        sb.rotation.y = sd * Math.PI / 2;
+        sb.userData = { text: 'VM' };
+        U.upper.add(sb); badges.push(sb);
+      });
+    }
+
+    // Continuous varsity blue neck cowl connecting jacket body smoothly to the hood
+    var cowl = new T.Group();
+    cowl.position.set(0, k.cy * hr, k.cz * hr);
+    cowl.rotation.x = k.rx;
+    cowl.add(mesh(new T.TorusGeometry(1, 0.19, 10, 28), blue, 0, 0, 0, k.sx * hr * 1.04, k.sy * hr * 1.04, Math.min(k.sx, k.sy) * hr * 0.92));
+    cowl.add(mesh(new T.TorusGeometry(1, 0.085, 8, 28), cream, 0, 0, hr * 0.06, k.sx * hr * 1.09, k.sy * hr * 1.09, Math.min(k.sx, k.sy) * hr * 0.6));
+    head.add(cowl);
+
+    // Connected hoodie covering top, back & sides of head (leaving face/eyes clearly visible!)
+    var hood = new T.Group();
+    hood.position.set(0, hr * (sp === 'gecko' || sp === 'frog' ? 0.16 : 0.06), -hr * 0.06);
+    var hoodR = hr * (sp === 'frog' ? 1.1 : 1.18) * Math.max(0.86, hs);
+    // Outer varsity blue hood shell (covers crown, back, and sides; open at the front face)
+    var outerShell = new T.Mesh(new T.SphereGeometry(hoodR, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.68), blue);
+    outerShell.rotation.x = -1.05;
+    outerShell.scale.set(1.04, 1.02, 1.08);
+    hood.add(outerShell);
+    // Warm cream inner lining peeking along front edge
+    var innerShell = new T.Mesh(new T.SphereGeometry(hoodR * 0.955, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.66), cream);
+    innerShell.rotation.x = -1.05;
+    innerShell.scale.set(1.03, 1.01, 1.06);
+    hood.add(innerShell);
+    // Cream folded front rim framing the face opening
+    var faceRim = mesh(new T.TorusGeometry(hoodR * 0.88, hr * 0.095, 8, 24), cream, 0, hr * 0.08, hr * 0.44, 1.0, 0.92, 0.72);
+    faceRim.rotation.x = 0.24;
+    hood.add(faceRim);
+    // Back hood fabric drape bridging smoothly down toward jacket collar
+    var drape = mesh(new T.CylinderGeometry(hoodR * 0.72, hoodR * 0.94, hr * 0.72, 16, 1, true, Math.PI * 0.25, Math.PI * 1.5), blue, 0, -hr * 0.34, -hr * 0.26);
+    drape.rotation.x = 0.38;
+    hood.add(drape);
+    // Subtle navy varsity center seam stripe along top of hood
+    var seam = mesh(new T.TorusGeometry(hoodR * 1.01, hr * 0.032, 6, 18, Math.PI * 0.9), navy, 0, 0, 0);
+    seam.rotation.y = Math.PI / 2; seam.rotation.z = 0.35;
+    hood.add(seam);
+    head.add(hood);
+
+    // Dangling cream hoodie drawstrings with varsity blue aglet tips at chest
+    var dy = k.rx ? k.chestY * hr : (k.cy - k.sy) * hr - hr * 0.02;
+    var dz = k.rx ? k.chestZ * hr : k.cz * hr + hr * 0.08;
+    [-1, 1].forEach(function (sd) {
+      var st = mesh(new T.CylinderGeometry(hr * 0.026, hr * 0.024, hr * 0.34, 8), cream, sd * hr * 0.14, dy - hr * 0.14, dz);
+      st.rotation.z = sd * 0.12; head.add(st);
+      head.add(mesh(sph(hr * 0.042), blue, sd * hr * 0.16, dy - hr * 0.32, dz));
+    });
+
+    U.outfitTag = 'varsity';
+    U.varsityHood = hood;
+    U.varsityBadges = badges;
+  }
+  function policeGear(U, sp) {
+    var hr = U.hr, head = U.head, k = SP_OUTFIT[sp] || SP_OUTFIT.dog, hs = k.hs, mam = sp === 'dog' || sp === 'cat';
+    var navy = toon('#162b52', { side: T.DoubleSide });
+    var darkBelt = toon('#121620', { side: T.DoubleSide });
+    var gold = toon('#ffd34a', { side: T.DoubleSide }); gold.emissive = new T.Color(0x886600);
+    var silver = toon('#dce5f2', { side: T.DoubleSide }); silver.emissive = new T.Color(0x3a4658);
+    var white = toon('#f4f7fc', { side: T.DoubleSide });
+
+    // Police uniform shirt + utility belt + reflective gold/silver trim
+    addBodyWrap(U, sp, navy, mam ? 0.1 : 0.15, mam ? 0.56 : 0.36, 1.055);
+    addBodyWrap(U, sp, darkBelt, mam ? -0.1 : 0.02, mam ? 0.11 : 0.08, 1.072);
+    addBodyWrap(U, sp, gold, mam ? 0.34 : 0.30, mam ? 0.04 : 0.04, 1.068);
+
+    // Shoulder epaulettes + golden police star shields on uniform sides
+    var badges = [];
+    if (U.upper) {
+      [-1, 1].forEach(function (sd) {
+        var ep = mesh(new T.BoxGeometry(U.tw * 0.22, U.th * 0.08, U.tl * (mam ? 0.30 : 0.22)), gold, sd * U.tw * 0.86, U.th * (sp === 'turtle' ? 0.85 : 0.56), U.tl * (mam ? 0.24 : 0.16));
+        U.upper.add(ep);
+        var bdg = new T.Mesh(sparkleStarGeo(Math.max(0.055, Math.min(U.tw, U.th) * 0.24)), gold);
+        bdg.position.set(sd * U.tw * 1.09, U.th * (sp === 'turtle' ? 0.42 : 0.06), U.tl * (mam ? 0.18 : 0.12));
+        bdg.rotation.y = sd * Math.PI / 2;
+        U.upper.add(bdg); badges.push(bdg);
+      });
+      // Gold utility belt buckle on back/flanks
+      U.upper.add(mesh(new T.BoxGeometry(U.tw * 0.32, U.th * 0.16, U.tl * 0.08), gold, 0, U.th * (sp === 'turtle' ? 1.18 : 1.05), U.tl * (mam ? -0.1 : 0.02)));
+    }
+
+    // Police collar + dark tie + golden police chest badge
+    var col = mesh(new T.TorusGeometry(1, 0.15, 8, 28), navy, 0, k.cy * hr, k.cz * hr, k.sx * hr * 1.02, k.sy * hr * 1.02, Math.min(k.sx, k.sy) * hr * 0.8);
+    col.rotation.x = k.rx; head.add(col);
+    var colTrim = mesh(new T.TorusGeometry(1, 0.045, 6, 28), gold, 0, (k.cy - 0.02) * hr, (k.cz + 0.04) * hr, k.sx * hr * 1.06, k.sy * hr * 1.06, Math.min(k.sx, k.sy) * hr * 0.78);
+    colTrim.rotation.x = k.rx; head.add(colTrim);
+    var ty = k.rx ? k.chestY * hr : (k.cy - k.sy) * hr - hr * 0.02;
+    var tz = k.rx ? k.chestZ * hr : k.cz * hr + hr * 0.07;
+    var tie = new T.Group(); tie.position.set(0, ty, tz);
+    tie.add(mesh(new T.BoxGeometry(hr * 0.28, hr * 0.16, hr * 0.05), white, 0, hr * 0.02, -hr * 0.01));
+    var blade = new T.ConeGeometry(hr * 0.11, hr * 0.38, 4); blade.rotateX(Math.PI);
+    tie.add(mesh(blade, darkBelt, 0, -hr * 0.22, hr * 0.015, 1, 1, 0.35));
+    tie.add(mesh(new T.BoxGeometry(hr * 0.12, hr * 0.03, hr * 0.07), gold, 0, -hr * 0.16, hr * 0.03));
+    var chestStar = new T.Mesh(sparkleStarGeo(hr * 0.14), gold);
+    chestStar.position.set(hr * 0.22, -hr * 0.06, hr * 0.04);
+    tie.add(chestStar); badges.push(chestStar);
+    head.add(tie);
+
+    // Police cap base + glowing rotating red/blue siren light on top of head
+    var beacon = new T.Group();
+    beacon.position.set(0, k.hat * hr, -hr * 0.03);
+    // Mini police cap brim + crown base
+    beacon.add(mesh(new T.CylinderGeometry(hr * 0.44 * hs, hr * 0.38 * hs, hr * 0.16 * hs, 18), navy, 0, hr * 0.09 * hs, 0, 1, 1, 1, 0.04));
+    beacon.add(mesh(new T.CylinderGeometry(hr * 0.39 * hs, hr * 0.39 * hs, hr * 0.055 * hs, 18), gold, 0, hr * 0.03 * hs, 0));
+    var visor = mesh(new T.CylinderGeometry(hr * 0.40 * hs, hr * 0.44 * hs, hr * 0.04 * hs, 14, 1, false, -Math.PI * 0.38, Math.PI * 0.76), darkBelt, 0, hr * 0.02 * hs, hr * 0.20 * hs, 1, 1, 0.9);
+    visor.rotation.x = 0.22; beacon.add(visor);
+    beacon.add(mesh(sparkleStarGeo(hr * 0.095 * hs), gold, 0, hr * 0.11 * hs, hr * 0.40 * hs));
+
+    // Metallic siren pedestal atop cap
+    var pedY = hr * 0.19 * hs;
+    beacon.add(mesh(new T.CylinderGeometry(hr * 0.27 * hs, hr * 0.31 * hs, hr * 0.09 * hs, 16), darkBelt, 0, pedY, 0));
+    var trimRing = mesh(new T.TorusGeometry(hr * 0.27 * hs, hr * 0.028 * hs, 6, 18), silver, 0, pedY + hr * 0.045 * hs, 0);
+    trimRing.rotation.x = Math.PI / 2; beacon.add(trimRing);
+
+    // Spinning red/blue siren rotor assembly
+    var sirenSpin = new T.Group();
+    sirenSpin.position.set(0, pedY + hr * 0.20 * hs, 0);
+    beacon.add(sirenSpin);
+
+    // Central chrome mirror baffle separating red (+x) & blue (-x) halves
+    sirenSpin.add(mesh(new T.BoxGeometry(hr * 0.04 * hs, hr * 0.28 * hs, hr * 0.42 * hs), silver, 0, 0, 0));
+
+    // Bright self-lit red & blue core bulbs + translucent outer glowing halos
+    var redCoreMat = new T.MeshBasicMaterial({ color: 0xff1e38 });
+    var blueCoreMat = new T.MeshBasicMaterial({ color: 0x1e80ff });
+    var redHaloMat = new T.MeshBasicMaterial({ color: 0xff2a48, transparent: true, opacity: 0.46, depthWrite: false });
+    var blueHaloMat = new T.MeshBasicMaterial({ color: 0x2690ff, transparent: true, opacity: 0.46, depthWrite: false });
+
+    var rOff = hr * 0.125 * hs, bulbR = hr * 0.135 * hs;
+    var redBulb = new T.Mesh(sph(bulbR), redCoreMat); redBulb.position.set(rOff, 0, 0); redBulb.scale.set(1.05, 1.15, 1.15); sirenSpin.add(redBulb);
+    var blueBulb = new T.Mesh(sph(bulbR), blueCoreMat); blueBulb.position.set(-rOff, 0, 0); blueBulb.scale.set(1.05, 1.15, 1.15); sirenSpin.add(blueBulb);
+    var redHalo = new T.Mesh(sph(bulbR * 1.72), redHaloMat); redHalo.position.set(rOff, 0, 0); sirenSpin.add(redHalo);
+    var blueHalo = new T.Mesh(sph(bulbR * 1.72), blueHaloMat); blueHalo.position.set(-rOff, 0, 0); sirenSpin.add(blueHalo);
+
+    // Translucent glass dome housing around siren
+    var domeMat = new T.MeshBasicMaterial({ color: 0xeef6ff, transparent: true, opacity: 0.22, depthWrite: false, side: T.DoubleSide });
+    var dome = new T.Mesh(new T.CylinderGeometry(hr * 0.24 * hs, hr * 0.27 * hs, hr * 0.30 * hs, 16), domeMat);
+    sirenSpin.add(dome);
+    var domeTop = new T.Mesh(sph(hr * 0.24 * hs), domeMat); domeTop.position.set(0, hr * 0.14 * hs, 0); domeTop.scale.set(1, 0.45, 1); sirenSpin.add(domeTop);
+
+    // Sweeping volumetric red & blue light cones radiating outward
+    var beamLen = hr * 1.25 * hs, beamR = hr * 0.36 * hs;
+    var redBeamMat = new T.MeshBasicMaterial({ color: 0xff2244, transparent: true, opacity: 0.34, depthWrite: false, side: T.DoubleSide });
+    var blueBeamMat = new T.MeshBasicMaterial({ color: 0x1e88ff, transparent: true, opacity: 0.34, depthWrite: false, side: T.DoubleSide });
+    var redBeam = new T.Mesh(new T.ConeGeometry(beamR, beamLen, 12, 1, true), redBeamMat);
+    redBeam.rotation.z = Math.PI / 2; redBeam.position.set(rOff + beamLen * 0.5, 0, 0); sirenSpin.add(redBeam);
+    var blueBeam = new T.Mesh(new T.ConeGeometry(beamR, beamLen, 12, 1, true), blueBeamMat);
+    blueBeam.rotation.z = -Math.PI / 2; blueBeam.position.set(-(rOff + beamLen * 0.5), 0, 0); sirenSpin.add(blueBeam);
+
+    // Real 3D PointLights orbiting inside sirenSpin to illuminate pet & surroundings
+    var redLight = null, blueLight = null;
+    if (T.PointLight) {
+      redLight = new T.PointLight(0xff1e38, 1.6, 3.8);
+      redLight.position.set(hr * 0.38 * hs, hr * 0.06 * hs, 0);
+      sirenSpin.add(redLight);
+      blueLight = new T.PointLight(0x1e80ff, 1.6, 3.8);
+      blueLight.position.set(-hr * 0.38 * hs, hr * 0.06 * hs, 0);
+      sirenSpin.add(blueLight);
+    }
+
+    head.add(beacon);
+    addSparkles(U, 8, [0xff2442, 0x1e80ff, 0xffffff], 1.38);
+
+    U.outfitTag = 'police';
+    U.policeBadges = badges;
+    U.policeSiren = {
+      group: beacon, rotor: sirenSpin,
+      redBulb: redBulb, blueBulb: blueBulb,
+      redHalo: redHalo, blueHalo: blueHalo,
+      redBeam: redBeam, blueBeam: blueBeam,
+      redLight: redLight, blueLight: blueLight
+    };
+    addOutfitAnim(U, function (t) {
+      sirenSpin.rotation.y = t * 6.5;
+      var pR = 0.55 + 0.45 * Math.sin(t * 14);
+      var pB = 0.55 + 0.45 * Math.sin(t * 14 + Math.PI);
+      redHaloMat.opacity = 0.25 + 0.45 * pR;
+      blueHaloMat.opacity = 0.25 + 0.45 * pB;
+      redHalo.scale.setScalar(0.88 + 0.32 * pR);
+      blueHalo.scale.setScalar(0.88 + 0.32 * pB);
+      redBeamMat.opacity = 0.16 + 0.34 * pR;
+      blueBeamMat.opacity = 0.16 + 0.34 * pB;
+      if (redLight) redLight.intensity = 0.8 + 1.4 * pR;
+      if (blueLight) blueLight.intensity = 0.8 + 1.4 * pB;
+    });
+  }
+  var floralShirtTex = null;
+  function makeFloralTex() {
+    if (floralShirtTex) return floralShirtTex;
+    if (!T || !T.CanvasTexture || typeof document === 'undefined' || !document.createElement) return null;
+    var c = document.createElement('canvas');
+    if (!c || typeof c.getContext !== 'function') return null;
+    c.width = 256; c.height = 256;
+    var ctx = c.getContext('2d');
+    if (!ctx) return null;
+    // Bright tropical turquoise base for Hawaiian floral shirt
+    ctx.fillStyle = '#18b6c9';
+    ctx.fillRect(0, 0, 256, 256);
+    if (ctx.beginPath && ctx.arc && ctx.fill) {
+      // Tropical palm leaf accents
+      var leaves = [[38, 46, 0.5], [148, 34, -0.4], [220, 108, 0.8], [76, 152, -0.6], [186, 198, 0.4], [28, 224, -0.3]];
+      leaves.forEach(function (lf) {
+        ctx.fillStyle = '#1f9e5a';
+        for (var k = -1; k <= 1; k++) {
+          ctx.beginPath();
+          ctx.arc(lf[0] + k * 14, lf[1] + k * 7 * Math.sin(lf[2]), 13, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      });
+      // Vibrant Hawaiian 5-petal hibiscus blossoms
+      var flowers = [
+        [44, 52, '#ff3e8a', '#ffe600', 18],
+        [136, 44, '#ffe033', '#ff5722', 17],
+        [214, 62, '#ff7043', '#fff59d', 16],
+        [88, 128, '#ff4da6', '#fff176', 20],
+        [194, 146, '#ffffff', '#ff3e8a', 17],
+        [36, 196, '#ffca28', '#ff3e8a', 18],
+        [132, 214, '#ff5c8a', '#ffe600', 19],
+        [224, 220, '#ff8a65', '#fff176', 16]
+      ];
+      flowers.forEach(function (fl) {
+        var cx = fl[0], cy = fl[1], col = fl[2], ctr = fl[3], r = fl[4];
+        ctx.fillStyle = col;
+        for (var p = 0; p < 5; p++) {
+          var a = p * Math.PI * 2 / 5;
+          ctx.beginPath();
+          ctx.arc(cx + Math.cos(a) * r * 0.62, cy + Math.sin(a) * r * 0.62, r * 0.48, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.fillStyle = ctr;
+        ctx.beginPath();
+        ctx.arc(cx, cy, r * 0.34, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    } else {
+      // Minimal canvas fallback: colorful floral squares
+      [['#ff3e8a', 24, 24], ['#ffe033', 110, 42], ['#ff7043', 190, 28], ['#35c46c', 64, 128], ['#ff4da6', 156, 148], ['#ffe033', 42, 204]].forEach(function (q) {
+        ctx.fillStyle = q[0]; ctx.fillRect(q[1], q[2], 32, 32);
+      });
+    }
+    var tex = new T.CanvasTexture(c);
+    if (T.SRGBColorSpace) tex.colorSpace = T.SRGBColorSpace;
+    tex.needsUpdate = true;
+    floralShirtTex = tex;
+    return tex;
+  }
+  function partyGear(U, sp) {
+    var hr = U.hr, head = U.head, k = SP_OUTFIT[sp] || SP_OUTFIT.dog, hs = k.hs, mam = sp === 'dog' || sp === 'cat';
+    var fTex = makeFloralTex();
+    var floralMat = fTex
+      ? new T.MeshToonMaterial({ map: fTex, color: new T.Color('#ffffff'), gradientMap: grad(), side: T.DoubleSide })
+      : toon('#18b6c9', { side: T.DoubleSide });
+    var coral = toon('#ff4d8d', { side: T.DoubleSide });
+    var sunny = toon('#ffe033', { side: T.DoubleSide });
+    var pantsMat = toon('#234ea8', { side: T.DoubleSide });
+    var trimCyan = toon('#00e5ff', { side: T.DoubleSide }); trimCyan.emissive = new T.Color(0x006688);
+    var gold = toon('#ffd43b', { side: T.DoubleSide });
+
+    // 1. Floral Hawaiian shirt on front/upper torso
+    addBodyWrap(U, sp, floralMat, mam ? 0.22 : 0.24, mam ? 0.42 : 0.24, 1.058);
+    // 3D floral blossom accents & short sleeves on upper flanks
+    if (U.upper) {
+      [-1, 1].forEach(function (sd) {
+        var slv = mesh(sph(1), floralMat, sd * U.tw * (mam ? 0.94 : 0.90), -U.th * 0.04, U.tl * (mam ? 0.28 : 0.22), U.tw * 0.22, U.th * 0.56, U.tl * (mam ? 0.28 : 0.22), 0.03);
+        U.upper.add(slv);
+        var flDot = mesh(sph(Math.max(0.03, Math.min(U.tw, U.th) * 0.13)), sd > 0 ? coral : sunny, sd * U.tw * 1.09, U.th * 0.14, U.tl * (mam ? 0.22 : 0.20), 0.45, 1, 1);
+        U.upper.add(flDot);
+      });
+    }
+    // Open Hawaiian shirt collar + white buttons at chest
+    var collar = mesh(new T.TorusGeometry(1, 0.15, 8, 28), coral, 0, k.cy * hr, k.cz * hr, k.sx * hr * 1.03, k.sy * hr * 1.03, Math.min(k.sx, k.sy) * hr * 0.78);
+    collar.rotation.x = k.rx; head.add(collar);
+    var cy = k.rx ? k.chestY * hr : (k.cy - k.sy) * hr - hr * 0.02;
+    var cz = k.rx ? k.chestZ * hr : k.cz * hr + hr * 0.07;
+    [0, -0.14, -0.28].forEach(function (dy) {
+      head.add(mesh(sph(hr * 0.042), '#fffdf5', 0, cy + dy * hr, cz + hr * 0.02));
+    });
+
+    // 2. Party pants / beach shorts on rear torso + actual pant legs on pet legs
+    var pantsParts = [];
+    var hipWrap = addBodyWrap(U, sp, pantsMat, mam ? -0.22 : -0.05, mam ? 0.40 : 0.24, 1.064);
+    if (hipWrap) pantsParts.push(hipWrap);
+    var waistBelt = addBodyWrap(U, sp, gold, mam ? -0.01 : 0.09, mam ? 0.065 : 0.055, 1.076);
+    if (waistBelt) pantsParts.push(waistBelt);
+    var stripeWrap = addBodyWrap(U, sp, trimCyan, mam ? -0.40 : -0.16, mam ? 0.045 : 0.04, 1.074);
+    if (stripeWrap) pantsParts.push(stripeWrap);
+
+    if (U.legs && U.legs.length >= 2) {
+      var legIdxs = sp === 'bird' ? [0, 1] : (U.legs.length >= 4 ? [2, 3] : []);
+      var pLen = Math.max(0.06, (U.legLen || U.leg || 0.24) * (mam ? 0.56 : 0.52));
+      var pRad = Math.max(0.038, (U.legR || 0.06) * 1.28);
+      legIdxs.forEach(function (li) {
+        var lg = U.legs[li];
+        if (!lg || !lg.children || !lg.children.length) return;
+        var sleeve = mesh(new T.CylinderGeometry(pRad * 1.12, pRad * 0.96, pLen, 14), pantsMat, 0, -pLen * 0.52, 0);
+        var cuff = mesh(new T.CylinderGeometry(pRad * 1.02, pRad * 1.02, pLen * 0.18, 14), trimCyan, 0, -pLen * 0.98, 0);
+        lg.add(sleeve); lg.add(cuff);
+        pantsParts.push(sleeve, cuff);
+      });
+    }
+
+    // 3. Party sunglasses (墨鏡) with neon hot-pink party frame + lens shine
+    var glasses = addGlasses(head, hr, k, '#111118', '#ff2a85', true);
+    var gw = hr * k.eyeW, gy = hr * k.eyeY, gz = hr * k.eyeZ;
+    [-1, 1].forEach(function (sd) {
+      var shine = mesh(new T.BoxGeometry(gw * 0.14, gw * 0.05, hr * 0.02), '#66f2ff', sd * gw * 0.44 - gw * 0.08, gy + gw * 0.05, gz + hr * 0.042);
+      shine.rotation.z = 0.55;
+      glasses.add(shine);
+    });
+
+    // 4. Colorful spinning glowing party disco light on top of head
+    var PARTY_COLS = [0xff2a85, 0x00e5ff, 0xffe600, 0x39ff14, 0xb537ff, 0xff6b00];
+    var disco = new T.Group();
+    disco.position.set(0, k.hat * hr, -hr * 0.03);
+    // Dark chrome disco pedestal + neon glowing ring
+    disco.add(mesh(new T.CylinderGeometry(hr * 0.25 * hs, hr * 0.31 * hs, hr * 0.11 * hs, 16), '#1b1f2a', 0, hr * 0.055 * hs, 0));
+    var baseNeon = mesh(new T.TorusGeometry(hr * 0.26 * hs, hr * 0.032 * hs, 6, 20), new T.MeshBasicMaterial({ color: 0x00e5ff }), 0, hr * 0.105 * hs, 0);
+    baseNeon.rotation.x = Math.PI / 2; disco.add(baseNeon);
+
+    // Rotating multi-color disco head
+    var partySpin = new T.Group();
+    partySpin.position.set(0, hr * 0.30 * hs, 0);
+    disco.add(partySpin);
+
+    var orbR = hr * 0.23 * hs;
+    partySpin.add(mesh(sph(orbR), '#25293a', 0, 0, 0, 1, 1, 1, 0.03));
+
+    // Translucent crystal dome over the disco orb
+    var crystalMat = new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.20, depthWrite: false, side: T.DoubleSide });
+    partySpin.add(new T.Mesh(sph(orbR * 1.18), crystalMat));
+
+    // 6 colorful glowing LED bulbs + 6 colorful volumetric sweeping light cones around 360 deg
+    var bulbs = [], beams = [];
+    var beamLen = hr * 1.28 * hs, beamR = hr * 0.26 * hs;
+    for (var pi = 0; pi < PARTY_COLS.length; pi++) {
+      var ang = pi * Math.PI * 2 / PARTY_COLS.length;
+      var elev = (pi % 2 === 0 ? 0.12 : 0.38);
+      var bx = Math.cos(ang) * orbR * 0.96, by = Math.sin(elev) * orbR * 0.85, bz = Math.sin(ang) * orbR * 0.96;
+      var bMat = new T.MeshBasicMaterial({ color: PARTY_COLS[pi] });
+      var bulb = new T.Mesh(sph(orbR * 0.32), bMat);
+      bulb.position.set(bx, by, bz);
+      partySpin.add(bulb);
+      bulbs.push({ m: bulb, mat: bMat, phase: pi * 1.05 });
+
+      // Volumetric rainbow light beam pointing outward along (cos(ang), elev, sin(ang))
+      var beamPivot = new T.Group();
+      beamPivot.rotation.y = -ang;
+      beamPivot.rotation.z = elev;
+      var bmMat = new T.MeshBasicMaterial({ color: PARTY_COLS[pi], transparent: true, opacity: 0.32, depthWrite: false, side: T.DoubleSide });
+      var bm = new T.Mesh(new T.ConeGeometry(beamR, beamLen, 10, 1, true), bmMat);
+      bm.rotation.z = Math.PI / 2;
+      bm.position.set(orbR + beamLen * 0.5, 0, 0);
+      beamPivot.add(bm);
+      partySpin.add(beamPivot);
+      beams.push({ m: bm, mat: bmMat, phase: pi * 1.05 });
+    }
+    // Top crown star bulb
+    var topBulbMat = new T.MeshBasicMaterial({ color: 0xffe600 });
+    var topBulb = new T.Mesh(sph(orbR * 0.34), topBulbMat);
+    topBulb.position.set(0, orbR * 1.05, 0);
+    partySpin.add(topBulb);
+
+    // 2 Real colorful rotating PointLights (cycle through rainbow palette while orbiting)
+    var partyLights = [];
+    if (T.PointLight) {
+      [-1, 1].forEach(function (sd, idx) {
+        var pl = new T.PointLight(PARTY_COLS[idx * 3], 1.5, 3.8);
+        pl.position.set(sd * hr * 0.38 * hs, hr * 0.08 * hs, 0);
+        partySpin.add(pl);
+        partyLights.push(pl);
+      });
+    }
+
+    head.add(disco);
+    addSparkles(U, 12, PARTY_COLS, 1.44);
+
+    U.outfitTag = 'party';
+    U.partyFloralTex = fTex;
+    U.partyPants = pantsParts;
+    U.partyGlasses = glasses;
+    U.partyLight = {
+      group: disco, rotor: partySpin,
+      bulbs: bulbs, beams: beams, lights: partyLights,
+      palette: PARTY_COLS, topBulb: topBulb
+    };
+    addOutfitAnim(U, function (t) {
+      partySpin.rotation.y = t * 4.5;
+      partySpin.rotation.z = Math.sin(t * 2.4) * 0.14;
+      for (var j = 0; j < beams.length; j++) {
+        var p = 0.5 + 0.5 * Math.sin(t * 7.5 + beams[j].phase);
+        beams[j].mat.opacity = 0.16 + 0.32 * p;
+        bulbs[j].m.scale.setScalar(0.85 + 0.35 * p);
+      }
+      var ci = Math.floor(t * 3.2) % PARTY_COLS.length;
+      if (topBulbMat.color && typeof topBulbMat.color.set === 'function') topBulbMat.color.set(PARTY_COLS[ci]);
+      for (var li = 0; li < partyLights.length; li++) {
+        var pl = partyLights[li];
+        var lcol = PARTY_COLS[(ci + li * 3) % PARTY_COLS.length];
+        if (pl.color && typeof pl.color.set === 'function') pl.color.set(lcol);
+        pl.intensity = 1.1 + 0.7 * (0.5 + 0.5 * Math.sin(t * 8 + li * Math.PI));
+      }
+    });
+  }
+  function addHoodShell(head, hr, k, sp, outerMat, innerMat, rimMat) {
+    var hs = k.hs;
+    var cowl = new T.Group();
+    cowl.position.set(0, k.cy * hr, k.cz * hr);
+    cowl.rotation.x = k.rx;
+    cowl.add(mesh(new T.TorusGeometry(1, 0.2, 10, 28), outerMat, 0, 0, 0, k.sx * hr * 1.05, k.sy * hr * 1.05, Math.min(k.sx, k.sy) * hr * 0.94));
+    head.add(cowl);
+
+    var hood = new T.Group();
+    hood.position.set(0, hr * (sp === 'gecko' || sp === 'frog' ? 0.16 : 0.06), -hr * 0.06);
+    var hoodR = hr * (sp === 'frog' ? 1.1 : 1.18) * Math.max(0.86, hs);
+    var outerShell = new T.Mesh(new T.SphereGeometry(hoodR, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.68), outerMat);
+    outerShell.rotation.x = -1.05;
+    outerShell.scale.set(1.05, 1.03, 1.08);
+    hood.add(outerShell);
+    var innerShell = new T.Mesh(new T.SphereGeometry(hoodR * 0.955, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.66), innerMat);
+    innerShell.rotation.x = -1.05;
+    innerShell.scale.set(1.03, 1.01, 1.06);
+    hood.add(innerShell);
+    var faceRim = mesh(new T.TorusGeometry(hoodR * 0.88, hr * 0.092, 8, 24), rimMat || outerMat, 0, hr * 0.08, hr * 0.44, 1.0, 0.92, 0.72);
+    faceRim.rotation.x = 0.24;
+    hood.add(faceRim);
+    var drape = mesh(new T.CylinderGeometry(hoodR * 0.74, hoodR * 0.96, hr * 0.72, 16, 1, true, Math.PI * 0.25, Math.PI * 1.5), outerMat, 0, -hr * 0.34, -hr * 0.26);
+    drape.rotation.x = 0.38;
+    hood.add(drape);
+    head.add(hood);
+    return { hood: hood, hoodR: hoodR, cowl: cowl };
+  }
+  function dinoGear(U, sp) {
+    var hr = U.hr, head = U.head, k = SP_OUTFIT[sp] || SP_OUTFIT.dog, hs = k.hs, mam = sp === 'dog' || sp === 'cat';
+    var green = toon('#3ca84c', { side: T.DoubleSide });
+    var darkGreen = toon('#2a7d38', { side: T.DoubleSide });
+    var lime = toon('#a7e84b', { side: T.DoubleSide });
+    var belly = toon('#f3f1b8', { side: T.DoubleSide });
+    var white = toon('#ffffff', { side: T.DoubleSide });
+
+    // Full green dinosaur onesie covering torso + yellow-cream belly strip
+    addBodyWrap(U, sp, green, mam ? 0.04 : 0.12, mam ? 0.74 : 0.44, 1.06);
+    if (U.upper) {
+      U.upper.add(mesh(sph(1), belly, 0, -U.th * 0.36, U.tl * (mam ? 0.08 : 0.1), U.tw * 0.72, U.th * 0.72, U.tl * (mam ? 0.62 : 0.44)));
+    }
+    // Onesie green leg sleeves for all active legs
+    if (U.legs && U.legs.length >= 2) {
+      var legLen = Math.max(0.06, (U.legLen || U.leg || 0.24) * 0.56);
+      var legRad = Math.max(0.036, (U.legR || 0.058) * 1.24);
+      for (var li = 0; li < U.legs.length; li++) {
+        var lg = U.legs[li];
+        if (!lg || !lg.children || !lg.children.length) continue;
+        lg.add(mesh(new T.CylinderGeometry(legRad * 1.08, legRad * 0.96, legLen, 12), green, 0, -legLen * 0.5, 0));
+      }
+    }
+
+    // Back dorsal dinosaur spikes + plush spiked dino tail
+    var spikes = [];
+    var dinoTail = null;
+    if (U.upper) {
+      var backY = U.th * (sp === 'turtle' ? 1.24 : sp === 'hedgehog' ? 1.12 : 1.04);
+      var spSize = Math.max(0.055, Math.min(U.tw, U.th) * 0.32);
+      [0.34, 0.10, -0.14, -0.38].forEach(function (zf, idx) {
+        var spk = mesh(new T.ConeGeometry(spSize * (1 - idx * 0.08), spSize * 2.1, 4), idx % 2 === 0 ? lime : darkGreen, 0, backY + spSize * 0.7, U.tl * zf, 0.6, 1, 1.15);
+        spk.rotation.x = -0.25;
+        U.upper.add(spk); spikes.push(spk);
+      });
+      dinoTail = new T.Group();
+      dinoTail.position.set(0, -U.th * 0.08, -U.tl * 0.96);
+      var tLen = Math.max(0.28, U.tl * 0.92), tRad = Math.max(0.09, Math.min(U.tw, U.th) * 0.46);
+      var tailCone = new T.ConeGeometry(tRad, tLen, 12); tailCone.rotateX(-Math.PI / 2);
+      dinoTail.add(mesh(tailCone, green, 0, 0, -tLen * 0.45, 1, 0.95, 1, 0.04));
+      [0.2, 0.5, 0.78].forEach(function (tf, idx) {
+        var ts = mesh(new T.ConeGeometry(tRad * (0.42 - idx * 0.08), tRad * 0.95, 4), lime, 0, tRad * (0.72 - tf * 0.45), -tLen * tf, 0.5, 1, 1);
+        dinoTail.add(ts); spikes.push(ts);
+      });
+      U.upper.add(dinoTail);
+    }
+
+    // Connected green dinosaur onesie hood covering head (open front face)
+    var hd = addHoodShell(head, hr, k, sp, green, belly, green);
+    var hood = hd.hood, hoodR = hd.hoodR;
+    // Cute dinosaur eyes perched on top front of hood
+    [-1, 1].forEach(function (sd) {
+      var eye = mesh(sph(hr * 0.14 * hs), white, sd * hoodR * 0.38, hoodR * 0.78, hoodR * 0.55);
+      eye.add(mesh(sph(hr * 0.072 * hs), '#181a1c', 0, 0.01 * hr, hr * 0.11 * hs));
+      hood.add(eye);
+    });
+    // Row of cute white triangular dino teeth along upper front hood rim
+    [-0.45, -0.15, 0.15, 0.45].forEach(function (tx) {
+      var tooth = mesh(new T.ConeGeometry(hr * 0.075 * hs, hr * 0.15 * hs, 4), white, tx * hoodR * 0.85, hoodR * 0.62, hoodR * 0.68);
+      tooth.rotation.x = Math.PI + 0.25;
+      hood.add(tooth);
+    });
+    // 3 lime dorsal crest spikes running down top & back of dino hood
+    [0.15, 0.68, 1.22].forEach(function (ang, idx) {
+      var spk = mesh(new T.ConeGeometry(hr * 0.14 * hs, hr * (0.34 - idx * 0.03) * hs, 4), idx % 2 === 0 ? lime : darkGreen, 0, Math.cos(ang) * hoodR * 1.12, -Math.sin(ang) * hoodR * 1.05, 0.55, 1, 1.1);
+      spk.rotation.x = -ang - 0.15;
+      hood.add(spk); spikes.push(spk);
+    });
+
+    U.outfitTag = 'dino';
+    U.dinoHood = hood;
+    U.dinoSpikes = spikes;
+    U.dinoTail = dinoTail;
+  }
+  function reindeerGear(U, sp) {
+    var hr = U.hr, head = U.head, k = SP_OUTFIT[sp] || SP_OUTFIT.dog, hs = k.hs, mam = sp === 'dog' || sp === 'cat';
+    var brown = toon('#8c562c', { side: T.DoubleSide });
+    var antlerMat = toon('#4f2d14', { side: T.DoubleSide });
+    var cream = toon('#f6e4c8', { side: T.DoubleSide });
+    var red = toon('#d92632', { side: T.DoubleSide });
+    var gold = toon('#ffd34a', { side: T.DoubleSide }); gold.emissive = new T.Color(0x886600);
+
+    // Full warm brown reindeer onesie + soft cream chest/belly + red holiday neck ribbon
+    addBodyWrap(U, sp, brown, mam ? 0.04 : 0.12, mam ? 0.72 : 0.44, 1.06);
+    if (U.upper) {
+      U.upper.add(mesh(sph(1), cream, 0, -U.th * 0.34, U.tl * (mam ? 0.12 : 0.10), U.tw * 0.72, U.th * 0.72, U.tl * (mam ? 0.58 : 0.42)));
+      // Cute fluffy reindeer tail puff
+      U.upper.add(mesh(sph(Math.max(0.08, Math.min(U.tw, U.th) * 0.36)), cream, 0, U.th * 0.18, -U.tl * 0.98, 1, 1.1, 0.85));
+    }
+    if (U.legs && U.legs.length >= 2) {
+      var legLen = Math.max(0.06, (U.legLen || U.leg || 0.24) * 0.55);
+      var legRad = Math.max(0.036, (U.legR || 0.058) * 1.24);
+      for (var li = 0; li < U.legs.length; li++) {
+        var lg = U.legs[li];
+        if (!lg || !lg.children || !lg.children.length) continue;
+        lg.add(mesh(new T.CylinderGeometry(legRad * 1.08, legRad * 0.96, legLen, 12), brown, 0, -legLen * 0.5, 0));
+      }
+    }
+    // Red festive collar + golden jingle bell
+    var col = mesh(new T.TorusGeometry(1, 0.13, 8, 28), red, 0, k.cy * hr, k.cz * hr, k.sx * hr * 1.06, k.sy * hr * 1.06, Math.min(k.sx, k.sy) * hr * 0.78);
+    col.rotation.x = k.rx; head.add(col);
+    var by = k.rx ? k.chestY * hr : (k.cy - k.sy) * hr - hr * 0.02;
+    var bz = k.rx ? k.chestZ * hr : k.cz * hr + hr * 0.08;
+    head.add(mesh(sph(hr * 0.12), gold, 0, by, bz, 1, 1, 0.9, 0.04));
+
+    // Connected reindeer onesie hood covering head (open front face)
+    var hd = addHoodShell(head, hr, k, sp, brown, cream, cream);
+    var hood = hd.hood, hoodR = hd.hoodR;
+    // Cute reindeer ears + branched antlers on top of the hood
+    var antlers = [];
+    [-1, 1].forEach(function (sd) {
+      var ear = new T.Group();
+      ear.position.set(sd * hoodR * 0.82, hoodR * 0.55, hoodR * 0.05);
+      ear.rotation.z = -sd * 0.85;
+      ear.add(mesh(sph(hr * 0.22 * hs), brown, 0, hr * 0.12 * hs, 0, 0.55, 1.35, 0.45));
+      ear.add(mesh(sph(hr * 0.13 * hs), cream, 0, hr * 0.12 * hs, hr * 0.06 * hs, 0.48, 1.15, 0.35));
+      hood.add(ear);
+
+      var ant = new T.Group();
+      ant.position.set(sd * hoodR * 0.42, hoodR * 0.88, hoodR * 0.04);
+      ant.rotation.z = -sd * 0.32;
+      ant.rotation.x = -0.12;
+      ant.add(mesh(new T.CylinderGeometry(hr * 0.045 * hs, hr * 0.068 * hs, hr * 0.88 * hs, 8), antlerMat, 0, hr * 0.44 * hs, 0));
+      var tine1 = mesh(new T.CylinderGeometry(hr * 0.032 * hs, hr * 0.048 * hs, hr * 0.42 * hs, 8), antlerMat, sd * hr * 0.16 * hs, hr * 0.52 * hs, hr * 0.06 * hs);
+      tine1.rotation.z = -sd * 0.72; ant.add(tine1);
+      var tine2 = mesh(new T.CylinderGeometry(hr * 0.028 * hs, hr * 0.042 * hs, hr * 0.36 * hs, 8), antlerMat, -sd * hr * 0.12 * hs, hr * 0.68 * hs, -hr * 0.04 * hs);
+      tine2.rotation.z = sd * 0.65; ant.add(tine2);
+      hood.add(ant); antlers.push(ant);
+    });
+
+    // Bright glowing Rudolph red nose right on the front snout/face!
+    var noseY, noseZ;
+    if (mam) {
+      var sn = (U.pr && U.pr.snout != null) ? U.pr.snout : 0.14;
+      noseY = -hr * 0.10;
+      noseZ = hr * (0.62 + 0.4 * (1 + sn * 4)) + hr * 0.04;
+    } else {
+      noseY = hr * (k.eyeY - 0.12);
+      noseZ = hr * (k.eyeZ + 0.14);
+    }
+    var redNoseMat = toon('#ff1f2d'); redNoseMat.emissive = new T.Color(0xaa0814);
+    var noseGrp = new T.Group();
+    noseGrp.position.set(0, noseY, noseZ);
+    var noseBall = mesh(sph(hr * 0.19 * Math.max(0.85, hs)), redNoseMat, 0, 0, 0, 1.06, 0.96, 1.0);
+    noseGrp.add(noseBall);
+    noseGrp.add(mesh(sph(hr * 0.055 * Math.max(0.85, hs)), '#ffffff', -hr * 0.06, hr * 0.06, hr * 0.14));
+    var noseGlowMat = new T.MeshBasicMaterial({ color: 0xff2a38, transparent: true, opacity: 0.36, depthWrite: false });
+    var noseGlow = new T.Mesh(sph(hr * 0.30 * Math.max(0.85, hs)), noseGlowMat);
+    noseGrp.add(noseGlow);
+    var noseLight = null;
+    if (T.PointLight) {
+      noseLight = new T.PointLight(0xff2434, 0.85, 2.2);
+      noseLight.position.set(0, 0, hr * 0.18);
+      noseGrp.add(noseLight);
+    }
+    head.add(noseGrp);
+
+    U.outfitTag = 'reindeer';
+    U.reindeerHood = hood;
+    U.reindeerAntlers = antlers;
+    U.reindeerNose = noseGrp;
+    addOutfitAnim(U, function (t) {
+      var p = 0.55 + 0.45 * Math.sin(t * 4.2);
+      noseGlowMat.opacity = 0.20 + 0.32 * p;
+      noseGlow.scale.setScalar(0.92 + 0.22 * p);
+      if (noseLight) noseLight.intensity = 0.55 + 0.65 * p;
+    });
+  }
+  function chuckyGear(U, sp) {
+    var hr = U.hr, head = U.head, k = SP_OUTFIT[sp] || SP_OUTFIT.dog, hs = k.hs;
+    var denim = toon('#2456a6', { side: T.DoubleSide });
+    var stripeBlue = toon('#1e64c8', { side: T.DoubleSide });
+    var stripeRed = toon('#e03131', { side: T.DoubleSide });
+    var stripeYellow = toon('#ffd43b', { side: T.DoubleSide });
+    var stripeGreen = toon('#37b24d', { side: T.DoubleSide });
+    var skin = toon('#f5cba7', { side: T.DoubleSide });
+    var wigCol = toon('#e04b18', { side: T.DoubleSide });
+    var wigDark = toon('#bf360c', { side: T.DoubleSide });
+    var bladeMat = toon('#e4ecf5', { side: T.DoubleSide }); bladeMat.emissive = new T.Color(0x526072);
+    var handleMat = toon('#1c1e24', { side: T.DoubleSide });
+
+    // 1. Rainbow-striped Good Guys shirt + blue denim overalls on chest/body
+    addBodyWrap(U, sp, denim, 0.08, 0.56, 1.06);
+    addBodyWrap(U, sp, stripeBlue, 0.36, 0.075, 1.072);
+    addBodyWrap(U, sp, stripeRed, 0.28, 0.06, 1.074);
+    addBodyWrap(U, sp, stripeYellow, 0.21, 0.055, 1.074);
+    addBodyWrap(U, sp, stripeGreen, 0.14, 0.055, 1.074);
+
+    // Front chest denim overall bib + red overall buttons + Good Guys chest pocket
+    var chestY = -U.th * 0.10, chestZ = U.tl * 0.88;
+    var frontCostume = new T.Group();
+    frontCostume.position.set(0, chestY, chestZ);
+    var bibW = U.tw * 1.15, bibH = U.th * 1.12;
+    frontCostume.add(mesh(new T.BoxGeometry(bibW, bibH, U.tl * 0.16), denim, 0, -bibH * 0.12, 0, 1, 1, 1, 0.04));
+    frontCostume.add(mesh(new T.BoxGeometry(bibW * 0.62, bibH * 0.32, U.tl * 0.06), stripeRed, 0, -bibH * 0.10, U.tl * 0.09));
+    [-1, 1].forEach(function (sd) {
+      // Denim straps + big red buttons
+      frontCostume.add(mesh(new T.BoxGeometry(bibW * 0.18, bibH * 0.45, U.tl * 0.14), denim, sd * bibW * 0.34, bibH * 0.46, -U.tl * 0.02));
+      frontCostume.add(mesh(sph(Math.max(0.032, bibW * 0.11)), stripeRed, sd * bibW * 0.34, bibH * 0.34, U.tl * 0.09, 1, 1, 0.45));
+    });
+    U.upper.add(frontCostume);
+
+    // 2. Dress the front legs (U.legs[0], U.legs[1]) in denim overall legs + red sneakers so Chucky walks in front!
+    if (U.legs && U.legs.length >= 2) {
+      var flLen = Math.max(0.10, (U.legLen || U.leg || 0.28) * 0.72);
+      var flRad = Math.max(0.045, (U.legR || 0.065) * 1.38);
+      [0, 1].forEach(function (li) {
+        var lg = U.legs[li];
+        if (!lg || !lg.children || !lg.children.length) return;
+        lg.add(mesh(new T.CylinderGeometry(flRad * 1.08, flRad * 1.02, flLen, 14), denim, 0, -flLen * 0.48, 0));
+        // Red Good Guys sneaker with white toe cap at front paw
+        var shoeY = (U.pawY != null ? U.pawY : -flLen) + flRad * 0.15;
+        lg.add(mesh(sph(flRad * 1.18), stripeRed, 0, shoeY, flRad * 0.42, 1.05, 0.72, 1.55, 0.04));
+        lg.add(mesh(sph(flRad * 0.76), '#ffffff', 0, shoeY - flRad * 0.08, flRad * 1.52, 1.0, 0.65, 0.75));
+      });
+    }
+
+    // 3. Stuffed striped plush Chucky arms reaching forward IN FRONT + shiny prop knife in right hand!
+    var frontArms = new T.Group();
+    frontArms.position.set(0, chestY + bibH * 0.22, chestZ + U.tl * 0.06);
+    var armLen = Math.max(0.24, U.tw * 1.05), armR = Math.max(0.048, U.tw * 0.21);
+    var leftArm = new T.Group(), rightArm = new T.Group();
+    var armStripes = [stripeBlue, stripeRed, stripeYellow, stripeGreen];
+
+    function fillArm(ag, sd) {
+      ag.position.set(sd * bibW * 0.56, 0, 0);
+      for (var si = 0; si < 4; si++) {
+        var seg = mesh(new T.CylinderGeometry(armR, armR * 0.94, armLen * 0.26, 12), armStripes[si], 0, 0, armLen * (0.14 + si * 0.24));
+        seg.rotation.x = Math.PI / 2;
+        ag.add(seg);
+      }
+      // Plush peach hand at front tip
+      ag.add(mesh(sph(armR * 1.15), skin, 0, 0, armLen * 1.06, 1.0, 0.92, 1.1, 0.04));
+      frontArms.add(ag);
+    }
+    fillArm(leftArm, -1);
+    fillArm(rightArm, 1);
+    leftArm.rotation.y = 0.24; leftArm.rotation.x = 0.18;
+    rightArm.rotation.y = -0.18; rightArm.rotation.x = -0.15;
+
+    // Shiny prop knife held in front right hand!
+    var knife = new T.Group();
+    knife.position.set(0, armR * 0.35, armLen * 1.12);
+    knife.rotation.set(0.35, -0.12, -0.18);
+    var kS = Math.max(0.24, U.tw * 1.15);
+    // Black handle + bolster guard
+    knife.add(mesh(new T.BoxGeometry(kS * 0.14, kS * 0.42, kS * 0.18), handleMat, 0, -kS * 0.14, 0, 1, 1, 1, 0.03));
+    knife.add(mesh(new T.BoxGeometry(kS * 0.18, kS * 0.06, kS * 0.26), '#9aa5b4', 0, kS * 0.08, kS * 0.02));
+    // gleaming silver knife blade pointing forward & up
+    knife.add(mesh(new T.BoxGeometry(kS * 0.045, kS * 0.82, kS * 0.22), bladeMat, 0, kS * 0.50, kS * 0.03));
+    var tip = mesh(new T.ConeGeometry(kS * 0.11, kS * 0.36, 4), bladeMat, 0, kS * 1.06, kS * 0.01, 0.26, 1, 1);
+    knife.add(tip);
+    // Bright gleaming edge strip
+    knife.add(mesh(new T.BoxGeometry(kS * 0.052, kS * 0.80, kS * 0.035), new T.MeshBasicMaterial({ color: 0xffffff }), 0, kS * 0.50, kS * 0.135));
+    rightArm.add(knife);
+    U.upper.add(frontArms);
+
+    // 4. Iconic messy bright orange-red Chucky hair wig on top of head
+    var wig = new T.Group();
+    wig.position.set(0, hr * 0.12, -hr * 0.04);
+    var wigCap = new T.Mesh(new T.SphereGeometry(hr * 1.09 * hs, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.58), wigCol);
+    wigCap.rotation.x = -0.35;
+    wig.add(wigCap);
+    for (var wi = 0; wi < 11; wi++) {
+      var wa = wi * Math.PI * 2 / 11;
+      var tuft = mesh(new T.ConeGeometry(hr * 0.16 * hs, hr * (0.42 + (wi % 3) * 0.08) * hs, 5), wi % 2 === 0 ? wigCol : wigDark, Math.cos(wa) * hr * 0.62 * hs, hr * (0.76 + (wi % 2) * 0.08) * hs, Math.sin(wa) * hr * 0.55 * hs);
+      tuft.rotation.z = -Math.cos(wa) * 0.65;
+      tuft.rotation.x = Math.sin(wa) * 0.55;
+      wig.add(tuft);
+    }
+    // Messy front orange bangs
+    [-0.35, 0, 0.35].forEach(function (bx) {
+      var bang = mesh(new T.ConeGeometry(hr * 0.14 * hs, hr * 0.34 * hs, 5), wigCol, bx * hr * hs, hr * 0.58 * hs, hr * 0.88 * hs);
+      bang.rotation.x = 1.95;
+      wig.add(bang);
+    });
+    head.add(wig);
+
+    U.outfitTag = 'chucky';
+    U.chuckyWig = wig;
+    U.chuckyArms = frontArms;
+    U.chuckyKnife = knife;
+    addOutfitAnim(U, function (t) {
+      // Comical walking/bobbing motion holding the knife out in front!
+      var s = Math.sin(t * 6.5);
+      rightArm.rotation.x = -0.22 + s * 0.34;
+      leftArm.rotation.x = 0.16 - s * 0.22;
+      knife.rotation.x = 0.30 + Math.sin(t * 6.5 + 0.4) * 0.25;
+    });
+  }
+  function applyOutfit(U, sp, wear) {
+    if (!wear) return;
+    var mam = sp === 'dog' || sp === 'cat';
+    if (wear === 'xmas') {
+      if (mam) addBodyWrap(U, sp, toon('#d92d2d', { side: T.DoubleSide }), 0.1, 0.5, 1.05);
+      xmasGear(U, mam ? 'dog' : sp);
+    } else if (wear === 'gold') {
+      goldGear(U, sp);
+    } else if (wear === 'butterfly') {
+      butterflyGear(U, sp);
+    } else if (wear === 'angel') {
+      angelGear(U, sp);
+    } else if (wear === 'sales') {
+      salesGear(U, sp);
+    } else if (wear === 'sailor') {
+      sailorGear(U, sp);
+    } else if (wear === 'rocker') {
+      rockerGear(U, sp);
+    } else if (wear === 'vet') {
+      vetGear(U, sp);
+    } else if (wear === 'wizard') {
+      wizardGear(U, sp);
+    } else if (wear === 'varsity') {
+      varsityGear(U, sp);
+    } else if (wear === 'police') {
+      policeGear(U, sp);
+    } else if (wear === 'party') {
+      partyGear(U, sp);
+    } else if (wear === 'dino') {
+      dinoGear(U, sp);
+    } else if (wear === 'reindeer') {
+      reindeerGear(U, sp);
+    } else if (mam && wear === 'chucky') {
+      chuckyGear(U, sp);
+    } else if (mam && (wear === 'normal' || wear === 'trend')) {
+      var cols = { normal: '#4aa3df', trend: '#ff6fae' };
+      addBodyWrap(U, sp, toon(cols[wear], { side: T.DoubleSide }), 0.1, 0.5, 1.05);
+      if (wear === 'trend') addBodyWrap(U, sp, toon('#fff27a', { side: T.DoubleSide }), 0.12, 0.12, 1.06);
+    }
+  }
+  function xmasGear(U, sp) {
+    var hr = U.hr, head = U.head, torso = U.torso;
+    var red = toon('#d92d2d', { side: T.DoubleSide }), green = toon('#1e824c', { side: T.DoubleSide });
+    var gold = toon('#ffd34a', { side: T.DoubleSide }); gold.emissive = new T.Color(0x886600);
+    function starMesh(r) {
+      var sg = new T.Group(), sh = new T.Shape(), i, a, rad;
+      for (i = 0; i < 10; i++) {
+        a = i * Math.PI / 5 + Math.PI / 2; rad = i % 2 === 0 ? r : r * 0.44;
+        if (i === 0) sh.moveTo(Math.cos(a) * rad, Math.sin(a) * rad);
+        else sh.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
+      }
+      sh.closePath();
+      sg.add(new T.Mesh(new T.ShapeGeometry(sh), gold));
+      var lp = new T.Mesh(new T.TorusGeometry(r * 0.22, r * 0.06, 6, 12), gold);
+      lp.position.y = r * 1.05; sg.add(lp);
+      return sg;
+    }
+    var CF = {
+      dog: { hat: 0.8, hs: 1, cy: -0.5, cz: -0.22, sx: 0.93, sy: 0.93, rx: 1.15, by: -0.9, bz: 0.28 },
+      bird: { hat: 0.82, hs: 0.9, cy: -0.55, cz: -0.12, sx: 0.85, sy: 0.85, rx: 1.15, by: -0.9, bz: 0.28 },
+      turtle: { hat: 0.62, hs: 0.9, cy: -0.2, cz: -0.8, sx: 0.7, sy: 0.62, rx: 0 },
+      hedgehog: { hat: 0.68, hs: 0.85, cy: -0.15, cz: -0.62, sx: 0.88, sy: 0.75, rx: 0.2, by: -0.78, bz: -0.42 },
+      ferret: { hat: 0.72, hs: 0.88, cy: -0.42, cz: -0.35, sx: 0.88, sy: 0.82, rx: 0.85, by: -0.82, bz: -0.12 },
+      rodent: { hat: 0.72, hs: 0.88, cy: -0.2, cz: -0.58, sx: 0.9, sy: 0.78, rx: 0.3, by: -0.78, bz: -0.35 },
+      gecko: { hat: 0.42, hs: 0.85, cy: -0.05, cz: -0.8, sx: 0.8, sy: 0.5, rx: 0 },
+      iguana: { hat: 0.56, hs: 0.88, cy: -0.25, cz: -0.58, sx: 0.84, sy: 0.68, rx: 0.45, by: -0.68, bz: -0.45 },
+      frog: { hat: 0.42, hs: 0.75, cy: -0.05, cz: -0.7, sx: 0.85, sy: 0.46, rx: 0 },
+      fish: { hat: 0.88, hs: 0.8, cy: 0, cz: -0.65, sx: 0.6, sy: 0.85, rx: 0 }
+    };
+    var k = CF[sp] || CF.dog, hs = k.hs;
+    var col = mesh(new T.TorusGeometry(1, 0.13, 8, 28), '#d92d2d', 0, k.cy * hr, k.cz * hr, k.sx * hr, k.sy * hr, Math.min(k.sx, k.sy) * hr * 0.75);
+    col.rotation.x = k.rx; head.add(col);
+    var colG = mesh(new T.TorusGeometry(1, 0.08, 8, 28), green, 0, (k.cy - 0.06) * hr, (k.cz + 0.06) * hr, k.sx * hr * 1.03, k.sy * hr * 1.03, Math.min(k.sx, k.sy) * hr * 0.75);
+    colG.rotation.x = k.rx; head.add(colG);
+    var bx = k.rx ? k.by * hr : (k.cy - k.sy) * hr - hr * 0.04, bz = k.rx ? k.bz * hr : k.cz * hr;
+    var bell = mesh(sph(hr * 0.12), '#f2c230', 0, bx, bz, 1, 1, 0.9, 0.05);
+    bell.add(mesh(sph(hr * 0.03), '#6b4a10', 0, -hr * 0.06, hr * 0.1));
+    head.add(bell);
+    var cStar = starMesh(hr * 0.16);
+    cStar.position.set(0, bx - hr * 0.15, bz + hr * 0.08);
+    head.add(cStar);
+    var hat = new T.Group(); hat.position.set(0, k.hat * hr, -hr * 0.05); hat.rotation.set(-0.2, 0, 0.15);
+    hat.add(mesh(new T.ConeGeometry(hr * 0.4 * hs, hr * 0.95 * hs, 16), red, 0, hr * 0.47 * hs, 0, 1, 1, 1, 0.05));
+    var brim = mesh(new T.TorusGeometry(hr * 0.4 * hs, hr * 0.1 * hs, 8, 20), '#ffffff', 0, 0, 0, 1, 1, 1, 0.04); brim.rotation.x = Math.PI / 2; hat.add(brim);
+    var hBand = mesh(new T.TorusGeometry(hr * 0.35 * hs, hr * 0.05 * hs, 8, 20), green, 0, hr * 0.14 * hs, 0, 1, 1, 1); hBand.rotation.x = Math.PI / 2; hat.add(hBand);
+    [-1, 1].forEach(function (sd) {
+      var lf = mesh(sph(hr * 0.09 * hs), green, hr * (0.28 + sd * 0.05) * hs, hr * 0.1 * hs, hr * 0.24 * hs, 1.5, 0.4, 0.8);
+      lf.rotation.z = sd * 0.45; hat.add(lf);
+    });
+    var hStar = starMesh(hr * 0.14 * hs);
+    hStar.position.set(0, hr * 0.22 * hs, hr * 0.34 * hs);
+    hat.add(hStar);
+    hat.add(mesh(sph(hr * 0.14 * hs), '#ffffff', 0, hr * 0.95 * hs, 0, 1, 1, 1, 0.05));
+    head.add(hat);
+    if (sp === 'dog') {
+      var tm = toon('#ffffff', { side: T.DoubleSide }), cg3 = new T.CylinderGeometry(1, 1, 1, 24, 1, true); cg3.rotateX(Math.PI / 2);
+      U.upper.add(mesh(cg3, tm, 0, 0.005, U.tl * -0.15, U.tw * 1.07, U.th * 1.07, U.tl * 0.05));
+      U.upper.add(mesh(cg3, tm, 0, 0.005, U.tl * 0.35, U.tw * 1.07, U.th * 1.07, U.tl * 0.05));
+      U.upper.add(mesh(cg3, green, 0, 0.005, U.tl * 0.1, U.tw * 1.07, U.th * 1.07, U.tl * 0.12));
+      [-1, 1].forEach(function (sd) {
+        var bStar = starMesh(Math.min(U.tw, U.th) * 0.28);
+        bStar.position.set(sd * U.tw * 1.08, 0, U.tl * 0.1);
+        bStar.rotation.y = sd * Math.PI / 2;
+        U.upper.add(bStar);
+      });
+    } else if (torso) {
+      var half = sp === 'turtle', rg = new T.CylinderGeometry(1, 1, 1, 24, 1, true, half ? Math.PI / 2 : 0, half ? Math.PI : Math.PI * 2); rg.rotateX(Math.PI / 2);
+      var wm = toon('#ffffff', { side: T.DoubleSide });
+      torso.add(mesh(rg, red, 0, 0, 0.15, 1.04, 1.04, 0.28));
+      torso.add(mesh(rg, wm, 0, 0, 0.01, 1.06, 1.06, 0.06));
+      torso.add(mesh(rg, wm, 0, 0, 0.29, 1.06, 1.06, 0.06));
+      torso.add(mesh(rg, green, 0, 0, 0.15, 1.06, 1.06, 0.09));
+      if (U.upper) [-1, 1].forEach(function (sd) {
+        var eStar = starMesh(Math.max(0.035, Math.min(U.tw, U.th) * 0.32));
+        eStar.position.set(sd * U.tw * 1.07, sp === 'turtle' ? U.th * 0.45 : 0.01, U.tl * 0.1);
+        eStar.rotation.y = sd * Math.PI / 2;
+        U.upper.add(eStar);
+      });
+    }
+  }
+  function buildPet(p, ageF) {
+    var pr = PARAMS[p.breedId] || PARAMS.mixdog, eg0;
+    var EXB = { bird: buildBird, turtle: buildTurtle, gecko: buildGecko, iguana: buildIguana, frog: buildFrog, fish: buildFish, hedgehog: buildHedgehog, ferret: buildFerret, rodent: buildRodent };
+    if (EXB[pr.sp]) {
+      eg0 = EXB[pr.sp](p, pr);
+      var eWear = p.wear && p.items && p.items.clothes && p.items.clothes[p.wear] ? p.wear : '';
+      if (eWear) applyOutfit(eg0.userData, pr.sp, eWear);
+      var s0 = pr.s * ageF; eg0.scale.setScalar(s0); eg0.userData.scale = s0; return eg0;
+    }
+    var bc = p.bcs || 5, mus = p.muscle || 0;
+    var bw = (0.65 + 0.07 * bc) * (1 + 0.05 * mus) * (pr.fluffy ? 1.1 : 1);
+    var bh = (0.84 + 0.032 * bc) * (1 + 0.03 * mus);
+    var tw = 0.42 * pr.w * bw, th = 0.36 * pr.h * bh, tl = 0.62 * pr.l * (pr.fluffy ? 1.05 : 1);
+    var leg = 0.5 * pr.leg, legR = 0.075 * (1 + 0.15 * mus) * (pr.fluffy ? 1.1 : 1);
+    var hr = 0.3 * pr.head;
+    var g = new T.Group();
+    var U = { pr: pr, th: th, tl: tl, tw: tw, leg: leg, hr: hr, legs: [], ears: [], brows: [], cheeks: [], eyes: [] };
+    var upper = new T.Group(); upper.position.y = leg * 0.9 + th; g.add(upper); U.upper = upper; U.upperBase = upper.position.y;
+
+    var torso = mesh(sph(1), pr.col, 0, 0, 0, tw, th, tl, 0.04); upper.add(torso); U.torso = torso;
+    if (pr.chest || pr.col2 !== pr.col && pr.sp === 'dog' && !pr.saddle) {
+      upper.add(mesh(sph(1), pr.col2, 0, -th * 0.15, tl * 0.55, tw * 0.62, th * 0.62, tl * 0.5));
+    }
+    if (pr.saddle && pr.col3) {
+      var cap = new T.SphereGeometry(1, 20, 10, 0, Math.PI * 2, 0, 1.15);
+      upper.add(mesh(cap, toon(pr.col3, { side: T.DoubleSide }), 0, 0.01, -tl * 0.05, tw * 1.03, th * 1.03, tl * 0.9));
+    }
+    if (pr.stripes && pr.col3) {
+      [-0.3, 0, 0.3].forEach(function (f) {
+        var k = Math.sqrt(Math.max(0.05, 1 - f * f / (0.62 * 0.62) * 0.4)) * 1.03;
+        var cg = new T.CylinderGeometry(1, 1, 0.06 * pr.l, 20, 1, true); cg.rotateX(Math.PI / 2);
+        upper.add(mesh(cg, toon(pr.col3, { side: T.DoubleSide }), 0, 0, f * pr.l, tw * k, th * k, 1));
+      });
+    }
+    if (pr.patches) {
+      var pos = [[0.5, -0.4], [-0.6, 0.3], [0.1, 0.8]];
+      pr.patches.forEach(function (c, i) {
+        var cp = new T.SphereGeometry(1, 14, 8, 0, Math.PI * 2, 0, 0.7);
+        var pm = mesh(cp, toon(c, { side: T.DoubleSide }), 0, 0, 0, tw * 1.02, th * 1.02, tl * 1.02);
+        pm.rotation.z = pos[i][0]; pm.rotation.x = pos[i][1]; upper.add(pm);
+      });
+    }
+
+    var legPos = [[-1, 1], [1, 1], [-1, -1], [1, -1]];
+    legPos.forEach(function (lp) {
+      var lx = lp[0] * tw * 0.56, lz = lp[1] * tl * 0.52, pvY = leg * 0.9 + th * 0.42;
+      var pv = new T.Group(); pv.position.set(lx, pvY, lz);
+      var len = Math.max(0.05, pvY - legR * 1.6);
+      pv.add(mesh(new T.CapsuleGeometry(legR, len, 6, 12), pr.col, 0, (-pvY + legR * 0.6) / 2, 0, 1, 1, 1, 0.07));
+      upper.add(mesh(sph(legR * 1.35), pr.col, lx, -th * 0.5, lz, 1, 1.3, 1.1, 0.05));
+      var paw = (pr.pts || pr.chest || pr.col2 !== pr.col) ? pr.col2 : pr.col;
+      var pwY = -pvY + legR * 0.9;
+      pv.add(mesh(sph(legR * 1.15), paw, 0, pwY, legR * 0.35, 1, 0.8, 1.3));
+      if (lp[1] > 0) {
+        var cl = [];
+        [-0.55, 0, 0.55].forEach(function (cx) {
+          var c = mesh(new T.ConeGeometry(legR * 0.16, legR * 0.5, 6), '#fbfbf4', cx * legR, pwY - legR * 0.45, legR * 1.75);
+          c.rotation.x = Math.PI / 2 + 0.5; pv.add(c); cl.push(c);
+        });
+        (U.claws = U.claws || []).push(cl);
+        U.pawY = pwY; U.legR = legR; U.legLen = pvY;
+      }
+      g.add(pv); U.legs.push(pv);
+    });
+
+    var head = new T.Group(); head.position.set(0, th * 0.6, tl * 0.85); upper.add(head); U.head = head; U.headBase = head.position.y;
+    head.add(mesh(sph(hr), pr.col, 0, 0, 0, pr.flatFace ? 1.18 : 1, pr.flatFace ? 0.94 : 0.92, pr.flatFace ? 0.78 : 1, 0.045));
+    if (pr.mask) [-1, 1].forEach(function (sd) {
+      var mk = mesh(sph(hr * 0.36), pr.mask, sd * hr * 0.45, hr * 0.12, hr * 0.8, 1, 0.95, 0.4); mk.rotation.y = sd * 0.5; head.add(mk);
+      var tp = mesh(sph(hr * 0.32), pr.mask, sd * hr * 0.8, hr * 0.28, hr * 0.3, 0.45, 1, 0.9); head.add(tp);
+    });
+    var sn = pr.snout, sz = 1 + sn * 4, sc = hr * 0.4;
+    var snCol = pr.pts ? pr.col2 : (pr.sp === 'cat' ? pr.col2 : pr.col2);
+    var snY = -hr * 0.3, snZ = hr * 0.62, tipZ = snZ + sc * sz;
+    var ffDetails = pr.flatFace ? [] : null;
+    if (pr.flatFace) {
+      // 扁臉貓（異國短毛貓 / 加菲貓臉型）：寬圓扁平臉盤、高位平塌小鼻、厚實雙側嘴邊肉、立體鬍鬚與嘟嘟下巴
+      U.flatFace = true;
+      snY = -hr * 0.18; snZ = hr * 0.64; tipZ = hr * 0.84;
+      // 臉部淺色扁平吻區底層
+      var ffBase = mesh(sph(hr * 0.42), pr.col2, 0, -hr * 0.15, hr * 0.58, 1.18, 0.72, 0.44);
+      head.add(ffBase); ffDetails.push(ffBase);
+      // 雙側飽滿蓬鬆嘴邊肉（whisker pads）＋鬍鬚點＋立體鬍鬚
+      [-1, 1].forEach(function (sd) {
+        var pad = mesh(sph(hr * 0.22), pr.col2, sd * hr * 0.24, -hr * 0.17, hr * 0.69, 1.06, 0.88, 0.62, 0.03);
+        head.add(pad); ffDetails.push(pad);
+        var jowl = mesh(sph(hr * 0.42), pr.col, sd * hr * 0.76, -hr * 0.16, hr * 0.16, 0.78, 0.76, 0.72, 0.035);
+        head.add(jowl); ffDetails.push(jowl);
+        // 嘴邊肉細緻鬍鬚點與三根立體鬍鬚
+        for (var wi = 0; wi < 3; wi++) {
+          var wy = -hr * (0.12 + wi * 0.055);
+          var wdot = mesh(sph(hr * 0.018), pr.col3, sd * hr * (0.28 + (wi % 2) * 0.06), wy, hr * 0.81);
+          head.add(wdot); ffDetails.push(wdot);
+          var wh = mesh(new T.CapsuleGeometry(hr * 0.008, hr * 0.34, 3, 5), '#f8f5ef', sd * hr * 0.46, wy - hr * 0.01, hr * 0.73);
+          wh.rotation.z = Math.PI / 2 - sd * (0.14 - wi * 0.12);
+          wh.rotation.y = -sd * 0.22;
+          head.add(wh); ffDetails.push(wh);
+        }
+      });
+      // 高位平塌小圓鼻（與雙眼近乎齊平的招牌扁臉小鼻頭）
+      var flatNose = mesh(sph(hr * 0.085), pr.noseCol || '#df7b7b', 0, -hr * 0.01, hr * 0.77, 1.25, 0.62, 0.40);
+      head.add(flatNose); ffDetails.push(flatNose);
+      // 圓潤短下巴
+      var chin = mesh(sph(hr * 0.15), pr.col2, 0, -hr * 0.35, hr * 0.65, 1.1, 0.68, 0.52);
+      head.add(chin); ffDetails.push(chin);
+      // 額頭 M 字虎斑紋與兩頰花紋
+      [-0.22, 0, 0.22].forEach(function (fx, fi) {
+        var fMark = mesh(new T.CapsuleGeometry(hr * 0.024, hr * (fi === 1 ? 0.24 : 0.20), 4, 6), pr.col3, fx * hr, hr * 0.46, hr * 0.60, 1, 1, 0.35);
+        fMark.rotation.z = -fx * 0.7; fMark.rotation.x = -0.35;
+        head.add(fMark); ffDetails.push(fMark);
+      });
+      [-1, 1].forEach(function (sd) {
+        [0, 1].forEach(function (ci) {
+          var cStr = mesh(new T.CapsuleGeometry(hr * 0.022, hr * 0.24, 4, 6), pr.col3, sd * hr * 0.72, hr * (0.04 - ci * 0.16), hr * 0.45, 1, 1, 0.38);
+          cStr.rotation.z = Math.PI / 2 + sd * (0.18 - ci * 0.22);
+          cStr.rotation.y = sd * 0.55;
+          head.add(cStr); ffDetails.push(cStr);
+        });
+      });
+    } else {
+      head.add(mesh(sph(sc), snCol, 0, snY, snZ, 1, 0.78, sz, 0.05));
+      head.add(mesh(sph(hr * 0.1), '#2a1a1a', 0, snY + sc * 0.5, tipZ - hr * 0.03, 1.2, 0.85, 0.9));
+      if (pr.beard) head.add(mesh(sph(hr * 0.3), pr.col2, 0, -hr * 0.55, tipZ * 0.85, 1.1, 0.8, 0.8));
+    }
+
+    var dark = luma(pr.col) < 80 ? '#d9a86a' : '#3a2a22';
+    [-1, 1].forEach(function (sd) {
+      var r = hr * (pr.flatFace ? 0.235 : 0.23);
+      var e;
+      if (pr.flatFace) {
+        // 扁臉貓可愛清澈大圓眼：貼合扁平臉盤的亮黑水汪汪圓眼＋雙重高光＋細緻微琥珀眼圈（自然萌感不突兀）
+        e = mesh(sph(r), '#14100e', sd * hr * 0.46, hr * 0.07, hr * 0.65, 1, 1, 0.52);
+        e.add(mesh(sph(r * 0.38), '#ffffff', r * 0.3, r * 0.36, r * 0.62, 1, 1, 0.55));
+        e.add(mesh(sph(r * 0.18), '#ffffff', -r * 0.28, -r * 0.28, r * 0.64, 1, 1, 0.55));
+        e.add(mesh(sph(r * 1.14), pr.eyeCol || '#c98834', 0, 0, -r * 0.26, 1, 1, 0.42));
+      } else {
+        e = mesh(sph(r), '#14100e', sd * hr * 0.43, hr * 0.12, hr * 0.86, 1, 1, 0.6);
+        e.add(mesh(sph(r * 0.38), '#ffffff', r * 0.3, r * 0.36, r * 0.62, 1, 1, 0.6));
+        e.add(mesh(sph(r * 0.18), '#ffffff', -r * 0.3, -r * 0.3, r * 0.65, 1, 1, 0.6));
+        if (luma(pr.col) < 80 || pr.mask || pr.borderCollie) { e.scale.setScalar(0.85); e.add(mesh(sph(r * 1.3), pr.borderCollie ? '#9a5d24' : '#8a5a32', 0, 0, -r * 0.25, 1, 1, 0.45)); }
+      }
+      head.add(e); U.eyes.push(e);
+      var bg = new T.Group(); bg.position.set(sd * hr * (pr.flatFace ? 0.46 : 0.43), hr * (pr.flatFace ? 0.36 : 0.42), hr * (pr.flatFace ? 0.64 : 0.8));
+      var cap2 = new T.CapsuleGeometry(hr * 0.035, hr * 0.2, 4, 8); cap2.rotateZ(Math.PI / 2);
+      bg.add(new T.Mesh(cap2, toon(dark)));
+      head.add(bg); U.brows.push(bg);
+      var ch = new T.Mesh(new T.CircleGeometry(hr * 0.13, 16), new T.MeshBasicMaterial({ color: 0xff7aa2, transparent: true, opacity: 0.3 }));
+      ch.position.set(sd * hr * (pr.flatFace ? 0.72 : 0.62), -hr * 0.08, hr * (pr.flatFace ? 0.62 : 0.7)); ch.rotation.y = sd * 0.8;
+      head.add(ch); U.cheeks.push(ch);
+      var eg = new T.Group(), ec = pr.earCol || (pr.pts ? pr.col2 : pr.col), kind, em;
+      if (pr.ear === 'flatcat') {
+        // 扁臉貓專屬：低位、寬距、圓鈍小耳朵＋粉嫩內耳＋耳基絨毛
+        em = new T.Group();
+        var feh = hr * 0.34, fer = hr * 0.22;
+        em.add(mesh(new T.ConeGeometry(fer, feh, 8), ec, 0, feh * 0.42, 0, 1.05, 0.95, 0.62, 0.055));
+        em.add(mesh(sph(fer * 0.48), ec, 0, feh * 0.78, 0, 1.05, 0.65, 0.65));
+        em.add(mesh(new T.ConeGeometry(fer * 0.62, feh * 0.65, 6), '#ecc0bc', 0, feh * 0.36, hr * 0.06, 1, 1, 0.35));
+        em.add(mesh(sph(fer * 0.42), pr.col2, -sd * fer * 0.22, feh * 0.16, hr * 0.07, 0.85, 0.72, 0.55));
+        eg.position.set(sd * hr * 0.78, hr * 0.52, -hr * 0.04);
+        kind = 'up';
+      } else if (pr.ear === 'collie') {
+        // 邊境牧羊犬標誌半立折耳（直立耳根＋微微前折耳尖＋粉棕內耳＋耳緣飾毛）
+        em = new T.Group();
+        var eh = hr * 0.62 * pr.es, er = hr * 0.30 * pr.es;
+        em.add(mesh(new T.ConeGeometry(er, eh, 5), ec, 0, eh * 0.48, 0, 1, 1, 0.52, 0.055));
+        em.add(mesh(new T.ConeGeometry(er * 0.64, eh * 0.72, 4), '#e2a898', 0, eh * 0.42, hr * 0.085, 1, 1, 0.35));
+        var earTip = new T.Group();
+        earTip.position.set(0, eh * 0.86, 0);
+        earTip.rotation.set(0.88, 0, -sd * 0.32);
+        earTip.add(mesh(new T.ConeGeometry(er * 0.68, hr * 0.34 * pr.es, 5), ec, 0, hr * 0.15 * pr.es, 0, 1, 1, 0.48, 0.05));
+        em.add(earTip);
+        // 耳基蓬鬆飾毛
+        em.add(mesh(sph(hr * 0.14 * pr.es), pr.col2, sd * hr * 0.16, hr * 0.08, -hr * 0.02, 0.75, 1.1, 0.7));
+        eg.position.set(sd * hr * 0.60, hr * 0.68, -hr * 0.04);
+        kind = 'up';
+      } else if (pr.ear === 'prick' || pr.ear === 'cat') {
+        var cone = pr.ear === 'cat' ? new T.ConeGeometry(hr * 0.3, hr * 0.55, 3) : new T.ConeGeometry(hr * 0.32 * pr.es, hr * 0.8 * pr.es, 4);
+        var h2 = (pr.ear === 'cat' ? hr * 0.55 : hr * 0.8 * pr.es);
+        em = mesh(cone, ec, 0, h2 / 2, 0, 1, 1, 0.6, 0.06);
+        eg.position.set(sd * hr * (pr.ear === 'cat' ? 0.58 : 0.55), hr * 0.72, -hr * 0.05);
+        kind = 'up';
+      } else if (pr.ear === 'long') {
+        em = new T.Group();
+        em.add(mesh(sph(hr * 0.3), ec, sd * hr * 0.1, -hr * 0.5, 0, 0.6, 2.0, 1.0, 0.06));
+        em.add(mesh(sph(hr * 0.22), ec, sd * hr * 0.12, -hr * 1.0, 0.01, 0.75, 0.9, 0.9));
+        eg.position.set(sd * hr * 0.86, hr * 0.5, -hr * 0.02);
+        kind = 'hang';
+      } else {
+        var fs = pr.ear === 'fold' ? 0.6 : 1;
+        em = mesh(sph(hr * 0.3 * fs), ec, sd * hr * 0.06, -hr * 0.3 * fs, 0, 0.45, 1.2, 0.8, 0.06);
+        eg.position.set(sd * hr * 0.68, hr * (pr.ear === 'fold' ? 0.7 : 0.5), 0);
+        kind = 'hang';
+      }
+      eg.add(em); eg.userData = { side: sd, kind: kind };
+      eg.rotation.z = kind === 'up' ? -sd * 0.2 : sd * 0.12;
+      head.add(eg); U.ears.push(eg);
+    });
+
+    var mouth = new T.Mesh(new T.TorusGeometry(hr * 0.1, hr * 0.014, 6, 14, Math.PI), new T.MeshBasicMaterial({ color: 0x3a2020, side: T.DoubleSide }));
+    mouth.position.set(0, snY - sc * 0.1, tipZ - hr * 0.1); mouth.rotation.z = Math.PI;
+    head.add(mouth); U.mouth = mouth;
+    var jaw = mesh(sph(hr * 0.11), '#7a2a35', 0, snY - sc * 0.25, tipZ - hr * 0.15, 1, 0.01, 0.6);
+    jaw.add(mesh(sph(hr * 0.07), '#ff8fa3', 0, -hr * 0.05, hr * 0.03, 1, 0.7, 1));
+    head.add(jaw); U.jaw = jaw; U.jawR = hr * 0.11;
+    var teeth = new T.Group(); teeth.position.set(0, snY - sc * 0.12, tipZ - hr * 0.1); teeth.visible = false;
+    teeth.add(mesh(new T.BoxGeometry(hr * 0.24, hr * 0.06, hr * 0.03), '#ffffff', 0, 0, 0));
+    [-1, 1].forEach(function (sd) { var f = mesh(new T.ConeGeometry(hr * 0.03, hr * 0.1, 5), '#ffffff', sd * hr * 0.1, -hr * 0.06, 0); f.rotation.x = Math.PI; teeth.add(f); });
+    head.add(teeth); U.teeth = teeth;
+
+    var tail = new T.Group(); tail.position.set(0, th * 0.3, -tl * 0.95); tail.rotation.order = 'YXZ'; upper.add(tail); U.tail = tail;
+    var tc = pr.pts ? pr.col2 : pr.col, tt = pr.tail;
+    if (tt === 'long') { tail.rotation.x = pr.sp === 'cat' ? -0.35 : -0.95; tail.add(mesh(new T.CapsuleGeometry(0.05, 0.5, 4, 8), tc, 0, 0.3, 0, 1, 1, 1, 0.07)); }
+    else if (tt === 'fluffy') { tail.rotation.x = pr.flatFace ? -0.45 : -0.9; tail.add(mesh(sph(1), tc, 0, 0.28, 0, pr.flatFace ? 0.14 : 0.13, pr.flatFace ? 0.34 : 0.36, pr.flatFace ? 0.14 : 0.13, 0.05)); }
+    else if (tt === 'curl') { tail.rotation.x = -0.2; var tr = mesh(new T.TorusGeometry(0.13, 0.05, 8, 16, Math.PI * 1.5), tc, 0, 0.14, 0.02, 1, 1, 1, 0.07); tr.rotation.y = Math.PI / 2; tail.add(tr); }
+    else { tail.rotation.x = -0.7; tail.add(mesh(sph(0.06), tc, 0, 0.07, 0, 1, 1.4, 1, 0.07)); }
+    U.tailBase = tail.rotation.x;
+    if (pr.flatFace && ffDetails) {
+      // 扁臉貓專屬：蓬鬆胸圍毛領、圓滾厚實白襪腳掌與虎斑環紋絨毛尾
+      var ffChest = mesh(sph(1), pr.col2, 0, -th * 0.24, tl * 0.72, tw * 0.62, th * 0.56, tl * 0.38, 0.03);
+      upper.add(ffChest); ffDetails.push(ffChest);
+      var ffRuff = mesh(new T.TorusGeometry(1, 0.18, 10, 24), pr.col2, 0, -hr * 0.60, -hr * 0.10, hr * 1.06, hr * 1.06, hr * 0.80);
+      ffRuff.rotation.x = 1.18;
+      head.add(ffRuff); ffDetails.push(ffRuff);
+      [0.18, 0.32, 0.45].forEach(function (ty) {
+        var tring = mesh(new T.TorusGeometry(0.115, 0.026, 6, 16), pr.col3, 0, ty, 0);
+        tring.rotation.x = Math.PI / 2;
+        tail.add(tring); ffDetails.push(tring);
+      });
+      U.flatFaceDetails = ffDetails;
+    }
+    if (pr.borderCollie) {
+      // 邊境牧羊犬專屬細緻花紋與蓬鬆層次（額頭白線、白圍脖胸毛、臉頰飾毛、四肢白襪與白尾尖）
+      var bcDetails = [];
+      // 1. 額頭到鼻樑的經典白色臉部中線（blaze）
+      var blaze = mesh(new T.CapsuleGeometry(hr * 0.145, hr * 0.72, 6, 12), pr.col2, 0, hr * 0.24, hr * 0.87, 0.92, 1.0, 0.42);
+      blaze.rotation.x = -0.34;
+      head.add(blaze); bcDetails.push(blaze);
+      var browTip = mesh(sph(hr * 0.15), pr.col2, 0, hr * 0.62, hr * 0.66, 0.85, 0.7, 0.45);
+      head.add(browTip); bcDetails.push(browTip);
+      // 2. 兩側蓬鬆白頰毛（cheek ruffs）
+      [-1, 1].forEach(function (sd) {
+        var ruff = mesh(sph(hr * 0.34), pr.col2, sd * hr * 0.66, -hr * 0.34, hr * 0.22, 0.72, 0.82, 0.82, 0.03);
+        head.add(ruff); bcDetails.push(ruff);
+      });
+      // 3. 蓬鬆白色大圍脖＋胸毛層次（Irish white collar & chest mane）
+      var neckShawl = mesh(new T.TorusGeometry(1, 0.18, 10, 26), pr.col2, 0, -hr * 0.66, -hr * 0.20, hr * 1.01, hr * 1.01, hr * 0.88);
+      neckShawl.rotation.x = 1.15;
+      head.add(neckShawl); bcDetails.push(neckShawl);
+      [[0, -th * 0.28, tl * 0.84, tw * 0.58, th * 0.52, tl * 0.36],
+       [-tw * 0.36, -th * 0.18, tl * 0.70, tw * 0.34, th * 0.42, tl * 0.34],
+       [tw * 0.36, -th * 0.18, tl * 0.70, tw * 0.34, th * 0.42, tl * 0.34],
+       [0, -th * 0.52, tl * 0.76, tw * 0.44, th * 0.34, tl * 0.32]].forEach(function (q) {
+        var mane = mesh(sph(1), pr.col2, q[0], q[1], q[2], q[3], q[4], q[5], 0.03);
+        upper.add(mane); bcDetails.push(mane);
+      });
+      // 4. 四肢白襪子＋後緣羽狀長毛（white socks & leg feathering）
+      U.legs.forEach(function (pv) {
+        var py = pv.position.y;
+        var sockH = Math.max(0.12, py * 0.48);
+        var sock = mesh(new T.CylinderGeometry(legR * 1.04, legR * 1.06, sockH, 12), pr.col2, 0, -py + legR * 0.9 + sockH * 0.5, 0);
+        pv.add(sock); bcDetails.push(sock);
+        var feather = mesh(sph(legR * 0.95), pr.col2, 0, -py * 0.55, -legR * 0.75, 0.65, 1.85, 0.72);
+        pv.add(feather); bcDetails.push(feather);
+      });
+      // 5. 經典白尾尖（plumed white tail tip）
+      var tailTip = mesh(sph(1), pr.col2, 0, 0.50, 0, 0.115, 0.20, 0.115, 0.04);
+      tail.add(tailTip); bcDetails.push(tailTip);
+      U.borderCollieDetails = bcDetails;
+    }
+    if (pr.curly) {
+      var CS = 0.25, CN = 18;
+      var cgeo = new T.SphereGeometry(1, 6, 4), cmat = toon(pr.col), cdum = new T.Object3D();
+      var hs = function (k) { var v = Math.sin(k * 12.9898) * 43758.5453; return v - Math.floor(v); };
+      var fib = function (n) { var a = [], i, y, r, t; for (i = 0; i < n; i++) { y = 1 - 2 * (i + 0.5) / n; r = Math.sqrt(1 - y * y); t = i * 2.399963; a.push([Math.cos(t) * r, y, Math.sin(t) * r]); } return a; };
+      var puff = function (par, cx, cy, cz, ax, ay, az, n, r, keep) {
+        var pts = fib(n * CN).filter(function (q) { return !keep || keep(q); });
+        var im = new T.InstancedMesh(cgeo, cmat, pts.length); im.frustumCulled = false;
+        pts.forEach(function (q, i) {
+          var k = 1 + (hs(i + 1) - 0.5) * 0.14;
+          cdum.position.set(cx + q[0] * ax * k, cy + q[1] * ay * k, cz + q[2] * az * k);
+          cdum.scale.setScalar(r * CS * (0.85 + 0.3 * hs(i + 7))); cdum.updateMatrix();
+          im.setMatrixAt(i, cdum.matrix);
+        });
+        im.instanceMatrix.needsUpdate = true;
+        par.add(im);
+      };
+      puff(upper, 0, 0, 0, tw * 0.98, th * 0.98, tl * 0.98, 64, th * 0.32);
+      puff(head, 0, 0, 0, hr * 0.95, hr * 0.88, hr * 0.95, 34, hr * 0.26, function (q) { return q[2] < 0.35 || (q[1] > 0.55 && q[2] < 0.65); });
+      puff(head, 0, hr * 0.62, hr * 0.02, hr * 0.62, hr * 0.42, hr * 0.6, 18, hr * 0.24, function (q) { return q[1] > -0.1; });
+      U.ears.forEach(function (eg) {
+        var sd = eg.userData.side;
+        eg.add(mesh(sph(1), pr.col, sd * hr * 0.2, -hr * 0.62, 0, hr * 0.2, hr * 0.68, hr * 0.4));
+        puff(eg, sd * hr * 0.2, -hr * 0.62, 0, hr * 0.21, hr * 0.72, hr * 0.43, 40, hr * 0.2);
+      });
+      U.legs.forEach(function (pv) {
+        var py = pv.position.y;
+        puff(pv, 0, -py + legR * 2.4, 0, legR * 1.1, legR * 1.0, legR * 1.1, 9, legR * 0.95);
+        puff(pv, 0, -py * 0.25, 0, legR * 1.3, legR * 1.2, legR * 1.3, 8, legR * 1.0);
+      });
+      tail.add(mesh(sph(0.085), pr.col, 0, 0.2, 0));
+      puff(tail, 0, 0.2, 0, 0.1, 0.1, 0.1, 14, 0.07);
+    }
+
+    var wear = p.wear && p.items && p.items.clothes && p.items.clothes[p.wear] ? p.wear : '';
+    if (wear) applyOutfit(U, pr.sp, wear);
+    if (p.items && p.items.harness && (!p.equip || p.equip.harness)) {
+      var hm = mesh(new T.TorusGeometry(1, 0.05, 8, 28), '#e03b3b', 0, 0, tl * 0.5, tw * 0.9, th * 0.9, 1);
+      upper.add(hm);
+    } else if ((!wear || wear === 'normal' || wear === 'trend') && !(p.equip && p.equip.stroller && p.items && p.items.stroller)) {
+      var cl = mesh(new T.TorusGeometry(1, 0.13, 8, 28), '#2f7de1', 0, -hr * 0.5, -hr * 0.22, hr * 0.93, hr * 0.93, hr * 0.93);
+      cl.rotation.x = 1.15; head.add(cl);
+      head.add(mesh(sph(hr * 0.12), '#f2c230', 0, -hr * 0.9, hr * 0.28, 1, 1, 0.6));
+    }
+    var sc2 = pr.s * ageF; g.scale.setScalar(sc2); U.scale = sc2;
+    g.userData = U;
+    return g;
+  }
+
+  function woodTex() {
+    var c = document.createElement('canvas'); c.width = 512; c.height = 512;
+    var x = c.getContext('2d'), rows = 8, i, j;
+    for (i = 0; i < rows; i++) {
+      var base = 150 + (i * 37 % 40);
+      x.fillStyle = 'rgb(' + (base + 40) + ',' + (base) + ',' + (base - 55) + ')';
+      x.fillRect(0, i * 64, 512, 64);
+      for (j = 0; j < 40; j++) {
+        x.fillStyle = 'rgba(90,50,20,' + (0.04 + ((i * 13 + j * 7) % 5) * 0.015) + ')';
+        x.fillRect((j * 97 + i * 53) % 512, i * 64 + (j * 11) % 60, 60 + (j * 5) % 90, 2);
+      }
+      x.fillStyle = 'rgba(70,35,10,0.55)'; x.fillRect(0, i * 64, 512, 3);
+      x.fillRect(((i * 211) % 480) + 20, i * 64, 3, 64);
+    }
+    var t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(4, 2);
+    if (T.SRGBColorSpace) t.colorSpace = T.SRGBColorSpace;
+    return t;
+  }
+
+  function glass(op) { return new T.MeshToonMaterial({ color: 0xdff3ff, gradientMap: grad(), transparent: true, opacity: op || 0.28, depthWrite: false, side: T.DoubleSide }); }
+  function cageMesh(g, w, h, d, col, y0) {
+    var bars = Math.round(w * 22), i;
+    g.add(mesh(new T.BoxGeometry(w, 0.06, d), col, 0, y0 + 0.03, 0, 1, 1, 1, 0.03));
+    g.add(mesh(new T.BoxGeometry(w + 0.02, 0.03, d + 0.02), col, 0, y0 + h, 0));
+    var top = new T.SphereGeometry(1, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2);
+    g.add(mesh(top, toon(col, { side: T.DoubleSide, transparent: true, opacity: 0.18 }), 0, y0 + h, 0, w * 0.5, h * 0.2, d * 0.5));
+    for (i = 0; i <= bars; i++) {
+      var x = -w / 2 + w * i / bars;
+      g.add(mesh(new T.CylinderGeometry(0.008, 0.008, h, 4), col, x, y0 + h / 2, d / 2));
+      g.add(mesh(new T.CylinderGeometry(0.008, 0.008, h, 4), col, x, y0 + h / 2, -d / 2));
+    }
+    for (i = 0; i <= Math.round(d * 22); i++) {
+      var z = -d / 2 + d * i / Math.round(d * 22);
+      g.add(mesh(new T.CylinderGeometry(0.008, 0.008, h, 4), col, w / 2, y0 + h / 2, z));
+      g.add(mesh(new T.CylinderGeometry(0.008, 0.008, h, 4), col, -w / 2, y0 + h / 2, z));
+    }
+    var pc = mesh(new T.CylinderGeometry(0.02, 0.02, w * 0.9, 6), '#a57b4a', 0, y0 + h * 0.35, 0); pc.rotation.z = Math.PI / 2; g.add(pc);
+  }
+  function boxMesh(g, w, h, d, y0, wallMat, frame, extra) {
+    g.add(mesh(new T.BoxGeometry(w, 0.05, d), frame, 0, y0 + 0.025, 0, 1, 1, 1, 0.03));
+    var wm = wallMat;
+    [[0, d / 2, 0], [0, -d / 2, 0], [w / 2, 0, 1], [-w / 2, 0, 1]].forEach(function (q) {
+      var pl = new T.Mesh(new T.PlaneGeometry(q[2] ? d : w, h), wm); pl.position.set(q[2] ? q[0] : 0, y0 + h / 2, q[2] ? 0 : q[1]);
+      if (q[2]) pl.rotation.y = Math.PI / 2; g.add(pl);
+    });
+    if (frame) {
+      [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (c) { g.add(mesh(new T.BoxGeometry(0.03, h, 0.03), frame, c[0] * w / 2, y0 + h / 2, c[1] * d / 2)); });
+      [-1, 1].forEach(function (sd) { g.add(mesh(new T.BoxGeometry(w, 0.03, 0.03), frame, 0, y0 + h, sd * d / 2)); g.add(mesh(new T.BoxGeometry(0.03, 0.03, d), frame, sd * w / 2, y0 + h, 0)); });
+    }
+    if (extra === 'soil' || extra === 'water') {
+      g.add(mesh(new T.BoxGeometry(w * 0.96, 0.06, d * 0.96), extra === 'soil' ? '#b5814a' : '#7cc4e8', 0, y0 + 0.08, 0));
+    }
+    if (extra === 'soil') {
+      g.add(mesh(new T.SphereGeometry(0.13, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), '#7a5a3a', w * 0.28, y0 + 0.1, -d * 0.25, 1, 0.9, 1, 0.04));
+      [[-0.3, -0.3], [-0.25, 0.3]].forEach(function (q) { var pl = mesh(new T.ConeGeometry(0.05, 0.22, 5), '#4caf50', q[0] * w, y0 + 0.22, q[1] * d); g.add(pl); });
+    }
+    if (extra === 'water') g.add(mesh(new T.BoxGeometry(w * 0.3, 0.12, d * 0.3), '#9a9aa0', -w * 0.25, y0 + 0.12, -d * 0.2, 1, 1, 1, 0.03));
+  }
+  function wheelBase(g, w, d, y, handle) {
+    var frame = '#3a3f4a';
+    g.add(mesh(new T.BoxGeometry(w, 0.05, d), '#5a606c', 0, y, 0, 1, 1, 1, 0.03));
+    [[-1, 1], [1, 1], [-1, -1], [1, -1]].forEach(function (c) {
+      var wh = mesh(new T.TorusGeometry(0.11, 0.04, 8, 16), '#22252b', c[0] * (w / 2 + 0.02), 0.15, c[1] * d * 0.38); wh.rotation.y = Math.PI / 2; g.add(wh);
+      g.add(mesh(new T.CylinderGeometry(0.02, 0.02, y - 0.15, 6), frame, c[0] * w * 0.45, (y + 0.15) / 2, c[1] * d * 0.38));
+    });
+    if (handle) {
+      var hd = mesh(new T.CylinderGeometry(0.025, 0.025, w, 8), frame, 0, 1.15, -d / 2 - 0.3); hd.rotation.z = Math.PI / 2; g.add(hd);
+      [-1, 1].forEach(function (sd) { var b = mesh(new T.CylinderGeometry(0.022, 0.022, 0.75, 8), frame, sd * w * 0.45, (1.15 + y) / 2, -d / 2 - 0.15); b.rotation.x = -0.45; g.add(b); });
+    }
+  }
+  function container(kind) {
+    var g = new T.Group(), y = 0.5, home = /Home$/.test(kind), k = kind.replace('Home', '');
+    if (home) y = 0;
+    if (k === 'cageS' || k === 'cageL') {
+      var L = k === 'cageL', w = L ? 1.1 : 0.7, h = L ? 1.5 : 0.85, d = L ? 0.8 : 0.55;
+      if (!home) { w *= 0.9; h *= 0.75; d *= 0.95; }
+      else {
+        y = L ? 0.35 : 0.6;
+        g.add(mesh(new T.BoxGeometry(w + 0.12, 0.05, d + 0.12), '#a57b4a', 0, y - 0.025, 0, 1, 1, 1, 0.03));
+        [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (c) { g.add(mesh(new T.CylinderGeometry(0.03, 0.03, y, 6), '#8a6236', c[0] * w * 0.45, y / 2, c[1] * d * 0.45)); });
+      }
+      cageMesh(g, w, h, d, L ? '#e8e8f0' : '#c9a96a', y);
+      g.userData = { seatY: y + 0.06, w: w, d: d, perchY: y + h * 0.35 };
+    } else if (k === 'tankS' || k === 'tankL') {
+      var TL = k === 'tankL', tw2 = TL ? 0.85 : 0.7, th2 = TL ? 0.62 : 0.5, td2 = TL ? 1.15 : 0.95;
+      boxMesh(g, tw2, th2, td2, y, glass(0.16), TL ? '#c9ced6' : '#3a3f4a', '');
+      var wb = new T.Mesh(new T.BoxGeometry(tw2 * 0.96, th2 * 0.86, td2 * 0.96), new T.MeshToonMaterial({ color: 0x8fd0f0, gradientMap: grad(), transparent: true, opacity: 0.28, depthWrite: false }));
+      wb.position.y = y + 0.05 + th2 * 0.43; g.add(wb);
+      g.add(mesh(new T.BoxGeometry(tw2 * 0.94, 0.04, td2 * 0.94), '#d9c6a0', 0, y + 0.07, 0));
+      if (TL) {
+        for (var j2 = 0; j2 < 4; j2++) { var lf2 = mesh(new T.ConeGeometry(0.03, 0.32, 5), j2 % 2 ? '#3f9a4e' : '#5fb85a', -0.25 + j2 * 0.04, y + 0.24, -0.35); g.add(lf2); }
+        g.add(mesh(new T.CylinderGeometry(0.03, 0.03, th2 * 0.8, 8), '#e8e8f0', 0.3, y + th2 * 0.45, -0.42));
+      }
+      g.userData = { seatY: y + 0.04 };
+    } else if (k === 'tub') {
+      boxMesh(g, 0.75, 0.4, 1.0, y, new T.MeshToonMaterial({ color: 0x9ad0f0, gradientMap: grad(), transparent: true, opacity: 0.45, depthWrite: false, side: T.DoubleSide }), '#4a8ac8', home ? 'water' : '');
+      g.userData = { seatY: y + 0.05 + (home ? 0.06 : 0) };
+    } else if (k === 'steel') {
+      boxMesh(g, 0.8, 0.45, 1.05, y, glass(0.22), '#c9ced6', 'water');
+      g.userData = { seatY: y + 0.11 };
+    } else if (k === 'box') {
+      boxMesh(g, 0.55, 0.32, 0.75, y, new T.MeshToonMaterial({ color: 0xf2e6c8, gradientMap: grad(), transparent: true, opacity: 0.5, depthWrite: false, side: T.DoubleSide }), '#c9a96a', '');
+      g.add(mesh(new T.BoxGeometry(0.57, 0.03, 0.77), toon('#f2e6c8', { transparent: true, opacity: 0.5 }), 0, y + 0.33, 0));
+      g.userData = { seatY: y + 0.05 };
+    } else {
+      boxMesh(g, 0.8, 0.5, 1.05, y, glass(0.22), '#2f2f33', 'soil');
+      g.userData = { seatY: y + 0.11 };
+    }
+    if (!home) wheelBase(g, k === 'cageL' ? 1.05 : 0.85, k === 'cageL' ? 0.85 : (k === 'tankL' ? 1.2 : 1.1), y, true);
+    if (!home) g.userData.handleZ = -(k === 'cageL' ? 0.85 : 1.1) / 2 - 0.3;
+    return g;
+  }
+  function buildRoom(scene) {
+    var r = new T.Group();
+    var floor = new T.Mesh(new T.PlaneGeometry(14, 9), new T.MeshBasicMaterial({ map: woodTex() }));
+    floor.rotation.x = -Math.PI / 2; floor.position.set(0, 0, 1); r.add(floor);
+    var wallCol = '#f6e7cf';
+    var back = mesh(new T.PlaneGeometry(14, 5), toon(wallCol), 0, 2.5, -3.5); r.add(back);
+    var lw = mesh(new T.PlaneGeometry(9, 5), toon('#f1dfc4'), -7, 2.5, 1); lw.rotation.y = Math.PI / 2; r.add(lw);
+    var rw = mesh(new T.PlaneGeometry(9, 5), toon('#f1dfc4'), 7, 2.5, 1); rw.rotation.y = -Math.PI / 2; r.add(rw);
+    r.add(mesh(new T.BoxGeometry(14, 0.25, 0.1), '#c9a27a', 0, 0.12, -3.45));
+    var win = new T.Group(); win.position.set(-1.8, 2.5, -3.45);
+    win.add(mesh(new T.PlaneGeometry(2.2, 1.6), new T.MeshBasicMaterial({ color: 0xbfe6ff }), 0, 0, 0.01));
+    win.add(mesh(new T.BoxGeometry(2.4, 0.1, 0.12), '#fff', 0, 0.85, 0.05));
+    win.add(mesh(new T.BoxGeometry(2.4, 0.1, 0.12), '#fff', 0, -0.85, 0.05));
+    win.add(mesh(new T.BoxGeometry(0.1, 1.8, 0.12), '#fff', -1.15, 0, 0.05));
+    win.add(mesh(new T.BoxGeometry(0.1, 1.8, 0.12), '#fff', 1.15, 0, 0.05));
+    win.add(mesh(new T.BoxGeometry(0.06, 1.7, 0.12), '#fff', 0, 0, 0.05));
+    win.add(mesh(new T.BoxGeometry(2.3, 0.06, 0.12), '#fff', 0, 0, 0.05));
+    r.add(win);
+    [[2.2, 2.7, '#ffb7a8'], [3.2, 2.3, '#a8d8ff']].forEach(function (f) {
+      var fr = new T.Group(); fr.position.set(f[0], f[1], -3.45);
+      fr.add(mesh(new T.BoxGeometry(0.9, 0.7, 0.06), '#8a5a2b', 0, 0, 0.03));
+      fr.add(mesh(new T.PlaneGeometry(0.75, 0.55), new T.MeshBasicMaterial({ color: new T.Color(f[2]) }), 0, 0, 0.07));
+      r.add(fr);
+    });
+    r.add(mesh(new T.BoxGeometry(2.2, 0.08, 0.5), '#b57d4a', 4.5, 1.7, -3.2));
+    [['#e74c3c', 0], ['#3498db', 0.18], ['#f1c40f', 0.36]].forEach(function (b) {
+      r.add(mesh(new T.BoxGeometry(0.14, 0.5, 0.35), b[0], 3.9 + b[1], 1.99, -3.2));
+    });
+    var rug = mesh(new T.CylinderGeometry(2.3, 2.3, 0.03, 40), '#eab5a8', 0, 0.02, 0.4); r.add(rug);
+    r.add(mesh(new T.CylinderGeometry(1.7, 1.7, 0.04, 40), '#fff0e6', 0, 0.03, 0.4));
+    var bed = new T.Group(); bed.position.set(-3.6, 0, -1.8);
+    bed.add(mesh(new T.CylinderGeometry(0.95, 1.0, 0.28, 28), '#7da7d9', 0, 0.14, 0, 1, 1, 1, 0.03));
+    bed.add(mesh(new T.CylinderGeometry(0.75, 0.75, 0.2, 28), '#fff5e0', 0, 0.28, 0));
+    r.add(bed);
+    var bowl1 = mesh(new T.CylinderGeometry(0.28, 0.2, 0.16, 20), '#e8e8f0', 3.2, 0.08, -1.3, 1, 1, 1, 0.06);
+    bowl1.add(mesh(sph(0.22), '#8b5a2b', 0, 0.09, 0, 1, 0.35, 1));
+    var bowl2 = mesh(new T.CylinderGeometry(0.28, 0.2, 0.16, 20), '#e8e8f0', 3.2, 0.08, -0.6, 1, 1, 1, 0.06);
+    bowl2.add(mesh(new T.CylinderGeometry(0.22, 0.22, 0.02, 20), '#6fc3ff', 0, 0.07, 0));
+    r.add(bowl1); r.add(bowl2); r.userData.water = bowl2;
+    var pot = mesh(new T.CylinderGeometry(0.4, 0.3, 0.55, 16), '#c0714a', 5.4, 0.28, -2.6, 1, 1, 1, 0.04);
+    [[0, 0.55, 0], [0.2, 0.75, 0.1], [-0.2, 0.7, -0.1]].forEach(function (q) { pot.add(mesh(sph(0.3), '#4caf50', q[0], q[1], q[2], 1, 1.2, 1)); });
+    r.add(pot);
+    r.add(mesh(sph(0.16), '#e74c3c', 1.6, 0.16, 2.2, 1, 1, 1, 0.08));
+    var sofa = new T.Group(); sofa.position.set(-1.2, 0, -2.7);
+    sofa.add(mesh(new T.BoxGeometry(2.8, 0.55, 1.0), '#9fb8a1', 0, 0.3, 0, 1, 1, 1, 0.02));
+    sofa.add(mesh(new T.BoxGeometry(2.8, 0.9, 0.3), '#8aa58d', 0, 0.75, -0.4, 1, 1, 1, 0.02));
+    r.add(sofa);
+    var toy = new T.Group(); toy.position.set(-1.9, 0, 1.9);
+    toy.add(mesh(new T.IcosahedronGeometry(0.24, 1), '#4fc1a6', 0, 0.24, 0, 1, 1, 1, 0.05));
+    [[0.2, 0.3, 0.1], [-0.15, 0.35, 0.15], [0.05, 0.42, -0.18], [-0.1, 0.18, -0.2]].forEach(function (q) { toy.add(mesh(sph(0.05), '#2a6b5a', q[0], q[1], q[2])); });
+    toy.visible = false; r.add(toy); r.userData.toy = toy;
+    var scr = new T.Group(); scr.position.set(-2.9, 0, -0.6); scr.rotation.y = 0.7;
+    var ramp = mesh(new T.BoxGeometry(0.7, 0.08, 1.2), '#c9a070', 0, 0.32, 0, 1, 1, 1, 0.03); ramp.rotation.x = -0.5; scr.add(ramp);
+    for (var si = 0; si < 7; si++) { var ln = mesh(new T.BoxGeometry(0.66, 0.012, 0.03), '#8a6236', 0, 0.37 + (si - 3) * 0.075, (si - 3) * -0.14); ln.rotation.x = -0.5; scr.add(ln); }
+    scr.add(mesh(new T.BoxGeometry(0.72, 0.06, 1.15), '#a57b4a', 0, 0.03, 0.05));
+    scr.visible = false; r.add(scr); r.userData.scr = scr;
+    r.userData.bowl = bowl1; r.userData.food = bowl1.children[bowl1.children.length - 1];
+    r.userData.bed = bed;
+    var hp = { x: -3.6, z: -1.8 };
+    function homeAt(gp) { gp.position.set(hp.x, 0, hp.z); gp.visible = false; r.add(gp); return gp; }
+    r.userData.cageS = homeAt(container('cageSHome')); r.userData.cageL = homeAt(container('cageLHome'));
+    r.userData.tub = homeAt(container('tubHome')); r.userData.box = homeAt(container('boxHome')); r.userData.terra = homeAt(container('terraHome'));
+    var perch = new T.Group(); perch.position.set(-1.6, 0, -1.9);
+    perch.add(mesh(new T.CylinderGeometry(0.35, 0.4, 0.06, 16), '#8a6236', 0, 0.03, 0));
+    perch.add(mesh(new T.CylinderGeometry(0.035, 0.035, 1.0, 8), '#a57b4a', 0, 0.5, 0));
+    var bar2 = mesh(new T.CylinderGeometry(0.03, 0.03, 0.8, 8), '#a57b4a', 0, 1.0, 0); bar2.rotation.z = Math.PI / 2; perch.add(bar2);
+    perch.visible = false; r.add(perch); r.userData.perch = perch;
+    var uvb = new T.Group(); uvb.position.set(-3.6, 0, -1.8);
+    uvb.add(mesh(new T.CylinderGeometry(0.02, 0.02, 1.6, 6), '#3a3a42', 0.75, 0.8, -0.5));
+    var arm = mesh(new T.CylinderGeometry(0.018, 0.018, 0.75, 6), '#3a3a42', 0.4, 1.6, -0.5); arm.rotation.z = Math.PI / 2; uvb.add(arm);
+    uvb.add(mesh(new T.ConeGeometry(0.16, 0.18, 14, 1, true), toon('#c9c9cf', { side: T.DoubleSide }), 0.05, 1.5, -0.5));
+    uvb.add(new T.Mesh(new T.SphereGeometry(0.07, 10, 8), new T.MeshBasicMaterial({ color: 0xd9c8ff })).translateX(0.05).translateY(1.45).translateZ(-0.5));
+    uvb.visible = false; r.add(uvb); r.userData.uvb = uvb;
+    var stp = new T.Group(); stp.position.set(-2.2, 0, 0.2); stp.rotation.y = 0.65;
+    stp.add(mesh(new T.BoxGeometry(0.9, 0.42, 1.25), '#e8833a', 0, 0.62, 0, 1, 1, 1, 0.03));
+    stp.add(mesh(new T.BoxGeometry(0.8, 0.06, 1.15), '#fff3e0', 0, 0.84, 0));
+    var shood = new T.Mesh(new T.SphereGeometry(0.5, 14, 8, 0, Math.PI, 0, Math.PI / 2), toon('#c96a2a', { side: T.DoubleSide }));
+    shood.scale.set(0.95, 0.8, 0.85); shood.position.set(0, 0.83, -0.45); shood.rotation.y = Math.PI; stp.add(shood);
+    [[-0.42, 0.5], [0.42, 0.5], [-0.42, -0.5], [0.42, -0.5]].forEach(function (w) {
+      var wh = mesh(new T.TorusGeometry(0.15, 0.05, 8, 16), '#22252b', w[0] * 1.05, 0.18, w[1]); wh.rotation.y = Math.PI / 2; stp.add(wh);
+      stp.add(mesh(new T.CylinderGeometry(0.02, 0.02, 0.36, 6), '#3a3f4a', w[0], 0.36, w[1]));
+    });
+    var shd = mesh(new T.CylinderGeometry(0.025, 0.025, 0.9, 8), '#3a3f4a', 0, 1.15, -0.85); shd.rotation.z = Math.PI / 2; stp.add(shd);
+    stp.visible = false; r.add(stp); r.userData.stroller = stp;
+    scene.add(r); return r;
+  }
+  function heartGeo() {
+    var sh = new T.Shape();
+    sh.moveTo(0, -0.5); sh.bezierCurveTo(-0.9, 0.1, -0.5, 0.9, 0, 0.45); sh.bezierCurveTo(0.5, 0.9, 0.9, 0.1, 0, -0.5);
+    return new T.ShapeGeometry(sh);
+  }
+  function snackMesh(id) {
+    var g = new T.Group();
+    if (id === 'bone' || id === 'dental' || id === 'cdental') {
+      var c = id === 'bone' ? '#f5ecd8' : (id === 'dental' ? '#7fc98a' : '#9bd0ef');
+      var b = new T.CapsuleGeometry(0.035, 0.22, 4, 8); b.rotateZ(Math.PI / 2); g.add(mesh(b, c, 0, 0.04, 0, 1, 1, 1, 0.08));
+      [-1, 1].forEach(function (sd) { g.add(mesh(sph(0.05), c, sd * 0.14, 0.05, 0.03, 1, 1, 1, 0.06)); g.add(mesh(sph(0.05), c, sd * 0.14, 0.05, -0.03, 1, 1, 1, 0.06)); });
+    } else if (id === 'jerky') {
+      g.add(mesh(new T.BoxGeometry(0.28, 0.03, 0.1), '#8a3b22', 0, 0.02, 0, 1, 1, 1, 0.08));
+    } else if (id === 'catgrass') {
+      g.add(mesh(new T.CylinderGeometry(0.1, 0.08, 0.1, 12), '#d98a5a', 0, 0.05, 0, 1, 1, 1, 0.05));
+      for (var k = 0; k < 7; k++) { var bl = mesh(new T.ConeGeometry(0.015, 0.2, 4), '#5fbf4a', Math.cos(k) * 0.05, 0.18, Math.sin(k) * 0.05); bl.rotation.z = Math.cos(k * 2) * 0.3; g.add(bl); }
+    } else if (id === 'puree') {
+      var tube = new T.CylinderGeometry(0.035, 0.035, 0.28, 10); tube.rotateZ(Math.PI / 2);
+      g.add(mesh(tube, '#ffffff', 0, 0.04, 0, 1, 1, 1, 0.08)); g.add(mesh(sph(0.05), '#e3a07a', 0.17, 0.035, 0, 1, 0.6, 1));
+    } else if (id === 'sunseed') {
+      for (var q = 0; q < 5; q++) { var sd2 = mesh(sph(0.03), q % 2 ? '#3a3a3e' : '#5a5a60', Math.cos(q * 1.3) * 0.06, 0.02, Math.sin(q * 1.3) * 0.05, 0.7, 0.4, 1.4, 0.1); sd2.rotation.y = q; g.add(sd2); }
+    } else if (id === 'mineral') {
+      g.add(mesh(new T.CylinderGeometry(0.05, 0.05, 0.22, 10), '#e8e2d0', 0, 0.11, 0, 1, 1, 1, 0.06)); g.add(mesh(new T.CylinderGeometry(0.008, 0.008, 0.12, 4), '#a57b4a', 0, 0.27, 0));
+    } else if (id === 'millet') {
+      var st = new T.CylinderGeometry(0.008, 0.008, 0.3, 4); st.rotateZ(Math.PI / 2); g.add(mesh(st, '#c9a96a', 0, 0.03, 0));
+      for (var m2 = 0; m2 < 8; m2++) g.add(mesh(sph(0.025), '#f2d36a', -0.1 + m2 * 0.025, 0.04, (m2 % 2 ? 1 : -1) * 0.012));
+    } else if (id === 'fruit' || id === 'leaf') {
+      if (id === 'fruit') for (var f2 = 0; f2 < 3; f2++) g.add(mesh(new T.BoxGeometry(0.05, 0.05, 0.05), f2 ? '#fff3d0' : '#e74c3c', (f2 - 1) * 0.07, 0.025, 0, 1, 1, 1, 0.08));
+      else { var lf = mesh(sph(0.1), '#5fa84a', 0, 0.015, 0, 1, 0.12, 1.6, 0.06); g.add(lf); g.add(mesh(sph(0.06), '#4f9a3c', 0.07, 0.02, 0.05, 1, 0.12, 1.4)); }
+    } else if (id === 'shrimp') {
+      var sh = mesh(new T.TorusGeometry(0.05, 0.022, 6, 12, Math.PI * 1.3), '#ef8a4a', 0, 0.025, 0, 1, 1, 1, 0.08); sh.rotation.x = Math.PI / 2; g.add(sh);
+    } else if (id === 'worm' || id === 'mealworm' || id === 'superworm' || id === 'silkworm' || id === 'waxworm' || id === 'bsfl' || id === 'nightcrawler') {
+      var wc = { worm: '#d98a8a', mealworm: '#d9a85a', superworm: '#b8823a', silkworm: '#f2efe6', waxworm: '#f3e6c8', bsfl: '#5a5048', nightcrawler: '#b8606a' }[id];
+      var ws = { superworm: 1.4, mealworm: 0.9, waxworm: 0.8, bsfl: 0.75, nightcrawler: 1.8 }[id] || 1.1;
+      var wg = new T.CapsuleGeometry(0.02 * ws, 0.14 * ws, 4, 8); wg.rotateZ(Math.PI / 2);
+      var wm = mesh(wg, wc, 0, 0.022 * ws, 0, 1, 1, 1, 0.08); g.add(wm);
+      for (var b2 = 0; b2 < 4; b2++) wm.add(mesh(new T.TorusGeometry(0.021 * ws, 0.004, 4, 10), '#7a5a3a', (-0.05 + b2 * 0.033) * ws, 0, 0, 1, 1, 1).rotateY(Math.PI / 2));
+    } else if (id === 'bloodworm') {
+      for (var r3 = 0; r3 < 3; r3++) { var bwm = mesh(new T.CapsuleGeometry(0.007, 0.08, 3, 6), '#c0392b', (r3 - 1) * 0.03, 0.01, 0); bwm.rotation.x = Math.PI / 2; bwm.rotation.z = r3 * 0.6; g.add(bwm); }
+    } else if (id === 'brine') {
+      for (var r4 = 0; r4 < 6; r4++) g.add(mesh(sph(0.015), '#f4a08a', Math.cos(r4) * 0.04, 0.012, Math.sin(r4 * 1.7) * 0.04));
+    } else if (id === 'krill') {
+      var kr = mesh(new T.TorusGeometry(0.04, 0.016, 6, 12, Math.PI * 1.3), '#e8704a', 0, 0.02, 0, 1, 1, 1, 0.08); kr.rotation.x = Math.PI / 2; g.add(kr);
+    } else if (id === 'algae') {
+      g.add(mesh(new T.CylinderGeometry(0.06, 0.06, 0.012, 12), '#4f9a3c', 0, 0.01, 0, 1, 1, 1, 0.08));
+    } else if (id === 'cricket') {
+      g.add(mesh(new T.CapsuleGeometry(0.018, 0.07, 4, 8).rotateX(Math.PI / 2), '#6a4a2a', 0, 0.025, 0, 1, 1, 1, 0.08));
+      g.add(mesh(sph(0.02), '#4a3220', 0, 0.028, 0.055, 1, 1, 1, 0.08));
+      [-1, 1].forEach(function (sd) {
+        var hl = mesh(new T.CylinderGeometry(0.005, 0.004, 0.08, 4), '#5a3a22', sd * 0.022, 0.035, -0.02); hl.rotation.x = 1.1; hl.rotation.z = sd * 0.5; g.add(hl);
+        var an = mesh(new T.CylinderGeometry(0.0025, 0.0025, 0.09, 3), '#4a3220', sd * 0.01, 0.05, 0.1); an.rotation.x = 1.2; an.rotation.z = sd * 0.25; g.add(an);
+      });
+      for (var cd = 0; cd < 6; cd++) g.add(mesh(sph(0.005), '#ffffff', Math.cos(cd * 2.1) * 0.012, 0.045, -0.03 + cd * 0.012));
+    } else if (id === 'dubia') {
+      g.add(mesh(sph(0.06), '#5a3a22', 0, 0.025, 0, 0.8, 0.35, 1.2, 0.08));
+    } else {
+      g.add(mesh(new T.CylinderGeometry(0.07, 0.07, 0.03, 12), id === 'cbiscuit' ? '#e8b35a' : '#c98a3a', 0, 0.02, 0, 1, 1, 1, 0.08));
+    }
+    return g;
+  }
+
+  function tongsMesh() {
+    var g = new T.Group(), c = '#c9ced6';
+    [-1, 1].forEach(function (sd) {
+      var a = mesh(new T.BoxGeometry(0.014, 0.01, 0.46), c, sd * 0.014, 0, 0.23, 1, 1, 1, 0.08); a.rotation.y = -sd * 0.03; g.add(a);
+      g.add(mesh(new T.BoxGeometry(0.02, 0.014, 0.12), '#2f7de1', sd * 0.02, 0, 0.4));
+    });
+    g.add(mesh(new T.TorusGeometry(0.018, 0.006, 4, 10), c, 0, 0, 0.47).rotateY(Math.PI / 2));
+    return g;
+  }
+  function feedProp(style, kind, snackId) {
+    var g = new T.Group(), food = new T.Group(), canned = kind === 'canned', i;
+    if (style === 'tongs') {
+      g.add(tongsMesh());
+      var it = snackMesh(snackId || (canned ? 'nightcrawler' : 'cricket')); it.position.y = -0.025; food.add(it); g.add(food);
+    } else if (style === 'flake') {
+      for (i = 0; i < 12; i++) {
+        var a = i * 2.4, r = 0.03 + (i % 4) * 0.035, fl;
+        if (snackId) { fl = snackMesh(snackId); fl.scale.setScalar(0.55); }
+        else if (canned) { fl = mesh(new T.TorusGeometry(0.022, 0.009, 5, 10, Math.PI * 1.3), '#f29a8a', 0, 0, 0); fl.rotation.x = Math.PI / 2; }
+        else fl = mesh(new T.CylinderGeometry(0.022, 0.022, 0.004, 6), ['#e8833a', '#f6c343', '#c0392b', '#7fb34a'][i % 4], 0, 0, 0);
+        fl.position.set(Math.cos(a) * r, 0, Math.sin(a) * r); fl.rotation.y = a; food.add(fl);
+      }
+      g.add(food);
+    } else if (style === 'dish' || style === 'float') {
+      var fw = style === 'float';
+      g.add(mesh(new T.CylinderGeometry(fw ? 0.3 : 0.18, fw ? 0.28 : 0.14, fw ? 0.06 : 0.07, 20), fw ? '#4a8ac8' : '#f2e6c8', 0, fw ? 0.03 : 0.035, 0, 1, 1, 1, 0.06));
+      if (fw) g.add(mesh(new T.CylinderGeometry(0.27, 0.27, 0.02, 20), toon('#8fd0f0', { transparent: true, opacity: 0.8 }), 0, 0.055, 0));
+      for (i = 0; i < 9; i++) {
+        var b = i * 2.2, rr = 0.02 + (i % 3) * (fw ? 0.07 : 0.04), pc;
+        if (fw && canned) { pc = mesh(new T.TorusGeometry(0.03, 0.012, 5, 10, Math.PI * 1.3), '#ef8a4a', 0, 0, 0); pc.rotation.x = Math.PI / 2; }
+        else if (fw) { pc = mesh(new T.CapsuleGeometry(0.012, 0.04, 3, 6), '#b8783a', 0, 0, 0); pc.rotation.z = Math.PI / 2; }
+        else if (canned) pc = mesh(new T.BoxGeometry(0.035, 0.035, 0.035), ['#e74c3c', '#7fc98a', '#f2a53a'][i % 3], 0, 0, 0);
+        else pc = mesh(sph(0.02), ['#e8833a', '#7fb34a', '#f2d36a'][i % 3], 0, 0, 0);
+        pc.position.set(Math.cos(b) * rr, fw ? 0.07 : 0.075, Math.sin(b) * rr); pc.rotation.y = b; food.add(pc);
+      }
+      g.add(food);
+    } else {
+      g.add(mesh(new T.CylinderGeometry(0.28, 0.2, 0.16, 20), '#e8e8f0', 0, 0.08, 0, 1, 1, 1, 0.06));
+      food = mesh(sph(0.22), canned ? '#d98a7a' : '#8b5a2b', 0, 0.17, 0, 1, 0.35, 1); g.add(food);
+    }
+    g.userData = { style: style, food: food };
+    return g;
+  }
+
+  /* ---------- 公園 / 椰林大廳 野生鳥類 NPC 族群 ---------- */
+  // 包含：小麻雀群（飛來飛去、落地、砂浴）、鴿子群（地板走路點頭）、
+  // 朱頸環鳩/珠頸斑鳩、地瓜/黑冠麻鷺（招牌扭脖子＋衝刺吃蚯蚓）、綠繡眼群、白頭翁群
+  var WILD_BIRD_INFO = {
+    sparrow: { name: '麻雀', scale: 0.72 },
+    pigeon: { name: '鴿子', scale: 0.92 },
+    spotted_dove: { name: '珠頸斑鳩', scale: 0.88 },
+    night_heron: { name: '地瓜（黑冠麻鷺）', scale: 0.88 },
+    white_eye: { name: '綠繡眼', scale: 0.62 },
+    bulbul: { name: '白頭翁', scale: 0.80 }
+  };
+
+  function wbRng(seed) {
+    var a = (seed >>> 0) || 1;
+    return function () {
+      a = (a + 0x6D2B79F5) | 0;
+      var t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function wbAngDiff(a, b) {
+    var d = a - b;
+    while (d > Math.PI) d -= Math.PI * 2;
+    while (d < -Math.PI) d += Math.PI * 2;
+    return d;
+  }
+
+  function buildWildBirdMesh(species, variant) {
+    var rootG = new T.Group();
+    var info = WILD_BIRD_INFO[species] || WILD_BIRD_INFO.sparrow;
+    var sc = info.scale;
+    var bodyPivot = new T.Group();
+    rootG.add(bodyPivot);
+    var U = {
+      species: species,
+      scale: sc,
+      body: bodyPivot,
+      head: null,
+      wingL: null,
+      wingR: null,
+      tail: null,
+      legL: null,
+      legR: null,
+      neckLower: null,
+      neckUpper: null,
+      worm: null,
+      dustPuffs: null
+    };
+
+    var sh = new T.Mesh(new T.CircleGeometry(0.18 * sc, 12), new T.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.22 }));
+    sh.rotation.x = -Math.PI / 2;
+    sh.position.y = 0.025;
+    rootG.add(sh);
+    U.shadow = sh;
+
+    function addEyes(headG, r, ex, ey, ez, irisC, ringC) {
+      [-1, 1].forEach(function (sd) {
+        if (ringC) {
+          var rg = new T.Mesh(new T.TorusGeometry(r * 1.48, r * 0.42, 6, 12), toon(ringC));
+          rg.position.set(sd * ex, ey, ez);
+          rg.rotation.y = sd * Math.PI / 2;
+          headG.add(rg);
+        }
+        if (irisC) {
+          headG.add(mesh(sph(r * 1.28), irisC, sd * ex, ey, ez));
+          headG.add(mesh(sph(r * 0.72), '#141418', sd * (ex + 0.008), ey, ez + 0.004));
+        } else {
+          headG.add(mesh(sph(r), '#141418', sd * ex, ey, ez));
+        }
+      });
+    }
+
+    function addLegs(legH, xOff, col) {
+      [-1, 1].forEach(function (sd) {
+        var lg = new T.Group();
+        lg.position.set(sd * xOff, legH, 0.01);
+        lg.add(mesh(new T.CylinderGeometry(0.012, 0.014, legH, 6), col, 0, -legH * 0.5, 0));
+        lg.add(mesh(new T.BoxGeometry(0.042, 0.012, 0.075), col, 0, -legH + 0.006, 0.02));
+        rootG.add(lg);
+        if (sd < 0) U.legL = lg; else U.legR = lg;
+      });
+    }
+
+    function addWings(wx, wy, wz, wLen, wThick, mainC, tipC, barC) {
+      [-1, 1].forEach(function (sd) {
+        var wp = new T.Group();
+        wp.position.set(sd * wx, wy, wz);
+        wp.add(mesh(sph(wLen), mainC, sd * wThick * 0.6, -wLen * 0.12, -0.02, 0.42, 0.72, 1.35));
+        if (tipC) wp.add(mesh(sph(wLen * 0.74), tipC, sd * wThick * 0.7, -wLen * 0.22, -wLen * 0.72, 0.35, 0.52, 1.1));
+        if (barC) {
+          wp.add(mesh(new T.BoxGeometry(0.016, 0.024, wLen * 1.15), barC, sd * (wThick * 1.05), -wLen * 0.05, -0.02));
+          if (species === 'pigeon') {
+            wp.add(mesh(new T.BoxGeometry(0.016, 0.024, wLen * 1.0), barC, sd * (wThick * 1.05), -wLen * 0.22, -0.04));
+          }
+        }
+        bodyPivot.add(wp);
+        if (sd < 0) U.wingL = wp; else U.wingR = wp;
+      });
+    }
+
+    if (species === 'night_heron') {
+      // 地瓜（黑冠麻鷺）：紅棕色壯碩身體、黑冠與飾羽、長黃綠腳、多節可扭動脖子與蚯蚓
+      var legH = 0.27;
+      addLegs(legH, 0.068, '#95ac4a');
+      bodyPivot.position.set(0, legH + 0.09, 0);
+      U.bodyBaseY = bodyPivot.position.y;
+
+      bodyPivot.add(mesh(sph(0.155), '#9e502a', 0, 0.03, -0.01, 0.92, 0.98, 1.38));
+      bodyPivot.add(mesh(sph(0.132), '#d9b186', 0, -0.015, 0.065, 0.84, 0.85, 0.92));
+      // 腹部縱斑紋
+      [-0.04, 0, 0.04].forEach(function (sx) {
+        bodyPivot.add(mesh(new T.BoxGeometry(0.014, 0.12, 0.02), '#7a4222', sx, -0.02, 0.165));
+      });
+      addWings(0.125, 0.045, -0.03, 0.145, 0.04, '#7d3e20', '#25272e', null);
+
+      var tailH = new T.Group(); tailH.position.set(0, 0.02, -0.19);
+      tailH.add(mesh(new T.ConeGeometry(0.055, 0.16, 6), '#4c2c1b', 0, 0, -0.06).rotateX(-Math.PI / 2 - 0.18));
+      bodyPivot.add(tailH); U.tail = tailH;
+
+      // 多節脖子（支援招牌 S 型扭脖子！）
+      var neckLo = new T.Group(); neckLo.position.set(0, 0.09, 0.13);
+      neckLo.add(mesh(new T.CylinderGeometry(0.056, 0.072, 0.14, 8), '#a6552e', 0, 0.065, 0));
+      bodyPivot.add(neckLo); U.neckLower = neckLo;
+
+      var neckUp = new T.Group(); neckUp.position.set(0, 0.125, 0.01);
+      neckUp.add(mesh(new T.CylinderGeometry(0.046, 0.056, 0.135, 8), '#ac5a32', 0, 0.062, 0));
+      neckLo.add(neckUp); U.neckUpper = neckUp;
+
+      var headH = new T.Group(); headH.position.set(0, 0.125, 0.015);
+      headH.add(mesh(sph(0.072), '#a6552e', 0, 0.01, 0, 0.92, 0.94, 1.12));
+      // 黑冠與後腦黑色長飾羽
+      headH.add(mesh(sph(0.066), '#1d1f24', 0, 0.042, -0.008, 0.92, 0.62, 1.12));
+      headH.add(mesh(new T.ConeGeometry(0.02, 0.14, 5), '#1d1f24', 0, 0.048, -0.095).rotateX(-Math.PI / 2 + 0.32));
+      headH.add(mesh(new T.ConeGeometry(0.014, 0.11, 5), '#25272e', 0, 0.032, -0.09).rotateX(-Math.PI / 2 + 0.45));
+      // 臉部藍綠裸皮＋亮黃眼
+      [-1, 1].forEach(function (sd) {
+        headH.add(mesh(sph(0.026), '#4b8c84', sd * 0.044, 0.012, 0.045, 0.7, 0.85, 1.1));
+      });
+      addEyes(headH, 0.017, 0.055, 0.018, 0.038, '#f5c831', null);
+      // 粗壯鷺嘴
+      headH.add(mesh(new T.ConeGeometry(0.026, 0.145, 6), '#3d4538', 0, 0.008, 0.125).rotateX(Math.PI / 2));
+      headH.add(mesh(new T.ConeGeometry(0.02, 0.12, 6), '#c9b763', 0, -0.006, 0.115).rotateX(Math.PI / 2));
+      // 咬住的粉紅蚯蚓（衝刺吃東西時顯示）
+      var worm = new T.Group(); worm.position.set(0, -0.01, 0.18); worm.visible = false;
+      worm.add(mesh(new T.CylinderGeometry(0.01, 0.01, 0.06, 6), '#e87d8b', 0, -0.02, 0.01).rotateZ(0.35));
+      worm.add(mesh(new T.CylinderGeometry(0.009, 0.009, 0.06, 6), '#f094a0', 0.018, -0.06, 0.02).rotateZ(-0.4));
+      worm.add(mesh(new T.CylinderGeometry(0.008, 0.007, 0.05, 6), '#e87d8b', 0.002, -0.1, 0.025).rotateZ(0.3));
+      headH.add(worm); U.worm = worm;
+
+      neckUp.add(headH); U.head = headH;
+    } else {
+      // 小麻雀、鴿子、珠頸斑鳩、綠繡眼、白頭翁
+      var legH2 = species === 'pigeon' || species === 'spotted_dove' ? 0.12 : 0.095;
+      var legCol = species === 'pigeon' || species === 'spotted_dove' ? '#d96464' : (species === 'sparrow' ? '#b8886e' : '#4a4642');
+      addLegs(legH2, 0.042, legCol);
+      bodyPivot.position.set(0, legH2 + 0.075, 0);
+      U.bodyBaseY = bodyPivot.position.y;
+
+      if (species === 'sparrow') {
+        bodyPivot.add(mesh(sph(0.11), '#a67245', 0, 0.015, 0, 0.96, 0.94, 1.24));
+        bodyPivot.add(mesh(sph(0.095), '#efe4d2', 0, -0.02, 0.035, 0.92, 0.85, 1.05));
+        addWings(0.09, 0.025, -0.01, 0.095, 0.03, '#8f5c34', '#52331a', '#ead6b5');
+        var tailS = new T.Group(); tailS.position.set(0, 0.015, -0.125);
+        tailS.add(mesh(new T.BoxGeometry(0.068, 0.016, 0.125), '#6e4728', 0, 0.01, -0.055));
+        tailS.rotation.x = 0.22; bodyPivot.add(tailS); U.tail = tailS;
+
+        var headS = new T.Group(); headS.position.set(0, 0.105, 0.088);
+        headS.add(mesh(sph(0.076), '#f7f4ec', 0, 0, 0, 0.98, 0.96, 1.02));
+        // 栗棕色頭頂帽
+        headS.add(mesh(sph(0.078), '#753d21', 0, 0.024, -0.008, 0.98, 0.72, 1.02));
+        // 麻雀招牌黑臉頰斑點＋黑喉結
+        [-1, 1].forEach(function (sd) {
+          headS.add(mesh(sph(0.022), '#1b1b20', sd * 0.066, -0.014, 0.01, 0.55, 0.8, 0.95));
+        });
+        headS.add(mesh(sph(0.028), '#1d1d22', 0, -0.048, 0.052, 0.95, 0.85, 0.65));
+        addEyes(headS, 0.015, 0.058, 0.012, 0.038, null, null);
+        headS.add(mesh(new T.ConeGeometry(0.02, 0.06, 6), '#2f2822', 0, -0.008, 0.086).rotateX(Math.PI / 2));
+        bodyPivot.add(headS); U.head = headS;
+
+        // 砂浴揚塵微粒群
+        var puffs = [];
+        for (var dp = 0; dp < 4; dp++) {
+          var pm = new T.Mesh(sph(0.045), new T.MeshBasicMaterial({ color: 0xe2cc9e, transparent: true, opacity: 0.6 }));
+          pm.visible = false;
+          rootG.add(pm);
+          puffs.push({ m: pm, ph: dp * 0.25 });
+        }
+        U.dustPuffs = puffs;
+      } else if (species === 'pigeon') {
+        var pv = variant % 3;
+        var pBody = pv === 0 ? '#7f8f9e' : (pv === 1 ? '#5d6772' : '#cfd6dc');
+        var pHead = pv === 0 ? '#586675' : (pv === 1 ? '#454d56' : '#657382');
+        var pWing = pv === 0 ? '#97a6b5' : (pv === 1 ? '#707b87' : '#8f9ca8');
+        bodyPivot.add(mesh(sph(0.125), pBody, 0, 0.025, 0, 0.95, 0.96, 1.34));
+        // 澎澎鴿胸與虹彩頸環
+        bodyPivot.add(mesh(sph(0.095), pHead, 0, 0.04, 0.085, 0.88, 0.92, 0.85));
+        bodyPivot.add(mesh(new T.TorusGeometry(0.064, 0.016, 6, 12), '#4aa37a', 0, 0.095, 0.095).rotateX(Math.PI / 2 - 0.25));
+        bodyPivot.add(mesh(new T.TorusGeometry(0.068, 0.013, 6, 12), '#815ea8', 0, 0.075, 0.1).rotateX(Math.PI / 2 - 0.25));
+        addWings(0.105, 0.035, -0.015, 0.115, 0.034, pWing, '#2b3038', '#22262c');
+        var tailP = new T.Group(); tailP.position.set(0, 0.018, -0.155);
+        tailP.add(mesh(new T.BoxGeometry(0.09, 0.018, 0.15), '#687582', 0, 0, -0.06));
+        tailP.add(mesh(new T.BoxGeometry(0.092, 0.02, 0.045), '#252930', 0, 0, -0.125));
+        tailP.rotation.x = -0.08; bodyPivot.add(tailP); U.tail = tailP;
+
+        var headP = new T.Group(); headP.position.set(0, 0.145, 0.105);
+        headP.add(mesh(sph(0.068), pHead, 0, 0, 0, 0.92, 0.95, 1.05));
+        addEyes(headP, 0.013, 0.052, 0.012, 0.032, '#eb8c26', null);
+        headP.add(mesh(sph(0.018), '#efeee8', 0, 0.008, 0.068, 1.0, 0.7, 0.8));
+        headP.add(mesh(new T.ConeGeometry(0.016, 0.062, 6), '#2e3238', 0, -0.004, 0.09).rotateX(Math.PI / 2));
+        bodyPivot.add(headP); U.head = headP;
+      } else if (species === 'spotted_dove') {
+        // 朱頸環鳩（珠頸斑鳩）：溫潤灰褐羽、粉灰胸、招牌黑底白珍珠點頸環、長尾
+        bodyPivot.add(mesh(sph(0.115), '#8f7868', 0, 0.02, 0, 0.9, 0.92, 1.38));
+        bodyPivot.add(mesh(sph(0.095), '#cfa996', 0, 0.022, 0.072, 0.86, 0.9, 0.9));
+        // 招牌黑色珠頸環＋白色珍珠斑點
+        var collar = new T.Group(); collar.position.set(0, 0.095, 0.082);
+        collar.add(mesh(new T.TorusGeometry(0.058, 0.018, 6, 14), '#1f1f24', 0, 0, 0).rotateX(Math.PI / 2 - 0.18));
+        for (var ci = 0; ci < 9; ci++) {
+          var ca = -Math.PI * 0.78 + (ci / 8) * Math.PI * 1.56;
+          collar.add(mesh(sph(0.0095), '#ffffff', Math.sin(ca) * 0.068, (ci % 2 ? 0.008 : -0.006), -Math.cos(ca) * 0.068));
+        }
+        bodyPivot.add(collar);
+        addWings(0.096, 0.03, -0.015, 0.11, 0.03, '#836c5c', '#4a3d35', '#b59d8a');
+        var tailD = new T.Group(); tailD.position.set(0, 0.016, -0.15);
+        tailD.add(mesh(new T.BoxGeometry(0.078, 0.016, 0.21), '#5c4b40', 0, 0, -0.09));
+        tailD.add(mesh(new T.BoxGeometry(0.082, 0.018, 0.042), '#f2f0ea', 0, 0, -0.185));
+        tailD.rotation.x = -0.05; bodyPivot.add(tailD); U.tail = tailD;
+
+        var headD = new T.Group(); headD.position.set(0, 0.145, 0.098);
+        headD.add(mesh(sph(0.062), '#8c939e', 0, 0, 0, 0.92, 0.94, 1.06));
+        addEyes(headD, 0.012, 0.048, 0.01, 0.03, '#d97a40', null);
+        headD.add(mesh(new T.ConeGeometry(0.014, 0.062, 6), '#2c2928', 0, -0.004, 0.082).rotateX(Math.PI / 2));
+        bodyPivot.add(headD); U.head = headD;
+      } else if (species === 'white_eye') {
+        // 綠繡眼：亮黃綠羽、檸檬黃喉部、白腹、招牌雪白眼圈！
+        bodyPivot.add(mesh(sph(0.102), '#7bc034', 0, 0.015, 0, 0.92, 0.92, 1.24));
+        bodyPivot.add(mesh(sph(0.088), '#f4f4ec', 0, -0.022, 0.025, 0.88, 0.82, 1.0));
+        bodyPivot.add(mesh(sph(0.06), '#f8e046', 0, 0.018, 0.085, 0.85, 0.82, 0.72));
+        addWings(0.082, 0.022, -0.01, 0.09, 0.026, '#64a326', '#446b1e', null);
+        var tailW = new T.Group(); tailW.position.set(0, 0.015, -0.115);
+        tailW.add(mesh(new T.BoxGeometry(0.052, 0.014, 0.115), '#558724', 0, 0.008, -0.05));
+        tailW.rotation.x = 0.18; bodyPivot.add(tailW); U.tail = tailW;
+
+        var headW = new T.Group(); headW.position.set(0, 0.095, 0.085);
+        headW.add(mesh(sph(0.068), '#7bc034', 0, 0, 0, 0.95, 0.94, 1.04));
+        headW.add(mesh(sph(0.045), '#f8e046', 0, -0.032, 0.04, 0.92, 0.72, 0.8));
+        addEyes(headW, 0.014, 0.052, 0.01, 0.032, null, '#ffffff');
+        headW.add(mesh(new T.ConeGeometry(0.013, 0.062, 6), '#2a2a28', 0, -0.005, 0.084).rotateX(Math.PI / 2));
+        bodyPivot.add(headW); U.head = headW;
+      } else {
+        // 白頭翁：招牌雪白後腦枕部、黑頭頂與黑臉頰、橄欖綠翅背、長尾
+        bodyPivot.add(mesh(sph(0.106), '#859e40', 0, 0.018, 0, 0.92, 0.92, 1.3));
+        bodyPivot.add(mesh(sph(0.092), '#eceae0', 0, -0.02, 0.035, 0.88, 0.85, 1.05));
+        addWings(0.088, 0.026, -0.012, 0.1, 0.028, '#6e8832', '#4c5e25', null);
+        var tailB = new T.Group(); tailB.position.set(0, 0.018, -0.135);
+        tailB.add(mesh(new T.BoxGeometry(0.066, 0.015, 0.175), '#57692d', 0, 0.006, -0.08));
+        tailB.rotation.x = 0.1; bodyPivot.add(tailB); U.tail = tailB;
+
+        var headB = new T.Group(); headB.position.set(0, 0.115, 0.09);
+        headB.add(mesh(sph(0.072), '#1e1f24', 0, 0.004, 0.005, 0.94, 0.96, 1.04));
+        // 招牌白色後腦（白頭翁！）
+        headB.add(mesh(sph(0.066), '#fafaf6', 0, 0.014, -0.032, 0.92, 0.86, 0.88));
+        // 白色小頰斑與白喉
+        [-1, 1].forEach(function (sd) {
+          headB.add(mesh(sph(0.022), '#f7f7f2', sd * 0.06, -0.018, -0.006, 0.52, 0.72, 0.9));
+        });
+        headB.add(mesh(sph(0.036), '#f5f4ee', 0, -0.044, 0.04, 0.9, 0.7, 0.78));
+        addEyes(headB, 0.014, 0.056, 0.012, 0.036, null, null);
+        headB.add(mesh(new T.ConeGeometry(0.015, 0.068, 6), '#242426', 0, -0.006, 0.088).rotateX(Math.PI / 2));
+        bodyPivot.add(headB); U.head = headB;
+      }
+    }
+
+    U.headBaseY = U.head ? U.head.position.y : 0;
+    U.headBaseZ = U.head ? U.head.position.z : 0;
+    rootG.scale.setScalar(sc);
+    rootG.userData = U;
+    return rootG;
+  }
+
+  function createWildBirds(opts) {
+    opts = opts || {};
+    var r = wbRng(opts.seed || 7331);
+    var group = new T.Group();
+    var birdsGroup = new T.Group();
+    group.add(birdsGroup);
+    var birds = [];
+    var visible = true;
+    var avoid = opts.avoid || [];
+    var boxes = opts.boxes || [];
+    var area = opts.area || { shape: 'circle', radius: 42 };
+    var dustPatches = opts.dustPatches || [];
+
+    // 在公園 / 大廳地板加上自然沙土區供麻雀砂浴
+    dustPatches.forEach(function (dp) {
+      var dg = new T.Group();
+      dg.position.set(dp.x, 0, dp.z);
+      var outer = new T.Mesh(new T.CircleGeometry((dp.r || 1.5) * 1.16, 18), toon('#cbb586'));
+      outer.rotation.x = -Math.PI / 2; outer.position.y = 0.024; dg.add(outer);
+      var inner = new T.Mesh(new T.CircleGeometry(dp.r || 1.5, 18), toon('#e3cfa0'));
+      inner.rotation.x = -Math.PI / 2; inner.position.y = 0.028; dg.add(inner);
+      group.add(dg);
+    });
+
+    function inArea(x, z) {
+      if (area.shape === 'rect') {
+        return x >= area.x0 && x <= area.x1 && z >= area.z0 && z <= area.z1;
+      }
+      var rad = area.radius || 42;
+      return x * x + z * z <= rad * rad;
+    }
+    function clearPoint(x, z, pad) {
+      pad = pad || 0.7;
+      if (!inArea(x, z)) return false;
+      for (var i = 0; i < avoid.length; i++) {
+        var o = avoid[i], dx = x - o.x, dz = z - o.z, mr = (o.r || 1) + pad;
+        if (dx * dx + dz * dz < mr * mr) return false;
+      }
+      for (var j = 0; j < boxes.length; j++) {
+        var b = boxes[j];
+        if (x > b.x0 - pad && x < b.x1 + pad && z > b.z0 - pad && z < b.z1 + pad) return false;
+      }
+      return true;
+    }
+    function pickSpot(near, spread) {
+      for (var k = 0; k < 28; k++) {
+        var x, z;
+        if (near) {
+          var a = r() * Math.PI * 2, d = 0.8 + Math.sqrt(r()) * (spread || 6);
+          x = near.x + Math.cos(a) * d; z = near.z + Math.sin(a) * d;
+        } else if (area.shape === 'rect') {
+          x = area.x0 + r() * (area.x1 - area.x0);
+          z = area.z0 + r() * (area.z1 - area.z0);
+        } else {
+          var a2 = r() * Math.PI * 2, d2 = 4 + Math.sqrt(r()) * ((area.radius || 42) - 5);
+          x = Math.cos(a2) * d2; z = Math.sin(a2) * d2;
+        }
+        if (clearPoint(x, z, 0.8)) return { x: x, z: z };
+      }
+      return near ? { x: near.x, z: near.z } : { x: 0, z: 10 };
+    }
+
+    var counts = opts.counts || {
+      sparrow: 12,
+      pigeon: 8,
+      spotted_dove: 6,
+      night_heron: 3,
+      white_eye: 9,
+      bulbul: 8
+    };
+    var floorZones = opts.floorZones || [];
+
+    function pickFloorPoint(prefNear, spread) {
+      if (!prefNear && floorZones.length && r() < 0.65) {
+        var zc = floorZones[Math.floor(r() * floorZones.length)];
+        return pickSpot(zc, zc.r || 7);
+      }
+      return pickSpot(prefNear, spread);
+    }
+
+    var flockAnchors = {};
+    function getFlockAnchor(species, flockIdx) {
+      var key = species + ':' + flockIdx;
+      if (!flockAnchors[key]) flockAnchors[key] = pickFloorPoint(null, 8);
+      return flockAnchors[key];
+    }
+
+    var speciesOrder = ['sparrow', 'pigeon', 'spotted_dove', 'night_heron', 'white_eye', 'bulbul'];
+    speciesOrder.forEach(function (sp) {
+      var n = counts[sp] || 0;
+      var flockSize = sp === 'night_heron' ? 1 : (sp === 'spotted_dove' ? 3 : 4);
+      for (var i = 0; i < n; i++) {
+        var flockIdx = Math.floor(i / flockSize);
+        var anchor = getFlockAnchor(sp, flockIdx);
+        var pos = pickSpot(anchor, sp === 'night_heron' ? 2.5 : 4.2);
+        var meshG = buildWildBirdMesh(sp, i);
+        meshG.position.set(pos.x, 0, pos.z);
+        meshG.rotation.y = r() * Math.PI * 2;
+        birdsGroup.add(meshG);
+
+        // 地瓜專屬地板蚯蚓道具
+        var groundWorm = null;
+        if (sp === 'night_heron') {
+          groundWorm = new T.Group();
+          groundWorm.add(mesh(new T.CylinderGeometry(0.015, 0.015, 0.09, 6), '#e87d8b', 0, 0.04, 0).rotateZ(0.28));
+          groundWorm.add(mesh(new T.CylinderGeometry(0.013, 0.012, 0.08, 6), '#f29aa6', 0.025, 0.09, 0.01).rotateZ(-0.35));
+          groundWorm.visible = false;
+          birdsGroup.add(groundWorm);
+        }
+
+        var b = {
+          species: sp,
+          name: WILD_BIRD_INFO[sp].name,
+          flockId: sp + '-' + flockIdx,
+          group: meshG,
+          groundWorm: groundWorm,
+          state: 'idle',
+          timer: 1.5 + r() * 3,
+          phase: r() * 12,
+          sx: pos.x, sz: pos.z,
+          tx: pos.x, tz: pos.z,
+          flyT: 0, flyDur: 2.5, flyPeak: 3.2,
+          alt: 0,
+          wiggleT: 0,
+          dustSpot: null
+        };
+
+        // 起始狀態錯開，進場馬上就能看到飛翔、落地、砂浴、走路、扭脖子衝刺！
+        if (sp === 'sparrow') {
+          if (i < 2 && dustPatches.length) {
+            var dp0 = dustPatches[i % dustPatches.length];
+            var da = r() * Math.PI * 2, dr = r() * (dp0.r || 1.2) * 0.6;
+            b.group.position.set(dp0.x + Math.cos(da) * dr, 0, dp0.z + Math.sin(da) * dr);
+            b.state = 'dustbath'; b.timer = 4.5 + r() * 3.5; b.dustSpot = dp0;
+          } else if (i % 3 === 0) {
+            startFly(b, pickFloorPoint(null, 10), 2.4 + r() * 2.5);
+            b.flyT = r() * 0.65;
+          } else {
+            b.state = i % 2 === 0 ? 'hop' : 'peck';
+            var hp = pickSpot({ x: pos.x, z: pos.z }, 3.2);
+            b.tx = hp.x; b.tz = hp.z; b.timer = 2.2 + r() * 3;
+          }
+        } else if (sp === 'pigeon' || sp === 'spotted_dove') {
+          b.state = i % 3 === 0 ? 'peck' : 'walk';
+          var wp = pickSpot({ x: pos.x, z: pos.z }, 5.5);
+          b.tx = wp.x; b.tz = wp.z; b.timer = 2.8 + r() * 3.5;
+        } else if (sp === 'night_heron') {
+          // 讓第一隻地瓜很快就進入扭脖子→衝刺吃蚯蚓，讓玩家立即看得到！
+          if (i === 0) {
+            startHeronStalk(b, true);
+          } else if (i === 1) {
+            b.state = 'statue'; b.timer = 2.0;
+          } else {
+            b.state = 'walk';
+            var np = pickFloorPoint(null, 8);
+            b.tx = np.x; b.tz = np.z; b.timer = 3.0;
+          }
+        } else if (sp === 'white_eye' || sp === 'bulbul') {
+          if (i % 2 === 0) {
+            startFly(b, pickFloorPoint(null, 12), (sp === 'white_eye' ? 2.2 : 2.8) + r() * 2.8);
+            b.flyT = r() * 0.7;
+          } else {
+            b.state = 'hop';
+            var fp = pickSpot({ x: pos.x, z: pos.z }, 3.2);
+            b.tx = fp.x; b.tz = fp.z; b.timer = 2.0 + r() * 2.8;
+          }
+        }
+        birds.push(b);
+      }
+    });
+
+    function startFly(b, dest, peak) {
+      b.state = 'fly';
+      b.sx = b.group.position.x; b.sz = b.group.position.z;
+      b.tx = dest.x; b.tz = dest.z;
+      var dist = Math.hypot(b.tx - b.sx, b.tz - b.sz);
+      var spd = b.species === 'white_eye' ? 5.8 : (b.species === 'bulbul' ? 6.2 : (b.species === 'sparrow' ? 5.2 : 4.8));
+      b.flyDur = clamp(dist / spd, 1.4, 5.2);
+      b.flyT = 0;
+      b.flyPeak = peak || (2.2 + r() * 2.8);
+    }
+
+    function startHeronStalk(b, fastWiggle) {
+      var p = b.group.position;
+      var target = pickSpot({ x: p.x, z: p.z }, 3.2);
+      var dx = target.x - p.x, dz = target.z - p.z, d = Math.hypot(dx, dz);
+      if (d < 1.5) {
+        var ang = r() * Math.PI * 2;
+        target = { x: p.x + Math.cos(ang) * 2.4, z: p.z + Math.sin(ang) * 2.4 };
+        if (!clearPoint(target.x, target.z, 0.7)) target = pickSpot(null, 8);
+      }
+      b.tx = target.x; b.tz = target.z;
+      if (b.groundWorm) {
+        b.groundWorm.position.set(b.tx, 0, b.tz);
+        b.groundWorm.visible = true;
+      }
+      if (fastWiggle) {
+        b.state = 'neck_wiggle';
+        b.timer = 2.2;
+        b.wiggleT = 0;
+      } else {
+        b.state = 'stalk';
+        b.timer = 3.6;
+      }
+    }
+
+    function pickNextState(b) {
+      var sp = b.species, p = b.group.position;
+      if (sp === 'sparrow') {
+        var roll = r();
+        if (dustPatches.length && roll < 0.28) {
+          var dp = dustPatches[Math.floor(r() * dustPatches.length)];
+          var a = r() * Math.PI * 2, rad = r() * (dp.r || 1.2) * 0.65;
+          var dest = { x: dp.x + Math.cos(a) * rad, z: dp.z + Math.sin(a) * rad };
+          b.dustSpot = dp;
+          if (Math.hypot(dest.x - p.x, dest.z - p.z) > 3.5) {
+            startFly(b, dest, 2.0 + r() * 2.0);
+            b._afterFly = 'dustbath';
+          } else {
+            b.state = 'dustbath'; b.timer = 4.5 + r() * 3.0;
+          }
+        } else if (roll < 0.68) {
+          b._afterFly = null;
+          startFly(b, pickFloorPoint(null, 10), 2.2 + r() * 2.6);
+        } else if (roll < 0.86) {
+          b.state = 'hop';
+          var hp = pickSpot({ x: p.x, z: p.z }, 3.4);
+          b.tx = hp.x; b.tz = hp.z; b.timer = 2.2 + r() * 2.6;
+        } else {
+          b.state = 'peck'; b.timer = 2.0 + r() * 2.2;
+        }
+      } else if (sp === 'pigeon') {
+        var rollP = r();
+        if (rollP < 0.56) {
+          b.state = 'walk';
+          var wp = pickSpot({ x: p.x, z: p.z }, 6.5);
+          b.tx = wp.x; b.tz = wp.z; b.timer = 3.2 + r() * 3.8;
+        } else if (rollP < 0.82) {
+          b.state = 'peck'; b.timer = 2.2 + r() * 2.4;
+        } else if (rollP < 0.94) {
+          b.state = 'idle'; b.timer = 2.0 + r() * 2.0;
+        } else {
+          startFly(b, pickFloorPoint({ x: p.x, z: p.z }, 12), 1.8 + r() * 1.4);
+        }
+      } else if (sp === 'spotted_dove') {
+        var rollD = r();
+        if (rollD < 0.46) {
+          b.state = 'walk';
+          var wd = pickSpot({ x: p.x, z: p.z }, 5.8);
+          b.tx = wd.x; b.tz = wd.z; b.timer = 3.0 + r() * 3.5;
+        } else if (rollD < 0.72) {
+          b.state = 'peck'; b.timer = 2.2 + r() * 2.2;
+        } else if (rollD < 0.88) {
+          b.state = 'idle'; b.timer = 2.2 + r() * 2.4;
+        } else {
+          startFly(b, pickFloorPoint(null, 12), 2.2 + r() * 2.0);
+        }
+      } else if (sp === 'night_heron') {
+        if (b.state === 'statue') {
+          startHeronStalk(b, false);
+        } else if (b.state === 'stalk') {
+          b.state = 'neck_wiggle'; b.timer = 2.0 + r() * 0.8; b.wiggleT = 0;
+        } else if (b.state === 'neck_wiggle') {
+          b.state = 'dash_eat'; b.timer = 2.2;
+        } else if (b.state === 'dash_eat') {
+          if (b.groundWorm) b.groundWorm.visible = false;
+          b.state = 'eat_gulp'; b.timer = 1.6 + r() * 0.6;
+        } else if (b.state === 'eat_gulp') {
+          b.state = 'walk';
+          var nw = pickFloorPoint({ x: p.x, z: p.z }, 8);
+          b.tx = nw.x; b.tz = nw.z; b.timer = 3.5 + r() * 2.5;
+        } else {
+          b.state = 'statue'; b.timer = 2.4 + r() * 2.4;
+        }
+      } else if (sp === 'white_eye' || sp === 'bulbul') {
+        var rollS = r();
+        if (rollS < 0.5) {
+          startFly(b, pickFloorPoint(null, 14), (sp === 'white_eye' ? 2.0 : 2.6) + r() * 3.0);
+        } else if (rollS < 0.82) {
+          b.state = 'hop';
+          var sh = pickSpot({ x: p.x, z: p.z }, 3.8);
+          b.tx = sh.x; b.tz = sh.z; b.timer = 2.0 + r() * 2.5;
+        } else {
+          b.state = 'peck'; b.timer = 1.8 + r() * 2.0;
+        }
+      }
+    }
+
+    function animateBird(b, t, dt) {
+      var g = b.group, U = g.userData, st = b.state, sp = b.species;
+      var body = U.body, head = U.head, wL = U.wingL, wR = U.wingR, lL = U.legL, lR = U.legR, tail = U.tail;
+      var ph = b.phase;
+      // 基礎還原
+      body.position.y = U.bodyBaseY;
+      body.rotation.x = 0; body.rotation.z = 0;
+      body.scale.set(1, 1, 1);
+      if (head) { head.position.y = U.headBaseY; head.position.z = U.headBaseZ; head.rotation.set(0, 0, 0); }
+      if (wL) { wL.rotation.set(0, 0, 0.06); }
+      if (wR) { wR.rotation.set(0, 0, -0.06); }
+      if (lL) lL.rotation.x = 0;
+      if (lR) lR.rotation.x = 0;
+      if (tail) tail.rotation.x = sp === 'sparrow' ? 0.22 : (sp === 'white_eye' ? 0.18 : 0.05);
+      if (U.neckLower) { U.neckLower.rotation.set(0, 0, 0); U.neckLower.position.x = 0; }
+      if (U.neckUpper) { U.neckUpper.rotation.set(0, 0, 0); U.neckUpper.position.x = 0; }
+      if (U.worm) U.worm.visible = false;
+      if (U.dustPuffs) U.dustPuffs.forEach(function (dp) { dp.m.visible = false; });
+
+      if (st === 'fly') {
+        var flapRate = sp === 'white_eye' ? 28 : (sp === 'sparrow' ? 25 : (sp === 'bulbul' ? 21 : 16));
+        var fl = Math.sin(t * flapRate + ph) * 0.95;
+        if (wL) wL.rotation.z = 0.65 + fl;
+        if (wR) wR.rotation.z = -0.65 - fl;
+        body.rotation.x = 0.24;
+        if (lL) lL.rotation.x = 0.9;
+        if (lR) lR.rotation.x = 0.9;
+      } else if (st === 'dustbath') {
+        // 小麻雀砂浴：貼地蹲低、膨毛、左右翻滾抖翅、揚起細沙微粒！
+        body.position.y = U.bodyBaseY * 0.42;
+        body.scale.set(1.22, 0.92, 1.15);
+        body.rotation.z = Math.sin(t * 22 + ph) * 0.52;
+        body.rotation.x = 0.15 + Math.sin(t * 14 + ph) * 0.12;
+        var df = Math.abs(Math.sin(t * 26 + ph));
+        if (wL) wL.rotation.z = 0.45 + df * 0.65;
+        if (wR) wR.rotation.z = -0.45 - df * 0.65;
+        if (head) { head.rotation.z = Math.sin(t * 16 + ph) * 0.3; head.rotation.x = 0.22; }
+        if (lL) lL.rotation.x = Math.sin(t * 24 + ph) * 0.5;
+        if (lR) lR.rotation.x = -Math.sin(t * 24 + ph) * 0.5;
+        if (U.dustPuffs) {
+          U.dustPuffs.forEach(function (dp, di) {
+            var u = (t * 1.1 + dp.ph + ph * 0.1) % 1;
+            var ang = di * Math.PI * 0.5 + t * 1.8;
+            dp.m.visible = true;
+            dp.m.position.set(Math.cos(ang) * (0.12 + u * 0.24), 0.04 + u * 0.26, Math.sin(ang) * (0.12 + u * 0.24));
+            dp.m.scale.setScalar(0.6 + u * 1.1);
+            if (dp.m.material) dp.m.material.opacity = 0.65 * (1 - u);
+          });
+        }
+      } else if (st === 'hop') {
+        var hopU = Math.abs(Math.sin(t * 9.5 + ph));
+        body.position.y = U.bodyBaseY + hopU * 0.095;
+        body.rotation.x = hopU * 0.16;
+        if (lL) lL.rotation.x = -hopU * 0.45;
+        if (lR) lR.rotation.x = -hopU * 0.45;
+        if (head) head.rotation.y = Math.sin(t * 3.2 + ph) * 0.28;
+        if (tail) tail.rotation.x += Math.sin(t * 9.5 + ph) * 0.16;
+      } else if (st === 'walk') {
+        var wSpd = sp === 'night_heron' ? 6.5 : 10.5;
+        var ws = Math.sin(t * wSpd + ph);
+        if (lL) lL.rotation.x = ws * 0.58;
+        if (lR) lR.rotation.x = -ws * 0.58;
+        body.position.y = U.bodyBaseY + Math.abs(ws) * 0.018;
+        if (sp === 'pigeon' || sp === 'spotted_dove') {
+          // 鴿子與斑鳩經典走路點頭！
+          var bob = Math.sin(t * wSpd * 2 + ph);
+          if (head) { head.position.z = U.headBaseZ + bob * 0.032; head.rotation.x = bob * 0.16; }
+        } else if (sp === 'night_heron' && U.neckLower && U.neckUpper) {
+          U.neckLower.rotation.x = 0.24;
+          U.neckUpper.rotation.x = -0.14;
+        }
+      } else if (st === 'peck') {
+        var pk = Math.pow(Math.max(0, Math.sin(t * 7.5 + ph)), 2);
+        body.rotation.x = 0.25 + pk * 0.42;
+        if (head) head.rotation.x = 0.3 + pk * 0.55;
+        if (tail) tail.rotation.x += pk * 0.25;
+      } else if (st === 'statue' && sp === 'night_heron') {
+        // 地瓜裝木頭：縮起脖子圓滾滾像烤地瓜！
+        body.position.y = U.bodyBaseY - 0.02;
+        body.rotation.x = -0.18;
+        if (U.neckLower) { U.neckLower.rotation.x = -0.32; }
+        if (U.neckUpper) { U.neckUpper.rotation.x = 0.42; }
+        if (head) { head.rotation.y = Math.sin(t * 0.7 + ph) * 0.14; }
+      } else if (st === 'stalk' && sp === 'night_heron') {
+        var ss = Math.sin(t * 4.2 + ph);
+        if (lL) lL.rotation.x = ss * 0.42;
+        if (lR) lR.rotation.x = -ss * 0.42;
+        body.rotation.x = 0.28;
+        if (U.neckLower) U.neckLower.rotation.x = 0.35;
+        if (U.neckUpper) U.neckUpper.rotation.x = -0.12;
+      } else if (st === 'neck_wiggle' && sp === 'night_heron') {
+        // 地瓜招牌動作：S 型左右扭脖子鎖定獵物！！
+        b.wiggleT += dt;
+        var wt = b.wiggleT * 10.5;
+        body.rotation.x = 0.34;
+        body.rotation.z = Math.sin(wt) * 0.06;
+        if (U.neckLower) {
+          U.neckLower.rotation.x = 0.36;
+          U.neckLower.rotation.z = Math.sin(wt) * 0.44;
+          U.neckLower.position.x = Math.sin(wt) * 0.025;
+        }
+        if (U.neckUpper) {
+          U.neckUpper.rotation.x = -0.16;
+          U.neckUpper.rotation.z = -Math.sin(wt - 0.55) * 0.58;
+          U.neckUpper.position.x = Math.sin(wt + 0.5) * 0.032;
+        }
+        if (head) {
+          head.rotation.z = Math.sin(wt - 0.95) * 0.26;
+          head.rotation.y = Math.sin(wt) * 0.18;
+          head.rotation.x = 0.18;
+        }
+        if (wL) wL.rotation.z = 0.18;
+        if (wR) wR.rotation.z = -0.18;
+      } else if (st === 'dash_eat' && sp === 'night_heron') {
+        // 地瓜衝刺吃東西：高速狂奔＋伸長脖子低頭猛啄！
+        var ds = Math.sin(t * 22 + ph);
+        if (lL) lL.rotation.x = ds * 0.95;
+        if (lR) lR.rotation.x = -ds * 0.95;
+        body.position.y = U.bodyBaseY + Math.abs(ds) * 0.035;
+        var distW = Math.hypot(b.tx - g.position.x, b.tz - g.position.z);
+        var lunge = distW < 0.7 ? 1 : 0;
+        body.rotation.x = lunge ? 0.72 : 0.48;
+        if (U.neckLower) U.neckLower.rotation.x = lunge ? 0.65 : 0.45;
+        if (U.neckUpper) U.neckUpper.rotation.x = lunge ? 0.25 : -0.08;
+        if (wL) wL.rotation.z = 0.42 + Math.sin(t * 18) * 0.18;
+        if (wR) wR.rotation.z = -0.42 - Math.sin(t * 18) * 0.18;
+      } else if (st === 'eat_gulp' && sp === 'night_heron') {
+        // 叼起蚯蚓抬頭吞下！
+        var gp = Math.sin(t * 9 + ph);
+        body.rotation.x = -0.12;
+        if (U.neckLower) U.neckLower.rotation.x = -0.18;
+        if (U.neckUpper) U.neckUpper.rotation.x = -0.12 + gp * 0.14;
+        if (head) head.rotation.x = -0.25 + gp * 0.22;
+        if (U.worm) {
+          U.worm.visible = b.timer > 0.55;
+          U.worm.rotation.z = Math.sin(t * 24) * 0.45;
+        }
+      } else {
+        // idle / 咕咕叫
+        body.scale.y = 1 + Math.sin(t * 3 + ph) * 0.035;
+        if (head) {
+          head.rotation.y = Math.sin(t * 1.4 + ph) * 0.35;
+          if (sp === 'spotted_dove' || sp === 'pigeon') {
+            head.rotation.x = Math.max(0, Math.sin(t * 3.5 + ph)) * 0.18;
+          }
+        }
+      }
+
+      // 飛行高度與陰影縮放
+      g.position.y = b.alt;
+      if (U.shadow) {
+        U.shadow.position.y = 0.025 - b.alt / U.scale;
+        var ss2 = clamp(1 - b.alt * 0.14, 0.28, 1);
+        U.shadow.scale.set(ss2, ss2, 1);
+      }
+      if (b.groundWorm && b.groundWorm.visible) {
+        b.groundWorm.rotation.y = Math.sin(t * 10 + ph) * 0.8;
+        b.groundWorm.position.y = Math.max(0, Math.sin(t * 6 + ph) * 0.015);
+      }
+    }
+
+    function setVisible(v) {
+      var next = !!v;
+      visible = next;
+      birdsGroup.visible = next;
+      for (var i = 0; i < birds.length; i++) {
+        var b = birds[i];
+        b.group.visible = next;
+        if (b.groundWorm) {
+          if (!next) {
+            b._wormWasVis = !!b.groundWorm.visible;
+            b.groundWorm.visible = false;
+          } else if (b._wormWasVis) {
+            b.groundWorm.visible = true;
+            b._wormWasVis = false;
+          }
+        }
+      }
+      return visible;
+    }
+
+    function update(t, dt) {
+      if (!visible) return;
+      dt = Math.min(0.1, dt || 0.016);
+      for (var i = 0; i < birds.length; i++) {
+        var b = birds[i], g = b.group, sp = b.species;
+        if (b.state === 'fly') {
+          b.flyT += dt / b.flyDur;
+          var u = clamp(b.flyT, 0, 1);
+          var nx = b.sx + (b.tx - b.sx) * u;
+          var nz = b.sz + (b.tz - b.sz) * u;
+          var dx = b.tx - b.sx, dz = b.tz - b.sz;
+          if (dx * dx + dz * dz > 1e-4) {
+            g.rotation.y += wbAngDiff(Math.atan2(dx, dz), g.rotation.y) * Math.min(1, dt * 8);
+          }
+          g.position.x = nx; g.position.z = nz;
+          b.alt = Math.sin(u * Math.PI) * b.flyPeak;
+          if (u >= 1) {
+            b.alt = 0;
+            if (b._afterFly === 'dustbath') {
+              b._afterFly = null;
+              b.state = 'dustbath'; b.timer = 4.5 + r() * 3.0;
+            } else {
+              b.state = (sp === 'pigeon' || sp === 'spotted_dove') ? 'walk' : 'hop';
+              var lp = pickSpot({ x: g.position.x, z: g.position.z }, 3.0);
+              b.tx = lp.x; b.tz = lp.z; b.timer = 2.0 + r() * 2.6;
+            }
+          }
+        } else {
+          b.alt = 0;
+          b.timer -= dt;
+          if (b.state === 'walk' || b.state === 'hop' || b.state === 'stalk' || b.state === 'dash_eat') {
+            var mx = b.tx - g.position.x, mz = b.tz - g.position.z, md = Math.hypot(mx, mz);
+            var stopD = b.state === 'stalk' ? 1.45 : (b.state === 'dash_eat' ? 0.28 : 0.18);
+            if (md > stopD) {
+              var spd = b.state === 'dash_eat' ? 5.6 : (b.state === 'stalk' ? 0.72 : (b.state === 'hop' ? 1.35 : (sp === 'night_heron' ? 1.0 : 1.15)));
+              var step = Math.min(md - stopD * 0.5, spd * dt);
+              var candX = g.position.x + mx / md * step, candZ = g.position.z + mz / md * step;
+              if (clearPoint(candX, candZ, 0.45) || b.state === 'dash_eat') {
+                g.position.x = candX; g.position.z = candZ;
+              } else {
+                b.timer = 0;
+              }
+              g.rotation.y += wbAngDiff(Math.atan2(mx, mz), g.rotation.y) * Math.min(1, dt * (b.state === 'dash_eat' ? 14 : 7));
+            } else {
+              b.timer = 0;
+            }
+          } else if (b.state === 'neck_wiggle') {
+            var wx = b.tx - g.position.x, wz = b.tz - g.position.z;
+            if (wx * wx + wz * wz > 1e-4) {
+              g.rotation.y += wbAngDiff(Math.atan2(wx, wz), g.rotation.y) * Math.min(1, dt * 10);
+            }
+          }
+          if (b.timer <= 0) pickNextState(b);
+        }
+        animateBird(b, t, dt);
+      }
+    }
+
+    return {
+      group: group,
+      birdsGroup: birdsGroup,
+      birds: birds,
+      dustPatches: dustPatches,
+      update: update,
+      setVisible: setVisible,
+      isVisible: function () { return visible; }
+    };
+  }
+
+  /* ---------- 椰林大廳 / 公園 / 草地 / 森林 野生松鼠 NPC 族群（台灣赤腹松鼠） ---------- */
+  var WILD_SQUIRREL_PALETTES = [
+    { name: '赤腹松鼠', back: '#7b5836', head: '#87623d', belly: '#c66235', cheek: '#b6895b', tail: '#69492c', tailFluff: '#a88055', ear: '#634429' },
+    { name: '紅褐赤腹松鼠', back: '#8a5632', head: '#966039', belly: '#d16a38', cheek: '#c4915e', tail: '#744526', tailFluff: '#ba8958', ear: '#6d4022' },
+    { name: '淺棕赤腹松鼠', back: '#8e6b46', head: '#9a7650', belly: '#c97142', cheek: '#ccb085', tail: '#765637', tailFluff: '#c29e70', ear: '#6f5133' }
+  ];
+
+  function buildWildSquirrelMesh(variant) {
+    var pal = WILD_SQUIRREL_PALETTES[(variant || 0) % WILD_SQUIRREL_PALETTES.length];
+    var rootG = new T.Group();
+    var bodyPivot = new T.Group();
+    bodyPivot.position.set(0, 0.14, 0);
+    rootG.add(bodyPivot);
+
+    // 圓潤身軀＋招牌赤紅腹部
+    var torso = mesh(sph(0.115), pal.back, 0, 0.01, 0, 0.88, 0.86, 1.38, 0.04);
+    bodyPivot.add(torso);
+    bodyPivot.add(mesh(sph(0.095), pal.belly, 0, -0.025, 0.015, 0.78, 0.72, 1.18));
+    // 圓滾滾後臀
+    bodyPivot.add(mesh(sph(0.095), pal.back, 0, 0.005, -0.105, 0.94, 0.92, 0.92, 0.035));
+
+    // 頭部＋鼓鼓頰囊＋圓耳朵＋閃亮黑眼＋小鼻頭
+    var head = new T.Group();
+    head.position.set(0, 0.075, 0.145);
+    bodyPivot.add(head);
+    head.add(mesh(sph(0.088), pal.head, 0, 0, 0, 0.96, 0.92, 1.05, 0.04));
+    // 吻部與小鼻頭
+    head.add(mesh(sph(0.042), pal.cheek, 0, -0.018, 0.076, 1.0, 0.82, 0.96));
+    head.add(mesh(sph(0.018), '#261a16', 0, -0.004, 0.112, 1.15, 0.85, 0.85));
+    // 兩側臉頰與眼睛
+    [-1, 1].forEach(function (sd) {
+      head.add(mesh(sph(0.034), pal.cheek, sd * 0.056, -0.022, 0.042, 0.95, 0.82, 0.9));
+      var eye = mesh(sph(0.021), '#14100e', sd * 0.062, 0.024, 0.056, 0.9, 1.05, 0.85);
+      eye.add(mesh(sph(0.008), '#ffffff', sd * 0.005, 0.008, 0.014));
+      head.add(eye);
+      // 豎起圓耳＋耳內淡粉棕
+      var ear = new T.Group();
+      ear.position.set(sd * 0.054, 0.074, -0.01);
+      ear.rotation.z = -sd * 0.22;
+      ear.add(mesh(sph(0.03), pal.ear, 0, 0.018, 0, 0.72, 1.18, 0.56, 0.04));
+      ear.add(mesh(sph(0.018), pal.cheek, 0, 0.014, 0.008, 0.65, 0.98, 0.4));
+      head.add(ear);
+    });
+
+    // 可愛小橡實（啃果實狀態顯示在前爪間）
+    var acorn = new T.Group();
+    acorn.position.set(0, -0.032, 0.135);
+    acorn.add(mesh(sph(0.032), '#c4863c', 0, -0.008, 0, 0.85, 1.05, 0.85, 0.04));
+    acorn.add(mesh(new T.SphereGeometry(0.034, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.52), '#6d4724', 0, 0.006, 0));
+    acorn.add(mesh(new T.CylinderGeometry(0.005, 0.006, 0.022, 6), '#52341a', 0, 0.042, 0));
+    acorn.visible = false;
+    bodyPivot.add(acorn);
+
+    // 四肢
+    function makeLimb(x, y, z, isFront) {
+      var lg = new T.Group();
+      lg.position.set(x, y, z);
+      lg.add(mesh(new T.CapsuleGeometry(isFront ? 0.022 : 0.032, isFront ? 0.048 : 0.052, 4, 8), pal.back, 0, -0.036, 0, 1, 1, isFront ? 1 : 1.15, 0.035));
+      lg.add(mesh(sph(isFront ? 0.022 : 0.028), pal.cheek, 0, -0.074, isFront ? 0.016 : 0.028, 0.9, 0.6, 1.35));
+      bodyPivot.add(lg);
+      return lg;
+    }
+    var pawFL = makeLimb(-0.068, -0.045, 0.095, true);
+    var pawFR = makeLimb(0.068, -0.045, 0.095, true);
+    var legBL = makeLimb(-0.078, -0.045, -0.09, false);
+    var legBR = makeLimb(0.078, -0.045, -0.09, false);
+
+    // 招牌澎湃 S 型大尾巴（多層蓬鬆毛球向上捲起）
+    var tailPivot = new T.Group();
+    tailPivot.position.set(0, 0.035, -0.155);
+    bodyPivot.add(tailPivot);
+    var tSegs = [
+      { y: 0.04, z: -0.055, r: 0.062, sx: 0.9, sy: 1.05, sz: 1.05, c: pal.tail },
+      { y: 0.12, z: -0.095, r: 0.076, sx: 0.96, sy: 1.12, sz: 1.08, c: pal.tail },
+      { y: 0.21, z: -0.085, r: 0.084, sx: 1.0, sy: 1.16, sz: 1.1, c: pal.tailFluff },
+      { y: 0.295, z: -0.035, r: 0.076, sx: 0.96, sy: 1.08, sz: 1.14, c: pal.tailFluff },
+      { y: 0.345, z: 0.032, r: 0.056, sx: 0.88, sy: 0.92, sz: 1.08, c: pal.tail }
+    ];
+    tSegs.forEach(function (ts) {
+      tailPivot.add(mesh(sph(ts.r), ts.c, 0, ts.y, ts.z, ts.sx, ts.sy, ts.sz, 0.035));
+    });
+
+    var sc = 0.86 + ((variant || 0) % 3) * 0.06;
+    rootG.scale.setScalar(sc);
+    rootG.userData = {
+      species: 'squirrel',
+      name: pal.name,
+      scale: sc,
+      body: bodyPivot,
+      bodyBaseY: bodyPivot.position.y,
+      head: head,
+      headBaseY: head.position.y,
+      headBaseZ: head.position.z,
+      acorn: acorn,
+      pawFL: pawFL,
+      pawFR: pawFR,
+      legBL: legBL,
+      legBR: legBR,
+      tail: tailPivot
+    };
+    return rootG;
+  }
+
+  function createWildSquirrels(opts) {
+    opts = opts || {};
+    var r = wbRng(opts.seed || 9127);
+    var group = new T.Group();
+    var squirrelsGroup = new T.Group();
+    group.add(squirrelsGroup);
+    var squirrels = [];
+    var visible = true;
+    var avoid = opts.avoid || [];
+    var boxes = opts.boxes || [];
+    var area = opts.area || { shape: 'circle', radius: 48 };
+    var zones = opts.zones || [];
+    var trees = (opts.trees || []).filter(function (tr) { return tr && typeof tr.x === 'number' && typeof tr.z === 'number'; });
+    var count = opts.count != null ? opts.count : 8;
+
+    function inArea(x, z) {
+      if (area.shape === 'rect') {
+        return x >= area.x0 && x <= area.x1 && z >= area.z0 && z <= area.z1;
+      }
+      var rad = area.radius || 48;
+      return x * x + z * z <= rad * rad;
+    }
+    function clearPoint(x, z, pad) {
+      pad = pad || 0.6;
+      if (!inArea(x, z)) return false;
+      for (var i = 0; i < avoid.length; i++) {
+        var o = avoid[i], dx = x - o.x, dz = z - o.z, mr = (o.r || 1) + pad;
+        if (dx * dx + dz * dz < mr * mr) return false;
+      }
+      for (var j = 0; j < boxes.length; j++) {
+        var b = boxes[j];
+        if (x > b.x0 - pad && x < b.x1 + pad && z > b.z0 - pad && z < b.z1 + pad) return false;
+      }
+      return true;
+    }
+    function pickSpot(near, spread) {
+      for (var k = 0; k < 28; k++) {
+        var x, z;
+        if (near) {
+          var a = r() * Math.PI * 2, d = 0.9 + Math.sqrt(r()) * (spread || 6);
+          x = near.x + Math.cos(a) * d; z = near.z + Math.sin(a) * d;
+        } else if (zones.length && r() < 0.72) {
+          var zc = zones[Math.floor(r() * zones.length)];
+          var za = r() * Math.PI * 2, zd = 0.8 + Math.sqrt(r()) * (zc.r || 7);
+          x = zc.x + Math.cos(za) * zd; z = zc.z + Math.sin(za) * zd;
+        } else if (area.shape === 'rect') {
+          x = area.x0 + r() * (area.x1 - area.x0);
+          z = area.z0 + r() * (area.z1 - area.z0);
+        } else {
+          var a2 = r() * Math.PI * 2, d2 = 4 + Math.sqrt(r()) * ((area.radius || 48) - 5);
+          x = Math.cos(a2) * d2; z = Math.sin(a2) * d2;
+        }
+        if (clearPoint(x, z, 0.7)) return { x: x, z: z };
+      }
+      return near ? { x: near.x, z: near.z } : { x: 2, z: 6 };
+    }
+    function pickNearbyTree(x, z) {
+      if (!trees.length) return null;
+      var cands = [];
+      for (var ti = 0; ti < trees.length; ti++) {
+        var tr = trees[ti];
+        if (!inArea(tr.x, tr.z)) continue;
+        var dd = Math.hypot(tr.x - x, tr.z - z);
+        if (dd <= 16) cands.push(tr);
+      }
+      if (!cands.length) cands = trees;
+      return cands[Math.floor(r() * cands.length)] || null;
+    }
+
+    function startTreeClimb(sq, immediate) {
+      var tr = pickNearbyTree(sq.group.position.x, sq.group.position.z);
+      if (!tr) return false;
+      var ang = r() * Math.PI * 2;
+      var rad = (tr.r || 0.35) + 0.08;
+      sq.tree = {
+        x: tr.x, z: tr.z, r: rad,
+        ang: ang,
+        topY: Math.min(tr.h || 3.4, 2.2 + r() * 1.4),
+        sideSign: r() < 0.5 ? 1 : -1
+      };
+      sq.tx = tr.x + Math.cos(ang) * rad;
+      sq.tz = tr.z + Math.sin(ang) * rad;
+      if (immediate) {
+        sq.group.position.set(sq.tx, 0.8 + r() * 1.0, sq.tz);
+        sq.group.rotation.y = Math.atan2(sq.tree.x - sq.tx, sq.tree.z - sq.tz);
+        sq.climbY = sq.group.position.y;
+        sq.state = 'climb_up';
+        sq.timer = 2.2 + r() * 1.5;
+      } else {
+        sq.state = 'to_tree';
+        sq.timer = 5.5;
+      }
+      return true;
+    }
+
+    for (var i = 0; i < count; i++) {
+      var pos = pickSpot(null, 8);
+      var meshG = buildWildSquirrelMesh(i);
+      meshG.position.set(pos.x, 0, pos.z);
+      meshG.rotation.y = r() * Math.PI * 2;
+      squirrelsGroup.add(meshG);
+      var sq = {
+        species: 'squirrel',
+        name: meshG.userData.name || '赤腹松鼠',
+        group: meshG,
+        state: 'scamper',
+        timer: 2.0 + r() * 2.5,
+        phase: r() * 12,
+        tx: pos.x, tz: pos.z,
+        tree: null,
+        climbY: 0
+      };
+      // 起始狀態錯開：立刻看到奔跑、啃橡實、豎起尾巴警戒與爬樹！
+      if (i % 4 === 0 && trees.length) {
+        startTreeClimb(sq, true);
+      } else if (i % 4 === 1) {
+        sq.state = 'nibble';
+        sq.timer = 3.2 + r() * 3.0;
+      } else if (i % 4 === 2) {
+        sq.state = 'alert';
+        sq.timer = 2.0 + r() * 2.0;
+      } else {
+        sq.state = 'scamper';
+        var wp = pickSpot({ x: pos.x, z: pos.z }, 7.5);
+        sq.tx = wp.x; sq.tz = wp.z;
+        sq.timer = 3.0 + r() * 2.8;
+      }
+      squirrels.push(sq);
+    }
+
+    function pickNextState(sq) {
+      var g = sq.group, roll = r();
+      if (sq.state === 'to_tree') {
+        sq.climbY = 0.08;
+        if (sq.tree) {
+          g.position.set(sq.tree.x + Math.cos(sq.tree.ang) * sq.tree.r, sq.climbY, sq.tree.z + Math.sin(sq.tree.ang) * sq.tree.r);
+          g.rotation.y = Math.atan2(sq.tree.x - g.position.x, sq.tree.z - g.position.z);
+        }
+        sq.state = 'climb_up';
+        sq.timer = 3.5;
+        return;
+      }
+      if (sq.state === 'climb_up') {
+        sq.state = 'perch_tree';
+        sq.timer = 2.0 + r() * 2.4;
+        return;
+      }
+      if (sq.state === 'perch_tree') {
+        sq.state = 'climb_down';
+        sq.timer = 3.5;
+        return;
+      }
+      if (sq.state === 'climb_down') {
+        sq.climbY = 0;
+        g.position.y = 0;
+        sq.tree = null;
+        var out = pickSpot({ x: g.position.x, z: g.position.z }, 6.5);
+        sq.tx = out.x; sq.tz = out.z;
+        sq.state = 'scamper';
+        sq.timer = 2.8 + r() * 2.4;
+        return;
+      }
+      if (trees.length && roll < 0.24 && startTreeClimb(sq, false)) return;
+      if (roll < 0.56) {
+        var np = pickSpot({ x: g.position.x, z: g.position.z }, 8.0);
+        sq.tx = np.x; sq.tz = np.z;
+        sq.state = 'scamper';
+        sq.timer = 2.6 + r() * 3.2;
+      } else if (roll < 0.80) {
+        sq.state = 'nibble';
+        sq.timer = 2.8 + r() * 3.4;
+      } else {
+        sq.state = 'alert';
+        sq.timer = 1.6 + r() * 2.2;
+      }
+    }
+
+    function animateSquirrel(sq, t) {
+      var g = sq.group, U = g.userData, ph = sq.phase, st = sq.state;
+      var body = U.body, head = U.head, tail = U.tail, acorn = U.acorn;
+      var pFL = U.pawFL, pFR = U.pawFR, lBL = U.legBL, lBR = U.legBR;
+      body.position.y = U.bodyBaseY;
+      body.rotation.set(0, 0, 0);
+      head.position.set(0, U.headBaseY, U.headBaseZ);
+      head.rotation.set(0, 0, 0);
+      tail.rotation.set(0, 0, 0);
+      pFL.rotation.set(0, 0, 0); pFR.rotation.set(0, 0, 0);
+      lBL.rotation.set(0, 0, 0); lBR.rotation.set(0, 0, 0);
+      if (acorn) acorn.visible = false;
+
+      if (st === 'scamper' || st === 'to_tree') {
+        var bnd = Math.sin(t * 16 + ph);
+        var hop = Math.abs(bnd);
+        body.position.y = U.bodyBaseY + hop * 0.085;
+        body.rotation.x = bnd * 0.22;
+        pFL.rotation.x = -0.65 * bnd;
+        pFR.rotation.x = -0.65 * bnd;
+        lBL.rotation.x = 0.72 * bnd;
+        lBR.rotation.x = 0.72 * bnd;
+        tail.rotation.x = -0.58 + bnd * 0.28;
+        tail.rotation.z = Math.sin(t * 9 + ph) * 0.14;
+      } else if (st === 'nibble') {
+        body.position.y = U.bodyBaseY + 0.055;
+        body.rotation.x = -0.78;
+        head.rotation.x = 0.68 + Math.sin(t * 15 + ph) * 0.14;
+        head.rotation.y = Math.sin(t * 3.5 + ph) * 0.12;
+        pFL.rotation.x = -1.15 + Math.sin(t * 15 + ph) * 0.12;
+        pFR.rotation.x = -1.15 - Math.sin(t * 15 + ph) * 0.12;
+        pFL.rotation.z = 0.28;
+        pFR.rotation.z = -0.28;
+        lBL.rotation.x = 0.72;
+        lBR.rotation.x = 0.72;
+        tail.rotation.x = 0.45 + Math.sin(t * 4.5 + ph) * 0.08;
+        tail.rotation.z = Math.sin(t * 3.2 + ph) * 0.1;
+        if (acorn) {
+          acorn.visible = true;
+          acorn.position.set(0, -0.02 + Math.sin(t * 15 + ph) * 0.008, 0.155);
+          acorn.rotation.x = 0.78;
+        }
+      } else if (st === 'alert') {
+        body.position.y = U.bodyBaseY + 0.05;
+        body.rotation.x = -0.66;
+        head.rotation.x = 0.56;
+        head.rotation.y = Math.sin(t * 4.2 + ph) * 0.48;
+        pFL.rotation.x = -0.7; pFR.rotation.x = -0.7;
+        lBL.rotation.x = 0.62; lBR.rotation.x = 0.62;
+        // 招牌警戒甩尾
+        tail.rotation.x = 0.32 + Math.sin(t * 14 + ph) * 0.34;
+        tail.rotation.z = Math.sin(t * 11 + ph) * 0.24;
+      } else if (st === 'climb_up' || st === 'climb_down' || st === 'perch_tree') {
+        var dirUp = st !== 'climb_down';
+        body.rotation.x = st === 'perch_tree' ? -1.28 : (dirUp ? -1.42 : 1.42);
+        head.rotation.x = st === 'perch_tree' ? 0.55 : (dirUp ? 0.45 : -0.35);
+        if (st === 'perch_tree') head.rotation.y = Math.sin(t * 2.6 + ph) * 0.52;
+        var cl = st === 'perch_tree' ? 0 : Math.sin(t * 18 + ph);
+        pFL.rotation.x = cl * 0.55; pFR.rotation.x = -cl * 0.55;
+        lBL.rotation.x = -cl * 0.55; lBR.rotation.x = cl * 0.55;
+        tail.rotation.x = st === 'perch_tree' ? (0.15 + Math.sin(t * 10 + ph) * 0.25) : -0.35;
+        tail.rotation.z = Math.sin(t * 8 + ph) * 0.18;
+      }
+    }
+
+    function setVisible(v) {
+      visible = !!v;
+      squirrelsGroup.visible = visible;
+      for (var i = 0; i < squirrels.length; i++) squirrels[i].group.visible = visible;
+      return visible;
+    }
+
+    function update(t, dt) {
+      if (!visible) return;
+      dt = Math.min(0.1, dt || 0.016);
+      for (var i = 0; i < squirrels.length; i++) {
+        var sq = squirrels[i], g = sq.group;
+        sq.timer -= dt;
+        if (sq.state === 'scamper' || sq.state === 'to_tree') {
+          g.position.y = 0;
+          var mx = sq.tx - g.position.x, mz = sq.tz - g.position.z, md = Math.hypot(mx, mz);
+          var stopD = sq.state === 'to_tree' ? 0.26 : 0.22;
+          if (md > stopD) {
+            var spd = sq.state === 'to_tree' ? 3.2 : 2.75;
+            var step = Math.min(md - stopD * 0.4, spd * dt);
+            var nx = g.position.x + mx / md * step, nz = g.position.z + mz / md * step;
+            if (sq.state === 'to_tree' || clearPoint(nx, nz, 0.42)) {
+              g.position.x = nx; g.position.z = nz;
+            } else {
+              sq.timer = 0;
+            }
+            g.rotation.y += wbAngDiff(Math.atan2(mx, mz), g.rotation.y) * Math.min(1, dt * 11);
+          } else {
+            sq.timer = 0;
+          }
+        } else if (sq.state === 'climb_up' && sq.tree) {
+          sq.climbY += dt * 1.45;
+          sq.tree.ang += dt * 0.55 * sq.tree.sideSign;
+          g.position.x = sq.tree.x + Math.cos(sq.tree.ang) * sq.tree.r;
+          g.position.z = sq.tree.z + Math.sin(sq.tree.ang) * sq.tree.r;
+          g.position.y = Math.min(sq.tree.topY, sq.climbY);
+          g.rotation.y = Math.atan2(sq.tree.x - g.position.x, sq.tree.z - g.position.z);
+          if (sq.climbY >= sq.tree.topY) sq.timer = 0;
+        } else if (sq.state === 'perch_tree' && sq.tree) {
+          g.position.x = sq.tree.x + Math.cos(sq.tree.ang) * sq.tree.r;
+          g.position.z = sq.tree.z + Math.sin(sq.tree.ang) * sq.tree.r;
+          g.position.y = sq.climbY;
+          // 停駐樹幹時面向樹幹緊貼（+Z 朝樹心，搭配 body.rotation.x < 0 讓肚皮與四肢貼緊樹皮）
+          g.rotation.y = Math.atan2(sq.tree.x - g.position.x, sq.tree.z - g.position.z);
+        } else if (sq.state === 'climb_down' && sq.tree) {
+          sq.climbY -= dt * 1.65;
+          sq.tree.ang -= dt * 0.45 * sq.tree.sideSign;
+          g.position.x = sq.tree.x + Math.cos(sq.tree.ang) * sq.tree.r;
+          g.position.z = sq.tree.z + Math.sin(sq.tree.ang) * sq.tree.r;
+          g.position.y = Math.max(0, sq.climbY);
+          // 頭朝下爬樹時 +Z 朝外側，搭配 body.rotation.x > 0 (+1.42) 讓頭部朝下且肚皮與四肢緊貼樹幹（-Z 朝樹心）
+          g.rotation.y = Math.atan2(g.position.x - sq.tree.x, g.position.z - sq.tree.z);
+          if (sq.climbY <= 0.04) { sq.climbY = 0; g.position.y = 0; sq.timer = 0; }
+        } else {
+          g.position.y = 0;
+        }
+        if (sq.timer <= 0) pickNextState(sq);
+        animateSquirrel(sq, t);
+      }
+    }
+
+    return {
+      group: group,
+      squirrelsGroup: squirrelsGroup,
+      squirrels: squirrels,
+      update: update,
+      setVisible: setVisible,
+      isVisible: function () { return visible; }
+    };
+  }
+
+  var MOOD_KEYS = EK;
+  function Stage(container, opts) {
+    var self = this; opts = opts || {};
+    this.el = container; this.active = false; this.raf = 0; this.last = 0; this.t = 0; this.phase = 0;
+    this.scene = new T.Scene(); this.scene.background = new T.Color('#f1dfc4');
+    this.cam = new T.PerspectiveCamera(40, 1.6, 0.1, 60);
+    this.cam.position.set(0, 3.1, 6.6); this.cam.lookAt(0, 0.95, 0);
+    this.ren = new T.WebGLRenderer({ antialias: true });
+    this.ren.setPixelRatio(Math.min(root.devicePixelRatio || 1, 2));
+    this.ren.domElement.style.cssText = 'display:block;width:100%;height:100%;touch-action:pan-y;cursor:grab';
+    this.el.appendChild(this.ren.domElement);
+    this.scene.add(new T.HemisphereLight(0xffffff, 0xd9c2a0, 1.1));
+    var dl = new T.DirectionalLight(0xffffff, 1.4); dl.position.set(3, 6, 5); this.scene.add(dl);
+    this.room = buildRoom(this.scene);
+    this.camP = new T.Vector3(0, 3.1, 6.6); this.camL = new T.Vector3(0, 0.95, 0); this.camGoal = null; this.camK = 2.5; this.zoomScale = 1; this.panX = 0;
+    this.firstPerson = false; this.fpYaw = 0; this.fpPitch = -0.05;
+    this.parts = []; this.heartG = heartGeo(); this.tr = null; this.food = 'kibble';
+    this._feedTimers = []; this._feedToken = 0;
+    var bl = new T.Mesh(new T.CircleGeometry(1, 24), new T.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.22 }));
+    bl.rotation.x = -Math.PI / 2; bl.position.y = 0.045; this.scene.add(bl); this.blob = bl;
+    this.pet = null; this.sig = '';
+    this.cur = { joy: 0.25, sad: 0, sleepy: 0, excited: 0, angry: 0 };
+    this.tar = { joy: 0.25, sad: 0, sleepy: 0, excited: 0, angry: 0 };
+    this.baseMood = 'neutral'; this.boost = 0;
+    this.mode = 'wander'; this.act = 'idle'; this.wait = 1.5; this.tx = 0; this.tz = 0.8; this.eatT = 0; this.jumpT = 0; this.blinkT = 3;
+    this.legRot = [0, 0, 0, 0]; this.sleepK = 0; this.eatK = 0; this.openAmt = 0;
+    this.ray = new T.Raycaster(); this.mv = new T.Vector2();
+    var spts = {}, spinch = null, sdrag = null;
+    function spd() { var k = Object.keys(spts); if (k.length < 2) return 0; var p = spts[k[0]], q = spts[k[1]]; return Math.sqrt((p.x - q.x) * (p.x - q.x) + (p.y - q.y) * (p.y - q.y)); }
+    this.ren.domElement.addEventListener('pointerdown', function (e) {
+      spts[e.pointerId] = { x: e.clientX, y: e.clientY };
+      if (Object.keys(spts).length >= 2) { spinch = { d: spd(), z: self.zoomScale }; sdrag = null; return; }
+      sdrag = { id: e.pointerId, x: e.clientX, y: e.clientY, panX: self.panX || 0, fpYaw: self.fpYaw || 0, fpPitch: self.fpPitch || 0, moved: 0, dragging: false };
+    });
+    this.ren.domElement.addEventListener('pointermove', function (e) {
+      if (spts[e.pointerId]) { spts[e.pointerId].x = e.clientX; spts[e.pointerId].y = e.clientY; }
+      if (spinch) { var d = spd(); if (d > 10) self.setZoom(spinch.z * spinch.d / d); return; }
+      if (!sdrag || e.pointerId !== sdrag.id) return;
+      var dx = e.clientX - sdrag.x, dy = e.clientY - sdrag.y;
+      sdrag.moved = Math.max(sdrag.moved, Math.abs(dx), Math.abs(dy));
+      if (!sdrag.dragging && (self.firstPerson ? (Math.abs(dx) > 5 || Math.abs(dy) > 5) : (Math.abs(dx) > 6 && Math.abs(dx) >= Math.abs(dy) * 0.75))) {
+        sdrag.dragging = true;
+        self.ren.domElement.style.cursor = 'grabbing';
+        if (self.ren.domElement.setPointerCapture) { try { self.ren.domElement.setPointerCapture(e.pointerId); } catch (err) {} }
+      }
+      if (sdrag.dragging) {
+        if (self.firstPerson) {
+          self.fpYaw = sdrag.fpYaw - dx * 0.007;
+          self.fpPitch = clamp(sdrag.fpPitch - dy * 0.0045, -0.75, 0.75);
+        } else {
+          if (!self.busy()) self.camGoal = null;
+          var w = Math.max(200, self.el.clientWidth || 320);
+          var span = 5.6 * (self.zoomScale || 1);
+          self.setPan(sdrag.panX - (dx / w) * span * 1.15);
+          if (self.panHint) self.panHint.style.display = 'none';
+        }
+      }
+    });
+    function spUp(e) {
+      delete spts[e.pointerId];
+      if (spinch && Object.keys(spts).length < 2) { spinch = null; sdrag = null; return; }
+      if (sdrag && e.pointerId === sdrag.id) {
+        var tap = e.type === 'pointerup' && !sdrag.dragging && sdrag.moved <= 6;
+        sdrag = null;
+        self.ren.domElement.style.cursor = 'grab';
+        if (tap) self.poke(e);
+      }
+    }
+    this.ren.domElement.addEventListener('pointerup', spUp);
+    this.ren.domElement.addEventListener('pointercancel', spUp);
+    this.ren.domElement.addEventListener('wheel', function (e) { self.setZoom(self.zoomScale * (e.deltaY > 0 ? 1.08 : 0.93)); e.preventDefault(); }, { passive: false });
+    if (typeof document !== 'undefined' && document.createElement) {
+      var zbar = document.createElement('div');
+      zbar.style.cssText = 'position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:5px;z-index:2';
+      function zbtn(lbl, factor) {
+        var b = document.createElement('button'); b.textContent = lbl;
+        b.style.cssText = 'width:30px;height:30px;border:0;border-radius:10px;background:rgba(43,38,32,.48);color:#fff;font-size:16px;font-weight:700;cursor:pointer;padding:0;line-height:30px';
+        b.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+        b.addEventListener('click', function (e) { e.stopPropagation(); self.setZoom(self.zoomScale * factor); });
+        return b;
+      }
+      zbar.appendChild(zbtn('＋', 0.85)); zbar.appendChild(zbtn('－', 1.18));
+      this.el.appendChild(zbar); this.zoomBar = zbar;
+      var cb = document.createElement('button');
+      cb.textContent = '第一人稱';
+      cb.title = '切換第一人稱 / 第三人稱視角 (V)';
+      cb.style.cssText = 'position:absolute;left:8px;top:8px;z-index:2;border:0;border-radius:10px;background:rgba(43,38,32,.56);color:#fff;font-size:12px;font-weight:700;cursor:pointer;padding:5px 10px;font-family:inherit';
+      if (cb.setAttribute) { cb.setAttribute('data-cam-mode-btn', '1'); cb.setAttribute('data-cam-mode', '3p'); }
+      cb.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+      cb.addEventListener('click', function (e) { e.stopPropagation(); self.toggleFirstPerson(); });
+      this.el.appendChild(cb); this.camModeBtn = cb;
+      var ph = document.createElement('div');
+      ph.textContent = '← 左右滑動 →';
+      ph.style.cssText = 'position:absolute;left:8px;bottom:8px;z-index:2;padding:4px 9px;border-radius:999px;background:rgba(43,38,32,.48);color:#fff;font-size:11px;font-weight:600;pointer-events:none;display:none';
+      this.el.appendChild(ph); this.panHint = ph;
+    }
+    this.onKey = function (e) {
+      if (!self.active) return;
+      if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.isContentEditable)) return;
+      if (e.key && e.key.toLowerCase() === 'v' && !e.ctrlKey && !e.metaKey && !e.altKey) self.toggleFirstPerson();
+    };
+    if (typeof root.addEventListener === 'function') root.addEventListener('keydown', this.onKey);
+    this.onFrame = function (ts) { self.frame(ts); };
+    if (typeof ResizeObserver !== 'undefined') { this.ro = new ResizeObserver(function () { self.resize(); }); this.ro.observe(this.el); }
+    this.resize();
+  }
+  Stage.prototype.resize = function () {
+    var w = this.el.clientWidth || 320, hh = this.el.clientHeight || 200;
+    this.ren.setSize(w, hh, false); this.cam.aspect = w / hh; this.cam.updateProjectionMatrix();
+    this.cam.fov = w / hh < 1.2 ? 52 : 40; this.cam.updateProjectionMatrix();
+  };
+  Stage.prototype.cancelAction = function () {
+    this._feedToken = (this._feedToken || 0) + 1;
+    if (this._feedTimers && this._feedTimers.length) {
+      for (var ti = 0; ti < this._feedTimers.length; ti++) clearTimeout(this._feedTimers[ti]);
+      this._feedTimers.length = 0;
+    }
+    if (this.parts && this.parts.length) {
+      for (var pi = this.parts.length - 1; pi >= 0; pi--) {
+        if (this.parts[pi] && this.parts[pi].m) this.scene.remove(this.parts[pi].m);
+      }
+      this.parts.length = 0;
+    }
+    this.clearProp();
+    if (this.clip) this.clip.visible = false;
+    if (this.hand) this.hand.visible = false;
+    this.mode = 'wander';
+    this.act = 'idle';
+    this.wait = 1.5;
+    this.eatT = 0;
+    this.eatTot = 0;
+    this.crumbT = 0;
+    this.fill = null;
+    this.food = null;
+    this.feedStyle = null;
+    this.tr = null;
+    this.camGoal = null;
+    this.boost = 0;
+    this.eatK = 0;
+    this.openAmt = 0;
+    var R = this.room && this.room.userData;
+    if (R && R.food) { R.food.visible = false; R.food.scale.set(1, 0.05, 1); }
+  };
+  Stage.prototype.setPet = function (p, force) {
+    var prevId = this.petData ? this.petData.id : null;
+    var switched = !!(prevId && p && prevId !== p.id);
+    var sig = [p.id, p.breedId, p.bcs, p.muscle, p.wear, p.items && p.items.harness && (!p.equip || p.equip.harness) ? 1 : 0, p.items && p.items.toy ? 1 : 0, p.items && p.items.stroller ? 1 : 0, p.equip && p.equip.stroller ? 1 : 0, p.items && p.items.scratcher ? 1 : 0, p.items && p.items.uvb ? 1 : 0, p.items && p.items.bubble ? 1 : 0, p._previewStroller ? 1 : 0, Math.floor(root.PetCore ? root.PetCore.ageDays(p, Date.now()) / 30 : 0)].join('|');
+    if (!force && sig === this.sig) { this.petData = p; this.syncProps(p); return; }
+    if (switched) this.cancelAction();
+    this.sig = sig; this.petData = p;
+    var old = this.pet, pos = (!switched && old) ? old.position.clone() : null, yaw = (!switched && old) ? old.rotation.y : 0.35;
+    if (old) this.scene.remove(old);
+    var ageF = 1;
+    if (root.PetCore) ageF = clamp(0.65 + 0.35 * (root.PetCore.ageDays(p, Date.now()) / 365), 0.65, 1);
+    this.pet = buildPet(p, ageF);
+    this.pet.position.set(pos ? pos.x : 0, 0, pos ? pos.z : 0.8); this.pet.rotation.y = yaw;
+    this.scene.add(this.pet);
+    var U = this.pet.userData; this.blob.scale.set(U.tw * U.scale * 1.6, U.tl * U.scale * 1.5, 1);
+    this.blob.scale.set(U.tw * U.scale * 1.8, U.tl * U.scale * 1.7, 1);
+    this.syncProps(p, true);
+  };
+  Stage.prototype.syncProps = function (p, fresh) {
+    var U = this.pet.userData, R = this.room.userData, cat = (PARAMS[p.breedId] || {}).sp === 'cat';
+    R.toy.visible = !!(p.items && p.items.toy); R.scr.visible = !!(p.items && p.items.scratcher && cat);
+    var sp = (PARAMS[p.breedId] || {}).sp || 'dog', it = p.items || {};
+    R.bed.visible = sp === 'dog' || sp === 'cat';
+    R.bowl.visible = R.water.visible = sp === 'dog' || sp === 'cat';
+    R.cageS.visible = sp === 'bird' && !it.stroller; R.cageL.visible = sp === 'bird' && !!it.stroller;
+    R.perch.visible = sp === 'bird' && !!it.harness;
+    var lizard = sp === 'gecko' || sp === 'iguana' || sp === 'frog' || sp === 'hedgehog' || sp === 'ferret' || sp === 'rodent';
+    R.tub.visible = sp === 'turtle'; R.box.visible = lizard && !it.stroller; R.terra.visible = lizard && !!it.stroller;
+    R.uvb.visible = !!it.uvb && (sp === 'turtle' || sp === 'gecko');
+    if (R.stroller) R.stroller.visible = !!p._previewStroller && (sp === 'dog' || sp === 'cat');
+    if (this.tr && this.tr.kind === 'nails') return;
+    if (U.claws && root.PetCore) {
+      var grown = Math.min(1, (Date.now() - (p.nailTs || Date.now())) / (root.PetCore.CFG.nailDays * 86400000));
+      U.claws.forEach(function (cl) { cl.forEach(function (c) { c.visible = true; c.scale.set(1, 0.7 + grown * 0.9, 1); }); });
+    }
+  };
+  Stage.prototype.setMood = function (m) {
+    var src = typeof m === 'string' ? (MOODS[m] || MOODS.neutral) : m, i;
+    for (i = 0; i < MOOD_KEYS.length; i++) this.tar[MOOD_KEYS[i]] = src[MOOD_KEYS[i]] || 0;
+    this.baseTar = {}; for (i = 0; i < MOOD_KEYS.length; i++) this.baseTar[MOOD_KEYS[i]] = this.tar[MOOD_KEYS[i]];
+  };
+  Stage.prototype.style = function () { return root.PetCore && this.petData ? root.PetCore.feedStyle(this.petData) : 'bowl'; };
+  Stage.prototype.eat = function (food) {
+    if (!this.pet) return;
+    this.cancelAction();
+    var tok = ++this._feedToken;
+    var petId = this.petData ? this.petData.id : null;
+    var st = this.style(); this.feedStyle = st;
+    if (st === 'flake') return this.feedFish(food, null);
+    if (st === 'tongs') return this.feedTongs(food, null);
+    if (st === 'dish' || st === 'float') return this.feedTray(st, food);
+    var U = this.pet.userData, R = this.room.userData, bw = R.bowl.position, reach = (U.tl * 0.85 + U.hr * 0.75) * U.scale;
+    this.food = food || 'kibble'; this.tr = null;
+    this.mode = 'toBowl'; this.tx = bw.x - reach - 0.05; this.tz = bw.z; this.act = 'walk';
+    R.food.material = toon(this.food === 'canned' ? '#d98a7a' : '#8b5a2b'); R.food.scale.set(1, 0.05, 1); R.food.visible = false; this.fill = 0;
+    var S = U.scale, self = this;
+    this.camGoal = { p: new T.Vector3(bw.x + 1.2, 0.55 + 0.35 * S, bw.z + 0.95), l: new T.Vector3(bw.x - 0.35 * S, 0.22 + 0.22 * S, bw.z) }; this.camK = 2.2;
+    for (var i = 0; i < 16; i++) (function (i) {
+      var tid = setTimeout(function () {
+        if (self._feedToken !== tok || !self.petData || self.petData.id !== petId) return;
+        var m = mesh(sph(0.032), self.food === 'canned' ? '#c97a6a' : (i % 3 ? '#8b5a2b' : '#a0703a'), bw.x + (Math.random() - 0.5) * 0.08, 0.95, bw.z + (Math.random() - 0.5) * 0.08);
+        self.spawn(m, { vx: (Math.random() - 0.5) * 0.4, vy: -0.5, vz: (Math.random() - 0.5) * 0.4, life: 1.4, floor: 0.13, onLand: function () { if (self._feedToken !== tok) return; self.fill = Math.min(1, (self.fill || 0) + 1 / 16); }, kill: true });
+      }, i * 45);
+      self._feedTimers.push(tid);
+    })(i);
+  };
+  Stage.prototype.spawn = function (m, o) { this.scene.add(m); o.m = m; o.age = 0; if (o.vx == null) o.vx = 0; if (o.vy == null) o.vy = 0; if (o.vz == null) o.vz = 0; this.parts.push(o); return o; };
+  Stage.prototype.hearts = function (n, at) {
+    for (var i = 0; i < (n || 3); i++) {
+      var m = new T.Mesh(this.heartG, new T.MeshBasicMaterial({ color: 0xff6f9a, transparent: true, side: T.DoubleSide, depthTest: false }));
+      m.scale.setScalar(0.13); m.renderOrder = 5;
+      m.position.set(at.x + (Math.random() - 0.5) * 0.4, at.y + Math.random() * 0.2, at.z + (Math.random() - 0.5) * 0.3);
+      this.spawn(m, { vy: 0.5 + Math.random() * 0.3, life: 1.6 + Math.random() * 0.5, noGrav: true, fade: true, face: true, delay: i * 0.18 });
+    }
+  };
+  Stage.prototype.headPos = function () { var v = new T.Vector3(); this.pet.userData.head.getWorldPosition(v); return v; };
+  Stage.prototype.clearProp = function () { if (this.prop) { this.scene.remove(this.prop); this.prop = null; } };
+  Stage.prototype.feedFish = function (food, snackId) {
+    var g = this.pet, S = g.userData.scale, top = S * 1.02, self = this;
+    this.clearProp(); this.tr = null; this.fill = null; this.feedStyle = 'flake';
+    var pr = feedProp('flake', food, snackId); pr.position.set(g.position.x, top, g.position.z); this.scene.add(pr); this.prop = pr;
+    pr.userData.food.children.forEach(function (f, i) { f.userData.y0 = f.position.y; f.position.y = 0.5 + i * 0.04; });
+    this.mode = 'eating'; this.act = 'eat'; this.eatT = 4.6; this.eatTot = 4.6;
+    this.camGoal = { p: new T.Vector3(g.position.x + 1.1, top * 0.9 + 0.35, g.position.z + 1.9), l: new T.Vector3(g.position.x, top * 0.75, g.position.z) }; this.camK = 2.4;
+  };
+  Stage.prototype.feedTongs = function (food, snackId) {
+    var g = this.pet, U = g.userData, S = U.scale;
+    this.clearProp(); this.fill = null; this.feedStyle = 'tongs';
+    var fy = Math.atan2(this.camP.x - g.position.x, this.camP.z - g.position.z);
+    var pr = feedProp('tongs', food, snackId); pr.rotation.y = fy; this.scene.add(pr); this.prop = pr;
+    var reach = (U.tl * 0.6 + U.hr * 1.3) * S + 0.14, hy = U.headBase * S + U.upperBase * S;
+    this.mode = 'trick'; this.tr = { kind: 'tongs', t: 0, dur: 3.2, face: fy, reach: reach, hy: hy };
+    pr.scale.setScalar(0.6 + 0.4 * S);
+    this.camGoal = { p: new T.Vector3(g.position.x + Math.sin(fy + 1.25) * (0.75 + 0.8 * S), hy + 0.25 + 0.2 * S, g.position.z + Math.cos(fy + 1.25) * (0.75 + 0.8 * S)), l: new T.Vector3(g.position.x + Math.sin(fy) * reach * 0.6, hy * 0.85, g.position.z + Math.cos(fy) * reach * 0.6) };
+    this.camK = 3;
+  };
+  Stage.prototype.feedTray = function (st, food) {
+    var g = this.pet, U = g.userData, S = U.scale;
+    this.clearProp(); this.fill = null; this.feedStyle = st;
+    var fy = Math.atan2(this.camP.x - g.position.x, this.camP.z - g.position.z), reach = (U.tl * 0.85 + U.hr * 0.9) * S + 0.05;
+    var pr = feedProp(st, food); pr.position.set(g.position.x + Math.sin(fy) * reach, 0, g.position.z + Math.cos(fy) * reach); this.scene.add(pr); this.prop = pr;
+    this.mode = 'trick'; this.tr = { kind: 'snack', t: 0, dur: 3.4, face: fy, eatEnd: 3.0 };
+    this.camGoal = { p: new T.Vector3(g.position.x + Math.sin(fy + 0.5) * (1.4 + S), 0.6 + 0.5 * S, g.position.z + Math.cos(fy + 0.5) * (1.4 + S)), l: new T.Vector3(pr.position.x * 0.6 + g.position.x * 0.4, 0.2 + 0.25 * S, pr.position.z * 0.6 + g.position.z * 0.4) };
+    this.camK = 3;
+  };
+  Stage.prototype.snack = function (id) {
+    if (!this.pet) return;
+    var st = this.style();
+    if (st === 'flake') return this.feedFish(null, id);
+    if (st === 'tongs') return this.feedTongs(null, id);
+    this.clearProp();
+    var g = this.pet, U = g.userData, S = U.scale;
+    this.mode = 'trick'; this.tr = { kind: 'snack', t: 0, dur: 2.6 };
+    var fy = Math.atan2(this.camP.x - g.position.x, this.camP.z - g.position.z); this.tr.face = fy;
+    var reach = (U.tl * 0.85 + U.hr * 0.9) * S, sm = snackMesh(id);
+    sm.position.set(g.position.x + Math.sin(fy) * reach, 0.9, g.position.z + Math.cos(fy) * reach); sm.rotation.y = fy + 0.4;
+    this.spawn(sm, { vy: 0, life: 2.3, floor: 0.02, shrinkAfter: 0.9 });
+    this.camGoal = { p: new T.Vector3(g.position.x + Math.sin(fy + 0.5) * (1.4 + S), 0.6 + 0.5 * S, g.position.z + Math.cos(fy + 0.5) * (1.4 + S)), l: new T.Vector3(g.position.x + Math.sin(fy) * reach * 0.6, 0.25 + 0.3 * S, g.position.z + Math.cos(fy) * reach * 0.6) };
+    this.camK = 3;
+  };
+  var TR_DUR = { shake: 3.6, down: 3.2, spin: 2.4, grin: 2.8, nails: 6.2, toy: 5.5, scratch: 4.2 };
+  Stage.prototype.trick = function (kind) {
+    if (!this.pet) return;
+    var g = this.pet, U = g.userData, S = U.scale, R = this.room.userData;
+    this.tr = { kind: kind, t: 0, dur: TR_DUR[kind] || 3, cut: 0 };
+    if (kind === 'toy' || kind === 'scratch') {
+      var obj = kind === 'toy' ? R.toy : R.scr, op = obj.position;
+      var ang = kind === 'toy' ? -0.6 : 0.7, reach = (U.tl * 0.85 + U.hr) * S + (kind === 'toy' ? 0.25 : 0.35);
+      this.tr.goto = { x: op.x - Math.sin(ang + Math.PI) * -reach, z: op.z + Math.cos(ang) * reach };
+      this.tr.goto = { x: op.x + Math.sin(ang) * reach, z: op.z + Math.cos(ang) * reach };
+      this.tr.face = ang + Math.PI; this.tr.obj = obj; this.tr.home = op.clone();
+      this.tr.walking = true; this.mode = 'trick';
+      var cx = op.x + Math.sin(ang + 1.1) * 2.4, cz = op.z + Math.cos(ang + 1.1) * 2.4;
+      this.camGoal = { p: new T.Vector3(cx, 1.1 + 0.5 * S, cz), l: new T.Vector3((op.x + this.tr.goto.x) / 2, 0.35 + 0.2 * S, (op.z + this.tr.goto.z) / 2) }; this.camK = 2;
+      return;
+    }
+    this.mode = 'trick';
+    var fy = Math.atan2(this.camDefP().x - g.position.x, this.camDefP().z - g.position.z);
+    this.tr.face = fy;
+    var cs = Math.sin(fy), cc = Math.cos(fy);
+    if (kind === 'nails') {
+      var d = 0.75 + 0.35 * S;
+      this.camGoal = { p: new T.Vector3(g.position.x + Math.sin(fy + 0.35) * d * 1.25, 0.35 + 0.35 * S, g.position.z + Math.cos(fy + 0.35) * d * 1.25), l: null, nails: true };
+      this.camK = 3;
+      if (!this.clip) {
+        var cg = new T.Group();
+        cg.add(mesh(new T.BoxGeometry(0.035, 0.03, 0.18), '#d9534f', 0, 0, -0.1, 1, 1, 1, 0.08));
+        cg.add(mesh(new T.BoxGeometry(0.03, 0.025, 0.1), '#bfc4cc', 0, 0.015, 0.03, 1, 1, 1, 0.08));
+        cg.add(mesh(new T.BoxGeometry(0.03, 0.025, 0.1), '#bfc4cc', 0, -0.015, 0.03, 1, 1, 1, 0.08));
+        this.clip = cg; this.scene.add(cg);
+      }
+      this.clip.visible = true;
+      var cl = U.claws && U.claws[1]; if (cl) cl.forEach(function (c) { c.visible = true; });
+    } else {
+      var dd = (kind === 'spin' ? 2.2 : 1.6) + 1.0 * S, side = kind === 'shake' ? 0.45 : 0.25;
+      this.camGoal = { p: new T.Vector3(g.position.x + Math.sin(fy + side) * dd, 0.7 + 0.55 * S, g.position.z + Math.cos(fy + side) * dd), l: new T.Vector3(g.position.x + cs * 0.15, 0.35 + 0.4 * S, g.position.z + cc * 0.15) };
+      this.camK = 3;
+      if (kind === 'shake' && !this.hand) {
+        var hd = new T.Group(); hd.add(mesh(sph(0.11), '#f5cba7', 0, 0, 0, 1, 0.7, 1.3, 0.05)); hd.add(mesh(new T.CapsuleGeometry(0.07, 0.4, 4, 8), '#4aa3df', 0, 0, 0.3, 1, 1, 1, 0.05)); hd.children[1].rotation.x = Math.PI / 2;
+        this.hand = hd; this.scene.add(hd);
+      }
+    }
+  };
+  Stage.prototype.camDefP = function () { return new T.Vector3(0, 3.1, 6.6); };
+  Stage.prototype.jump = function () { this.jumpT = 1.2; };
+  Stage.prototype.sleep = function (on) { this.mode = on ? 'sleep' : 'wander'; };
+  Stage.prototype.busy = function () { return this.mode === 'trick' || this.mode === 'toBowl' || this.mode === 'eating'; };
+  Stage.prototype.poke = function (e) {
+    if (!this.pet) return;
+    var rc = this.ren.domElement.getBoundingClientRect();
+    this.mv.set(((e.clientX - rc.left) / rc.width) * 2 - 1, -((e.clientY - rc.top) / rc.height) * 2 + 1);
+    this.ray.setFromCamera(this.mv, this.cam);
+    if (this.ray.intersectObject(this.pet, true).length) {
+      this.boost = 2.2; this.jump();
+      if (this.mode === 'sleep') this.mode = 'wander';
+    }
+  };
+  Stage.prototype.setActive = function (on) {
+    if (on === this.active) return;
+    this.active = on;
+    if (on) { this.last = 0; this.resize(); this.raf = requestAnimationFrame(this.onFrame); }
+    else if (this.raf) { cancelAnimationFrame(this.raf); this.raf = 0; }
+  };
+  Stage.prototype.panBounds = function () { return clamp(3.6 - (this.zoomScale || 1) * 1.5, 0.8, 3.2); };
+  Stage.prototype.setPan = function (x) {
+    var m = this.panBounds();
+    this.panX = clamp(x || 0, -m, m);
+  };
+  Stage.prototype.setZoom = function (z) {
+    var prev = this.zoomScale || 1;
+    this.zoomScale = clamp(z, 0.45, 1.75);
+    this.setPan(this.panX || 0);
+    if (this.panHint) {
+      if (this.zoomScale < 0.96 && prev >= 0.96) this.panHint.style.display = 'block';
+      else if (this.zoomScale >= 0.96) this.panHint.style.display = 'none';
+    }
+  };
+  Stage.prototype.setFirstPerson = function (on) {
+    this.firstPerson = !!on;
+    if (this.firstPerson) { this.fpYaw = 0; this.fpPitch = -0.05; }
+    if (this.pet) this.pet.visible = !this.firstPerson;
+    if (this.blob) this.blob.visible = !this.firstPerson;
+    if (this.camModeBtn) {
+      this.camModeBtn.textContent = this.firstPerson ? '第三人稱' : '第一人稱';
+      this.camModeBtn.style.background = this.firstPerson ? 'rgba(232,131,58,.88)' : 'rgba(43,38,32,.56)';
+      if (this.camModeBtn.setAttribute) this.camModeBtn.setAttribute('data-cam-mode', this.firstPerson ? '1p' : '3p');
+    }
+    return this.firstPerson;
+  };
+  Stage.prototype.toggleFirstPerson = function () { return this.setFirstPerson(!this.firstPerson); };
+  Stage.prototype.dispose = function () {
+    this.cancelAction();
+    this.setActive(false); if (this.ro) this.ro.disconnect();
+    if (this.onKey && typeof root.removeEventListener === 'function') root.removeEventListener('keydown', this.onKey);
+    if (this.zoomBar && this.zoomBar.parentNode) this.zoomBar.parentNode.removeChild(this.zoomBar);
+    if (this.camModeBtn && this.camModeBtn.parentNode) this.camModeBtn.parentNode.removeChild(this.camModeBtn);
+    if (this.panHint && this.panHint.parentNode) this.panHint.parentNode.removeChild(this.panHint);
+    if (this.ren.domElement.parentNode) this.ren.domElement.parentNode.removeChild(this.ren.domElement);
+    this.ren.dispose();
+  };
+  Stage.prototype.frame = function (ts) {
+    if (!this.active) return;
+    var dt = this.last ? Math.min(0.05, (ts - this.last) / 1000) : 0.016; this.last = ts;
+    this.step(dt); this.stepFx(dt); this.stepCam(dt);
+    this.ren.render(this.scene, this.cam);
+    this.raf = requestAnimationFrame(this.onFrame);
+  };
+  Stage.prototype.stepCam = function (dt) {
+    var P, Lk;
+    if (this.firstPerson && this.pet) {
+      this.pet.visible = false;
+      if (this.blob) this.blob.visible = false;
+      var U = this.pet.userData || {}, sc = U.scale || 1;
+      var eyeY = Math.max(0.38, ((U.upperBase || 0.45) + (U.headBase || 0.25)) * sc + (this.pet.position.y || 0));
+      var yaw = (this.pet.rotation.y || 0) + (this.fpYaw || 0), pit = this.fpPitch || 0;
+      var dirX = Math.sin(yaw) * Math.cos(pit), dirY = Math.sin(pit), dirZ = Math.cos(yaw) * Math.cos(pit);
+      P = new T.Vector3(this.pet.position.x + Math.sin(yaw) * 0.14 * sc, eyeY, this.pet.position.z + Math.cos(yaw) * 0.14 * sc);
+      Lk = new T.Vector3(P.x + dirX * 4, P.y + dirY * 4, P.z + dirZ * 4);
+      var a1 = 1 - Math.exp(-dt * 14);
+      this.camP.lerp(P, a1); this.camL.lerp(Lk, a1);
+      this.cam.position.copy(this.camP); this.cam.lookAt(this.camL);
+      return;
+    }
+    if (this.pet) this.pet.visible = true;
+    var G = this.camGoal;
+    if (G) {
+      P = G.p; Lk = G.l;
+      if (G.nails && this.pet) { var pw = new T.Vector3(); this.pet.userData.claws[1][1].getWorldPosition(pw); Lk = pw; }
+    } else {
+      var P0 = this.camDefP(), z = this.zoomScale || 1, px = this.panX || 0;
+      Lk = new T.Vector3(px, 0.95, 0);
+      P = new T.Vector3(px + P0.x * z, Lk.y + (P0.y - Lk.y) * z, Lk.z + (P0.z - Lk.z) * z);
+    }
+    var a = 1 - Math.exp(-dt * this.camK);
+    this.camP.lerp(P, a); this.camL.lerp(Lk, a);
+    this.cam.position.copy(this.camP); this.cam.lookAt(this.camL);
+  };
+  Stage.prototype.stepFx = function (dt) {
+    var i, o, cam = this.cam;
+    for (i = this.parts.length - 1; i >= 0; i--) {
+      o = this.parts[i];
+      if (o.delay > 0) { o.delay -= dt; o.m.visible = false; continue; }
+      o.m.visible = true; o.age += dt;
+      if (!o.noGrav && !o.landed) o.vy -= 5.5 * dt;
+      o.m.position.x += o.vx * dt; o.m.position.y += o.vy * dt; o.m.position.z += o.vz * dt;
+      if (o.spin) { o.m.rotation.x += o.spin * dt; o.m.rotation.z += o.spin * 0.7 * dt; }
+      if (o.floor != null && o.m.position.y <= o.floor && !o.landed) {
+        o.m.position.y = o.floor;
+        if (o.bounce && Math.abs(o.vy) > 0.4) { o.vy = -o.vy * o.bounce; o.vx *= 0.6; o.vz *= 0.6; }
+        else { o.landed = true; o.vx = o.vz = o.vy = 0; if (o.onLand) o.onLand(); if (o.kill) o.age = o.life; }
+      }
+      if (o.face) o.m.quaternion.copy(cam.quaternion);
+      if (o.fade && o.m.material) o.m.material.opacity = Math.max(0, 1 - o.age / o.life);
+      if (o.shrinkAfter != null && o.age > o.shrinkAfter) { var k = Math.max(0.001, 1 - (o.age - o.shrinkAfter) / (o.life - o.shrinkAfter)); o.m.scale.setScalar(k); }
+      if (o.age >= o.life) { this.scene.remove(o.m); this.parts.splice(i, 1); }
+    }
+    var R = this.room.userData;
+    if (this.fill != null) {
+      var f = this.fill; R.food.scale.set(0.3 + 0.7 * Math.min(1, f * 1.2), Math.max(0.02, 0.35 * f), 0.3 + 0.7 * Math.min(1, f * 1.2));
+      R.food.visible = f > 0.02;
+    }
+  };
+  Stage.prototype.step = function (dt) {
+    this.t += dt;
+    var g = this.pet; if (!g) return;
+    var U = g.userData, t = this.t, k = Math.min(1, dt * 5), i, mode = this.mode;
+
+    if (this.boost > 0) { this.boost -= dt; }
+    var tar = this.tar, base = this.baseTar || tar;
+    for (i = 0; i < MOOD_KEYS.length; i++) {
+      var key = MOOD_KEYS[i], tv = this.boost > 0 ? (key === 'joy' ? 0.9 : key === 'excited' ? 1 : 0) : (base[key] || 0);
+      if (mode === 'sleep') tv = key === 'sleepy' ? 1 : 0;
+      this.cur[key] += (tv - this.cur[key]) * k;
+    }
+    var c = this.cur;
+
+    var speed = 0, dx = 0, dz = 0, moving = false;
+    if (mode === 'wander') {
+      if (this.act === 'walk' || this.act === 'run') {
+        dx = this.tx - g.position.x; dz = this.tz - g.position.z;
+        var d = Math.sqrt(dx * dx + dz * dz);
+        if (d < 0.12) { this.act = 'idle'; this.wait = 2 + Math.random() * 4; }
+        else moving = true;
+      } else {
+        this.wait -= dt;
+        if (this.wait <= 0) {
+          this.tx = -2.6 + Math.random() * 5.2; this.tz = -0.6 + Math.random() * 2.8;
+          this.act = Math.random() < 0.25 ? 'run' : 'walk';
+        }
+      }
+    } else if (mode === 'toBowl') {
+      dx = this.tx - g.position.x; dz = this.tz - g.position.z;
+      var d2 = Math.sqrt(dx * dx + dz * dz);
+      if (d2 < 0.12) { this.mode = 'eating'; this.eatT = 4.2; this.eatTot = 4.2; this.act = 'eat'; this.crumbT = 0; } else { moving = true; this.act = 'walk'; }
+    } else if (mode === 'eating') {
+      this.eatT -= dt;
+      if (this.fill != null && this.eatT < this.eatTot - 0.6) this.fill = Math.max(0, Math.min(this.fill, this.eatT / (this.eatTot - 0.6)));
+      this.crumbT -= dt;
+      if (this.prop && this.feedStyle === 'flake') {
+        var el = this.eatTot - this.eatT, fc = this.prop.userData.food.children;
+        for (var fi = 0; fi < fc.length; fi++) {
+          var ff = fc[fi]; ff.position.y = Math.max(0, ff.position.y - dt * 0.9); if (ff.position.y <= 0) ff.position.y = Math.sin(this.t * 2 + fi) * 0.004;
+          ff.visible = el < 1.3 + fi * 0.22;
+        }
+        this.crumbT = 1;
+      }
+      if (this.crumbT <= 0 && this.feedStyle !== 'flake') {
+        this.crumbT = 0.22 + Math.random() * 0.25;
+        var bw = this.room.userData.bowl.position;
+        var cm = mesh(sph(0.018), this.food === 'canned' ? '#c97a6a' : '#8b5a2b', bw.x - 0.15, 0.2, bw.z + (Math.random() - 0.5) * 0.2);
+        this.spawn(cm, { vx: -0.3 - Math.random() * 0.4, vy: 0.9 + Math.random() * 0.6, vz: (Math.random() - 0.5) * 0.6, life: 1.6, floor: 0.04, bounce: 0.4 });
+      }
+      if (this.eatT <= 0) {
+        this.mode = 'wander'; this.act = 'idle'; this.wait = 2.2; this.boost = 2.5; this.fill = 0; this.clearProp();
+        this.hearts(4, this.headPos().add(new T.Vector3(0, 0.25, 0)));
+        var self = this, doneTok = this._feedToken;
+        var doneTid = setTimeout(function () { if (self._feedToken === doneTok && !self.busy()) self.camGoal = null; }, 1300);
+        this._feedTimers.push(doneTid);
+      }
+    } else if (mode === 'trick') {
+      var tr = this.tr;
+      if (tr && tr.walking) {
+        dx = tr.goto.x - g.position.x; dz = tr.goto.z - g.position.z;
+        if (Math.sqrt(dx * dx + dz * dz) < 0.1) { tr.walking = false; tr.t = 0; this.act = 'idle'; } else { moving = true; this.act = 'walk'; }
+      } else this.act = 'idle';
+    } else if (mode === 'sleep') { this.act = 'sleep'; }
+
+    if (U.fish) {
+      if (this.mode === 'toBowl') { this.mode = 'eating'; this.eatT = 4.2; this.eatTot = 4.2; this.act = 'eat'; this.crumbT = 0; }
+      if (this.tr) this.tr.walking = false;
+      if (this.act === 'walk' || this.act === 'run') this.act = 'idle';
+      moving = false;
+    }
+    if (moving) {
+      speed = (this.act === 'run' ? 2.2 : 1.1) * (0.6 + U.scale * 0.4);
+      var dd = Math.sqrt(dx * dx + dz * dz);
+      g.position.x += dx / dd * speed * dt; g.position.z += dz / dd * speed * dt;
+      var want = Math.atan2(dx, dz), diff = want - g.rotation.y;
+      while (diff > Math.PI) diff -= Math.PI * 2; while (diff < -Math.PI) diff += Math.PI * 2;
+      g.rotation.y += diff * Math.min(1, dt * 8);
+    } else {
+      var face = mode === 'eating' ? Math.PI / 2 : (mode === 'trick' && this.tr ? this.tr.face : 0.35), df = face - g.rotation.y;
+      while (df > Math.PI) df -= Math.PI * 2; while (df < -Math.PI) df += Math.PI * 2;
+      g.rotation.y += df * Math.min(1, dt * 4);
+    }
+
+    var act = this.act;
+    this.phase += dt * (act === 'run' ? 16 : (act === 'walk' ? 9 : 0));
+    var amp = act === 'run' ? 0.9 : (act === 'walk' ? 0.5 : 0), sl = act === 'sleep' ? 1 : 0;
+    this.sleepK += (sl - this.sleepK) * Math.min(1, dt * 3);
+    this.eatK += ((act === 'eat' ? 1 : 0) - this.eatK) * Math.min(1, dt * 6);
+    var s1 = Math.sin(this.phase) * amp;
+    var targets = [s1, -s1, -s1, s1];
+    for (i = 0; i < 4; i++) {
+      var lt = targets[i] + this.sleepK * (i < 2 ? -1.3 : 1.3);
+      this.legRot[i] += (lt - this.legRot[i]) * Math.min(1, dt * 12);
+      U.legs[i].rotation.x = this.legRot[i];
+    }
+    var bob = (act === 'run' ? Math.abs(Math.sin(this.phase)) * 0.06 : (act === 'walk' ? Math.abs(Math.sin(this.phase)) * 0.03 : 0));
+    var breath = Math.sin(t * (act === 'sleep' ? 1.2 : 2.2)) * 0.02;
+    U.upper.position.y = U.upperBase + bob - this.sleepK * U.leg * 0.75;
+    if (U.hopFn && this.sleepK < 0.1) U.hopFn(this.phase, amp);
+    U.torso.scale.y = U.th * (1 + breath);
+    if (this.jumpT > 0 && !U.fish) { this.jumpT -= dt; g.position.y = Math.abs(Math.sin(t * 8)) * 0.28 * Math.min(1, this.jumpT); } else g.position.y = 0;
+    this.blob.position.x = g.position.x; this.blob.position.z = g.position.z;
+    var bs = 1 - Math.min(0.4, g.position.y); this.blob.material.opacity = 0.22 * bs;
+
+    U.head.position.y = U.headBase - this.eatK * U.th * 0.55 - this.sleepK * U.th * 0.2;
+    U.head.rotation.x = this.eatK * (0.55 + Math.sin(t * 9) * 0.12) + this.sleepK * 0.35 + Math.sin(t * 1.3) * 0.02 + (act === 'walk' || act === 'run' ? Math.sin(this.phase * 2) * 0.03 : 0);
+    U.head.rotation.z = Math.sin(t * 0.7) * 0.03 + c.sad * 0.05;
+
+    this.blinkT -= dt; var blink = 1;
+    if (this.blinkT < 0) { blink = 0.1; if (this.blinkT < -0.12) this.blinkT = 2.5 + Math.random() * 3; }
+    var open = clamp(1 - 0.88 * c.sleepy - 0.2 * c.sad + 0.12 * c.excited - 0.55 * c.joy * c.joy * (1 - c.excited * 0.6), 0.06, 1.15) * blink;
+    var er = 1 + 0.12 * c.excited;
+    for (i = 0; i < 2; i++) {
+      U.eyes[i].scale.set(er, open * er, 0.6);
+      var sd = i === 0 ? -1 : 1;
+      U.brows[i].rotation.z = -sd * (c.sad * 0.5 - c.angry * 0.55);
+      U.brows[i].position.y = U.hr * (0.42 + 0.06 * c.excited + 0.03 * c.sad - 0.04 * c.angry);
+      U.cheeks[i].material.opacity = 0.2 + 0.55 * c.joy;
+      var ear = U.ears[i], e = ear.userData, droop = c.sad * 0.45 + c.sleepy * 0.2 - c.excited * 0.15 + c.angry * 0.4;
+      if (e.kind === 'up') ear.rotation.z = -e.side * (0.2 + droop) + Math.sin(t * 1.1 + i) * 0.02;
+      else ear.rotation.z = e.side * (0.12 + droop * 0.5 - c.excited * 0.1) + Math.sin(t * 6 * (moving ? 1 : 0.2) + i) * 0.03 * (moving ? 2 : 0);
+    }
+    var cv = clamp(c.joy - c.sad - c.angry * 0.6, -1, 1);
+    var sg = cv >= 0 ? 1 : -1; U.mouth.scale.set(1, sg * Math.max(0.2, Math.abs(cv)), 1);
+    var want = clamp(c.excited * 0.6 + c.joy * 0.3 * (c.joy > 0.6 ? 1 : 0), 0, 1);
+    if (act === 'eat') want = 0.5 + 0.5 * Math.sin(t * 12);
+    this.openAmt += (want - this.openAmt) * Math.min(1, dt * 10);
+    U.jaw.scale.y = 0.01 + this.openAmt * 1.1; U.jaw.visible = this.openAmt > 0.06; U.mouth.visible = this.openAmt < 0.5;
+
+    var wagAmp = (c.joy + c.excited) * 0.5 * (1 - c.sad), freq = 6 + c.excited * 7;
+    U.tail.rotation.y = Math.sin(t * freq) * wagAmp;
+    U.tail.rotation.x = U.tailBase + c.sad * 0.6 + this.sleepK * 0.3 - c.excited * 0.15;
+    this.pose(dt);
+    if (U.swimFn) {
+      U.swimFn(t * (1 + c.excited), this.mode === 'eating' || this.mode === 'sleep'); U.tail.rotation.x = 0;
+      this.riseK = (this.riseK || 0) + ((this.mode === 'eating' ? 1 : 0) - (this.riseK || 0)) * Math.min(1, dt * 2.5);
+      U.upper.position.y += this.riseK * 0.28; U.upper.rotation.x = -this.riseK * 0.45; U.head.rotation.x = -this.riseK * 0.2;
+    }
+    if (U.outfitAnim) U.outfitAnim(t, dt);
+  };
+  Stage.prototype.pose = function (dt) {
+    var g = this.pet, U = g.userData, tr = this.mode === 'trick' ? this.tr : null, i;
+    var kind = tr && !tr.walking ? tr.kind : '', tt = tr ? tr.t : 0;
+    if (tr && !tr.walking) tr.t += dt;
+    var want = { sit: 0, down: 0, paw: 0, grin: 0, scr: 0 };
+    if (kind === 'shake' || kind === 'grin' || kind === 'nails' || kind === 'snack') want.sit = kind === 'snack' ? 0 : 1;
+    if (kind === 'shake' && tt > 0.5 && tt < 3.0) want.paw = 1;
+    if (kind === 'nails' && tt > 0.5 && tt < 5.6) want.paw = 0.85;
+    if (kind === 'down' && tt > 0.4 && tt < 2.8) want.down = 1;
+    if (kind === 'grin' && tt > 0.5 && tt < 2.4) want.grin = 1;
+    if (kind === 'scratch' && tt > 0.2 && tt < 3.8) want.scr = 1;
+    var P = this.pk || (this.pk = { sit: 0, down: 0, paw: 0, grin: 0, scr: 0 }), k = Math.min(1, dt * 7);
+    for (var n in want) P[n] += (want[n] - P[n]) * k;
+    var sit = P.sit, dn = P.down, pw = P.paw, gr = P.grin, sc = P.scr;
+    U.upper.rotation.x = -0.42 * sit - 0.5 * sc;
+    U.upper.position.y -= U.leg * (0.28 * sit + 0.72 * dn) + 0.1 * sc;
+    U.head.rotation.x += 0.36 * sit + 0.4 * sc - 0.25 * dn;
+    U.legs[2].rotation.x += -1.25 * sit + 1.3 * dn; U.legs[3].rotation.x += -1.25 * sit + 1.3 * dn;
+    U.legs[0].rotation.x += -1.3 * dn; U.legs[1].rotation.x += -1.3 * dn;
+    if (sc > 0.01) {
+      var a = Math.sin(this.t * 14);
+      U.legs[0].rotation.x = -1.3 * sc + a * 0.45 * sc; U.legs[1].rotation.x = -1.3 * sc - a * 0.45 * sc;
+      if (Math.random() < dt * 8) {
+        var o = this.tr.obj.position, bit = mesh(new T.BoxGeometry(0.03, 0.01, 0.02), '#b48850', o.x + (Math.random() - 0.5) * 0.4, 0.45, o.z + (Math.random() - 0.5) * 0.3);
+        this.spawn(bit, { vx: (Math.random() - 0.5) * 0.8, vy: 0.6, vz: (Math.random() - 0.5) * 0.8, life: 1.4, floor: 0.03, spin: 6 });
+      }
+    }
+    if (pw > 0.01) {
+      var sh = kind === 'shake' ? Math.sin(this.t * 7) * 0.12 : 0;
+      U.legs[1].rotation.x = U.legs[1].rotation.x * (1 - pw) + (-1.35 + sh) * pw;
+    }
+    if (kind === 'shake' && this.hand) {
+      var pp = new T.Vector3(); U.legs[1].getWorldPosition(pp);
+      var fy = tr.face, rch = U.legLen * U.scale;
+      var hx = pp.x + Math.sin(fy) * (rch + 0.08), hz = pp.z + Math.cos(fy) * (rch + 0.08);
+      var hv = pw > 0.3; this.hand.visible = hv;
+      this.hand.position.set(hx + Math.sin(fy) * (1 - pw) * 0.8, pp.y + Math.sin(this.t * 7) * 0.04 * U.scale, hz + Math.cos(fy) * (1 - pw) * 0.8);
+      this.hand.rotation.y = fy;
+    } else if (this.hand) this.hand.visible = false;
+    if (kind === 'spin') {
+      var sp = Math.min(1, tt / 2.0), e = sp < 0.5 ? 2 * sp * sp : 1 - Math.pow(-2 * sp + 2, 2) / 2;
+      g.rotation.y = tr.face + e * Math.PI * 4;
+      g.position.y = Math.abs(Math.sin(sp * Math.PI * 2)) * 0.12;
+      this.phase += dt * 10;
+    }
+    if (gr > 0.01) {
+      U.teeth.visible = gr > 0.35; U.jaw.visible = true; U.mouth.visible = false;
+      U.jaw.scale.y = 0.01 + 0.9 * gr; U.head.rotation.x -= 0.15 * gr;
+      for (i = 0; i < 2; i++) U.eyes[i].scale.y = Math.max(0.1, U.eyes[i].scale.y * (1 - 0.75 * gr));
+      U.cheeks[0].material.opacity = U.cheeks[1].material.opacity = 0.75;
+    } else U.teeth.visible = false;
+    if (kind === 'nails' && this.clip) {
+      var cl = U.claws[1], pp2 = new T.Vector3();
+      var idx = Math.floor((tt - 1.2) / 1.3);
+      var tgt = cl[Math.max(0, Math.min(2, idx))];
+      tgt.getWorldPosition(pp2);
+      var phase = ((tt - 1.2) % 1.3) / 1.3, near = tt > 1.0 && idx < 3 ? (phase < 0.6 ? phase / 0.6 : 1) : 0;
+      this.clip.position.set(pp2.x + 0.25 * (1 - near) + 0.02, pp2.y + 0.12 * (1 - near) + 0.01, pp2.z + 0.18 * (1 - near) + 0.03);
+      this.clip.lookAt(pp2); this.clip.rotation.z += Math.sin(this.t * 30) * 0.05 * near;
+      if (idx >= 0 && idx < 3 && phase > 0.65 && tr.cut <= idx) {
+        tr.cut = idx + 1;
+        var tip = mesh(new T.ConeGeometry(U.legR * 0.16 * U.scale, U.legR * 0.3 * U.scale, 6), '#ffffff', pp2.x, pp2.y, pp2.z);
+        this.spawn(tip, { vx: (Math.random() - 0.5) * 0.3, vy: 0.3, vz: 0.25, life: 2.6, floor: 0.02, bounce: 0.35, spin: 9 });
+        cl.forEach(function (c, ci) { if (ci === idx) c.scale.y = 0.55; });
+        this.boost = 0.6;
+      }
+      if (tt > 5.3) this.clip.visible = false;
+    }
+    if (kind === 'snack') {
+      var ch = tt > 0.7 && tt < (tr.eatEnd || 2.3) ? 1 : 0;
+      this.snK = (this.snK || 0) + (ch - (this.snK || 0)) * k;
+      U.head.position.y -= this.snK * U.th * 0.5; U.head.rotation.x += this.snK * (0.55 + Math.sin(this.t * 10) * 0.12);
+      U.jaw.visible = true; U.jaw.scale.y = 0.01 + this.snK * (0.5 + 0.5 * Math.sin(this.t * 12)); U.mouth.visible = this.snK < 0.3;
+      if (ch && Math.random() < dt * 5) {
+        var hp = this.headPos(), cr = mesh(sph(0.015), '#c98a3a', hp.x, Math.max(0.1, hp.y - 0.2), hp.z);
+        this.spawn(cr, { vx: (Math.random() - 0.5) * 0.7, vy: 0.6, vz: (Math.random() - 0.5) * 0.7, life: 1.2, floor: 0.03 });
+      }
+    }
+    if (kind === 'snack' && this.prop && tr.eatEnd) {
+      var fd2 = this.prop.userData.food, lf2 = clamp(1 - (tt - 0.8) / (tr.eatEnd - 0.8), 0, 1);
+      fd2.scale.setScalar(Math.max(0.01, lf2)); fd2.visible = lf2 > 0.02;
+    }
+    if (kind === 'tongs' && this.prop) {
+      var P2 = this.prop, F2 = P2.userData.food, fs = Math.sin(tr.face), fc2 = Math.cos(tr.face), gp = g.position;
+      var app = clamp(tt / 0.9, 0, 1), back = clamp((tt - 1.5) / 0.8, 0, 1), dist = tr.reach + 0.35 * (1 - app) + 0.5 * back;
+      P2.position.set(gp.x + fs * dist, tr.hy + Math.sin(this.t * 9) * 0.01 * (1 - back) + 0.2 * back, gp.z + fc2 * dist);
+      var strike = tt > 0.9 && tt < 1.35 ? Math.sin((tt - 0.9) / 0.45 * Math.PI) : 0;
+      U.head.rotation.x -= strike * 0.25; U.upper.position.z = strike * U.hr * 0.5;
+      U.jaw.visible = true; U.jaw.scale.y = 0.01 + Math.max(strike, tt > 1.35 && tt < 2.6 ? 0.25 + 0.25 * Math.sin(this.t * 12) : 0);
+      U.mouth.visible = strike < 0.2;
+      if (U.tongue) { U.tongue.visible = strike > 0.05; U.tongue.scale.y = Math.max(0.001, strike * (tr.reach / U.scale - U.hr * 0.6)); }
+      if (tt > 1.15) F2.visible = false;
+      if (tt > 2.4) P2.visible = false;
+    } else {
+      if (U.tongue) U.tongue.visible = false;
+      if (!U.fish) U.upper.position.z = 0;
+    }
+    if (kind === 'toy' && tr.obj) {
+      var ob = tr.obj, home = tr.home, ph2 = Math.max(0, tt - 0.2);
+      U.head.rotation.x += 0.45 + Math.sin(this.t * 6) * 0.15;
+      ob.position.x = home.x + Math.sin(ph2 * 2.3) * 0.18; ob.position.z = home.z + Math.sin(ph2 * 1.7) * 0.1;
+      ob.rotation.z = Math.sin(ph2 * 2.3) * 0.6; ob.rotation.x = Math.sin(ph2 * 1.7) * 0.4;
+      if (Math.random() < dt * 3) {
+        var kb = mesh(sph(0.03), '#8b5a2b', ob.position.x, 0.4, ob.position.z);
+        this.spawn(kb, { vx: (Math.random() - 0.5) * 1.2, vy: 1.0, vz: (Math.random() - 0.5) * 1.2, life: 1.2, floor: 0.03, bounce: 0.3, shrinkAfter: 0.8 });
+      }
+      if (tt > 5.2) { ob.position.copy(home); ob.rotation.set(0, 0, 0); }
+    }
+    if (tr && !tr.walking && tt >= tr.dur) {
+      var done = tr.kind; this.tr = null; this.clearProp(); this.mode = 'wander'; this.act = 'idle'; this.wait = 2; this.boost = 2;
+      if (done !== 'snack') this.hearts(3, this.headPos().add(new T.Vector3(0, 0.3, 0)));
+      if (this.clip) this.clip.visible = false; if (this.hand) this.hand.visible = false;
+      var self = this; setTimeout(function () { if (!self.busy()) self.camGoal = null; }, done === 'snack' ? 300 : 900);
+    }
+  };
+
+  function autoMood(p) {
+    var hr = new Date().getHours();
+    if (p.bcs <= 3 || p.happy < 30) return 'sad';
+    if (p.bcs >= 8) return 'hungry';
+    if (hr >= 0 && hr < 5 && p.happy < 85) return 'sleepy';
+    if (p.happy >= 80) return 'happy';
+    if (p.happy < 50) return 'sad';
+    return 'neutral';
+  }
+
+  function mount(container, opts) {
+    return loadThree().then(function () { return new Stage(container, opts); });
+  }
+
+  // 掛進「我的寵物」面板的 3D 區塊
+  function autoAttach() {
+    if (!root.PetUI || !root.PetUI.current) return false;
+    var stage = null, stageEl = null, msgEl = null, failed = false, mounting = false, lastPreview = null;
+    var FAIL = '3D 載入失敗，請連上網路後重新整理。';
+    function msg(t) { if (msgEl) msgEl.remove(); var d = msgEl = document.createElement('div'); d.style.cssText = 'position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#8a6d4a;font-size:14px'; d.textContent = t; stageEl.appendChild(d); }
+    function sync(slot, preview) {
+      lastPreview = preview || null;
+      var p = lastPreview || root.PetUI.current();
+      if (!slot || !p) { if (stage) stage.setActive(false); return; }
+      if (!stageEl) {
+        stageEl = document.createElement('div');
+        stageEl.style.cssText = 'width:100%;height:250px;position:relative;background:#f1dfc4';
+      }
+      if (stageEl.parentNode !== slot) slot.appendChild(stageEl);
+      if (failed) { if (stageEl.querySelector('canvas')) stageEl.innerHTML = ''; msg(FAIL); return; }
+      if (!stage) {
+        if (mounting) return; mounting = true; msg('3D 載入中…');
+        mount(stageEl).then(function (s) {
+          stage = s; if (msgEl) { msgEl.remove(); msgEl = null; }
+          var q = lastPreview || root.PetUI.current(); if (q) { stage.setPet(q); stage.setMood(autoMood(q)); }
+          stage.setActive(!!stageEl.parentNode && root.PetUI.isOpen()); stage.resize(); mounting = false;
+        }, function () { failed = true; mounting = false; msg(FAIL); });
+        return;
+      }
+      stage.setPet(p); stage.setMood(autoMood(p)); stage.setActive(true); stage.resize();
+    }
+    root.addEventListener('petui:render', function (e) { sync(e.detail && e.detail.slot, e.detail && e.detail.preview); });
+    root.addEventListener('petui:action', function (e) {
+      if (!stage || !e.detail) return;
+      var d = e.detail;
+      if (d.petId && stage.petData && stage.petData.id && d.petId !== stage.petData.id) return;
+      if (d.type === 'feed') stage.eat(d.food);
+      else if (d.type === 'snack') stage.snack(d.snack);
+      else if (d.type === 'trick') stage.trick(d.trick);
+      else if (d.type === 'nails') stage.trick('nails');
+      else if (d.type === 'toy') stage.trick('toy');
+      else if (d.type === 'scratch') stage.trick('scratch');
+      else if (d.type === 'bubble') { var hp0 = stage.headPos(); for (var bi = 0; bi < 14; bi++) { var bm = new T.Mesh(sph(0.02 + Math.random() * 0.025), new T.MeshToonMaterial({ color: 0xffffff, gradientMap: grad(), transparent: true, opacity: 0.7 })); bm.position.set(hp0.x + (Math.random() - 0.5) * 0.2, hp0.y - 0.2, hp0.z + (Math.random() - 0.5) * 0.2); stage.spawn(bm, { noGrav: true, vy: 0.25 + Math.random() * 0.25, vx: (Math.random() - 0.5) * 0.1, life: 1.4 + Math.random(), delay: Math.random() * 1.2 }); } stage.hearts(3, hp0.add(new T.Vector3(0, 0.4, 0))); }
+      else if (d.type === 'bask') { stage.jump(); stage.hearts(3, stage.headPos().add(new T.Vector3(0, 0.3, 0))); }
+      else if (d.type === 'play') stage.jump();
+    });
+    root.Pet3D.stage = function () { return stage; };
+    return true;
+  }
+  function boot() {
+    var tries = 0, iv = setInterval(function () {
+      tries++; if (autoAttach() || tries > 40) clearInterval(iv);
+    }, 250);
+  }
+
+  root.Pet3D = { mount: mount, autoMood: autoMood, loadThree: loadThree, PARAMS: PARAMS, createWildBirds: createWildBirds, createWildSquirrels: createWildSquirrels, _setThree: function (m) { T = m; },
+    _i: function () { return { T: T, container: container, buildPet: buildPet, toon: toon, mesh: mesh, sph: sph, snackMesh: snackMesh, heartGeo: heartGeo, feedProp: feedProp, createWildBirds: createWildBirds, createWildSquirrels: createWildSquirrels }; } };
+  if (typeof document !== 'undefined') {
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+  }
+})(typeof window !== 'undefined' ? window : globalThis);

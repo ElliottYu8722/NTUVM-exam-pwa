@@ -1,0 +1,718 @@
+<article class="cn-doc">
+<h1>獸醫藥理學　110 年第一次　完整觀念</h1>
+
+<nav class="cn-toc">
+<ol>
+<li><a href="#cn-ch1">第1章　藥物動力學、生物轉化與藥物交互作用</a></li>
+<li><a href="#cn-ch2">第2章　藥效學、受體拮抗與酵素作用標的</a></li>
+<li><a href="#cn-ch3">第3章　自主神經系統與神經肌肉接合處藥理</a></li>
+<li><a href="#cn-ch4">第4章　吸入與注射麻醉藥、類鴉片與專一拮抗劑</a></li>
+<li><a href="#cn-ch5">第5章　心血管與血液系統藥理</a></li>
+<li><a href="#cn-ch6">第6章　利尿劑、電解質與酸鹼平衡藥理</a></li>
+<li><a href="#cn-ch7">第7章　消化道藥理</a></li>
+<li><a href="#cn-ch8">第8章　呼吸系統與抗組織胺藥理</a></li>
+<li><a href="#cn-ch9">第9章　類花生酸、非類固醇抗發炎藥、內分泌與維生素藥理</a></li>
+<li><a href="#cn-ch10">第10章　抗細菌藥理</a></li>
+<li><a href="#cn-ch11">第11章　抗黴菌藥與抗病毒藥</a></li>
+<li><a href="#cn-ch12">第12章　抗寄生蟲藥理</a></li>
+<li><a href="#cn-ch13">第13章　抗腫瘤化療藥理</a></li>
+<li><a href="#cn-ch14">第14章　獸醫毒理學與動物用藥殘留法規</a></li>
+</ol>
+</nav>
+
+<!-- ===================================================== -->
+<section id="cn-ch1">
+<h2>第1章　藥物動力學、生物轉化與藥物交互作用</h2>
+
+<h3>1.1 藥物動力學與藥效學之參數界定</h3>
+<p>獸醫臨床藥理學將藥物進入動物體後的行為嚴格區分為兩大核心範疇：<strong>藥物動力學（pharmacokinetics, PK）</strong>探討「機體對藥物的作用」，定量描述藥物在體內的吸收（absorption）、分布（distribution）、代謝（metabolism）與排泄（excretion），合稱 ADME；<strong>藥效學（pharmacodynamics, PD）</strong>則探討「藥物對機體的作用」，描述藥物與受體或酵素結合後的生化與生理反應。</p>
+<table>
+<thead>
+<tr><th>範疇</th><th>核心定義</th><th>代表性計算參數</th></tr>
+</thead>
+<tbody>
+<tr><td>藥物動力學（PK）</td><td>機體對藥物的處置過程（ADME）</td><td>吸收速率常數（k<sub>a</sub>）、吸收程度／生體可用率（bioavailability, F）、達峰時間（T<sub>max</sub>）、最高血中濃度（C<sub>max</sub>）、曲線下面積（AUC）、分布體積（V<sub>d</sub>）、清除率（CL）、排除半衰期（t<sub>1/2</sub>）</td></tr>
+<tr><td>藥效學（PD）</td><td>藥物與標的作用產生的生物效應</td><td>藥物與受體之親和力（解離常數 K<sub>d</sub>）、最大生理效應／效能（maximal efficacy, E<sub>max</sub>）、相對效價（potency，以半數有效濃度 EC<sub>50</sub> 或半數有效劑量 ED<sub>50</sub> 表示）、治療指數（TI）</td></tr>
+</tbody>
+</table>
+
+<h3>1.2 Henderson–Hasselbalch 方程式、pH 分配假說與離子捕捉</h3>
+<p>多數獸醫用藥為弱酸或弱鹼性有機電解質，在體液中同時存在不帶電的<strong>非離子態（unionized form）</strong>與帶電的<strong>離子態（ionized form）</strong>。兩者於不同 pH 值水溶液中的解離比率，可由 <strong>Henderson–Hasselbalch 方程式</strong>精確運算求得：</p>
+<p class="cn-formula">弱酸：pH = pK<sub>a</sub> + log([A<sup>−</sup>] / [HA])　　弱鹼：pH = pK<sub>a</sub> + log([B] / [BH<sup>+</sup>])</p>
+<p>必須明確區分此方程式之適用邊界：Henderson–Hasselbalch 方程式專用於計算不同 pH 下的解離比率，無法推算藥物於水溶液中的化學水解速率（屬化學反應動力學）、體內酵素代謝速率（由 Michaelis–Menten 動力學之 K<sub>m</sub> 與 V<sub>max</sub> 決定），亦無法直接算出藥物的絕對飽和溶解度。</p>
+<p>根據跨膜被動擴散（passive diffusion）的 <strong>pH 分配假說（pH-partition hypothesis）</strong>，僅具脂溶性的非離子態分子能自由穿透細胞膜脂質雙層。當體內兩個 pH 值不同的生理區室（例如胃腔與血漿、或血漿與乳汁）達到跨膜擴散平衡時，<strong>兩側「非離子態藥物（[HA] 或 [B]）」的實際濃度必定相等（比例為 1：1）</strong>；然而因兩側 pH 差異導致解離度懸殊，總藥物濃度（非離子態＋離子態）會在使藥物高度解離的一側大幅累積，此即<strong>離子捕捉（ion-trapping）</strong>現象。</p>
+<ul>
+<li><strong>弱酸性藥物於胃部與血漿之平衡計算</strong>：設一弱酸藥物 pK<sub>a</sub> = 3.4，胃液 pH = 1.4，血漿 pH = 7.4。
+  <ul>
+    <li>胃內解離比：log([A<sup>−</sup>]/[HA]) = 1.4 − 3.4 = −2，即 [HA]：[A<sup>−</sup>] = 100：1（約 99% 呈非離子態）。</li>
+    <li>血漿解離比：log([A<sup>−</sup>]/[HA]) = 7.4 − 3.4 = +4，即 [A<sup>−</sup>]：[HA] = 10,000：1（僅約 0.01% 呈非離子態）。</li>
+    <li>兩側達擴散平衡時：若設胃內 [HA] = 1 單位，則血漿 [HA] 亦必為 1 單位，故<strong>胃部與血漿非離子態濃度比為 1：1</strong>；而此時胃內總濃度為 1 + 0.01 = 1.01，血漿總濃度高達 1 + 10,000 = 10,001，形成約 10,000 倍的總濃度差，強力驅動弱酸藥物自胃被吸收進入血漿。常被混淆的 10,000：1 實為兩側各自「非離子態分率」之比，100：1 則是胃內非離子態與離子態之比，皆非平衡時兩側非離子態的濃度比。</li>
+  </ul>
+</li>
+<li><strong>偏鹼性藥物濃縮於乳汁之機轉</strong>：動物乳汁 pH 約 6.5～6.8，較血漿（pH 7.4）偏酸。偏鹼性（弱鹼性）藥物（如巨環內酯類、trimethoprim、部分氟喹諾酮類）在血漿中呈非離子態比例較高，能以被動擴散穿透乳腺上皮細胞進入乳汁；進入較酸的乳汁後，分子結合 H<sup>+</sup> 解離為帶正電荷的 [BH<sup>+</sup>]，無法逆向穿膜返回血漿，遂因<strong>離子捕捉</strong>造成乳汁藥物濃度顯著高於血漿濃度。單純高脂溶性只能加速兩側平衡，無法使乳汁濃度超越血漿；多數偏鹼性藥物入乳亦非主動運輸，而與二價陽離子（Ca<sup>2+</sup>、Mg<sup>2+</sup>）螯合僅見於四環素類與氟喹諾酮類，非偏鹼性藥普遍濃縮於乳汁的原因。</li>
+</ul>
+
+<h3>1.3 消化道給藥途徑、首渡效應與口服吸收差異</h3>
+<p>消化道投藥雖便利，但藥物的口服生體可用率（F）受限於給藥解剖部位、反芻獸生理構造、藥物理化極性與肝腸首渡代謝。</p>
+<table>
+<thead>
+<tr><th>消化道給藥途徑與現象</th><th>生理機轉與獸醫臨床重點</th></tr>
+</thead>
+<tbody>
+<tr><td>舌下／口腔黏膜給藥（sublingual / oral transmucosal）</td><td>動物並非無法使用舌下或頰黏膜給藥；相反地，犬貓口腔黏膜微血管豐富且直接匯入頸靜脈，可避開肝臟首渡代謝。典型例子為貓使用類鴉片鎮痛藥 buprenorphine 經口腔黏膜投藥，可獲極高生體可用率（因貓唾液偏鹼，有利弱鹼性 buprenorphine 呈非離子態吸收）。</td></tr>
+<tr><td>牛隻食道溝反射（esophageal / reticular groove）</td><td>幼犢哺乳反射或於成年牛投予硫酸銅、重碳酸鈉等化學刺激物，可誘導網胃上的食道溝閉合形成管道，使飲入藥液<strong>直接繞過瘤胃與蜂巢胃，迅速進入重瓣胃與皺胃</strong>，避免藥物在龐大瘤胃中被稀釋或受微生物破壞，絕非令藥物停留在食道上部。</td></tr>
+<tr><td>首渡效應（first-pass effect）</td><td>口服藥物經胃腸吸收後，先經肝門靜脈進入肝臟，在到達全身體循環前即被肝臟微粒體酵素與腸壁酵素大量代謝失活，常使口服生體可用率顯著<strong>降低</strong>（僅少數須經肝活化之前驅藥 prodrug 例外）。</td></tr>
+<tr><td>直腸投藥（rectal administration）</td><td>藥物經直腸中靜脈與直腸下靜脈吸收後，直接匯入內髂靜脈與後腔靜脈進入體循環，僅少部分經直腸上靜脈入肝門靜脈，因此可避開約 50% 以上之肝門循環，<strong>顯著減少首渡效應</strong>（如犬癲癇重積狀態直腸灌注 diazepam 急救）。</td></tr>
+</tbody>
+</table>
+<p><strong>犬隻口服 Lidocaine 生體可用率不佳之主因</strong>：Lidocaine 為三級胺（tertiary amine）結構（非四級銨，亦不與食物二價陽離子螯合），經口投予後能自胃腸道良好吸收；但進入肝門靜脈後遭遇極劇烈的<strong>肝臟快速首渡代謝</strong>（迅速去乙基化轉化為 MEGX 與 GX 等易致神經毒性之代謝物），使口服生體可用率僅約 15%～35%，因此抗心律不整治療必須改採靜脈注射給藥。腎臟再吸收僅影響排泄速率，與口服進入體循環前的生體可用率無關。</p>
+<p><strong>理化性質決定犬隻胃腸道吸收程度</strong>：脂溶性佳、在生理 pH 下呈兩性離子或非解離態的小分子藥物容易吸收，例如氟喹諾酮類 <strong>enrofloxacin</strong> 在犬口服生體可用率高達 80% 以上。反之，高度極性、大分子或帶永久電荷的藥物幾乎無法穿透完整消化道上皮，口服生體可用率極低，包括：</p>
+<ul>
+<li><strong>Neomycin</strong>（胺基醣苷類）：帶多個正電荷之高度極性分子，口服吸收率 &lt; 3%，僅供局部腸道殺菌。</li>
+<li><strong>Bacitracin</strong>（多胜肽類）：大分子環狀胜肽，極性高，胃腸道完全不吸收。</li>
+<li><strong>Tubocurarine</strong>（競爭性神經肌肉阻斷劑）：具帶永久正電荷的四級銨（quaternary ammonium）結構，口服無法吸收，必須靜脈給藥。</li>
+</ul>
+
+<h3>1.4 血漿蛋白結合、組織重分布與藥物交互作用</h3>
+<p>進入血液的藥物多以可逆性非共價鍵與血漿蛋白結合：弱酸性藥物主要結合<strong>白蛋白（albumin）</strong>，弱鹼性藥物主要結合 <strong>α<sub>1</sub>-酸性醣蛋白（α<sub>1</sub>-acid glycoprotein）</strong>。藥物與蛋白質之親和力以<strong>解離常數（dissociation constant, K<sub>d</sub>）</strong>衡量，K<sub>d</sub> 代表複合物解離的傾向，故 <strong>K<sub>d</sub> 愈小表示親和力與結合力愈強</strong>。僅游離態（unbound）藥物能分布至組織發揮藥效並經肝腎清除。</p>
+<ul>
+<li><strong>血漿蛋白結合之重要特例</strong>：
+  <ul>
+    <li><strong>磺胺劑（sulfonamides）</strong>各品項間蛋白結合率差異懸殊，由極低的 sulfaguanidine（&lt; 20%）至極高的長效型 sulfadimethoxine（&gt; 90%）不等，並非皆相似。</li>
+    <li><strong>Digitoxin</strong>（毛地黃毒苷）與血漿<strong>白蛋白</strong>高度結合（結合率約 90% 以上），而非與球蛋白結合（相較之下 digoxin 蛋白結合率僅約 20%～30%）。</li>
+    <li><strong>競爭性蛋白置換交互作用</strong>：<strong>phenylbutazone</strong> 與香豆素類抗凝血劑（coumarins，如 <strong>warfarin</strong>）同為弱酸性藥物，皆高度結合白蛋白同一位點（Site I，結合率均 &gt; 95%）。併用時 phenylbutazone 會將 warfarin 自白蛋白置換出來，使具活性的游離 warfarin 濃度暴增，引發致命性出血不良反應。</li>
+  </ul>
+</li>
+</ul>
+<table>
+<thead>
+<tr><th>藥物併用組合</th><th>交互作用類型</th><th>機轉與臨床後果</th></tr>
+</thead>
+<tbody>
+<tr><td>Phenylbutazone ＋ Coumarins（warfarin）</td><td>不良反應（藥動學置換）</td><td>競爭白蛋白結合位點，游離抗凝血劑驟增，引發嚴重出血。</td></tr>
+<tr><td>Furosemide ＋ Digitalis（毛地黃）</td><td>不良反應（電解質誘發毒性）</td><td>亨利氏環利尿劑排鉀引起低血鉀症，增強毛地黃與心肌 Na<sup>+</sup>/K<sup>+</sup>-ATPase 結合，誘發致命心律不整。</td></tr>
+<tr><td>Streptomycin ＋ Amphotericin B</td><td>不良反應（加成性器官毒性）</td><td>胺基醣苷類與多烯類抗黴菌藥均具強烈腎小管毒性，併用造成嚴重加成性腎衰竭。</td></tr>
+<tr><td>Clavulanic acid ＋ Amoxicillin</td><td>良性協同組合</td><td>β-內醯胺酶抑制劑不可逆結合細菌 β-內醯胺酶，保護 amoxicillin 不被水解，擴大抗菌譜且毒性極低。</td></tr>
+</tbody>
+</table>
+<p><strong>組織重分布（redistribution）與超短效麻醉</strong>：<strong>Thiopental</strong> 為高脂溶性超短效巴比妥類靜脈麻醉劑。單次靜脈注射後迅速通過血腦障壁進入高血流灌注的腦部立即誘導麻醉；但在數分鐘內即順濃度梯度從腦部快速<strong>重分布</strong>至血流次豐富且體積龐大的骨骼肌，最後緩慢蓄集於脂肪組織，使腦中濃度迅速跌破麻醉閾值而甦醒。Thiopental 實際上在肝臟代謝緩慢（半衰期長達數小時），且因高脂溶性在腎小管幾乎完全再吸收而不易原形排泄；若反覆追加使脂肪與肌肉貯庫飽和，反而會造成嚴重甦醒延遲。</p>
+
+<h3>1.5 生物轉化、CYP-450 調控與物種第二相代謝差異</h3>
+<p>肝臟微粒體<strong>細胞色素 P450（cytochrome P450, CYP-450）</strong>酵素群是第一相（Phase I）氧化代謝的核心。藥物對 CYP-450 的調節可分為<strong>酵素誘導劑（enzyme inducers）</strong>與<strong>酵素抑制劑（enzyme inhibitors）</strong>，直接影響併用藥物的清除率與毒性。</p>
+<table>
+<thead>
+<tr><th>對 CYP-450 之作用</th><th>代表藥物</th><th>藥理與臨床交互作用</th></tr>
+</thead>
+<tbody>
+<tr><td>酵素誘導（induction）</td><td><strong>Primidone</strong>（體內代謝產生活性 phenobarbital 與 PEMA）、phenobarbital、rifampin、griseofulvin、phenytoin</td><td>誘導肝臟合成更多 CYP-450，加速自身及併用藥物（如類固醇、doxycycline、chloramphenicol、theophylline）代謝，降低血中濃度與療效。</td></tr>
+<tr><td>酵素抑制（inhibition）</td><td><strong>Chloramphenicol</strong>、<strong>ketoconazole</strong>（特別抑制 CYP3A4）、<strong>cimetidine</strong>（與血紅素鐵結合）、erythromycin、fluoroquinolones</td><td>抑制肝臟微粒體酵素活性，延緩併用藥物清除並增加中毒風險（例如 chloramphenicol 延長 pentobarbital 麻醉時間；臨床偶刻意以 ketoconazole 併用 cyclosporine 以降低後者劑量）。</td></tr>
+</tbody>
+</table>
+<p>第二相（Phase II）結合反應（conjugation）在各動物物種間存在顯著遺傳與酵素表現差異，是獸醫臨床選藥與劑量調整的關鍵依據：</p>
+<table>
+<thead>
+<tr><th>動物物種</th><th>第二相代謝缺陷或易飽和途徑</th><th>機轉與臨床意義</th></tr>
+</thead>
+<tbody>
+<tr><td><strong>豬（swine）</strong></td><td><strong>硫酸鹽結合（sulfate conjugation / sulfation）</strong>最易飽和</td><td>體內活化硫酸根供體（PAPS）儲量有限且部分 sulfotransferase 活性偏低，給予高劑量酚類或需硫酸化藥物時極易飽和，須轉由發達的葡萄糖醛酸化代償。</td></tr>
+<tr><td><strong>貓（feline）</strong></td><td><strong>葡萄糖醛酸化（glucuronidation）</strong>嚴重缺乏</td><td>缺乏 UGT1A6 等關鍵酵素，使酚類、acetaminophen（易致變性血紅素血症與海因茲小體）、aspirin（半衰期極長）與 benzyl alcohol 毒性極高。</td></tr>
+<tr><td><strong>犬（canine）</strong></td><td><strong>乙醯化（acetylation）</strong>完全缺乏</td><td>犬與狐狸缺乏 N-乙醯轉移酶（NAT），無法乙醯化磺胺劑（較不易形成乙醯化結晶尿，但過敏與免疫反應風險高）及 procainamide。</td></tr>
+<tr><td>多數哺乳動物</td><td>胺基酸結合（amino acid conjugation，如甘胺酸結合）</td><td>普遍存在（例如水楊酸結合甘胺酸形成水楊尿酸），非豬隻特異性易飽和途徑。</td></tr>
+</tbody>
+</table>
+</section>
+
+<!-- ===================================================== -->
+<section id="cn-ch2">
+<h2>第2章　藥效學、受體拮抗與酵素作用標的</h2>
+
+<h3>2.1 藥物拮抗之分類</h3>
+<p>當一種藥物減弱或消除另一種藥物的藥理效應時，稱為<strong>藥物拮抗（drug antagonism）</strong>，依作用層級分為四大類：</p>
+<table>
+<thead>
+<tr><th>拮抗類型</th><th>作用機轉</th><th>獸醫藥理經典範例</th></tr>
+</thead>
+<tbody>
+<tr><td><strong>受體拮抗（receptor antagonism）</strong></td><td>拮抗劑與致效劑競爭或不可逆結合<strong>同一受體</strong>，阻斷致效劑活化受體</td><td><strong>Epinephrine</strong>（活化 β<sub>1</sub> 受體增加心輸出量與升壓）與 <strong>propranolol</strong>（競爭性阻斷 β 受體降低血壓）；atropine 拮抗 acetylcholine；naloxone 拮抗 morphine。</td></tr>
+<tr><td><strong>生理拮抗（physiologic / functional antagonism）</strong></td><td>兩藥物各自作用於<strong>完全不同的受體或生理系統</strong>，產生方向相反之生理效應</td><td>Epinephrine（活化血管 α<sub>1</sub> 收縮升壓、β<sub>2</sub> 擴張氣管）拮抗 histamine（活化 H<sub>1</sub> 擴張血管降壓、收縮氣管）；insulin 降血糖拮抗 glucagon 升血糖。</td></tr>
+<tr><td><strong>化學拮抗（chemical antagonism）</strong></td><td>不經由受體，兩者直接發生<strong>化學反應或螯合結合</strong>使致效劑失活</td><td>帶正電的 protamine sulfate 中和帶負電的 heparin；CaNa<sub>2</sub>-EDTA 螯合鉛離子；dimercaprol（BAL）螯合砷與汞。</td></tr>
+<tr><td><strong>酵素拮抗／藥動學拮抗</strong></td><td>抑制特定酵素活性，或加速致效劑代謝／排泄使其血中濃度下降</td><td>有機磷抑制乙醯膽鹼酯酶；phenobarbital 誘導 CYP-450 降低 warfarin 血中濃度。</td></tr>
+</tbody>
+</table>
+
+<h3>2.2 酵素作為藥物抑制標的</h3>
+<p>除受體與離子通道外，體內與病原體之關鍵酵素亦是極重要的藥物作用標的，明確區分宿主酵素與病原酵素是掌握各類藥物機轉的基礎：</p>
+<table>
+<thead>
+<tr><th>被抑制之酵素</th><th>來源</th><th>代表藥物</th><th>生化結果與藥理效應</th></tr>
+</thead>
+<tbody>
+<tr><td><strong>環氧合酶（cyclooxygenase, COX）</strong></td><td>宿主細胞</td><td>NSAIDs（aspirin、carprofen、flunixin 等）</td><td>阻斷花生四烯酸轉化為前列腺素（PGs）與血栓素，產生鎮痛、解熱、抗發炎及抗血小板作用。</td></tr>
+<tr><td><strong>第 III 型磷酸二酯酶（PDE-3）</strong></td><td>宿主心肌與血管平滑肌</td><td>Amrinone、milrinone、pimobendan</td><td>減少細胞內 cAMP 分解，促進收縮期鈣離子內流，<strong>增強心肌收縮力（正性肌力）</strong>並擴張周邊血管。</td></tr>
+<tr><td><strong>DNA 旋轉酶（DNA gyrase / topoisomerase II）</strong></td><td>細菌</td><td>氟喹諾酮類（enrofloxacin、marbofloxacin 等）</td><td>干擾細菌染色體超螺旋解開與 DNA 複製轉錄，產生快速濃度依賴性<strong>殺菌作用</strong>。</td></tr>
+<tr><td><strong>β-內醯胺酶（β-lactamase）</strong></td><td>抗藥性細菌</td><td>Clavulanic acid、sulbactam、tazobactam</td><td>防止細菌酵素水解青黴素與頭孢菌素的 β-內醯胺環，藉此增強 β-內醯胺類<strong>抗細菌劑</strong>之藥效（與抗黴菌劑完全無關）。</td></tr>
+</tbody>
+</table>
+</section>
+
+<!-- ===================================================== -->
+<section id="cn-ch3">
+<h2>第3章　自主神經系統與神經肌肉接合處藥理</h2>
+
+<h3>3.1 副交感神經（膽鹼性）藥理</h3>
+<p>副交感神經節後神經元釋放乙醯膽鹼（acetylcholine, ACh），作用於標的器官的<strong>蕈毒鹼性受體（muscarinic receptors, M<sub>1</sub>–M<sub>5</sub>）</strong>。擬副交感神經藥可依是否直接結合受體分為直接作用型與間接作用型：</p>
+<table>
+<thead>
+<tr><th>類別</th><th>代表藥物</th><th>作用機轉與臨床應用</th></tr>
+</thead>
+<tbody>
+<tr><td><strong>直接作用型蕈毒鹼性致效劑</strong></td><td><strong>Bethanechol</strong>、pilocarpine、carbachol</td><td>投予後<strong>直接結合並活化蕈毒鹼受體</strong>（主要為 M<sub>3</sub>）。Bethanechol 因具 β-甲基而不被 AChE 水解且無尼古丁作用，臨床用於刺激膀胱逼尿肌收縮治療膀胱無力性尿瀦留，及促進胃腸蠕動。</td></tr>
+<tr><td><strong>間接作用型擬膽鹼藥（可逆性 AChE 抑制劑）</strong></td><td><strong>Neostigmine</strong>、physostigmine、pyridostigmine、edrophonium</td><td>抑制乙醯膽鹼酯酶分解內源性 ACh，間接增加突觸間隙 ACh 濃度（非直接結合受體）。用於治療重症肌無力、逆轉競爭性神經肌肉阻斷劑。</td></tr>
+<tr><td><strong>間接作用型擬膽鹼藥（不可逆性 AChE 抑制劑）</strong></td><td><strong>Echothiophate</strong>（有機磷類）</td><td>與 AChE 共價磷酸化結合產生長效不可逆抑制，臨床用於治療青光眼縮瞳降眼壓。</td></tr>
+<tr><td><strong>蕈毒鹼性受體拮抗劑（抗膽鹼藥）</strong></td><td>Atropine、<strong>hyoscyamine</strong>（阿托品左旋異構物）、scopolamine、glycopyrrolate、<strong>propantheline</strong>（四級銨）</td><td>競爭性阻斷 M 受體，減少分泌、解除支氣管與胃腸痙攣、加速心跳（抗迷走神經）及散瞳。Propantheline 為四級銨，不入腦，用於腸道解痙與急迫性尿失禁。</td></tr>
+</tbody>
+</table>
+
+<h3>3.2 交感神經致效劑（腎上腺素性受體致效劑）</h3>
+<p>交感神經受體分為 α<sub>1</sub>（G<sub>q</sub>，血管與虹膜輻射肌及內尿道括約肌收縮）、α<sub>2</sub>（G<sub>i</sub>，突觸前負回饋抑制正腎上腺素釋放、中樞鎮靜止痛、抑制胰島素分泌）、β<sub>1</sub>（G<sub>s</sub>，增加心率、心肌收縮力與傳導速度、腎素釋放）及 β<sub>2</sub>（G<sub>s</sub>，支氣管、子宮與骨骼肌血管平滑肌舒張、促進肝醣分解）。</p>
+<table>
+<thead>
+<tr><th>選擇性</th><th>代表藥物</th><th>作用機轉與主要臨床用途</th></tr>
+</thead>
+<tbody>
+<tr><td><strong>選擇性 α<sub>1</sub> 致效劑</strong></td><td><strong>Phenylephrine</strong>、metaraminol（兼促 NE 釋放）</td><td>直接活化血管平滑肌 α<sub>1</sub> 受體引起小動脈收縮與血壓上升；臨床用於麻醉低血壓升壓、<strong>鼻黏膜解充血劑</strong>及眼科散瞳（不影響睫狀肌調節）。</td></tr>
+<tr><td><strong>選擇性 α<sub>2</sub> 致效劑</strong></td><td>Xylazine、medetomidine、dexmedetomidine、detomidine</td><td>活化中樞藍斑核 α<sub>2</sub> 受體產生強效鎮靜、鎮痛與骨骼肌鬆弛；初期可活化周邊血管突觸後 α<sub>2</sub> 引起短暫高血壓與反射性心搏過緩。</td></tr>
+<tr><td><strong>選擇性 β<sub>1</sub> 致效劑</strong></td><td><strong>Dobutamine</strong></td><td>強效增強心肌收縮力（正性肌力）且對心率與血管阻力影響較小，用於急性心因性休克與麻醉低血壓支持。</td></tr>
+<tr><td><strong>選擇性 β<sub>2</sub> 致效劑</strong></td><td><strong>Salmeterol</strong>（長效）、<strong>albuterol</strong>（salbutamol，短效）、terbutaline、clenbuterol</td><td>活化支氣管平滑肌 β<sub>2</sub> 受體增加細胞內 cAMP，舒張支氣管平滑肌並抑制肥大細胞釋放介質，治療氣喘與馬反覆性氣道阻塞（RAO）。</td></tr>
+<tr><td><strong>非選擇性 β 致效劑</strong></td><td><strong>Isoproterenol</strong></td><td>同時活化 β<sub>1</sub> 與 β<sub>2</sub>，具強效氣管擴張與加速心率（治療嚴重房室傳導阻滯）作用，但易誘發心搏過速與心律不整。</td></tr>
+</tbody>
+</table>
+
+<h3>3.3 交感神經拮抗劑與交感神經元阻斷劑</h3>
+<p>依受體亞型選擇性不同，腎上腺素性受體拮抗劑在心血管、泌尿道與麻醉逆轉領域各有專一適應症：</p>
+<table>
+<thead>
+<tr><th>分類</th><th>代表藥物</th><th>藥理機制與核心臨床應用</th></tr>
+</thead>
+<tbody>
+<tr><td><strong>選擇性 α<sub>1</sub> 拮抗劑</strong></td><td><strong>Prazosin</strong>、terazosin</td><td>阻斷血管平滑肌 α<sub>1</sub> 受體，同時擴張小動脈（降低後負荷 afterload）與靜脈（降低前負荷 preload），減輕左心室射血阻力，臨床口服可用於<strong>增加鬱血性心衰竭之心輸出量</strong>、降高血壓，以及鬆弛內尿道括約肌治療犬貓機能性尿道阻塞。不興奮中樞，亦無鎮靜肌鬆或促進脂解（β<sub>3</sub> 受體媒介）作用。</td></tr>
+<tr><td><strong>非選擇性不可逆 α 拮抗劑</strong></td><td><strong>Phenoxybenzamine</strong></td><td>共價不可逆阻斷 α<sub>1</sub> 與 α<sub>2</sub> 受體，作用持久，用於嗜鉻細胞瘤術前控制高血壓及犬貓尿道括約肌痙攣。</td></tr>
+<tr><td><strong>選擇性 α<sub>2</sub> 拮抗劑</strong></td><td><strong>Atipamezole</strong>、yohimbine、tolazoline</td><td>專一性逆轉 α<sub>2</sub> 致效劑（dexmedetomidine、xylazine）的鎮靜與心血管抑制。阻斷突觸前 α<sub>2</sub> 自體受體會促進正腎上腺素釋放，可能引起心搏過速。</td></tr>
+<tr><td><strong>選擇性 β<sub>1</sub> 拮抗劑（心臟選擇性）</strong></td><td><strong>Atenolol</strong>、metoprolol、esmolol</td><td>選擇性阻斷心臟 β<sub>1</sub> 受體，減慢心率、降低心肌收縮力與耗氧量；用於貓肥大性心肌病（HCM）、室上性頻脈、高血壓，以及改善<strong>長期使用利尿劑後因血壓下降引發壓力感受器反射（baroreceptor reflex）交感興奮所致之心律不整</strong>。對支氣管 β<sub>2</sub> 影響小，較不易誘發氣喘。</td></tr>
+<tr><td><strong>非選擇性 β 拮抗劑</strong></td><td><strong>Propranolol</strong>、timolol</td><td>同時阻斷 β<sub>1</sub> 與 β<sub>2</sub> 受體；阻斷支氣管 β<sub>2</sub> 會使副交感收縮佔優勢而<strong>誘發支氣管收縮</strong>，禁用於氣喘患畜。</td></tr>
+<tr><td><strong>交感神經節後神經元阻斷劑</strong></td><td><strong>Bretylium</strong></td><td>進入交感神經末梢抑制正腎上腺素釋放，並具延長動作電位之第 III 類抗心律不整活性。</td></tr>
+</tbody>
+</table>
+<p>在長期使用利尿劑導致血容積下降與低血壓性反射心律不整時，切忌選用 α<sub>1</sub> 阻斷劑（進一步降壓加重反射）或 α<sub>2</sub> 阻斷劑（增加正腎上腺素釋放惡化心搏過速），而應選用直接抑制心臟交感刺激的 <strong>β<sub>1</sub> 阻斷劑</strong>（β<sub>2</sub> 阻斷劑亦非心臟調控主體）。</p>
+
+<h3>3.4 競爭性神經肌肉阻斷劑與解毒機轉</h3>
+<p><strong>競爭性（非去極化）神經肌肉阻斷劑（competitive / non-depolarizing neuromuscular blocking agents）</strong>為具四級銨結構的肌肉鬆弛劑，與乙醯膽鹼競爭結合骨骼肌運動終板（motor end-plate）上的<strong>尼古丁型乙醯膽鹼受體（N<sub>m</sub>）</strong>，阻止終板去極化而引起弛緩性肌肉麻痺，用於外科手術輔助肌鬆與機械通氣控制（本身無鎮痛或麻醉作用，必須配合全身麻醉）。</p>
+<table>
+<thead>
+<tr><th>代表藥物</th><th>化學與藥理特色</th><th>組織胺釋放與心血管效應</th></tr>
+</thead>
+<tbody>
+<tr><td><strong>Tubocurarine（d-tubocurarine）</strong></td><td>原型天然箭毒生物鹼，具四級銨結構（口服不吸收）</td><td>在<strong>犬、貓與人類皆極易直接去顆粒活化肥大細胞，大量釋放組織胺（histamine）</strong>，誘發支氣管痙攣、分泌增加與嚴重低血壓（犬特別敏感）。</td></tr>
+<tr><td><strong>Pancuronium</strong></td><td>長效類固醇結構非去極化阻斷劑，主經腎排除</td><td>不顯著釋放組織胺，但具輕微類阿托品（vagolytic，阻斷心臟 M<sub>2</sub> 受體）作用，引起<strong>心跳速率輕微增加</strong>與血壓微升。</td></tr>
+<tr><td><strong>Atracurium</strong></td><td>中效苄基異喹啉類，經由不依賴肝腎的霍夫曼消除（Hofmann elimination）降解</td><td>快速大劑量靜脈推注時<strong>可誘發組織胺釋放</strong>，造成暫時性低血壓與皮膚潮紅。</td></tr>
+<tr><td><strong>Vecuronium</strong></td><td>中效類固醇結構阻斷劑，主經肝膽排除</td><td>具專一競爭乙醯膽鹼 N<sub>m</sub> 受體作用，幾乎不誘發組織胺釋放，對心率與血壓影響極小，心血管穩定性最佳。</td></tr>
+</tbody>
+</table>
+<p><strong>競爭性神經肌肉阻斷劑中毒之解毒機轉</strong>：因其與 ACh 屬於可逆競爭性結合，故標準解毒劑為<strong>可逆性乙醯膽鹼酯酶抑制劑（acetylcholinesterase inhibitors）</strong>，如 <strong>neostigmine</strong>、edrophonium 或 pyridostigmine。此類藥物抑制突觸間隙 AChE 水解，使 ACh 濃度倍增並將阻斷劑自 N<sub>m</sub> 受體置換下來，迅速恢復肌肉收縮（臨床須同時給予 atropine 或 glycopyrrolate 阻斷過量 ACh 引起的蕈毒鹼性心搏過緩與流涎）。單胺氧化酶抑制劑（MAO inhibitors，作用於多巴胺、NE、5-HT）、兒茶酚-O-甲基轉移酶抑制劑（COMT inhibitors，作用於兒茶酚胺）與環氧合酶抑制劑（COX inhibitors，NSAIDs）均不影響運動終板 ACh 濃度，無法拮抗神經肌肉阻斷。</p>
+</section>
+
+<!-- ===================================================== -->
+<section id="cn-ch4">
+<h2>第4章　吸入與注射麻醉藥、類鴉片與專一拮抗劑</h2>
+
+<h3>4.1 吸入性麻醉劑之生物轉化與肝腎疾病選藥</h3>
+<p>動物患有肝臟或腎臟功能不全時，麻醉劑的選擇首重「極低的肝臟代謝率」、「不產生腎毒性代謝物」以及「良好維持肝腎微循環血流」。吸入性麻醉劑因絕大部分經由肺臟呼出排除，普遍優於高度依賴肝臟代謝與腎臟排除的注射性巴比妥類麻醉劑（如 <strong>pentobarbital</strong>，於肝腎疾病動物會造成嚴重代謝延遲與甦醒過慢）。</p>
+<table>
+<thead>
+<tr><th>麻醉藥物</th><th>肝臟生物轉化率</th><th>器官毒性與肝腎病患適用性</th></tr>
+</thead>
+<tbody>
+<tr><td><strong>Isoflurane</strong>（以及 sevoflurane）</td><td>極低（僅約 <strong>0.2%</strong>）</td><td>超過 99% 以原型氣體由肺呼出，幾乎不產無機氟離子，維持肝動脈與腎臟血流佳，不致心肌兒茶酚胺敏感化，<strong>最適合用於肝、腎疾病動物之麻醉</strong>。</td></tr>
+<tr><td><strong>Halothane</strong></td><td>中等（約 <strong>15%～20%</strong>）</td><td>肝臟代謝物（三氟乙醯氯）可引發免疫媒介性氟烷性肝炎；顯著降低心輸出量與肝腎血流，且高度使心肌對兒茶酚胺敏感化易致心律不整。</td></tr>
+<tr><td><strong>Methoxyflurane</strong></td><td>極高（約 <strong>50% 以上</strong>）</td><td>經肝臟代謝釋出大量<strong>無機氟離子（F<sup>−</sup>）</strong>與草酸，直接損傷腎小管造成高輸出性腎衰竭（fluoride nephrotoxicity），對腎臟毒性最劇，已淘汰。</td></tr>
+<tr><td><strong>Pentobarbital</strong>（注射型巴比妥類）</td><td>極高（主要經肝 CYP 代謝、腎排泄）</td><td>肝腎功能障礙時清除率劇降，極易麻醉過深、低體溫與長時間昏迷不醒，應避免使用。</td></tr>
+</tbody>
+</table>
+
+<h3>4.2 麻醉保定藥與專一性受體逆轉拮抗劑</h3>
+<p>獸醫臨床與野生動物保定高度依賴可逆性麻醉方案，熟記各類中樞抑制藥物的專一性拮抗劑是急救與安全甦醒的關鍵：</p>
+<table>
+<thead>
+<tr><th>麻醉／保定／鎮痛藥物</th><th>藥理類別與特性</th><th>專一性受體拮抗劑</th></tr>
+</thead>
+<tbody>
+<tr><td><strong>Etorphine（M99）</strong></td><td>超強效類鴉片受體致效劑（效價約為嗎啡的 1,000～10,000 倍），廣泛用於大型野生動物（犀牛、大象、鹿科）遠距吹箭保定；極強呼吸抑制且對人類極度危險</td><td><strong>Diprenorphine（M50-50，商品名 Revivon）</strong>：專一性強效類鴉片拮抗劑，與含 etorphine 之製劑（Immobilon）成對使用以迅速逆轉麻醉。</td></tr>
+<tr><td>Morphine、<strong>methadone</strong>、meperidine、hydromorphone</td><td>臨床常用純 μ-類鴉片受體致效劑（methadone 兼拮抗 NMDA 受體）</td><td><strong>Naloxone</strong>（純類鴉片受體拮抗劑，用於逆轉呼吸抑制與鎮靜，本身無鎮咳作用）；naltrexone（長效）。</td></tr>
+<tr><td><strong>Diazepam</strong>、midazolam</td><td>苯二氮平類（benzodiazepines），正向異位調節 GABA<sub>A</sub> 受體</td><td><strong>Flumazenil</strong>（競爭性拮抗 GABA<sub>A</sub> 受體上之苯二氮平結合位點）。</td></tr>
+<tr><td><strong>Xylazine</strong>、medetomidine、dexmedetomidine</td><td>α<sub>2</sub>-腎上腺素性受體致效劑</td><td><strong>Atipamezole</strong>（對 dexmedetomidine/medetomidine 選擇性最高）、<strong>yohimbine</strong>、<strong>tolazoline</strong>（反芻獸常用）。</td></tr>
+<tr><td><strong>Ketamine</strong>、tiletamine</td><td>解離性麻醉劑（非競爭性 NMDA 受體拮抗劑）</td><td><strong>無專一性受體逆轉拮抗劑</strong>（僅能依賴肝代謝與腎排泄自然甦醒）。</td></tr>
+</tbody>
+</table>
+</section>
+
+<!-- ===================================================== -->
+<section id="cn-ch5">
+<h2>第5章　心血管與血液系統藥理</h2>
+
+<h3>5.1 鬱血性心衰竭藥物：正性肌力劑與血管擴張劑</h3>
+<p>鬱血性心衰竭（congestive heart failure, CHF）的核心病理生理在於心肌泵血能力下降、全身血管阻力升高與體液滯留。藥物治療分為增強心肌收縮力（正性肌力藥）、減輕心臟前／後負荷（血管擴張劑與利尿劑）及抑制神經內分泌過度活化（ACEI、β 阻斷劑）。</p>
+<table>
+<thead>
+<tr><th>藥物</th><th>藥理分類與機轉</th><th>主要血流動力學效應</th></tr>
+</thead>
+<tbody>
+<tr><td><strong>Amrinone</strong>（現稱 inamrinone）、milrinone、pimobendan</td><td><strong>第 III 型磷酸二酯酶（PDE-3）抑制劑</strong>（強心擴血管劑 inodilators）</td><td>抑制心肌細胞 PDE-3 減少 cAMP 水解，活化蛋白激酶 A 增加收縮期 Ca<sup>2+</sup> 內流，<strong>直接加強鬱血性心衰竭之心肌收縮力量</strong>；同時增加血管平滑肌 cAMP 產生動靜脈擴張（pimobendan 另具肌鈣蛋白 C 鈣增敏作用）。</td></tr>
+<tr><td><strong>Hydralazine</strong></td><td>直接作用型小動脈平滑肌擴張劑</td><td>降低全身血管阻力與心臟後負荷（afterload），有效減輕二尖瓣逆流，但<strong>不具直接正性肌力作用</strong>。</td></tr>
+<tr><td><strong>Nitroglycerin</strong>（硝酸甘油）</td><td>一氧化氮（NO）供體，活化鳥苷酸環化酶升高 cGMP</td><td>主要擴張全身靜脈系統（容量血管），降低靜脈回流壓力與心臟前負荷（preload），減輕急性肺水腫，<strong>無直接強心作用</strong>。</td></tr>
+<tr><td><strong>Prazosin</strong></td><td>選擇性 α<sub>1</sub>-腎上腺素性受體拮抗劑</td><td>混合動靜脈擴張劑，同時降前後負荷而間接增加心輸出量。</td></tr>
+<tr><td><strong>Doxapram</strong>（鑑別干擾藥）</td><td>中樞呼吸興奮劑（刺激頸動脈體化學感受器與延腦呼吸中樞）</td><td>用於新生動物窒息或麻醉後呼吸抑制急救，並非心衰竭強心藥。</td></tr>
+</tbody>
+</table>
+
+<h3>5.2 抗心律不整藥物與 Lidocaine 之電生理機轉</h3>
+<p>抗心律不整藥依 Vaughan Williams 分類法分為四大類，各自針對心肌動作電位的不同離子通道或受體調控：</p>
+<table>
+<thead>
+<tr><th>分類</th><th>主要離子通道／受體機轉</th><th>對動作電位期間（APD）影響</th><th>代表藥物與主要適應症</th></tr>
+</thead>
+<tbody>
+<tr><td>Class Ia</td><td>中度阻斷快速 Na<sup>+</sup> 通道，並部分阻斷 K<sup>+</sup> 通道</td><td>延長 APD 與有效不反應期（ERP）</td><td>Quinidine、procainamide（室上性與心室性心律不整）</td></tr>
+<tr><td><strong>Class Ib</strong></td><td>弱度／選擇性阻斷<strong>去極化或受損缺血心肌之快速 Na<sup>+</sup> 通道</strong>（減少平台期微量鈉內流並加速第 3 期鉀外流再極化）</td><td><strong>縮短心肌動作電位期間（APD）</strong>（APD 縮短幅度大於 ERP，使 ERP/APD 比值相對延長）</td><td><strong>Lidocaine</strong>（犬心室性期外收縮 VPCs、心室頻脈首選；貓對其神經毒性敏感須慎用）、mexiletine、phenytoin</td></tr>
+<tr><td>Class Ic</td><td>強力阻斷快速 Na<sup>+</sup> 通道</td><td>對 APD 影響極微，顯著減慢傳導</td><td>Flecainide、propafenone</td></tr>
+<tr><td>Class II</td><td>阻斷心臟 β<sub>1</sub>-腎上腺素性受體</td><td>減慢竇房結第 4 期自發去極化與房室結傳導</td><td><strong>Atenolol</strong>、propranolol、esmolol（室上性頻脈、交感興奮／利尿劑反射性心律不整）</td></tr>
+<tr><td>Class III</td><td>阻斷外向 K<sup>+</sup> 通道</td><td>顯著延長 APD 與 ERP</td><td>Sotalol（兼 β 阻斷）、amiodarone、bretylium</td></tr>
+<tr><td>Class IV</td><td>阻斷慢速 L 型 <strong>Ca<sup>2+</sup> 離子通道</strong></td><td>減慢竇房結與房室結傳導</td><td>Diltiazem、verapamil（心房顫動心室率控制、室上性頻脈）</td></tr>
+</tbody>
+</table>
+<p>整理 <strong>lidocaine</strong> 抗心律不整機轉時，應特別辨別：其核心特徵為「選擇性抑制受損心肌鈉通道並<strong>縮短心肌動作電位期間（APD）</strong>」，而非阻斷鈣通道（屬 Class IV），亦非增加迷走神經張力（強心配醣體 digoxin 的機轉之一）。</p>
+
+<h3>5.3 抗凝血劑（肝素類）與腎性貧血治療藥物</h3>
+<p><strong>低分子量肝素（low-molecular-weight heparin, LMWH）</strong>是由傳統未分級肝素（unfractionated heparin, UFH，分子量約 12,000～15,000 Da）經化學或酵素解聚製成的短鏈多醣（分子量約 4,000～5,000 Da），代表藥物為 <strong>enoxaparin</strong> 與 dalteparin。</p>
+<table>
+<thead>
+<tr><th>特性</th><th>未分級肝素（UFH）</th><th>低分子量肝素（LMWH，如 Enoxaparin）</th></tr>
+</thead>
+<tbody>
+<tr><td>抗凝血機轉</td><td>長鏈五醣以上結構可同時結合抗凝血酶 III（AT-III）並形成三元複合體橋接凝血酶（Factor IIa）</td><td>短鏈雖含結合 AT-III 之五醣序列，但鏈長不足以同時橋接凝血酶（Factor IIa）</td></tr>
+<tr><td>主要抑制之凝血因子</td><td>同等強度抑制 Factor IIa 與 Factor Xa（抗 Xa：抗 IIa ≈ 1：1）</td><td><strong>高度選擇性抑制活化的第 X 凝血因子（Factor Xa）</strong>（抗 Xa：抗 IIa ≈ 3：1～4：1；對 IIa、IX、XI 抑制力遠弱）</td></tr>
+<tr><td>臨床優勢與用途</td><td>半衰期短，須監測 aPTT，出血風險高；可用 protamine sulfate 完全逆轉</td><td>皮下注射生體可用率與半衰期佳、劑量反應可預測、出血風險較低，廣泛用於貓主動脈血栓栓塞（FATE）與犬高凝血狀態血栓預防</td></tr>
+</tbody>
+</table>
+<p><strong>末期慢性腎臟疾病（CKD）之貧血治療</strong>：腎臟皮質管周間質細胞（peritubular interstitial cells）在組織缺氧刺激下分泌<strong>紅血球生成素（erythropoietin, EPO）</strong>，作用於骨髓紅血球前驅細胞（CFU-E）促進其增殖分化。末期腎病患畜因腎實質嚴重纖維化導致內源性 EPO 嚴重不足，出現正球性正色素性非再生性貧血，必須定期皮下注射基因重組 <strong>erythropoietin</strong>（epoetin alfa 或長效且較不易誘發抗體的 darbepoetin alfa）。相較之下，硫酸亞鐵（ferric / ferrous sulfate）僅於 EPO 刺激骨髓造血加速耗盡鐵質儲備時作為輔助補充；vitamin K 專用於治療香豆素滅鼠藥中毒或膽道阻塞所致的凝血因子（II、VII、IX、X）缺乏出血；vitamin B<sub>12</sub>（cyanocobalamin）則用於治療迴腸吸收不良或外分泌胰臟功能不全（EPI）所致的巨母紅血球性貧血。</p>
+</section>
+
+<!-- ===================================================== -->
+<section id="cn-ch6">
+<h2>第6章　利尿劑、電解質與酸鹼平衡藥理</h2>
+
+<h3>6.1 利尿劑作用部位、鈣鉀排泄與酸鹼效應</h3>
+<p>利尿劑藉抑制腎元不同節段的離子再吸收增加尿液排出，同時深刻影響血鈣、血鉀與體內酸鹼平衡，臨床選藥須精準掌握各類差異：</p>
+<table>
+<thead>
+<tr><th>類別與代表藥</th><th>腎元作用部位與標的</th><th>尿鈣排泄</th><th>血鉀變化</th><th>酸鹼平衡效應</th></tr>
+</thead>
+<tbody>
+<tr><td><strong>碳酸酐酶抑制劑</strong><br>（<strong>acetazolamide</strong>）</td><td>近端腎小管：抑制細胞內與刷狀緣碳酸酐酶，阻斷 HCO<sub>3</sub><sup>−</sup> 再吸收</td><td>略增（鹼性尿易致磷酸鈣結石）</td><td>↓（排鉀）</td><td>大量排出 HCO<sub>3</sub><sup>−</sup> 產生鹼性尿，引發高氯性代謝性酸中毒，為<strong>最典型兼具利尿與矯正代謝性鹼中毒</strong>之藥物（亦用於降眼壓）</td></tr>
+<tr><td><strong>亨利氏環利尿劑</strong><br>（<strong>furosemide</strong>、<strong>ethacrynic acid</strong>、torsemide）</td><td>亨利氏環粗上升支：抑制管腔側 Na<sup>+</sup>/K<sup>+</sup>/2Cl<sup>−</sup> 共同運輸蛋白（NKCC2）</td><td><strong>↑↑（大幅增加尿鈣排泄）</strong>，可致低血鈣</td><td><strong>↓↓（強力排鉀，具抗高血鉀特性）</strong></td><td>增加遠端鈉負荷與醛固酮活性，促進排 H<sup>+</sup> 與排 K<sup>+</sup>，<strong>誘發或加重代謝性鹼中毒</strong></td></tr>
+<tr><td><strong>Thiazide 類</strong><br>（<strong>hydrochlorothiazide</strong>、chlorothiazide）</td><td><strong>前部遠曲小管</strong>：抑制管腔側 Na<sup>+</sup>/Cl<sup>−</sup> 共同運輸蛋白（NCC）</td><td><strong>↓↓（增加遠曲小管鈣再吸收、降低尿鈣排泄）</strong></td><td><strong>↓（排鉀，具抗高血鉀特性）</strong></td><td>輕度誘發代謝性鹼中毒</td></tr>
+<tr><td><strong>保鉀型利尿劑</strong><br>（<strong>spironolactone</strong>、<strong>amiloride</strong>、<strong>triamterene</strong>）</td><td>遠曲小管後段與集尿管：spironolactone 競爭拮抗醛固酮受體；amiloride／triamterene 直接阻斷上皮鈉通道（ENaC）</td><td>無顯著降低尿鈣效應</td><td><strong>↑↑（保鉀升血鉀，不具抗高血鉀特性）</strong></td><td>抑制遠端 H<sup>+</sup> 與 K<sup>+</sup> 分泌排泄，產生輕度高血鉀性代謝性酸中毒傾向，因而亦能<strong>矯正利尿劑誘發之低血鉀性代謝性鹼中毒</strong></td></tr>
+</tbody>
+</table>
+<ul>
+<li><strong>預防草酸鈣（calcium oxalate）尿路結石之機轉</strong>：<strong>Hydrochlorothiazide</strong> 抑制前部遠曲小管管腔側 NCC 後，上皮細胞內鈉濃度降低，驅動基底側膜（basolateral membrane）之 Na<sup>+</sup>/Ca<sup>2+</sup> 交換器活性大幅增強，促進管腔鈣離子再吸收並顯著減少尿鈣排泄（hypocalciuric effect），因而可用於治療與預防高尿鈣性草酸鈣結石。反之，furosemide 與 ethacrynic acid 破壞亨利氏環粗上升支管腔正電位，抑制旁細胞路徑鈣再吸收，大幅增加尿鈣排泄。</li>
+<li><strong>高血鉀症（hyperkalemia）之藥物處置</strong>：治療急性高血鉀症可採靜脈注射 <strong>insulin</strong>（搭配葡萄糖，活化細胞膜 Na<sup>+</sup>/K<sup>+</sup>-ATPase 將胞外鉀迅速移入骨骼肌與肝細胞內），或利用排鉀利尿劑（<strong>furosemide</strong>、<strong>hydrochlorothiazide</strong>）促進腎臟排鉀。相對地，保鉀型利尿劑 <strong>spironolactone</strong> 會抑制醛固酮依賴性排鉀而升高血鉀，完全不具抗高血鉀特性，且絕對禁用於高血鉀或愛迪生氏病（腎上腺皮質功能低下）患畜。</li>
+<li><strong>兼具利尿與矯正代謝性鹼中毒之藥物</strong>：教科書最典型代表為 <strong>acetazolamide</strong>（直接阻斷近端重碳酸根再吸收，排鹼性尿）；此外，保鉀型利尿劑 <strong>amiloride</strong> 與 <strong>spironolactone</strong> 在發揮利尿作用的同時抑制集尿管對 H<sup>+</sup> 與 K<sup>+</sup> 的分泌，亦有助於矯正低血鉀性代謝性鹼中毒（相較之下 furosemide 則會惡化代謝性鹼中毒）。</li>
+</ul>
+
+<h3>6.2 尿液酸化劑：氯化銨（Ammonium Chloride）</h3>
+<p><strong>Ammonium chloride（NH<sub>4</sub>Cl）</strong>口服吸收後，在肝臟經尿素循環轉化為尿素（urea）並釋出鹽酸（HCl），其多餘的 H<sup>+</sup> 與 Cl<sup>−</sup> 經腎臟排泄，產生三項主要臨床藥理作用：</p>
+<ol>
+<li><strong>酸化尿液（urinary acidification）</strong>：增加腎臟淨酸排泄降低尿液 pH，用於溶解及預防鹼性磷酸銨鎂（struvite）尿路結石，並利用離子捕捉加速弱鹼性毒物（如安非他命、番木鱉鹼）由尿液排除。</li>
+<li><strong>利尿作用</strong>：過量 Cl<sup>−</sup> 與伴隨陽離子排出時帶走水分，產生短暫滲透性利尿效果（連續使用數日後因腎臟代償產氨而耐受）。</li>
+<li><strong>祛痰作用（expectorant）</strong>：口服刺激胃黏膜迷走神經末梢，經胃－肺反射促使支氣管黏膜腺體分泌較稀薄之漿液，幫助排痰。</li>
+</ol>
+<p>由於氯化銨對胃黏膜具有強烈刺激性，高劑量或空腹投藥極易引發噁心與<strong>催吐</strong>副作用，絕不具止吐作用（且禁用於肝衰竭患畜以免引發高血氨肝性腦病，亦禁用於代謝性酸中毒患畜）。</p>
+</section>
+
+<!-- ===================================================== -->
+<section id="cn-ch7">
+<h2>第7章　消化道藥理</h2>
+
+<h3>7.1 胃酸抑制劑與胃黏膜保護劑</h3>
+<p>胃黏膜防禦機制依賴黏液－重碳酸根屏障、充足黏膜微循環血流與上皮再生，而胃酸（HCl）由胃壁細胞（parietal cells）頂端膜上的質子幫浦（H<sup>+</sup>/K<sup>+</sup>-ATPase）分泌，受組織胺（H<sub>2</sub>）、乙醯膽鹼（M<sub>3</sub>）與胃泌素（CCK<sub>2</sub>）共同刺激，並受前列腺素 E（PGE）抑制。</p>
+<table>
+<thead>
+<tr><th>藥物</th><th>分類與機轉</th><th>藥物動力學與交互作用特徵</th></tr>
+</thead>
+<tbody>
+<tr><td><strong>Omeprazole</strong>（以及 pantoprazole、esomeprazole）</td><td>質子幫浦抑制劑（PPI），不可逆共價抑制 H<sup>+</sup>/K<sup>+</sup>-ATPase</td><td>本身為弱鹼性親脂無活性前驅藥，經血進入胃壁細胞後以離子捕捉<strong>累積於極端強酸（pH &lt; 1）的胃壁細胞分泌小管中</strong>，經酸催化轉化為活性次磺醯胺（sulfenamide）陽離子與質子幫浦半胱胺酸形成雙硫鍵；重複給藥 3～5 日後達最大抑酸效能。</td></tr>
+<tr><td><strong>Cimetidine</strong>、<strong>ranitidine</strong>、<strong>famotidine</strong></td><td>組織胺 H<sub>2</sub> 受體拮抗劑，可逆競爭性阻斷壁細胞基底膜 H<sub>2</sub> 受體</td><td>不進入並累積於壁細胞內。Cimetidine 強效抑制肝臟 CYP-450 並具抗雄性素作用；ranitidine 兼微弱促胃腸動力；famotidine 抑酸效價高且幾乎不干擾 CYP-450（無殺寄生蟲作用）。</td></tr>
+<tr><td><strong>Misoprostol</strong></td><td>合成前列腺素 E<sub>1</sub>（PGE<sub>1</sub>）類似物</td><td>直接結合胃黏膜前列腺素受體，<strong>促進胃黏膜分泌保護性黏液質（mucin）與重碳酸根</strong>、增加黏膜血流並抑制胃酸分泌，專用於預防與治療 <strong>NSAIDs 誘發之胃腸道潰瘍</strong>（半衰期短、不累積；懷孕母畜禁用以免引起流產）。</td></tr>
+<tr><td><strong>Sucralfate</strong>（硫糖鋁）</td><td>蔗糖八硫酸酯之氫氧化鋁複合物，胃黏膜物理保護劑</td><td>口服幾乎不被全身吸收；在酸性胃液（pH &lt; 4）中聚合交聯成帶負電之黏稠糊狀保護膜緊密覆蓋潰瘍面。此物理屏障與所含 <strong>Al<sup>3+</sup> 離子</strong>會廣泛螯合或吸附同時口服的藥物（fluoroquinolones、tetracyclines、digoxin、cimetidine、ketoconazole、levothyroxine），<strong>最易干擾其他口服藥物吸收</strong>，須與其他口服藥間隔至少 2 小時給藥。</td></tr>
+</tbody>
+</table>
+
+<h3>7.2 止吐藥與胃腸道促動力劑</h3>
+<p>嘔吐反射由延腦嘔吐中樞整合，接受來自第四腦室底<strong>化學受體觸發區（chemoreceptor trigger zone, CRTZ，位於血腦障壁外）</strong>、前庭系統（動暈症）、大腦皮質與周邊胃腸迷走神經傳入的訊號。</p>
+<ul>
+<li><strong>Metoclopramide（胃復安）</strong>：屬於苯甲醯胺類，<strong>同時具備中樞與周邊雙重止吐作用</strong>：
+  <ul>
+    <li><strong>中樞作用</strong>：穿透血腦障壁拮抗 CRTZ 的多巴胺 D<sub>2</sub> 受體（高劑量下亦拮抗 5-HT<sub>3</sub> 受體），阻斷循環催吐毒物或藥物觸發之嘔吐訊號（因具中樞 D<sub>2</sub> 拮抗，過量可引起錐體外系症狀與躁動）。</li>
+    <li><strong>周邊作用</strong>：拮抗胃腸道抑制性 D<sub>2</sub> 受體並活化肌間神經叢的 <strong>5-HT<sub>4</sub> 受體</strong>，促進副交感神經末梢釋放 ACh，增強下食道括約肌張力、促進胃竇收縮排空並協調幽門與十二指腸蠕動，防止胃食道逆流與胃滯留嘔吐（機械性胃腸道阻塞或穿孔禁用）。</li>
+    <li>Metoclopramide 不具黏膜保護作用（此屬 sucralfate 或鉍劑），亦不具制酸作用（此屬氫氧化鋁／鎂、碳酸鈣）。</li>
+  </ul>
+</li>
+<li><strong>前庭與動暈症止吐藥</strong>：第一代組織胺 H<sub>1</sub> 受體拮抗劑（兼具中樞抗膽鹼作用）如 <strong>meclizine</strong>、<strong>dimenhydrinate</strong>（diphenhydramine 與 8-chlorotheophylline 之鹽類）與 diphenhydramine，可抑制前庭核傳至嘔吐中樞的訊號，用於犬貓動暈症（motion sickness）與前庭性嘔吐，不具促進胃黏液分泌作用。</li>
+</ul>
+</section>
+
+<!-- ===================================================== -->
+<section id="cn-ch8">
+<h2>第8章　呼吸系統與抗組織胺藥理</h2>
+
+<h3>8.1 中樞性鎮咳藥：麻醉性與非麻醉性鑑別</h3>
+<p>鎮咳藥（antitussives）作用於延腦孤束核咳嗽中樞，提高咳嗽反射閾值，僅適用於無痰、劇烈消耗體力的非生產性乾咳（如犬氣管塌陷或慢性氣管支氣管炎）；若屬大量膿痰之細菌性肺炎則應避免強力鎮咳，以免分泌物滯留氣道惡化感染。</p>
+<table>
+<thead>
+<tr><th>分類</th><th>代表藥物</th><th>機轉與成癮性特徵</th></tr>
+</thead>
+<tbody>
+<tr><td><strong>麻醉性（類鴉片）鎮咳藥（narcotic antitussives）</strong></td><td><strong>Hydrocodone</strong>、codeine、butorphanol</td><td>結合延腦咳嗽中樞之類鴉片受體（μ、κ）強力抑制咳嗽反射；具鎮靜、便祕、呼吸抑制與<strong>藥物成癮性</strong>（屬管制藥品）。Hydrocodone 常用於犬頑固性乾咳。</td></tr>
+<tr><td><strong>非麻醉性鎮咳藥（non-narcotic antitussives）</strong></td><td><strong>Dextromethorphan</strong>、<strong>noscapine</strong></td><td><strong>Dextromethorphan</strong> 為鴉片類生物鹼 levorphanol 之右旋異構物，主要拮抗 NMDA 受體與結合 sigma-1 受體抑制咳嗽中樞，對類鴉片受體幾無親和力，<strong>無鎮痛、無呼吸抑制且不具成癮性</strong>。<strong>Noscapine</strong> 雖萃取自鴉片，亦歸屬非麻醉性中樞鎮咳藥，無成癮與呼吸抑制。</td></tr>
+</tbody>
+</table>
+<p>臨床藥理亦須明確區分易混淆之干擾藥品：<strong>meperidine</strong>（pethidine）為合成 μ-類鴉片鎮痛藥，具成癮性且臨床不用於鎮咳；<strong>naloxone</strong> 為純類鴉片受體拮抗劑，用於逆轉類鴉片過量中毒，不具鎮咳作用；<strong>ipratropium</strong> 為吸入型四級銨抗膽鹼支氣管擴張劑（阻斷 M<sub>3</sub> 受體），非中樞性鎮咳藥。</p>
+
+<h3>8.2 支氣管擴張劑與支氣管收縮禁忌</h3>
+<p>氣道口徑由副交感神經（ACh 作用於 M<sub>3</sub> 受體→G<sub>q</sub>→平滑肌收縮與黏液分泌）與循環兒茶酚胺（作用於 β<sub>2</sub> 受體→G<sub>s</sub>→cAMP 升高→平滑肌舒張）共同拮抗調控。</p>
+<ul>
+<li><strong>具支氣管擴張作用之藥物</strong>：
+  <ul>
+    <li><strong>β-腎上腺素性受體致效劑</strong>：選擇性 β<sub>2</sub> 致效劑（<strong>salmeterol</strong>、albuterol、terbutaline、clenbuterol）與非選擇性 β 致效劑（<strong>isoproterenol</strong>），活化 β<sub>2</sub> 受體升高胞內 cAMP 舒張支氣管。</li>
+    <li><strong>甲基黃嘌呤類（methylxanthines）</strong>：<strong>theophylline</strong>、aminophylline，藉由抑制磷酸二酯酶（PDE）提高胞內 cAMP、拮抗腺苷（adenosine）受體及增強橫膈膜收縮力而擴張支氣管（治療窗窄，過量易致中樞興奮、痙攣與心律不整）。</li>
+    <li><strong>抗膽鹼藥（蕈毒鹼拮抗劑）</strong>：<strong>atropine</strong>、ipratropium，阻斷支氣管平滑肌 M<sub>3</sub> 受體解除迷走神經媒介之支氣管收縮並減少分泌（全身性 atropine 會使分泌物過於黏稠不易排出，長期控制以吸入型 ipratropium 較佳）。</li>
+  </ul>
+</li>
+<li><strong>不具氣管擴張作用反致收縮之藥物</strong>：非選擇性 β-腎上腺素性受體拮抗劑 <strong>propranolol</strong> 同時阻斷心臟 β<sub>1</sub> 與支氣管 β<sub>2</sub> 受體，剝奪交感舒張張力使副交感收縮占優勢，<strong>誘發支氣管收縮與氣道阻力上升</strong>，氣喘或慢性支氣管炎患畜絕對禁用。</li>
+</ul>
+
+<h3>8.3 解充血劑與組織胺 H<sub>1</sub> 受體拮抗劑</h3>
+<p>鼻黏膜與上呼吸道充血水腫的藥物控制分為兩大途徑：</p>
+<ul>
+<li><strong>擬交感神經性解充血劑（sympathomimetic decongestants）</strong>：如 <strong>phenylephrine</strong>（選擇性 α<sub>1</sub> 致效劑）與 pseudoephedrine，直接收縮鼻黏膜微血管平滑肌、減少血流量與組織水腫以緩解鼻塞，<strong>不屬於組織胺 H<sub>1</sub> 受體拮抗劑</strong>。</li>
+<li><strong>組織胺 H<sub>1</sub> 受體拮抗劑（抗組織胺藥）</strong>：競爭性阻斷微血管與感覺神經上的 H<sub>1</sub> 受體，減少過敏性血管擴張、滲出充血與搔癢。獸醫常用之第一代 H<sub>1</sub> 拮抗劑包括：
+  <ul>
+    <li><strong>Chlorpheniramine</strong>（烷基胺類 alkylamine）：犬貓過敏性皮膚炎與上呼吸道過敏充血常用，鎮靜作用較輕。</li>
+    <li><strong>Hydroxyzine</strong>（哌嗪類 piperazine）：體內代謝為第二代抗組織胺 cetirizine，廣泛用於犬貓過敏性搔癢。</li>
+    <li><strong>Dimenhydrinate</strong>（乙醇胺類，含 diphenhydramine）與 <strong>meclizine</strong>（哌嗪類）：兼具顯著抗膽鹼與中樞鎮靜作用，常用於動暈症與過敏反應。</li>
+  </ul>
+</li>
+</ul>
+</section>
+
+<!-- ===================================================== -->
+<section id="cn-ch9">
+<h2>第9章　類花生酸、非類固醇抗發炎藥、內分泌與維生素藥理</h2>
+
+<h3>9.1 前列腺素類與子宮收縮藥（麥角生物鹼）</h3>
+<p>細胞膜磷脂質經磷脂酶 A<sub>2</sub>（PLA<sub>2</sub>）釋出花生四烯酸（arachidonic acid），再經環氧合酶（COX）途徑合成各式前列腺素與血栓素，各亞型在生殖與血管系統的功能截然不同：</p>
+<table>
+<thead>
+<tr><th>類花生酸</th><th>主要來源與生理／藥理功能</th><th>獸醫臨床定位</th></tr>
+</thead>
+<tbody>
+<tr><td><strong>PGF<sub>2α</sub></strong>（天然 dinoprost、合成類似物 cloprostenol）</td><td>強效<strong>溶解黃體（luteolysis）</strong>使黃體素驟降，並直接刺激子宮平滑肌強烈收縮與子宮頸軟化擴張</td><td>獸醫臨床最常用於母豬、母牛與母羊之<strong>催產（同期分娩）</strong>、同期發情、終止妊娠及治療犬貓開放型子宮蓄膿。</td></tr>
+<tr><td><strong>PGE<sub>2</sub></strong>（dinoprostone）</td><td>促進子宮頸成熟與膠原降解、擴張血管與抑制胃酸</td><td>人醫常用於催產引產；獸醫臨床較少作為常規母畜催產主藥（馬匹偶局部用於鬆弛輸卵管或子宮頸）。</td></tr>
+<tr><td><strong>PGD<sub>2</sub></strong></td><td>主要由肥大細胞分泌，參與過敏反應、支氣管收縮與睡眠調節</td><td>不用於臨床催產。</td></tr>
+<tr><td><strong>PGI<sub>2</sub></strong>（prostacyclin，前列環素）</td><td>由血管內皮細胞合成，具強效血管擴張與抑制血小板凝集作用（拮抗血小板 TXA<sub>2</sub>）</td><td>維持微循環暢通，不用於催產。</td></tr>
+</tbody>
+</table>
+<p><strong>麥角生物鹼與其他生殖／內分泌調節藥鑑別</strong>：</p>
+<ul>
+<li><strong>Ergonovine（麥角新鹼 / ergometrine）</strong>：萃取自麥角菌（<em>Claviceps purpurea</em>），主要透過活化子宮與血管平滑肌上的 <strong>α-腎上腺素性受體</strong>（及部分 5-HT<sub>2</sub> 受體）作為部分致效劑，引起<strong>平滑肌強烈且持久之收縮</strong>，臨床專用於控制產後子宮出血與促進產後子宮復舊（胎兒尚未產出前禁用，以免造成子宮破裂或胎兒窒息）。</li>
+<li><strong>Bromocriptine</strong>：雖同為麥角衍生物，但主要為中樞多巴胺 D<sub>2</sub> 受體致效劑，抑制腦下垂體前葉分泌泌乳素（prolactin），用於治療犬假懷孕、終止泌乳及馬庫欣氏症（PPID，現多以 pergolide 取代）。</li>
+<li><strong>Finasteride</strong>：5α-還原酶抑制劑（5α-reductase inhibitor），阻斷睪固酮轉化為活性更強的雙氫睪固酮（DHT），用於治療未絕育公犬之良性前列腺增生（BPH）。</li>
+<li><strong>Flumethasone</strong>：強效合成長效糖皮質素（glucocorticoid），用於抗發炎、抗過敏及與 PGF<sub>2α</sub> 搭配或單獨誘導牛羊分娩，不直接活化 α 受體收縮平滑肌。</li>
+</ul>
+
+<h3>9.2 非類固醇抗發炎藥（NSAIDs）</h3>
+<p>環氧合酶包含結構性表現的 <strong>COX-1</strong>（負責維持胃黏膜血流量與黏液保護、腎絲球入球小動脈擴張與血小板 TXA<sub>2</sub> 凝集）及發炎刺激誘導表現的 <strong>COX-2</strong>（主導發炎部位疼痛、腫脹與發燒，但亦於腎臟皮質與潰瘍癒合期具生理功能）。</p>
+<table>
+<thead>
+<tr><th>代表藥物</th><th>酵素抑制選擇性</th><th>作用特徵、臨床用途與毒性重點</th></tr>
+</thead>
+<tbody>
+<tr><td><strong>Aspirin</strong>（乙醯水楊酸）</td><td>非選擇性 COX-1／COX-2 抑制劑（對 COX-1 抑制力更強）</td><td>藉由乙醯基共價乙醯化血小板 COX-1 之 Ser530 殘基，產生<strong>不可逆性血小板抑制</strong>（成熟血小板無核無法再生酵素，抑制持續約 7～10 天直至血小板更新）。對內臟平滑肌痙攣引起之<strong>腹部絞痛不具效應</strong>（馬腹痛改用 flunixin meglumine）；低劑量可抑制內毒素血症期間過量 TXA<sub>2</sub> 與微血栓形成，可併用於敗血症與內毒素性休克輔助治療。</td></tr>
+<tr><td><strong>Carprofen</strong></td><td><strong>COX-2 選擇性抑制劑</strong>（對 COX-2 之抑制力遠強於 COX-1）</td><td>廣泛用於犬急慢性肌肉骨骼鎮痛、骨關節炎與術後消炎；因保留胃黏膜 COX-1 保護，在犬<strong>極少發生胃腸道潰瘍及出血</strong>；然所有 NSAIDs 均具腎缺血毒性風險，且 carprofen 偶見特異體質性急性肝細胞毒性（特好發於拉布拉多犬），故會增加肝臟與腎臟毒性風險。</td></tr>
+<tr><td><strong>Deracoxib</strong>（以及 firocoxib、robenacoxib）</td><td>高度選擇性 COX-2 抑制劑（coxib 類）</td><td>專一抑制 COX-2，不抑制 5-lipoxygenase，用於犬骨關節炎與術後止痛。</td></tr>
+<tr><td><strong>Phenylbutazone</strong></td><td>傳統非選擇性 COX-1／COX-2 抑制劑</td><td>常用於馬匹肌肉骨骼消炎止痛，不抑制 lipoxygenase；高劑量易致胃潰瘍、右背側結腸炎、腎乳頭壞死及骨髓抑制（於人可致再生不良性貧血，嚴禁用於產食動物）。</td></tr>
+<tr><td><strong>Tepoxalin</strong></td><td><strong>雙重 COX／LOX 抑制劑</strong></td><td>同時抑制環氧合酶（COX-1/2，阻斷前列腺素）與 <strong>5-脂氧合酶（5-lipoxygenase / 5-LOX</strong>，阻斷促炎且誘發嗜中性球浸潤傷胃之白三烯素 leukotrienes，特別是 LTB<sub>4</sub>）。</td></tr>
+</tbody>
+</table>
+
+<h3>9.3 胰島素分泌調控與抗甲狀腺藥物</h3>
+<p><strong>胰島素（insulin）分泌之生理與藥理調控</strong>：血糖升高是刺激胰島 β 細胞分泌胰島素的最主要訊號（經 GLUT2 進入代謝產生 ATP，關閉 ATP 敏感性鉀通道，細胞去極化使 Ca<sup>2+</sup> 內流觸發胞吐；第二代磺醯脲類口服降血糖藥如 <strong>glipizide</strong> 即直接關閉 β 細胞 ATP 敏感性鉀通道促進胰島素分泌，用於治療貓第二型糖尿病）。此外，進食後胃腸道激素（<strong>gastrin</strong>、<strong>secretin</strong>、GLP-1、GIP）透過腸泌素效應（incretin effect）以及鄰近 α 細胞分泌的 <strong>glucagon</strong>（局部旁分泌升高 β 細胞 cAMP）均<strong>促進</strong>胰島素分泌。相對地，於緊迫、運動或低血糖時釋放的 <strong>epinephrine</strong> 直接結合 β 細胞膜上的 <strong>α<sub>2</sub>-腎上腺素性受體</strong>（活化抑制性 G<sub>i</sub> 蛋白、降低 cAMP 並開啟鉀通道致過極化），強力<strong>抑制胰島素分泌</strong>，確保腦部等重要器官的血糖供應。</p>
+<p><strong>抗甲狀腺藥物（antithyroid drugs）</strong>主要用於治療貓甲狀腺功能亢進症（feline hyperthyroidism），屬於硫醯胺類（thioamides），其共同機轉為抑制甲狀腺濾泡上皮的<strong>甲狀腺過氧化酶（thyroid peroxidase, TPO）</strong>，阻斷碘化物氧化、酪胺酸碘化及碘化酪胺酸偶聯形成 T<sub>3</sub> 與 T<sub>4</sub>：</p>
+<ul>
+<li><strong>Methimazole</strong>：貓甲亢內科首選藥物，可口服或經皮（耳翼內側）給藥；不阻斷已合成儲存之甲狀腺素釋放，須數週才見完全療效。</li>
+<li><strong>Carbimazole</strong>：methimazole 的前驅藥（prodrug），吸收後於體內迅速轉化為 methimazole 發揮抗甲狀腺作用，腸胃副作用較輕。</li>
+<li><strong>Propylthiouracil（PTU）</strong>：除抑制 TPO 外，尚能抑制周邊組織 5'-去碘酶阻止 T<sub>4</sub> 轉化為活性 T<sub>3</sub>；但因在貓極易誘發免疫媒介性溶血性貧血與血小板減少症，臨床已少用於貓。</li>
+<li><strong>鑑別干擾藥</strong>：<strong>albendazole</strong> 雖字尾與 methimazole、carbimazole 同為 <em>-azole</em>，實為苯并咪唑類廣效抗寄生蟲藥（結合蟲體 β-微管蛋白），完全不具抗甲狀腺作用。</li>
+</ul>
+
+<h3>9.4 維生素與礦物質缺乏之代表性疾病</h3>
+<table>
+<thead>
+<tr><th>營養素</th><th>主要生理功能</th><th>動物缺乏之經典臨床疾病與表現</th></tr>
+</thead>
+<tbody>
+<tr><td><strong>維生素 D</strong>（calcitriol / 1,25-(OH)<sub>2</sub>D<sub>3</sub>）</td><td>促進小腸鈣磷主動吸收、與副甲狀腺素（PTH）協同動員骨鈣維持血鈣恆定</td><td><strong>牛產後麻痺（乳熱症，parturient paresis / milk fever）</strong>：高產乳牛分娩前後初乳驟耗血鈣，若維生素 D 缺乏或腎臟轉化活性維生素 D<sub>3</sub> 延遲，導致嚴重急性低血鈣與弛緩性麻痺（產前可預防性投予維生素 D<sub>3</sub> 或低鈣日糧啟動 PTH）。幼畜缺乏則致佝僂病。</td></tr>
+<tr><td><strong>維生素 A</strong>（retinol / retinoic acid）</td><td>視覺視紫質合成、上皮細胞分化、胚胎形態發生與性腺類固醇合成</td><td><strong>豬隻缺乏最顯著障礙為繁殖性能（reproductive performance）嚴重受損</strong>：母豬發情異常、受胎率下降、胚胎吸收、流產、死胎、仔豬先天無眼球／小眼球症（anophthalmia / microphthalmia）、顎裂與水腦；公豬生精上皮退化不孕。牛羊缺乏則常見夜盲症、角膜軟化與腦脊髓液壓升高。</td></tr>
+<tr><td><strong>銅（Cu）</strong></td><td>血紅素合成、黑色素合成（酪胺酸酶）、髓鞘形成與膠原交聯</td><td>貧血、被毛褪色（黑牛變紅褐）、骨質疏鬆、新生羔羊地方性共濟失調（swayback）。</td></tr>
+<tr><td><strong>生物素（biotin，維生素 B<sub>7</sub>）</strong></td><td>羧化酶輔酶，維持表皮與角質完整性</td><td>牛豬蹄角質軟化裂縫、白線病、蹄葉炎與皮膚炎。</td></tr>
+</tbody>
+</table>
+</section>
+
+<!-- ===================================================== -->
+<section id="cn-ch10">
+<h2>第10章　抗細菌藥理</h2>
+
+<h3>10.1 β-內醯胺類抗生素：青黴素、頭孢菌素與單環類</h3>
+<p><strong>結構與作用機制</strong>：青黴素類（penicillins）的母核為 <strong>6-胺基青黴烷酸（6-APA）</strong>，由一個四員 <strong>β-內醯胺環（β-lactam ring）</strong>與五員噻唑啶環稠合而成。β-內醯胺環在立體構型上模擬細菌細胞壁胜肽聚醣末端的 D-alanyl-D-alanine，與細菌細胞膜外表面的青黴素結合蛋白（penicillin-binding proteins, PBPs）共價結合，專一性抑制其<strong>轉肽酶（transpeptidase）</strong>活性，阻斷胜肽聚醣相鄰五肽側鏈的交叉連結（cross-linking），同時活化細菌自溶素（autolysins），使處於生長分裂期的細菌因滲透壓破裂死亡（時間依賴性殺菌劑）。</p>
+<p>必須區分其他核酸酵素抑制劑：抑制 DNA gyrase 為氟喹諾酮類；抑制 DNA 依賴性 RNA polymerase 為利福平類（rifampin）；抑制 thymidylate synthase 則為抗代謝藥物 5-FU 或 flucytosine。</p>
+<p><strong>抗藥性與失活位點</strong>：細菌破壞青黴素抗菌活性的最主要機制，是由抗藥性細菌分泌的 <strong>β-內醯胺酶（β-lactamase）</strong>水解裂解 <strong>β-內醯胺環</strong>內的 C–N 鍵，使其開環成為完全無活性的青黴酸（penicilloic acid），而非切割側鏈醯胺鍵、羰基或羧基。臨床併用 β-內醯胺酶抑制劑（如 clavulanic acid＋amoxicillin）可不可逆封鎖該酵素。</p>
+<table>
+<thead>
+<tr><th>青黴素製劑</th><th>給藥途徑與吸收特徵</th><th>有效血中濃度維持時間</th></tr>
+</thead>
+<tbody>
+<tr><td><strong>Benzylpenicillin</strong>（結晶型鈉鹽／鉀鹽 penicillin G）</td><td>靜脈或肌肉注射（不耐胃酸，口服易破壞）；水溶性高、經腎小管主動分泌快速排除</td><td>短效（約 <strong>4～6 小時</strong>；半衰期 30～45 分鐘）</td></tr>
+<tr><td><strong>Procaine penicillin G</strong></td><td>肌肉或皮下注射（嚴禁靜脈注射，以免普魯卡因中毒與栓塞）</td><td>中長效（約 <strong>12～24 小時</strong>）</td></tr>
+<tr><td><strong>Benzathine penicillin G</strong></td><td>難溶性雙苄基乙二胺鹽類，單次深部肌肉注射於肌肉形成緩釋貯庫（嚴禁靜注）</td><td>長效（可維持 <strong>48～72 小時</strong>以上，但血中峰值濃度較低）</td></tr>
+<tr><td><strong>Ampicillin</strong>／Amoxicillin</td><td>廣效胺基青黴素（可口服或注射；一般水溶性製劑短效）</td><td>約 6～8 小時</td></tr>
+<tr><td><strong>Methicillin</strong></td><td>抗青黴素酶窄效青黴素（耐金黃色葡萄球菌 β-內醯胺酶，已停產僅供實驗室檢測 MRSA）</td><td>不具抗原蟲作用</td></tr>
+</tbody>
+</table>
+<p><strong>頭孢菌素類（cephalosporins）之分布與毒性</strong>：</p>
+<ul>
+<li><strong>第一代頭孢菌素</strong>（cephalexin、cefazolin、cephapirin、cefadroxil）對革蘭氏陽性球菌極佳，經吸收後於<strong>尿液</strong>（腎絲球過濾與腎小管分泌高濃縮）、<strong>乳汁</strong>（亦常作牛隻乳房內灌注劑）、皮膚與<strong>皮下軟組織</strong>均有良好分布；但因水溶性高、脂溶性低，即使於腦膜發炎時仍<strong>無法滲透進入腦脊髓液（CSF）</strong>，絕不可用於治療細菌性腦膜炎（細菌性腦膜炎須選能穿透血腦障壁之第三代頭孢菌素如 ceftriaxone、cefotaxime 或 ceftazidime）。</li>
+<li><strong>長時間或高劑量之主要不良反應</strong>：頭孢菌素類雖安全範圍寬廣，但長期（超過 2～4 週）或超高劑量投藥時（特別在犬隻），最典型的全身性不良反應為可逆性<strong>骨髓抑制（bone marrow suppression）</strong>，表現為嗜中性球減少、血小板減少與非再生性貧血，停藥後 1～2 週可逐步恢復。相較之下，腎結晶尿為磺胺劑典型毒性、中樞痙攣見於高劑量青黴素／imipenem／氟喹諾酮類、神經肌肉阻斷見於胺基醣苷類與多黏菌素類。</li>
+</ul>
+<p><strong>單環 β-內醯胺類（monobactam）— Aztreonam</strong>：專一性針對需氧革蘭氏陰性桿菌（包含綠膿桿菌 <em>Pseudomonas aeruginosa</em>，對革蘭氏陽性菌與厭氧菌無效），且與青黴素幾乎無交叉過敏。因分子量小、蛋白結合率低，注射給藥後在腦膜炎時<strong>對腦脊髓液（CSF）穿透力極佳</strong>，遠優於無法入腦的第一代頭孢菌素（cephalexin）、高極性胺基醣苷類（gentamicin）及高度濃縮於巨噬細胞與肺組織但幾乎不入 CSF 的大環內酯類（azithromycin）。</p>
+
+<h3>10.2 磺胺劑與葉酸拮抗劑</h3>
+<p><strong>作用機轉與飼料葉酸拮抗</strong>：哺乳動物直接自食物攝取葉酸，多數病原菌則必須自行利用對胺基苯甲酸（para-aminobenzoic acid, PABA）生合成葉酸。<strong>磺胺劑（sulfonamides）</strong>結構類似 PABA，競爭性抑制細菌的<strong>二氫葉酸合成酶（dihydropteroate synthase）</strong>，阻斷二氫葉酸及下游核酸生合成（抑菌作用）。若<strong>飼料中葉酸添加劑量過高</strong>，或感染病灶壞死膿液中含有大量 PABA、葉酸、胸苷與嘌呤等代謝終產物時，部分病原菌可繞過自身葉酸合成路徑直接利用外源成分，因而顯著<strong>降低磺胺劑的抗菌效果</strong>（胺基醣苷類、林可醯胺類與四環素類皆作用於核糖體蛋白質合成，不受葉酸影響）。</p>
+<p><strong>雙重序列阻斷（sequential blockade）減少抗藥性</strong>：將兩種磺胺劑合併使用（如 sulfathiazole＋sulfaquinoxaline、sulfadiazine＋sulfamethoxazole 或腸道不吸收型 sulfasalazine＋sulfaguanidine），因兩者作用於同一酵素標的，僅能利用個別溶解度獨立性減少結晶尿，<strong>無法延緩細菌抗藥性</strong>。反之，將磺胺劑與二胺基嘧啶類（如 <strong>sulfadiazine＋trimethoprim</strong>，簡稱 TMS／potentiated sulfonamides）併用，分別阻斷細菌葉酸合成路徑上連續的兩個酵素——二氫葉酸合成酶與<strong>二氫葉酸還原酶（DHFR）</strong>，產生強效協同殺菌作用，且使細菌同時產生雙重突變抗藥性的機率大幅下降。</p>
+<ul>
+<li><strong>眼科專用中性鈉鹽製劑</strong>：多數磺胺劑（如 sulfamethazine、sulfadimethoxine、sulfachlorpyridazine）水溶性低，製成鈉鹽溶液後呈強鹼性（pH 9～11），對角膜具嚴重化學灼傷性；唯有 <strong>sulfacetamide sodium</strong> 水溶液酸鹼值接近<strong>中性（pH 約 7.4）</strong>，無刺激性且角膜穿透佳，為唯一廣泛製成眼藥水與眼藥膏之磺胺劑。</li>
+<li><strong>結晶尿與其他磺胺劑不良反應</strong>：高劑量投予低溶解度的短效磺胺劑（經典代表為 <strong>sulfathiazole</strong>），其原形與肝臟乙醯化代謝物在偏酸性的尿液（特別是肉食獸或脫水動物）中極易析出針狀結晶，導致<strong>結晶尿（crystalluria）</strong>、血尿與腎小管阻塞（可藉由充足飲水與鹼化尿液預防）。此外須區分：家禽球蟲用藥 <strong>sulfaquinoxaline</strong> 高劑量會拮抗維生素 K 導致低凝血酶原血症與出血；犬長期投予磺胺劑則可能抑制甲狀腺過氧化酶引起醫源性甲狀腺功能低下及乾眼症（KCS）。</li>
+</ul>
+
+<h3>10.3 胺基醣苷類（Aminoglycosides）</h3>
+<p>胺基醣苷類不可逆結合細菌核糖體 <strong>30S 次單元</strong>干擾轉譯起始並造成 mRNA 誤讀，為濃度依賴性殺菌劑，對需氧革蘭氏陰性桿菌具強效殺菌力（需氧轉運入菌，故對專性厭氧菌天然無效）。</p>
+<ul>
+<li><strong>成員辨識</strong>：常見成員包括 gentamicin、streptomycin、neomycin、amikacin、kanamycin，以及獸醫常用之 <strong>apramycin</strong>（口服治療仔豬與犢牛大腸桿菌與沙門氏菌性下痢）、<strong>tobramycin</strong>（強效抗綠膿桿菌，常作眼科製劑）與 <strong>paromomycin</strong>（口服不吸收，除腸道殺菌外亦治隱孢子蟲與阿米巴原蟲）。須特別注意：字尾同為 <em>-mycin</em> 的 <strong>tulathromycin</strong> 實為長效三胺基<strong>大環內酯類（triamilide macrolide）</strong>，作用於 50S 次單元，單次皮下注射可於牛豬肺組織維持 7～14 天有效濃度，不屬於胺基醣苷類。</li>
+<li><strong>三大典型毒性</strong>：
+  <ol>
+    <li><strong>腎毒性（nephrotoxicity）</strong>：蓄集於近端腎小管上皮溶酶體造成急性腎小管壞死，與 amphotericin B、利尿劑或 NSAIDs 併用毒性加成（改採每日一次高劑量脈衝給藥可降低腎小管蓄集毒性）。</li>
+    <li><strong>耳毒性（ototoxicity）</strong>：不可逆破壞內耳耳蝸毛細胞（聽力喪失）與前庭毛細胞（共濟失調，貓對 streptomycin 前庭毒性特別敏感）。</li>
+    <li><strong>神經肌肉阻斷（neuromuscular blockade）</strong>：高濃度胺基醣苷類競爭性結合運動神經末梢突觸前膜鈣通道，阻斷神經衝動到達時 Ca<sup>2+</sup> 內流，進而<strong>抑制突觸小泡釋出乙醯膽鹼（acetylcholine, ACh）</strong>（非 serotonin、catecholamine 或 epinephrine），同時降低突觸後 N<sub>m</sub> 受體敏感度，引發類似箭毒之骨骼肌與呼吸肌鬆弛麻痺（急救可靜脈注射葡萄糖酸鈣拮抗，並配合輔助通氣）。</li>
+  </ol>
+</li>
+</ul>
+
+<h3>10.4 巨環內酯類（Macrolides）與林可醯胺類（Lincosamides）</h3>
+<p>兩類抗生素均結合細菌核糖體 <strong>50S 次單元</strong>抑制肽鏈延長（抑菌為主，高濃度對敏感菌具殺菌力），主要抗菌譜涵蓋革蘭氏陽性菌與黴漿菌（林可醯胺類另涵蓋專性厭氧菌），但具重要物種禁忌與跨門抗原蟲臨床價值：</p>
+<table>
+<thead>
+<tr><th>類別與藥物</th><th>核心臨床用途</th><th>物種禁忌與特殊注意</th></tr>
+</thead>
+<tbody>
+<tr><td><strong>Lincosamides</strong><br>（<strong>clindamycin</strong>、lincomycin）</td><td><strong>Clindamycin</strong> 對革蘭氏陽性球菌與口腔厭氧菌極佳，且高度穿透牙齦、唾液與齒槽骨，是犬貓<strong>革蘭氏陽性菌牙周病</strong>與骨髓炎首選；同時能抑制頂複門原蟲頂質體 70S 核糖體，為犬<strong>新孢子蟲病（neosporosis，<em>Neospora caninum</em>）</strong>與貓弓蟲症首選用藥。Lincomycin 常用於豬赤痢與黴漿菌肺炎。</td><td><strong>馬（以及兔、天竺鼠、倉鼠等後腸發酵草食獸）絕對禁用</strong>：藥物經膽汁大量排入腸道，嚴重破壞盲腸與結腸正常厭氧共生菌群，使產毒型梭狀桿菌（<em>Clostridium difficile</em>、<em>C. perfringens</em>）大量繁殖，引發致命性急性出血壞死性結腸炎（colitis X）與嚴重腹瀉。貓耐受佳，但口服膠囊後須灌水以防食道潰瘍狹窄。</td></tr>
+<tr><td><strong>Macrolides</strong><br>（erythromycin、tylosin、<strong>tulathromycin</strong>、<strong>azithromycin</strong>）</td><td>Erythromycin（紅黴素，革蘭氏陽性菌與馬駒 <em>Rhodococcus equi</em>）；tylosin（家禽黴漿菌、豬迴腸炎、犬抗生素反應性下痢 ARD）；tulathromycin（牛豬細菌性呼吸道疾病長效針劑）；<strong>azithromycin</strong> 高度濃縮於巨噬細胞與組織中，除抗菌外亦為幼畜（犢牛、羔羊）與免疫低下犬貓<strong>隱孢子蟲症（cryptosporidiosis）</strong>之臨床治療用藥（對耳疥癬、山羊蟯蟲與豬鉤頭蟲無效）。</td><td>口服或大劑量給予成馬與兔類亦具嚴重結腸炎風險；erythromycin 可活化胃動素（motilin）受體促進胃排空。</td></tr>
+</tbody>
+</table>
+
+<h3>10.5 氟喹諾酮類與產食動物禁用抗微生物藥物</h3>
+<p><strong>氟喹諾酮類（fluoroquinolones）</strong>如 <strong>enrofloxacin</strong>、marbofloxacin、orbifloxacin 抑制細菌 DNA gyrase 與 topoisomerase IV，對革蘭氏陰性桿菌（含綠膿桿菌）與部分革蘭氏陽性菌及黴漿菌具強效濃度依賴性殺菌力，犬隻口服吸收極佳（&gt; 80%，但須避免與含 Al<sup>3+</sup>、Mg<sup>2+</sup>、Ca<sup>2+</sup>、Fe<sup>2+</sup> 製劑如 sucralfate 同時服用以免螯合）。不良反應包括幼年快速生長動物關節軟骨水泡糜爛，以及貓高劑量使用 enrofloxacin 造成不可逆視網膜退化失明。</p>
+<p><strong>產食動物（含泌乳乳牛）禁用之抗微生物藥物</strong>：<strong>硝基呋喃類（nitrofurans）</strong>包含 <strong>nitrofurazone</strong>、furazolidone、furaltadone 與 nitrofurantoin，進入動物體內後迅速產生與組織蛋白緊密共價結合之代謝產物（如 semicarbazide, SEM；AOZ），長期殘留於乳汁與可食肉品，且具明確<strong>致突變性（mutagenicity）與致癌性（carcinogenicity）</strong>，因此各國法規（包含臺灣與美國 FDA）皆嚴格禁止使用於所有產食動物（包含乳牛）。相對地，<strong>penicillin G</strong>、<strong>streptomycin</strong> 與 <strong>tetracycline</strong>（如 oxytetracycline）均為合法核准用於乳牛治療之抗生素，僅須嚴格遵守法定停藥期（withdrawal time）以確保乳汁與組織無超標殘留。</p>
+</section>
+
+<!-- ===================================================== -->
+<section id="cn-ch11">
+<h2>第11章　抗黴菌藥與抗病毒藥</h2>
+
+<h3>11.1 抗黴菌藥物作用機制與鳥類念珠菌症治療</h3>
+<p>真菌屬真核生物，細胞膜特有成分為<strong>麥角固醇（ergosterol）</strong>（不同於哺乳動物的膽固醇），四大類抗黴菌藥物即分別針對麥角固醇生合成、細胞膜麥角固醇直接結合、核酸合成及有絲分裂微管進行專一攻擊：</p>
+<table>
+<thead>
+<tr><th>抗黴菌藥分類</th><th>代表藥物</th><th>核心作用機制</th><th>獸醫臨床應用與毒性</th></tr>
+</thead>
+<tbody>
+<tr><td><strong>Azoles 類</strong><br>（imidazoles 與 triazoles）</td><td><strong>Ketoconazole</strong>、miconazole、itraconazole、fluconazole、voriconazole</td><td><strong>阻斷真菌細胞色素 P450 依賴性 14α-去甲基酶</strong>（lanosterol 14α-demethylase），抑制羊毛固醇轉化為<strong>麥角固醇</strong>，使細胞膜結構破壞、通透性升高而抑菌</td><td>廣效抗全身性真菌、皮膚癬菌與念珠菌（包含鳥類念珠菌症）。Ketoconazole 亦強效抑制宿主肝臟 CYP-450 與腎上腺皮質類固醇合成（曾用於輔助控制庫欣氏症）。</td></tr>
+<tr><td><strong>多烯類（polyenes）</strong></td><td><strong>Nystatin</strong>、<strong>amphotericin B</strong></td><td><strong>直接結合真菌原生質膜上的麥角固醇</strong>形成跨膜孔洞，改變細胞滲透性導致胞內鉀離子等漏失死亡</td><td><strong>Nystatin</strong> 口服幾乎不吸收，直接接觸殺滅念珠菌，是<strong>鸚鵡嗉囊念珠菌症（crop candidiasis）</strong>最安全有效之局部首選藥物。Amphotericin B 用於嚴重全身性真菌感染，但具嚴重劑量依賴性腎毒性（與胺基醣苷類併用毒性加成）。</td></tr>
+<tr><td><strong>抗代謝類</strong></td><td><strong>Flucytosine（5-FC）</strong></td><td>由真菌胞嘧啶去胺酶轉化為 5-fluorouracil（5-FU），抑制<strong>胸苷酸合成酶（thymidylate synthase）</strong>阻斷真菌 DNA 與 RNA 合成</td><td>單用易生抗藥性，常與 amphotericin B 或 azoles 併用治療隱球菌腦膜炎、鳥類全身性念珠菌症與麴菌症；高劑量具骨髓抑制毒性。</td></tr>
+<tr><td><strong>微管抑制劑</strong></td><td><strong>Griseofulvin</strong>（灰黃黴素）</td><td><strong>結合真菌微管蛋白防止有絲分裂紡錘體（主軸）形成</strong>，抑制真菌細胞分裂</td><td>口服蓄集於新生角質層，專用於治療皮膚癬菌症（dermatophytosis）；高脂餐助吸收，懷孕母貓禁用（強致畸胎性）且於貓可致嚴重骨髓抑制。</td></tr>
+</tbody>
+</table>
+<p>臨床治療鸚鵡嗉囊念珠菌症時，nystatin（局部首選）、flucytosine 與 ketoconazole 均為有效抗黴菌用藥；須辨明 <strong>gemcitabine</strong> 屬於嘧啶核苷類似物<strong>抗腫瘤化療藥</strong>，完全不具抗黴菌活性。</p>
+
+<h3>11.2 抗病毒藥物作用標的與臨床應用</h3>
+<p>病毒依賴宿主細胞機器複製，抗病毒藥物設計須精準阻斷病毒生命週期中的專一酵素或結構蛋白：</p>
+<table>
+<thead>
+<tr><th>代表藥物</th><th>阻斷之病毒複製步驟與機轉</th><th>有效病毒譜與重要鑑別</th></tr>
+</thead>
+<tbody>
+<tr><td><strong>Amantadine</strong>（以及 rimantadine）</td><td>結合並阻斷 A 型流感病毒包膜上的 <strong>M<sub>2</sub> 質子離子通道</strong>，阻止核內體酸化與核糖核蛋白解離，主要<strong>抑制病毒脫殼（uncoating）</strong></td><td>專一針對 A 型流感病毒（對 B 型流感無效）；獸醫臨床常利用其 NMDA 受體拮抗特性作為犬貓慢性神經性疼痛之輔助鎮痛藥。</td></tr>
+<tr><td><strong>Penciclovir</strong>（局部用；口服前驅藥為 famciclovir）與 <strong>acyclovir</strong></td><td>無環鳥嘌呤核苷類似物；須先經<strong>疱疹病毒編碼的胸苷激酶（viral thymidine kinase, TK）</strong>單磷酸化，再轉為三磷酸態競爭抑制病毒 DNA 聚合酶並終止 DNA 鏈延長</td><td>對<strong>疱疹病毒（herpesvirus</strong>，如單純疱疹病毒 HSV、貓第一型疱疹病毒 FHV-1）有效（penciclovir 局部投藥、famciclovir 口服為貓 FHV-1 首選）。因<strong>巨細胞病毒（CMV）</strong>缺乏病毒 TK、<strong>黏液病毒（myxovirus）</strong>為 RNA 病毒、<strong>痘病毒（poxvirus）</strong>不依賴此途徑，故三者皆對 penciclovir 無效。</td></tr>
+<tr><td><strong>Idoxuridine</strong>（碘苷）</td><td>胸苷類似物，嵌入病毒 DNA 干擾病毒 DNA 複製與轉錄</td><td>外用眼科製劑治療貓疱疹病毒性角膜炎（非抑制脫殼）。</td></tr>
+<tr><td><strong>Zidovudine（AZT）</strong></td><td>核苷類反轉錄酶抑制劑（NRTI），抑制病毒反轉錄酶並終止前病毒 DNA 鏈延長</td><td>針對反轉錄病毒（HIV、貓免疫不全病毒 FIV），需監測貓之骨髓抑制與貧血毒性。</td></tr>
+</tbody>
+</table>
+</section>
+
+<!-- ===================================================== -->
+<section id="cn-ch12">
+<h2>第12章　抗寄生蟲藥理</h2>
+
+<h3>12.1 巨環內酯類抗寄生蟲藥（Macrocyclic Lactones）</h3>
+<p>巨環內酯類抗寄生蟲藥（又稱大環內酯驅蟲藥，包含 <strong>avermectins</strong>：<strong>ivermectin</strong>、<strong>doramectin</strong>、selamectin、eprinomectin；以及 <strong>milbemycins</strong>：<strong>milbemycin oxime</strong>、moxidectin）屬於廣效性內外寄生蟲驅殺劑（endectocides），對線蟲與節肢動物外寄生蟲均具強效，但對缺乏標的通道的絛蟲與吸蟲無效。</p>
+<ul>
+<li><strong>作用機轉</strong>：高親和力結合並激活無脊椎動物神經與肌肉細胞膜上的<strong>麩胺酸閘門氯離子通道（glutamate-gated chloride channels, GluCl）</strong>，同時也能活化 <strong>γ-胺基丁酸（GABA）閘門氯離子通道</strong>，導致大量 Cl<sup>−</sup> 內流、細胞膜過極化（hyperpolarization），阻斷神經衝動傳遞並誘導寄生蟲咽部泵浦與體壁肌肉發生<strong>鬆弛性麻痺（flaccid paralysis）</strong>，最終飢餓死亡或隨宿主蠕動排出。</li>
+<li><strong>哺乳動物安全性與 MDR1 突變</strong>：哺乳動物不具周邊 GluCl 通道，其 GABA 受體僅位於受血腦障壁（BBB）保護的中樞神經系統，且腦微血管內皮上的 P-醣蛋白（P-gp）會將進入的藥物主動泵回血液，因此一般動物安全範圍極廣。惟帶有 <strong>MDR1（ABCB1）基因缺失突變</strong>之牧羊犬品種（Collie、Australian Shepherd、Shetland Sheepdog 等）缺乏功能性 P-gp，給予高劑量 ivermectin 時藥物大量入腦活化中樞 GABA 受體，引發流涎、共濟失調、失明、昏迷與死亡。</li>
+</ul>
+
+<h3>12.2 苯并咪唑類（Benzimidazoles）</h3>
+<p>苯并咪唑類為廣效性內寄生蟲驅蟲藥，代表藥物包括 <strong>thiabendazole</strong>（最早上市之原型）、<strong>albendazole</strong>（涵蓋線蟲、絛蟲與成體肝吸蟲，但具致畸胎與犬貓骨髓抑制風險）、fenbendazole，以及 fenbendazole 在體內的亞碸活性代謝物 <strong>oxfendazole</strong>。</p>
+<ul>
+<li><strong>核心藥理機轉</strong>：高親和力專一性結合線蟲（及真菌）細胞質內的 <strong>β-微管蛋白（β-tubulin）</strong>，抑制微管蛋白聚合形成微管（microtubules），導致蟲體腸道上皮細胞微管崩解、分泌小泡無法運輸、消化酵素受阻與葡萄糖攝取衰竭，使寄生蟲能量耗竭死亡排出（注意：部分苯并咪唑類高濃度下可「抑制」而非促進線蟲粒線體的延胡索酸還原酶 fumarate reductase，但結合 β-tubulin 才是核心機轉）。</li>
+<li><strong>馬蛔蟲驅除應用</strong>：馬糞便檢出<strong>馬蛔蟲（<em>Parascaris</em> sp.）</strong>蟲卵時，苯并咪唑類如 <strong>oxfendazole</strong>（或 fenbendazole）以及 pyrantel 均為常用有效驅除藥（近年部分地區馬蛔蟲對巨環內酯類抗藥性普遍，選用苯并咪唑或四氫嘧啶類尤為重要）。同類對比干擾選項中，glipizide 為口服降血糖藥、propantheline 為四級銨抗膽鹼藥、metaflumizone 為阻斷昆蟲鈉通道的外用防蚤藥，皆無驅線蟲功能。</li>
+</ul>
+
+<h3>12.3 擬膽鹼驅線蟲藥與 Piperazine</h3>
+<p>除氯離子通道致效劑與微管蛋白抑制劑外，另有兩類作用於線蟲神經肌肉傳導的驅蟲藥，常在麻痺型態（痙攣性 vs 鬆弛性）上作為比較焦點：</p>
+<table>
+<thead>
+<tr><th>藥物分類與代表藥</th><th>作用受體／離子通道</th><th>細胞膜電位與麻痺型態</th><th>主要驅蟲譜與特點</th></tr>
+</thead>
+<tbody>
+<tr><td><strong>咪唑并噻唑類</strong>（<strong>levamisole</strong>）與<strong>四氫嘧啶類</strong>（pyrantel、<strong>morantel</strong>）</td><td>持續活化線蟲神經肌肉接合處之<strong>尼古丁型乙醯膽鹼受體（nAChRs）</strong></td><td>持續去極化（depolarization）→<strong>痙攣性麻痺（spastic paralysis）</strong></td><td>廣效驅腸道線蟲（levamisole 另具免疫調節作用，治療窗較窄，過量呈擬膽鹼中毒）；pyrantel 口服吸收差、安全性高，廣泛用於犬貓與馬。</td></tr>
+<tr><td><strong>Piperazine</strong>（哌嗪）</td><td>作為線蟲肌肉細胞膜之 <strong>GABA 受體致效劑</strong>，開啟 Cl<sup>−</sup> 通道</td><td>過極化（hyperpolarization）→<strong>鬆弛性麻痺（flaccid paralysis）</strong></td><td>窄效，專驅犬貓、豬、馬與家禽腸道蛔蟲（ascarids），因麻痺溫和較不易引起大量成蟲阻塞腸道。</td></tr>
+<tr><td><strong>巨環內酯類</strong>（<strong>ivermectin</strong>、<strong>milbemycin</strong>）</td><td>開啟無脊椎動物 <strong>GluCl</strong> 與 <strong>GABA 閘門 Cl<sup>−</sup> 通道</strong></td><td>過極化→<strong>鬆弛性麻痺（flaccid paralysis）</strong></td><td>廣效抗線蟲、心絲蟲幼蟲與節肢動物外寄生蟲。</td></tr>
+<tr><td><strong>苯并咪唑類</strong>（<strong>thiabendazole</strong>、<strong>albendazole</strong>、<strong>oxfendazole</strong>）</td><td>結合蟲體 <strong>β-微管蛋白（β-tubulin）</strong>抑制微管聚合</td><td>能量耗竭飢餓死亡（非神經麻痺型）</td><td>廣效驅線蟲（部分涵蓋絛蟲、梨形鞭毛蟲與吸蟲）。</td></tr>
+</tbody>
+</table>
+
+<h3>12.4 犬毛囊蟲症治療藥物與外寄生蟲藥</h3>
+<p>犬全身性毛囊蟲症（canine demodicosis，病原 <em>Demodex canis</em>）的臨床治療藥物涵蓋：</p>
+<ul>
+<li><strong>巨環內酯類</strong>：每日高劑量口服 <strong>ivermectin</strong>（MDR1 突變犬禁用）、每週皮下注射或口服 <strong>doramectin</strong>，以及每日口服 milbemycin oxime 或每週使用 moxidectin。</li>
+<li><strong>甲脒類外用殺蟎劑（formamidine）</strong>：<strong>amitraz</strong>（藥浴製劑），活化節肢動物章魚胺（octopamine）受體造成蟎蟲麻痺脫落，並抑制單胺氧化酶（在哺乳動物可活化 α<sub>2</sub> 受體引發鎮靜、心搏過緩與高血糖，中毒可以 atipamezole 或 yohimbine 逆轉）。</li>
+<li><strong>Isoxazolines 類</strong>：現代新型首選口服殺蟎／殺蚤／殺壁蝨藥（fluralaner、afoxolaner、sarolaner、lotilaner），選擇性阻斷節肢動物 GABA 與麩胺酸閘門氯離子通道造成過度興奮死亡。</li>
+</ul>
+<p>辨識非殺蟎藥物：<strong>famotidine</strong> 為胃酸抑制用 H<sub>2</sub> 受體拮抗劑，完全不用於毛囊蟲治療；而 <strong>metaflumizone</strong> 屬縮胺基脲類（semicarbazone）外用殺蟲劑，阻斷昆蟲神經元鈉通道，僅用於犬貓跳蚤防治。</p>
+</section>
+
+<!-- ===================================================== -->
+<section id="cn-ch13">
+<h2>第13章　抗腫瘤化療藥理</h2>
+
+<h3>13.1 植物來源抗腫瘤藥：微管作用劑與拓撲異構酶抑制劑</h3>
+<p>多種臨床關鍵抗腫瘤藥物萃取或半合成自高等植物，專一針對細胞週期有絲分裂（M 期）微管動力學或 DNA 拓撲異構酶（S／G<sub>2</sub> 期）：</p>
+<table>
+<thead>
+<tr><th>代表藥物</th><th>植物來源</th><th>作用機轉與細胞週期專一性</th><th>臨床應用與主要毒性</th></tr>
+</thead>
+<tbody>
+<tr><td><strong>Vinblastine</strong>（長春花鹼）與 <strong>vincristine</strong>（長春新鹼）</td><td>夾竹桃科<strong>長春花／日日春（periwinkle，<em>Catharanthus roseus</em> / <em>Vinca rosea</em>）</strong></td><td>與微管蛋白（tubulin）結合<strong>抑制微管聚合</strong>，破壞有絲分裂紡錘體形成，使細胞停滯於中期（M 期專一性）</td><td>Vinblastine 用於犬肥大細胞瘤與淋巴瘤，<strong>骨髓抑制較明顯</strong>；vincristine 用於淋巴瘤與犬傳染性花柳性腫瘤（TVT），骨髓抑制輕但周邊神經毒性與便祕較顯著（兩者均具嚴重血管外漏組織壞死性）。</td></tr>
+<tr><td><strong>Paclitaxel</strong>（紫杉醇）</td><td>太平洋紅豆杉（<em>Taxus brevifolia</em>）樹皮</td><td>促進微管過度聚合並<strong>穩定微管阻止解聚</strong>，凍結有絲分裂紡錘體（M 期專一性）</td><td>因賦形劑 Cremophor EL 在犬極易引起嚴重過敏反應，須給前驅抗過敏藥或選用水溶性微胞製劑。</td></tr>
+<tr><td><strong>Etoposide</strong>（VP-16）</td><td>鬼臼（<em>Podophyllum peltatum</em>，Mayapple）半合成衍生物</td><td>抑制<strong>第 II 型拓撲異構酶（topoisomerase II）</strong>，造成 DNA 雙股斷裂（S／G<sub>2</sub> 期）</td><td>用於淋巴瘤與多種實體腫瘤；靜脈賦形劑於犬亦可能誘發過敏。</td></tr>
+<tr><td><strong>Irinotecan</strong>（喜樹鹼衍生物）</td><td>中國喜樹（<em>Camptotheca acuminata</em>）</td><td>抑制<strong>第 I 型拓撲異構酶（topoisomerase I）</strong>，阻斷 DNA 單股斷裂再接合（S 期）</td><td>用於消化道癌腫瘤等；可能引發急性膽鹼性下痢與延遲性腸炎。</td></tr>
+</tbody>
+</table>
+
+<h3>13.2 抗代謝物、烷化劑、抗腫瘤抗生素與腎上腺皮質毒劑</h3>
+<table>
+<thead>
+<tr><th>藥理分類</th><th>代表藥物</th><th>化學結構與作用機制</th><th>臨床用途與特點</th></tr>
+</thead>
+<tbody>
+<tr><td><strong>葉酸抗代謝物</strong></td><td><strong>Methotrexate（MTX）</strong></td><td><strong>化學結構高度類似葉酸</strong>，強效競爭性抑制<strong>二氫葉酸還原酶（DHFR）</strong>，阻斷二氫葉酸還原為四氫葉酸（THF），抑制胸苷酸（dTMP）與嘌呤生合成（S 期專一性）</td><td>用於淋巴瘤與免疫媒介性疾病；高劑量治療須併用四氫葉酸類似物 <strong>leucovorin（folinic acid）</strong>救援正常骨髓與腸道黏膜細胞。</td></tr>
+<tr><td><strong>嘧啶抗代謝物</strong></td><td><strong>Gemcitabine</strong>、cytarabine、5-fluorouracil（5-FU，貓禁用）</td><td>嘧啶核苷類似物，磷酸化後抑制核糖核苷酸還原酶並嵌入 DNA 終止鏈延長（S 期）</td><td>Gemcitabine 用於犬膀胱移行上皮細胞癌、淋巴瘤與上皮癌（無抗黴菌作用）。</td></tr>
+<tr><td><strong>烷化劑（alkylating agents）</strong></td><td><strong>Mechlorethamine</strong>（氮芥）、cyclophosphamide、lomustine、chlorambucil</td><td>具高反應性親電基團，直接與 DNA 鳥嘌呤 N7 共價鍵結造成股間或股內交聯，屬細胞週期非專一性藥物</td><td>用於淋巴瘤、肥大細胞瘤與腦瘤（cyclophosphamide 代謝產物 acrolein 易致無菌性出血性膀胱炎）。</td></tr>
+<tr><td><strong>抗腫瘤抗生素</strong></td><td><strong>Mitoxantrone</strong>（蒽醌類）、doxorubicin（蒽環類）</td><td>嵌入 DNA 鹼基對之間並抑制 topoisomerase II（doxorubicin 另產生大量自由基具累積性擴張性心肌病心毒性）</td><td>Mitoxantrone 心臟毒性遠低於 doxorubicin，用於犬膀胱癌與淋巴瘤。</td></tr>
+<tr><td><strong>腎上腺皮質毒劑</strong></td><td><strong>Mitotane（o,p'-DDD）</strong></td><td>殺蟲劑 DDT 衍生物，選擇性引起腎上腺皮質<strong>束狀帶與網狀帶</strong>細胞壞死萎縮（相對保留球狀帶醛固酮分泌）</td><td>用於治療犬腦下垂體依賴性庫欣氏症（PDH）與腎上腺皮質腫瘤。</td></tr>
+</tbody>
+</table>
+</section>
+
+<!-- ===================================================== -->
+<section id="cn-ch14">
+<h2>第14章　獸醫毒理學與動物用藥殘留法規</h2>
+
+<h3>14.1 有機磷中毒與專一性解毒劑總覽</h3>
+<p><strong>有機磷殺蟲劑（organophosphates）</strong>與胺基甲酸鹽（carbamates）中毒之共同機轉為抑制乙醯膽鹼酯酶（AChE），導致神經突觸大量累積 ACh，引發三大症候群：<strong>蕈毒鹼症狀</strong>（SLUDDE：流涎、流淚、排尿、下痢、呼吸困難／支氣管分泌增加、嘔吐，伴縮瞳與心搏過緩）、<strong>尼古丁症狀</strong>（骨骼肌震顫、無力至呼吸肌麻痺）及<strong>中樞神經症狀</strong>（焦躁、痙攣、昏迷）。</p>
+<ul>
+<li><strong>雙重解毒原則</strong>：
+  <ol>
+    <li><strong>Atropine</strong>：競爭性阻斷蕈毒鹼受體，迅速控制致命性支氣管分泌與心搏過緩，但對尼古丁受體引起的肌肉震顫與呼吸肌麻痺無效。</li>
+    <li><strong>Pralidoxime（2-PAM，解磷定）</strong>：屬於肟類膽鹼酯酶復能劑（oxime cholinesterase reactivator）。有機磷與 AChE 酯解位點形成共價磷酸化鍵結後，投予 pralidoxime 可結合至酵素陰離子位點，將有機磷磷酸基自酵素水解移除以<strong>回復 AChE 正常活性</strong>，從根本解除尼古丁與蕈毒鹼中毒。必須在有機磷－酵素複合物發生不可逆去烷基化之<strong>「老化（aging）」</strong>現象前（通常中毒後 24～48 小時內）儘早投予（胺基甲酸鹽中毒一般不建議常規使用 2-PAM）。</li>
+  </ol>
+</li>
+</ul>
+<table>
+<thead>
+<tr><th>解毒劑</th><th>化學機轉</th><th>專一適應毒物</th></tr>
+</thead>
+<tbody>
+<tr><td><strong>Pralidoxime（2-PAM）</strong></td><td>水解移除共價結合於 AChE 酯解位點的有機磷磷酸基團，恢復酵素活性</td><td><strong>有機磷殺蟲劑中毒</strong>（與 atropine 併用）</td></tr>
+<tr><td><strong>Dimercaprol（BAL，二巰基丙醇）</strong></td><td>雙硫醇螯合劑，與重金屬形成穩定水溶性複合物經腎排除</td><td><strong>砷（arsenic）、汞（mercury）、金</strong>中毒</td></tr>
+<tr><td><strong>Calcium disodium EDTA（CaNa<sub>2</sub>-EDTA）</strong></td><td>螯合劑，以鈣離子置換結合鉛離子形成可排泄之水溶性鉛螯合物</td><td><strong>鉛中毒（lead poisoning）</strong>（犬、牛、鳥類常用）</td></tr>
+<tr><td><strong>Sodium thiosulfate（硫代硫酸鈉）</strong></td><td>提供硫原子作為粒線體硫氰酸酶（rhodanese）受質，將劇毒氰離子轉化為無毒硫氰酸鹽（thiocyanate）排出</td><td><strong>氰化物（cyanide）中毒</strong>（可先給亞硝酸鈉誘導變性血紅素暫時搶奪氰離子）</td></tr>
+</tbody>
+</table>
+
+<h3>14.2 畜舍有毒氣體中毒鑑別</h3>
+<p>密閉式或通風不良的現代化豬舍、牛舍與禽舍，糞尿貯存槽於微生物分解下常產生多種危害人畜安全的有毒氣體，依比重、氣味與毒理機轉區分如下：</p>
+<table>
+<thead>
+<tr><th>氣體成分</th><th>比重與來源</th><th>特徵氣味與黏膜刺激性</th><th>核心毒理機轉與臨床表現</th></tr>
+</thead>
+<tbody>
+<tr><td><strong>硫化氫（H<sub>2</sub>S）</strong></td><td><strong>比空氣重</strong>，積聚於地面與糞尿溝低處；含硫蛋白質厭氧分解（攪動液態糞尿池時大量逸散）</td><td>典型<strong>「腐敗雞蛋味（rotten egg smell）」</strong>；低濃度即對眼結膜與呼吸道黏膜具<strong>強烈刺激性</strong></td><td>低濃度致角結膜炎與肺水腫；高濃度瞬間<strong>麻痺嗅覺神經</strong>使人畜喪失警覺，並抑制粒線體細胞色素氧化酶（cytochrome c oxidase）阻斷細胞呼吸，引起急性呼吸中樞麻痺猝死。</td></tr>
+<tr><td><strong>氨氣（NH<sub>3</sub>）</strong></td><td>比空氣輕，由尿素經尿素酶分解產生</td><td>強烈刺鼻<strong>「尿騷味」</strong>；高水溶性，強烈刺激上呼吸道黏膜與眼結膜</td><td>造成角膜潰瘍、鼻炎、氣管支氣管炎、纖毛運動停滯，增加家禽與豬隻呼吸道繼發感染。</td></tr>
+<tr><td><strong>甲烷（CH<sub>4</sub>）</strong></td><td>比空氣輕，有機物厭氧發酵沼氣主成分</td><td><strong>無色、無味、無刺激性</strong>，具高度易燃爆炸性</td><td>本身無細胞毒性，高濃度時僅因排擠空間氧氣造成單純性窒息。</td></tr>
+<tr><td><strong>氰化氫（HCN）</strong></td><td>比空氣略輕，源自含氰苷植物（高粱幼苗、櫻桃葉）或燃燒合成材料</td><td>微弱<strong>「苦杏仁味」</strong>；無強烈呼吸道腐蝕性</td><td>與粒線體細胞色素氧化酶 Fe<sup>3+</sup> 結合阻斷有氧呼吸，組織無法用氧，呈現鮮紅色靜脈血與急性痙攣死亡。</td></tr>
+</tbody>
+</table>
+
+<h3>14.3 常見植物與環境毒物之目標器官毒性</h3>
+<table>
+<thead>
+<tr><th>毒物成分</th><th>主要來源</th><th>目標器官與毒理機制</th><th>特徵性病理與臨床表現</th></tr>
+</thead>
+<tbody>
+<tr><td><strong>雙吡咯里西啶生物鹼（pyrrolizidine alkaloids, PAs）</strong></td><td>豬屎豆屬（<em>Crotalaria</em>）、千里光屬（<em>Senecio</em>，狗舌草）、天芥菜屬（<em>Heliotropium</em>）、紫草科植物</td><td><strong>強烈肝毒性（對馬、牛、豬、羊與家禽皆劇毒）</strong>：經肝臟 CYP-450 氧化活化為高度親電性吡咯酯類，共價交聯肝細胞 DNA 與蛋白質，抑制有絲分裂但核酸蛋白持續合成</td><td>特徵性<strong>巨大肝細胞（megalocytosis）</strong>、小葉中心壞死、膽管增生、肝靜脈閉塞（veno-occlusive disease）、不可逆肝硬化，最終併發光敏感症、高血氨肝性腦病與肝衰竭死亡。</td></tr>
+<tr><td><strong>番木鱉鹼（strychnine）</strong></td><td>馬錢子種子、非法毒餌</td><td><strong>中樞神經毒性</strong>：競爭性拮抗脊髓與腦幹突觸後抑制性神經傳導物質<strong>甘胺酸（glycine）</strong>受體</td><td>外界微小聲光觸覺刺激即誘發全身骨骼肌劇烈<strong>強直性痙攣（tetanic seizures）</strong>、角弓反張，終因呼吸肌痙攣窒息死亡。</td></tr>
+<tr><td><strong>草酸鹽（oxalate）</strong></td><td>酸模、大黃葉、甜菜葉、酢漿草或乙二醇體內代謝產物</td><td><strong>腎毒性與低血鈣</strong>：與血鈣結合形成不溶性草酸鈣結晶沉積於腎小管</td><td>急性低血鈣症（震顫、倒臥）與腎小管草酸鈣結晶阻塞性急性腎衰竭。</td></tr>
+<tr><td><strong>硝酸鹽（nitrate）</strong></td><td>施肥過量牧草（燕麥、玉米稈）、受污染地下水</td><td><strong>血液毒性</strong>：於反芻獸瘤胃被微生物還原為<strong>亞硝酸鹽（nitrite）</strong>，吸收後將血紅素 Fe<sup>2+</sup> 氧化為 Fe<sup>3+</sup> 形成<strong>變性血紅素（methemoglobin）</strong></td><td>血液失去攜氧能力，呈現典型<strong>巧克力棕色血液與黏膜</strong>、呼吸困難與急性缺氧死亡（解毒劑為靜脈注射亞甲藍 methylene blue）。</td></tr>
+</tbody>
+</table>
+
+<h3>14.4 動物用藥殘留容許量與法規管制原則</h3>
+<p>為兼顧動物醫療需求與人類食品安全，衛生主管機關針對產食動物用藥訂定<strong>動物用藥殘留容許量（Maximum Residue Limits, MRLs）</strong>。訂定流程首先由毒理學動物試驗求得無可見有害作用劑量（NOAEL），除以安全係數得出人類終生每日可接受攝取量（acceptable daily intake, ADI），再綜合評估該藥物於各可食組織（肌肉、肝、腎、脂肪、乳、蛋）的殘留消退動力學、國人飲食攝取結構以及良好獸醫用藥規範（GVP）。</p>
+<ul>
+<li><strong>行政裁量之法定管制標準</strong>：MRLs 並非單純的急性毒理致死界線，而是主管機關綜合科學風險評估、膳食安全餘裕、檢驗技術能力與農牧實務後所訂定，<strong>主要作為行政裁量與執法把關之法定管制標準</strong>；動物用藥的停藥期即據此反推訂定，確保屠宰或採乳蛋時殘留低於 MRLs。</li>
+<li><strong>指標殘留物（marker residue）不限於原體</strong>：殘留容許量所監測的指標殘留物並非一律僅指藥物原體（parent compound），視藥物代謝特性，可能指定為原體、特定具代表性且穩定存留的<strong>代謝物</strong>（如硝基呋喃類之代謝物或 carbadox 代謝物），或原體與特定代謝物的總和。</li>
+<li><strong>非所有登記用藥皆須訂定 MRLs</strong>：領有動物用藥品許可證（登記證）之藥品中，若經毒理與代謝評估對人體健康無危害之虞（如部分維生素、電解質、天然生理荷爾蒙或特定局部外用製劑），或僅供非產食伴侶動物使用者，主管機關得免予訂定殘留容許量。</li>
+<li><strong>「不得檢出」之法規與檢驗定義</strong>：針對禁止用於產食動物的藥品品目（如氯黴素、硝基呋喃類、瘦肉精未核准品項），法規標示之「不得檢出（zero tolerance / not detected）」在科學與執法上的精確意義，是指「依中央衛生主管機關公告之標準檢驗方法檢測，其結果低於該方法之定量極限（limit of quantitation, LOQ）而呈陰性」，並非宣稱食品在物理化學分子層級上絕對含量為零。</li>
+</ul>
+</section>
+</article>

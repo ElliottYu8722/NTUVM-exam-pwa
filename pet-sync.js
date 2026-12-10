@@ -1,0 +1,264 @@
+/* pet-sync.js  還原碼雲端同步（Firestore: petSave/{還原碼}） */
+(function (root) {
+  'use strict';
+  var COL = 'petSave', MKEY = 'vetpet_sync', DKEY = 'vetpet_dev', BAK = 'vetpet_v1_pre_sync';
+  var VOL = ['happy', 'happyTs', 'dayKey', 'fed', 'meals', 'snacks', 'playedToday', 'daily', 'tricksToday', 'bcs', 'excess', 'deficitDays'];
+  var busy = false, pushT = 0, stMsg = '', lastOk = 0, chooser = null, modal = null;
+
+  function db() { return root.db && typeof root.db.collection === 'function' ? root.db : null; }
+  function UI() { return root.PetUI; }
+  function S() { var u = UI(); return u && u.state ? u.state() : null; }
+  function jget(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
+  function meta() { return jget(MKEY); }
+  function setMeta(m) { try { if (m) localStorage.setItem(MKEY, JSON.stringify(m)); else localStorage.removeItem(MKEY); } catch (e) {} }
+  function dev() {
+    var d = null; try { d = localStorage.getItem(DKEY); } catch (e) {}
+    if (!d) { d = Math.random().toString(36).slice(2, 10) + Date.now().toString(36); try { localStorage.setItem(DKEY, d); } catch (e) {} }
+    return d;
+  }
+  function norm(c) { return String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); }
+  function pretty(c) { return c ? c.replace(/(.{4})(?=.)/g, '$1-') : ''; }
+  function myCode() { var s = S(); return s && s.owner && s.owner.recoveryCode ? norm(s.owner.recoveryCode) : ''; }
+  var ROOM_DECOR_KEY = 'vetpet_room_decor', ROOM_LIGHT_KEY = 'vetpet_room_light', DESK_NOTES_KEY = 'vetpet_desk_notes';
+  function compactDecor(v) {
+    if (!v || typeof v !== 'object') return null;
+    var out = {};
+    if (typeof v.quiltColor === 'string') out.quiltColor = v.quiltColor.slice(0, 16);
+    if (typeof v.wallColor === 'string') out.wallColor = v.wallColor.slice(0, 16);
+    if (typeof v.rugColor === 'string') out.rugColor = v.rugColor.slice(0, 16);
+    if (typeof v.plantCount === 'number') out.plantCount = Math.max(0, Math.min(8, Math.round(v.plantCount)));
+    if (typeof v.xmasTree === 'boolean') out.xmasTree = v.xmasTree;
+    return Object.keys(out).length ? out : null;
+  }
+  function compactLight(v) {
+    if (!v || typeof v !== 'object') return null;
+    var out = {};
+    if (typeof v.on === 'boolean') out.on = v.on;
+    if (typeof v.brightness === 'number') out.brightness = Math.round(Math.max(0.15, Math.min(1.45, v.brightness)) * 100) / 100;
+    if (typeof v.warmth === 'number') out.warmth = Math.round(Math.max(0, Math.min(1, v.warmth)) * 100) / 100;
+    return Object.keys(out).length ? out : null;
+  }
+  function compactNotes(arr) {
+    if (!Array.isArray(arr)) return null;
+    return arr.slice(0, 24).map(function (n) {
+      return {
+        id: String((n && n.id) || '').slice(0, 24),
+        text: String((n && n.text) || '').trim().slice(0, 120),
+        color: (n && typeof n.color === 'string') ? n.color.slice(0, 16) : '#fff2a6',
+        done: !!(n && n.done),
+        ts: Number(n && n.ts) || 0
+      };
+    }).filter(function (n) { return !!n.text; });
+  }
+  function hydrateRoomFields(target) {
+    if (!target || typeof target !== 'object') return target;
+    if (!target.roomDecor) {
+      var ld = compactDecor(jget(ROOM_DECOR_KEY));
+      if (ld) target.roomDecor = ld;
+    } else {
+      target.roomDecor = compactDecor(target.roomDecor);
+    }
+    if (!target.roomLight) {
+      var ll = compactLight(jget(ROOM_LIGHT_KEY));
+      if (ll) target.roomLight = ll;
+    } else {
+      target.roomLight = compactLight(target.roomLight);
+    }
+    if (!Array.isArray(target.deskNotes)) {
+      var ln = compactNotes(jget(DESK_NOTES_KEY));
+      if (ln && ln.length) target.deskNotes = ln;
+    } else {
+      target.deskNotes = compactNotes(target.deskNotes);
+    }
+    return target;
+  }
+  function mirrorRoomFieldsToLocal(s) {
+    try {
+      if (s && s.roomDecor) localStorage.setItem(ROOM_DECOR_KEY, JSON.stringify(s.roomDecor));
+      if (s && s.roomLight) localStorage.setItem(ROOM_LIGHT_KEY, JSON.stringify(s.roomLight));
+      if (s && Array.isArray(s.deskNotes)) localStorage.setItem(DESK_NOTES_KEY, JSON.stringify(s.deskNotes));
+    } catch (e) {}
+  }
+  function sig(s) {
+    var c = hydrateRoomFields(JSON.parse(JSON.stringify(s)));
+    delete c.lastTs; delete c.createdTs; delete c.syncTs;
+    (c.pets || []).forEach(function (p) { VOL.forEach(function (k) { delete p[k]; }); });
+    return JSON.stringify(c);
+  }
+  function toast(t) { if (UI() && UI().toast) UI().toast(t); }
+  function ref(code) { return db().collection(COL).doc(code); }
+  function errText(e) {
+    var c = String((e && (e.code || e.message)) || '');
+    if (/permission/i.test(c)) return '雲端沒有開放寫入，請先在 Firebase 加上 petSave 規則';
+    return '連線失敗，稍後再試';
+  }
+  function summary(s) { return { coins: s.coins || 0, pets: (s.pets || []).length, name: s.owner ? s.owner.name : '' }; }
+  function fmt(ts) { if (!ts) return '-'; var d = new Date(ts), p = function (n) { return (n < 10 ? '0' : '') + n; }; return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()); }
+
+  function doPush(code) {
+    var s = hydrateRoomFields(S()), ts = Date.now(), payload = JSON.stringify(s);
+    if (payload.length > 850000) { stMsg = '存檔太大，無法上傳'; return Promise.resolve(false); }
+    return ref(code).set({ v: 1, ts: ts, payload: payload, dev: dev() }).then(function () {
+      setMeta({ code: code, baseTs: ts, lastSig: sig(s) }); lastOk = ts; stMsg = ''; return true;
+    });
+  }
+  function applyCloud(v, code, why) {
+    var s = S(), ns;
+    try { ns = JSON.parse(v.payload); } catch (e) { stMsg = '雲端資料損毀'; return false; }
+    if (!ns || ns.v !== 1 || !Array.isArray(ns.pets)) { stMsg = '雲端資料格式不對'; return false; }
+    try { localStorage.setItem(BAK, JSON.stringify(s)); } catch (e) {}
+    var oldFc = s.owner ? s.owner.friendCode : '';
+    Object.keys(s).forEach(function (k) { delete s[k]; });
+    var mig = root.PetCore && root.PetCore.migrate ? root.PetCore.migrate(ns) : ns;
+    Object.keys(mig).forEach(function (k) { s[k] = mig[k]; });
+    mirrorRoomFieldsToLocal(s);
+    if (UI().refresh) UI().refresh(); else if (UI().save) UI().save();
+    if (root.PetRoom && root.PetRoom.current) {
+      var curRoom = root.PetRoom.current();
+      if (curRoom && curRoom.refreshFromState) { try { curRoom.refreshFromState(); } catch (e) {} }
+    }
+    setMeta({ code: code, baseTs: v.ts || 0, lastSig: sig(s) }); lastOk = Date.now(); stMsg = '';
+    if (root.PetSocial && oldFc !== (s.owner && s.owner.friendCode)) { try { root.PetSocial.stop(); root.PetSocial.start(); } catch (e) {} }
+    if (why) toast(why);
+    return true;
+  }
+  function askConflict(v, code) {
+    var info = { cloud: { ts: v.ts, sum: null }, local: { sum: summary(S()) } };
+    try { info.cloud.sum = summary(JSON.parse(v.payload)); } catch (e) { info.cloud.sum = { coins: '?', pets: '?', name: '' }; }
+    var pick = chooser || showConflict;
+    return Promise.resolve(pick(info)).then(function (r) {
+      if (r === 'cloud') return applyCloud(v, code, '已改用雲端進度');
+      if (r === 'local') return doPush(code).then(function (ok) { if (ok) toast('已用這台的進度覆蓋雲端'); return ok; });
+      return false;
+    });
+  }
+  function check() {
+    var d = db(), m = meta(), s = S();
+    if (!d || !m || !s || !s.owner || busy) return Promise.resolve(false);
+    busy = true;
+    return ref(m.code).get().then(function (snap) {
+      if (!snap.exists) return doPush(m.code);
+      var v = snap.data(), dirty = sig(s) !== m.lastSig;
+      if ((v.ts || 0) > (m.baseTs || 0) && v.dev !== dev()) {
+        if (!dirty) return applyCloud(v, m.code, '已同步最新進度');
+        return askConflict(v, m.code);
+      }
+      if (dirty) return doPush(m.code);
+      return false;
+    }).catch(function (e) { stMsg = errText(e); return false; }).then(function (r) { busy = false; return r; });
+  }
+  function enable() {
+    var s = S(), c = myCode();
+    if (!db()) return Promise.resolve({ ok: false, msg: '目前離線' });
+    if (!s || !s.owner || !c) return Promise.resolve({ ok: false, msg: '請先建立飼主資料' });
+    return ref(c).get().then(function (snap) {
+      if (snap.exists) {
+        var v = snap.data();
+        if (v.dev !== dev() && (v.ts || 0) > 0) {
+          return askConflict(v, c).then(function (done) { if (done === false && !meta()) return { ok: false, msg: '已取消' }; setMeta(meta() || { code: c, baseTs: v.ts || 0, lastSig: '' }); return { ok: true, msg: '同步已開啟' }; });
+        }
+      }
+      return doPush(c).then(function (ok) { return ok ? { ok: true, msg: '同步已開啟，已上傳' } : { ok: false, msg: stMsg || '上傳失敗' }; });
+    }).catch(function (e) { return { ok: false, msg: errText(e) }; });
+  }
+  function link(input) {
+    var c = norm(input);
+    if (c.length !== 12) return Promise.resolve({ ok: false, msg: '還原碼是 12 個英數字' });
+    if (!db()) return Promise.resolve({ ok: false, msg: '目前離線' });
+    return ref(c).get().then(function (snap) {
+      if (!snap.exists) return { ok: false, msg: '雲端找不到這組還原碼，請先在原本的裝置開啟同步' };
+      var v = snap.data(), s = S(), has = s && s.owner && myCode() !== c;
+      var go = function () { return applyCloud(v, c, '連動完成') ? { ok: true, msg: '連動完成，這台已使用雲端進度' } : { ok: false, msg: stMsg || '連動失敗' }; };
+      if (!has) return go();
+      var ask = root.PetAsk ? root.PetAsk('覆蓋這台的寵物？', '這台現有的寵物和金幣會被雲端取代（會先自動備份一份在本機）。', '連動', true) : Promise.resolve(window.confirm('這台現有的寵物和金幣會被雲端取代，確定？'));
+      return ask.then(function (yes) { return yes ? go() : { ok: false, msg: '已取消' }; });
+    }).catch(function (e) { return { ok: false, msg: errText(e) }; });
+  }
+  function disable() { setMeta(null); stMsg = ''; }
+  function status() { var m = meta(); return { on: !!m, code: m ? m.code : '', last: lastOk, msg: stMsg }; }
+  function schedule() { if (!meta()) return; clearTimeout(pushT); pushT = setTimeout(check, 6000); }
+
+  function el(tag, css, text) { var e = document.createElement(tag); if (css) e.style.cssText = css; if (text != null) e.textContent = text; return e; }
+  var BTN = 'border:0;border-radius:12px;padding:10px 12px;font-size:15px;font-weight:600;cursor:pointer;font-family:inherit;';
+  function shell(title, zIdx) {
+    var mk = el('div', 'position:fixed;inset:0;z-index:' + (zIdx || 10030) + ';background:rgba(20,16,12,.55);display:flex;align-items:center;justify-content:center;padding:16px;font-family:-apple-system,"PingFang TC","Noto Sans TC",sans-serif');
+    var card = el('div', 'background:#fff;color:#2b2620;border-radius:18px;padding:18px;width:min(400px,100%);max-height:90vh;overflow:auto;box-shadow:0 20px 50px rgba(0,0,0,.3);display:flex;flex-direction:column;gap:10px');
+    card.appendChild(el('b', 'font-size:18px', title));
+    mk.appendChild(card);
+    return { mk: mk, card: card };
+  }
+  function showConflict(info) {
+    return new Promise(function (res) {
+      var sh = shell('兩邊都有新進度', 100180);
+      function line(tag, o, extra) { return el('div', 'font-size:14px;line-height:1.5;background:#fbf7f1;border-radius:10px;padding:8px 10px', tag + '：金幣 ' + o.sum.coins + '・寵物 ' + o.sum.pets + ' 隻' + (extra || '')); }
+      sh.card.appendChild(el('div', 'font-size:14px;color:#6f655a;line-height:1.5', '這台和雲端都有上次同步後的新變化，要用哪一份？另一份會被取代。'));
+      sh.card.appendChild(line('雲端', info.cloud, '（' + fmt(info.cloud.ts) + '）'));
+      sh.card.appendChild(line('這台', info.local));
+      function done(v) { sh.mk.remove(); res(v); }
+      var b1 = el('button', BTN + 'background:#e8833a;color:#fff', '使用雲端進度'); b1.onclick = function () { done('cloud'); };
+      var b2 = el('button', BTN + 'background:#fdeedd;color:#b8611f', '用這台覆蓋雲端'); b2.onclick = function () { done('local'); };
+      var b3 = el('button', BTN + 'background:#f1ebe3;color:#2b2620', '稍後再說'); b3.onclick = function () { done('later'); };
+      sh.card.appendChild(b1); sh.card.appendChild(b2); sh.card.appendChild(b3);
+      document.body.appendChild(sh.mk);
+    });
+  }
+  function closeModal() { if (modal) { modal.remove(); modal = null; } }
+  function openModal() {
+    closeModal();
+    var sh = shell('還原碼同步'); modal = sh.mk;
+    var st = status(), c = myCode(), s = S(), card = sh.card;
+    sh.mk.addEventListener('click', function (e) { if (e.target === sh.mk) closeModal(); });
+    var info = el('div', 'font-size:14px;line-height:1.5;color:#6f655a');
+    info.textContent = !s || !s.owner ? '還沒有飼主資料。在新裝置可以直接輸入還原碼連動。' : (st.on ? '同步已開啟' + (st.last ? '（上次 ' + fmt(st.last) + '）' : '') : '同步未開啟。開啟後會把進度存到雲端，其他裝置輸入還原碼就能連動。');
+    card.appendChild(info);
+    if (st.msg) card.appendChild(el('div', 'font-size:13px;color:#d9534f', st.msg));
+    if (c) {
+      var row = el('div', 'display:flex;gap:8px;align-items:center');
+      row.appendChild(el('div', 'flex:1;font-family:ui-monospace,Menlo,monospace;font-size:16px;letter-spacing:1px;background:#f6f1ea;border-radius:10px;padding:8px 10px', pretty(c)));
+      var cp = el('button', BTN + 'background:#f1ebe3;color:#2b2620;padding:8px 12px', '複製');
+      cp.onclick = function () { try { navigator.clipboard.writeText(pretty(c)); toast('已複製還原碼'); } catch (e) { toast('請手動複製'); } };
+      row.appendChild(cp); card.appendChild(row);
+      card.appendChild(el('div', 'font-size:12px;color:#8a7f72', '還原碼等於密碼，知道的人都能讀寫你的進度，不要貼到公開的地方。'));
+      var act = el('button', BTN + 'background:#e8833a;color:#fff', st.on ? '立即同步' : '開啟同步並上傳');
+      act.onclick = function () {
+        act.disabled = true;
+        (st.on ? check().then(function () { return { ok: !status().msg, msg: status().msg || '已同步' }; }) : enable()).then(function (r) { toast(r.msg); openModal(); });
+      };
+      card.appendChild(act);
+      if (st.on) { var off = el('button', BTN + 'background:#fff;color:#d9534f;border:1px solid #f1c9c7', '關閉同步'); off.onclick = function () { disable(); toast('已關閉同步（雲端副本保留）'); openModal(); }; card.appendChild(off); }
+    }
+    card.appendChild(el('div', 'height:1px;background:#ece4d8;margin:4px 0'));
+    card.appendChild(el('div', 'font-size:14px;font-weight:700', '用還原碼連動這台裝置'));
+    var inp = el('input', 'width:100%;box-sizing:border-box;font-size:16px;padding:11px 12px;border:1px solid #ece4d8;border-radius:12px;background:#fbf7f1;color:#2b2620;outline:none;font-family:ui-monospace,Menlo,monospace');
+    inp.type = 'text'; inp.placeholder = 'XXXX-XXXX-XXXX'; inp.autocomplete = 'off'; inp.setAttribute('autocapitalize', 'characters');
+    ['keydown', 'keyup', 'keypress'].forEach(function (t) { inp.addEventListener(t, function (e) { e.stopPropagation(); }); });
+    card.appendChild(inp);
+    var lk = el('button', BTN + 'background:#8d6bd1;color:#fff', '連動');
+    lk.onclick = function () { lk.disabled = true; link(inp.value).then(function (r) { toast(r.msg); if (r.ok) closeModal(); else lk.disabled = false; }); };
+    card.appendChild(lk);
+    var cl = el('button', BTN + 'background:#f1ebe3;color:#2b2620', '關閉'); cl.onclick = closeModal; card.appendChild(cl);
+    document.body.appendChild(sh.mk);
+  }
+  function ensureBtn() {
+    var hd = document.querySelector && document.querySelector('#petPanel .hd');
+    if (!hd || hd.querySelector('#petSyncBtn')) return;
+    var b = el('button', 'border:1px solid #ece4d8;background:#fff;color:#2b2620;border-radius:999px;padding:6px 11px;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit', '同步');
+    b.id = 'petSyncBtn'; b.onclick = openModal;
+    var x = hd.querySelector('.x'); if (x) hd.insertBefore(b, x); else hd.appendChild(b);
+  }
+
+  function boot() {
+    var ST = root.PetStore;
+    if (ST && ST.save && !ST.save.__sync) {
+      var orig = ST.save;
+      ST.save = function (s) { var r = orig.apply(this, arguments); schedule(); return r; };
+      ST.save.__sync = 1;
+    }
+    root.addEventListener('petui:render', function () { setTimeout(ensureBtn, 0); });
+    var n = 0, iv = setInterval(function () { n++; ensureBtn(); if (S() && meta()) { clearInterval(iv); check(); } if (n > 60) clearInterval(iv); }, 1000);
+    setInterval(function () { if (!document.hidden) check(); }, 120000);
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) check(); });
+  }
+  root.PetSync = { status: status, enable: enable, link: link, disable: disable, check: check, open: openModal, _sig: sig, _setChooser: function (f) { chooser = f; } };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+})(window);
