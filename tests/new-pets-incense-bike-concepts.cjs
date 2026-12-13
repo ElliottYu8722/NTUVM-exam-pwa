@@ -122,13 +122,14 @@ function createThreeMock() {
 }
 
 (async function run() {
-  /* ===== 1. Verify 156 Exam Explanation Files & Concept Note Files (100-104 Taken Down, Explanations Kept) ===== */
+  /* ===== 1. Verify 156 Exam Explanation Files & Textbook-Grade Concept Note Files ===== */
   const qDir = path.join(ROOT, 'data', '題目');
   const cDir = path.join(ROOT, 'data', '觀念');
   const qFiles = fs.readdirSync(qDir).filter((f) => f.endsWith('.json')).sort();
   const cFiles = fs.readdirSync(cDir).filter((f) => f.endsWith('.html')).sort();
   assert.strictEqual(qFiles.length, 156, 'Must have all 156 exam question JSON files');
-  assert(!cFiles.some((f) => /^[a-f]10[0-4]_[12]\.html$/.test(f)), '100-104 concept HTML files must be taken down');
+  assert(!cFiles.some((f) => /^[a-f]10[0-46-8]_[12]\.html$/.test(f)), 'Script-generated 100-104 and 106-108 concept HTML files must be taken down');
+  assert.strictEqual(cFiles.length, 60, 'Only the 60 verified textbook-grade concept HTML files (105 & 109-115) should remain');
 
   for (const qf of qFiles) {
     const qs = JSON.parse(fs.readFileSync(path.join(qDir, qf), 'utf8'));
@@ -141,6 +142,8 @@ function createThreeMock() {
   for (const cf of cFiles) {
     const html = fs.readFileSync(path.join(cDir, cf), 'utf8');
     assert(html.includes('<article class="cn-doc">') && html.includes('<h1>') && html.includes('<nav class="cn-toc">'), `${cf} must have cn-doc structure`);
+    assert(!html.includes('本章重點速覽對照') && !html.includes(' 錯：') && !/…<\/b><\/td>/.test(html),
+      `${cf} must be genuine textbook-grade prose/tables, never script-truncated question/option dumps`);
     const tocRefs = [...html.matchAll(/href="#(cn-ch\d+)"/g)].map((m) => m[1]);
     assert(tocRefs.length >= 4, `${cf} must have at least 4 TOC chapters`);
     for (const ref of tocRefs) {
