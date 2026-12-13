@@ -124,8 +124,8 @@
     .panel{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:16px;min-width:0;box-sizing:border-box;}
     .left .group{display:flex;flex-direction:column;gap:10px;margin-bottom:16px}
     .select, .btn, .checkbox{font-size:16px}
-    .select{width:100%;padding:10px 12px;border-radius:12px;border:1px solid var(--border);background:var(--pill);color:var(--fg)}
-    .btn{padding:10px 14px;border-radius:9999px;border:1px solid var(--border);background:transparent;color:var(--fg);cursor:pointer}
+    .select{box-sizing:border-box;width:100%;padding:10px 12px;border-radius:12px;border:1px solid var(--border);background:var(--pill);color:var(--fg)}
+    .btn{box-sizing:border-box;padding:10px 14px;border-radius:9999px;border:1px solid var(--border);background:transparent;color:var(--fg);cursor:pointer}
     .btn:hover{border-color:var(--accent);color:var(--accent)}
     .checkbox{display:flex;align-items:center;gap:8px;color:var(--fg)}
     .center .topbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}
@@ -354,6 +354,7 @@
         z-index: 100001;
         background: var(--bg);
         box-shadow: 0 0 20px rgba(0,0,0,.6);
+        overflow-x: hidden;
         overflow-y: auto;
         transition: transform .25s ease;
       }
@@ -800,7 +801,8 @@
     }
 
     /* 左側工具列 */
-    .left .group.left-section{gap:8px;margin-bottom:18px}
+    .left.panel{overflow-x:hidden}
+    .left .group.left-section{gap:8px;margin-bottom:18px;min-width:0}
     .left .left-section-title{font-size:12px;font-weight:600;letter-spacing:.08em;color:var(--muted);margin:0 2px}
     .left .left-section-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
     .left .select{font-size:15px;padding:9px 34px 9px 12px;border-radius:12px;height:42px;
@@ -816,7 +818,7 @@
     .left .group .left-actions .btn{width:100%;min-width:0;padding:9px 6px;font-size:14px;border-radius:12px;
       background:var(--pill);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     .left .left-actions .btn:last-child:nth-child(odd){grid-column:1 / -1}
-    .left .group.left-section > .btn{width:100%;padding:9px 12px;font-size:14px;border-radius:12px}
+    .left .group.left-section > .btn{box-sizing:border-box;width:100%;max-width:100%;padding:9px 12px;font-size:14px;border-radius:12px}
     .left .group .left-icon-btn{width:28px;height:28px;padding:0;border-radius:9999px;font-size:14px;line-height:1;
       display:inline-flex;align-items:center;justify-content:center}
     .left #btnCustomBg{width:100%;padding:9px 12px;font-size:14px;border-radius:12px;border-style:dashed}
@@ -1006,8 +1008,8 @@
       </div>
       <!-- 其他國考詳解書籍 -->
       <div id="other-books-section" class="group left-section">
-        <div style="font-size:12px;color:var(--muted);line-height:1.4;">不想只看AI詳解？</div>
-        <a id="btn-other-exam-books" class="btn" href="https://drlivetnotes.com/" target="_blank" rel="noopener noreferrer" style="display:block;width:100%;text-align:center;text-decoration:none;">其他國考詳解書籍</a>
+        <div class="left-section-title" style="letter-spacing:0;">不想只看AI詳解？</div>
+        <a id="btn-other-exam-books" class="btn" href="https://drlivetnotes.com/" target="_blank" rel="noopener noreferrer" style="display:block;box-sizing:border-box;width:100%;max-width:100%;text-align:center;text-decoration:none;">其他國考詳解書籍</a>
       </div>
       <!-- 我的動物 -->
       <div class="group" id="pets-launch-group">

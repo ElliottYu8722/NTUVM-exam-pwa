@@ -162,6 +162,8 @@ function createThreeMock() {
     'Left sidebar must show 不想只看AI詳解？ + 其他國考詳解書籍 directly below 顯示全部題目 button');
   assert(/<a[^>]*id="btn-other-exam-books"[^>]*href="https:\/\/drlivetnotes\.com\/"[^>]*target="_blank"[^>]*>其他國考詳解書籍<\/a>/.test(indexCss),
     '其他國考詳解書籍 button must link to https://drlivetnotes.com/ in a new tab');
+  assert(/id="btn-other-exam-books"[^>]*box-sizing:\s*border-box/.test(indexCss) && /\.left\.panel\s*\{\s*overflow-x:\s*hidden\s*\}/.test(indexCss),
+    '其他國考詳解書籍 anchor must use box-sizing:border-box and .left.panel must prevent horizontal scroll');
 
   const lobbySrc = fs.readFileSync(path.join(ROOT, 'pet-lobby.js'), 'utf8');
   assert(!lobbySrc.includes('停駐待命') && !lobbySrc.includes('踩踏前進中') && !lobbySrc.includes('bikeHudEl'),
