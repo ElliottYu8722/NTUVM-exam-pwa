@@ -148,11 +148,24 @@ function createThreeMock() {
     }
   }
 
-  /* ===== 2. Verify UI & CSS Bug Fixes ===== */
+  /* ===== 2. Verify UI, Left Sidebar External Book Section & CSS Bug Fixes ===== */
   const indexCss = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   const yolkMatch = indexCss.match(/body\.theme-yolk\s*\{[\s\S]*?\}/);
   assert(yolkMatch && !yolkMatch[0].includes('--accent: #ffe84a'), 'theme-yolk must not use low-contrast pale yellow #ffe84a as --accent');
   assert(!/\.qexplain-body canvas\s*\{\s*max-width:\s*none/.test(indexCss), '.qexplain-body media must constrain max-width: 100% on mobile');
+
+  const idxShowAll = indexCss.indexOf('id="show-all-questions-btn"');
+  const idxCaption = indexCss.indexOf('不想只看AI詳解？');
+  const idxBookBtn = indexCss.indexOf('id="btn-other-exam-books"');
+  const idxPetsBtn = indexCss.indexOf('id="pets-launch-group"');
+  assert(idxShowAll > 0 && idxCaption > idxShowAll && idxBookBtn > idxCaption && idxPetsBtn > idxBookBtn,
+    'Left sidebar must show 不想只看AI詳解？ + 其他國考詳解書籍 directly below 顯示全部題目 button');
+  assert(/<a[^>]*id="btn-other-exam-books"[^>]*href="https:\/\/drlivetnotes\.com\/"[^>]*target="_blank"[^>]*>其他國考詳解書籍<\/a>/.test(indexCss),
+    '其他國考詳解書籍 button must link to https://drlivetnotes.com/ in a new tab');
+
+  const lobbySrc = fs.readFileSync(path.join(ROOT, 'pet-lobby.js'), 'utf8');
+  assert(!lobbySrc.includes('停駐待命') && !lobbySrc.includes('踩踏前進中') && !lobbySrc.includes('bikeHudEl'),
+    'pet-lobby.js must not show 停駐待命 / 踩踏前進中 bike status HUD');
 
   const appSrc = fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8');
   assert(/yearSel\.value\s*=\s*entry\.year;\s*updateRoundOptionsByYear\(\);/.test(appSrc),
@@ -283,31 +296,80 @@ function createThreeMock() {
   assert(lob.world.incenseSticks && lob.world.incenseSticks.length > beforeSticks, 'Lit incense sticks must be planted into the 3D temple censer');
   assert(presences.some((p) => p.incense && p.incense.ts > 0), 'Lighting incense must sync via presence');
 
-  /* ===== 6. Verify Bicycle Pedaling Legs, Handlebar Arms & Spinning Wheels/Crank ===== */
+  /* ===== 6. Verify Bicycle 3D IK Feet-on-Pedals, Hands-on-Handlebars & No Status HUD ===== */
+  function rotX3(v, a) { const c = Math.cos(a), s = Math.sin(a); return [v[0], v[1] * c - v[2] * s, v[1] * s + v[2] * c]; }
+  function rotZ3(v, a) { const c = Math.cos(a), s = Math.sin(a); return [v[0] * c - v[1] * s, v[0] * s + v[1] * c, v[2]]; }
+  function add3(a, b) { return [a[0] + b[0], a[1] + b[1], a[2] + b[2]]; }
+
+  function checkRiderAlignment(label) {
+    const U = lob.me.root.userData;
+    const ud = lob.bikeMesh.userData;
+    const bodyPos = [U.body.position.x, U.body.position.y, U.body.position.z];
+    const crankPos = [ud.crank.position.x, ud.crank.position.y, ud.crank.position.z];
+    const crankRx = ud.crank.rotation.x;
+
+    // 1. Both shoes must rest directly on top of left & right pedals (and well above ground y=-0.14), with knees forward
+    for (let i = 0; i < 2; i++) {
+      const hip = U.legs[i], knee = U.knees[i], pd = ud.pedals[i];
+      const pedTopLocal = [pd.position.x, pd.position.y, pd.position.z];
+      const pedRoot = add3(crankPos, add3(rotX3(pedTopLocal, crankRx), [0, 0.012, 0]));
+      const soleInHip = add3([knee.position.x, knee.position.y, knee.position.z], rotX3([0, -0.250, 0.038], knee.rotation.x));
+      const soleRoot = add3(bodyPos, add3([hip.position.x, hip.position.y, hip.position.z], rotX3(soleInHip, hip.rotation.x)));
+      const kneeRoot = add3(bodyPos, add3([hip.position.x, hip.position.y, hip.position.z], rotX3([0, -0.24, 0], hip.rotation.x)));
+      const errYZ = Math.hypot(soleRoot[1] - pedRoot[1], soleRoot[2] - pedRoot[2]);
+      assert(errYZ < 0.015, `${label} leg[${i}] shoe sole (${soleRoot[1].toFixed(3)},${soleRoot[2].toFixed(3)}) must lock onto pedal top (${pedRoot[1].toFixed(3)},${pedRoot[2].toFixed(3)}), err=${errYZ.toFixed(4)}`);
+      assert(soleRoot[1] > 0.10, `${label} leg[${i}] shoe must stay well above ground y=-0.14 (got ${soleRoot[1].toFixed(3)})`);
+      assert(kneeRoot[2] > 0.10, `${label} leg[${i}] knee must stay in front of hip, never swinging back like running (got z=${kneeRoot[2].toFixed(3)})`);
+    }
+
+    // 2. Both hands must wrap directly onto left & right handlebar rubber grips (±0.195, 0.873, 0.404)
+    const torsoPos = add3(bodyPos, [U.torso.position.x, U.torso.position.y, U.torso.position.z]);
+    for (let i = 0; i < 2; i++) {
+      const sh = U.arms[i], el = U.elbows[i];
+      const handInSh = add3([el.position.x, el.position.y, el.position.z], rotX3([0, -0.16, 0], el.rotation.x));
+      const shRot = rotX3(rotZ3(handInSh, sh.rotation.z), sh.rotation.x);
+      const handInTorso = add3([sh.position.x, sh.position.y, sh.position.z], shRot);
+      const handRoot = add3(torsoPos, rotX3(handInTorso, U.torso.rotation.x));
+      const gripTarget = [i === 0 ? -0.195 : 0.195, 0.873, 0.404];
+      const errHand = Math.hypot(handRoot[1] - gripTarget[1], handRoot[2] - gripTarget[2]);
+      assert(errHand < 0.018 && Math.abs(handRoot[0] - gripTarget[0]) < 0.06,
+        `${label} hand[${i}] (${handRoot.map((n) => n.toFixed(3))}) must grip handlebar (${gripTarget})`);
+    }
+  }
+
   lob.prayT = 0;
   lob.teleportTo('palm');
   lob.setBike(true, true);
+  assert(!lob.bikeHudEl, 'Lobby must not create bikeHudEl');
   assert(lob.bikeMesh && lob.bikeMesh.visible === true, 'Bike mesh must be visible when riding');
   assert(lob.bikeMesh.userData.wheels && lob.bikeMesh.userData.wheels.length === 2, 'Bike mesh must have 2 spoked wheel groups');
+  assert(Math.abs((lob.me.root.position.y + lob.bikeMesh.userData.wheels[0].position.y - 0.30) - 0) < 1e-6, 'Bike tires must touch world ground Y=0');
   assert(lob.bikeMesh.userData.crank, 'Bike mesh must have a pedal crank group');
 
+  // Verify idle bike pose immediately locks feet on pedals & hands on grips
+  lob.jx = 0; lob.jy = 0;
+  lob.step(0.05);
+  checkRiderAlignment('bike_idle');
+
+  // Verify full pedaling motion keeps feet locked on rotating pedals across every frame
   lob.jx = 0; lob.jy = -1.0;
   const legSamples = [];
   let wheelRot0 = lob.bikeMesh.userData.wheels[0].rotation.x;
   let crankRot0 = lob.bikeMesh.userData.crank.rotation.x;
-  for (let s = 0; s < 8; s++) {
+  for (let s = 0; s < 14; s++) {
     lob.step(0.06);
     legSamples.push(lob.me.root.userData.legs[0].rotation.x);
+    checkRiderAlignment(`bike_pedal_frame_${s}`);
   }
   const minLeg = Math.min(...legSamples), maxLeg = Math.max(...legSamples);
-  assert(maxLeg - minLeg > 0.25, `Avatar legs must dynamically pedal while riding bike (got range ${minLeg.toFixed(3)}..${maxLeg.toFixed(3)})`);
-  assert(lob.me.root.userData.arms[0].rotation.x < -0.5, 'Avatar arms must reach forward to grip bicycle handlebars');
+  assert(maxLeg - minLeg > 0.5, `Avatar legs must dynamically pedal while riding bike (got range ${minLeg.toFixed(3)}..${maxLeg.toFixed(3)})`);
+  assert(lob.me.root.userData.arms[0].rotation.x < -1.1, 'Avatar arms must reach forward to grip bicycle handlebars');
   assert(Math.abs(lob.bikeMesh.userData.wheels[0].rotation.x - wheelRot0) > 0.3, 'Bicycle wheels must spin while riding');
   assert(Math.abs(lob.bikeMesh.userData.crank.rotation.x - crankRot0) > 0.3, 'Bicycle crank & pedals must rotate while riding');
   lob.jx = 0; lob.jy = 0;
   lob.close(true);
 
-  console.log('PASS: All 156 explanations, 156 concept notes, UI bug fixes, 9 new pets (Coffee Cocker Spaniel, American Bully, Ragdoll, 6 Budgie morphs + untouched original Budgie), Temple incense bowing & censer sticks, and Bicycle leg pedaling + spinning wheels/crank verified!');
+  console.log('PASS: All 156 explanations, 156 concept notes, sidebar external book section, UI bug fixes, 9 new pets, Temple incense bowing & censer sticks, and exact 3D IK Bicycle feet-on-pedals & hands-on-handlebars verified!');
 })().catch((err) => {
   console.error('FAIL: new-pets-incense-bike-concepts.cjs', err);
   process.exit(1);

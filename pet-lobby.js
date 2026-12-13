@@ -286,59 +286,73 @@
   function buildBikeMesh() {
     var bg = new T.Group(), M = I.mesh;
     var wheels = [], pedals = [];
-    // 前後輪（含金屬輪框與輻條，騎乘時真實轉動）
-    [-0.56, 0.56].forEach(function (wz) {
+    // 注意：騎車時 me.root.position.y = 0.14，因此世界地面 Y=0 對應局部座標 y = -0.14
+    // 輪胎外徑 R = 0.258 + 0.042 = 0.30，軸心設於 y = 0.16 => 輪底 0.16 - 0.30 = -0.14 精準貼地！
+    [-0.50, 0.60].forEach(function (wz) {
       var wg = new T.Group();
-      wg.position.set(0, 0.34, wz);
-      var tire = M(new T.TorusGeometry(0.32, 0.045, 6, 16), '#2d3138', 0, 0, 0);
+      wg.position.set(0, 0.16, wz);
+      var tire = M(new T.TorusGeometry(0.258, 0.042, 8, 20), '#2d3138', 0, 0, 0);
       tire.rotation.y = Math.PI / 2;
       wg.add(tire);
-      var rim = M(new T.TorusGeometry(0.285, 0.014, 6, 16), '#cfd6df', 0, 0, 0);
+      var rim = M(new T.TorusGeometry(0.228, 0.014, 6, 18), '#cfd6df', 0, 0, 0);
       rim.rotation.y = Math.PI / 2;
       wg.add(rim);
-      var hub = M(new T.CylinderGeometry(0.032, 0.032, 0.09, 8), '#9da6b2', 0, 0, 0);
+      var hub = M(new T.CylinderGeometry(0.028, 0.028, 0.09, 8), '#9da6b2', 0, 0, 0);
       hub.rotation.z = Math.PI / 2;
       wg.add(hub);
       for (var si = 0; si < 4; si++) {
-        var spk = M(new T.BoxGeometry(0.012, 0.56, 0.012), '#d8dee8', 0, 0, 0);
+        var spk = M(new T.BoxGeometry(0.010, 0.45, 0.010), '#d8dee8', 0, 0, 0);
         spk.rotation.x = (si / 4) * Math.PI;
         wg.add(spk);
       }
       bg.add(wg);
       wheels.push(wg);
     });
-    // 台大單車經典車架、前叉、龍頭握把、坐墊、前菜籃與車鈴
-    var topTube = M(new T.BoxGeometry(0.055, 0.06, 0.72), '#e8833a', 0, 0.64, 0.08);
-    topTube.rotation.x = -0.18; bg.add(topTube);
-    var downTube = M(new T.BoxGeometry(0.055, 0.065, 0.72), '#e8833a', 0, 0.49, 0.16);
-    downTube.rotation.x = 0.46; bg.add(downTube);
-    var seatTube = M(new T.CylinderGeometry(0.028, 0.032, 0.46, 8), '#e8833a', 0, 0.53, -0.16);
-    seatTube.rotation.x = -0.22; bg.add(seatTube);
-    var rearStay = M(new T.BoxGeometry(0.075, 0.045, 0.52), '#e8833a', 0, 0.42, -0.32);
-    rearStay.rotation.x = 0.24; bg.add(rearStay);
-    // 龍頭立管＋把手＋左右橡膠握套＋金色小車鈴
-    bg.add(M(new T.CylinderGeometry(0.032, 0.038, 0.64, 8), '#e8833a', 0, 0.68, 0.44));
-    bg.add(M(new T.BoxGeometry(0.56, 0.044, 0.048), '#cfd6df', 0, 0.96, 0.42));
+
+    // 台大單車車架：大盤(0,0.21,0.16)、坐墊立管頂(0,0.48,-0.03)、頭管(0,0.56,0.48)、後軸(0,0.16,-0.50)、前軸(0,0.16,0.60)
+    var seatTube = M(new T.CylinderGeometry(0.022, 0.024, 0.34, 8), '#e8833a', 0, 0.345, 0.065);
+    seatTube.rotation.x = -0.596; bg.add(seatTube);
+    var downTube = M(new T.CylinderGeometry(0.024, 0.026, 0.48, 8), '#e8833a', 0, 0.385, 0.32);
+    downTube.rotation.x = 0.74; bg.add(downTube);
+    var topTube = M(new T.CylinderGeometry(0.020, 0.020, 0.50, 8), '#e8833a', 0, 0.50, 0.235);
+    topTube.rotation.x = 1.33; bg.add(topTube);
     [-1, 1].forEach(function (sd) {
-      var grip = M(new T.CylinderGeometry(0.026, 0.026, 0.14, 8), '#2d3138', sd * 0.24, 0.96, 0.40);
+      var chainStay = M(new T.CylinderGeometry(0.014, 0.016, 0.66, 8), '#e8833a', sd * 0.052, 0.185, -0.17);
+      chainStay.rotation.x = 1.495; bg.add(chainStay);
+      var seatStay = M(new T.CylinderGeometry(0.013, 0.015, 0.57, 8), '#e8833a', sd * 0.052, 0.305, -0.255);
+      seatStay.rotation.x = 1.036; bg.add(seatStay);
+      var forkBlade = M(new T.CylinderGeometry(0.016, 0.020, 0.42, 8), '#e8833a', sd * 0.048, 0.36, 0.54);
+      forkBlade.rotation.x = -0.291; bg.add(forkBlade);
+    });
+
+    // 龍頭立管＋橫把＋左右橡膠握套（精準對齊角色雙手掌心 (±0.192, 0.873, 0.404)！）＋金色車鈴
+    var stem = M(new T.CylinderGeometry(0.020, 0.024, 0.33, 8), '#cfd6df', 0, 0.716, 0.442);
+    stem.rotation.x = -0.238; bg.add(stem);
+    var hbar = M(new T.CylinderGeometry(0.017, 0.017, 0.46, 10), '#cfd6df', 0, 0.873, 0.404);
+    hbar.rotation.z = Math.PI / 2; bg.add(hbar);
+    [-1, 1].forEach(function (sd) {
+      var grip = M(new T.CylinderGeometry(0.026, 0.026, 0.15, 10), '#2d3138', sd * 0.195, 0.873, 0.404);
       grip.rotation.z = Math.PI / 2;
       bg.add(grip);
     });
-    bg.add(M(new T.SphereGeometry(0.032, 8, 6), '#f5c542', 0.13, 0.99, 0.42));
-    // 舒適坐墊＋藤編前菜籃＋後泥除
-    bg.add(M(new T.BoxGeometry(0.22, 0.075, 0.30), '#3a2c24', 0, 0.73, -0.18));
-    bg.add(M(new T.BoxGeometry(0.34, 0.24, 0.28), '#c7a46c', 0, 0.84, 0.64));
-    // 大盤曲柄與左右腳踏板（與角色雙腳踩踏同步旋轉！）
+    bg.add(M(new T.SphereGeometry(0.026, 8, 6), '#f5c542', 0.095, 0.902, 0.404));
+
+    // 舒適坐墊（頂面 y=0.53 精準承托角色臀部）＋藤編前菜籃
+    bg.add(M(new T.BoxGeometry(0.21, 0.06, 0.27), '#3a2c24', 0, 0.50, -0.03));
+    bg.add(M(new T.BoxGeometry(0.30, 0.20, 0.24), '#c7a46c', 0, 0.66, 0.58));
+
+    // 大盤曲柄與左右腳踏板：軸心 (0, 0.21, 0.16)、半徑 R = 0.10
+    // 右踏板 (sd=-1, 對應 U.legs[0]) 位於 +0.10 (相位 0)；左踏板 (sd=+1, 對應 U.legs[1]) 位於 -0.10 (相位 π)
     var crank = new T.Group();
-    crank.position.set(0, 0.34, -0.05);
-    var ring = M(new T.CylinderGeometry(0.095, 0.095, 0.018, 12), '#7e8794', 0.055, 0, 0);
+    crank.position.set(0, 0.21, 0.16);
+    var ring = M(new T.CylinderGeometry(0.082, 0.082, 0.016, 12), '#7e8794', -0.055, 0, 0);
     ring.rotation.z = Math.PI / 2;
     crank.add(ring);
-    [1, -1].forEach(function (sd, idx) {
-      var dir = idx === 0 ? 1 : -1;
-      var arm = M(new T.BoxGeometry(0.02, 0.15, 0.026), '#aeb6c2', sd * 0.09, dir * 0.07, 0);
+    [-1, 1].forEach(function (sd, idx) {
+      var dir = idx === 0 ? 1 : -1; // idx=0 (右腳 sd=-1) -> +R; idx=1 (左腳 sd=+1) -> -R
+      var arm = M(new T.BoxGeometry(0.018, 0.12, 0.024), '#aeb6c2', sd * 0.075, dir * 0.05, 0);
       crank.add(arm);
-      var pd = M(new T.BoxGeometry(0.095, 0.024, 0.07), '#2a2e36', sd * 0.135, dir * 0.14, 0);
+      var pd = M(new T.BoxGeometry(0.092, 0.024, 0.076), '#2a2e36', sd * 0.115, dir * 0.10, 0);
       crank.add(pd);
       pedals.push(pd);
     });
@@ -351,12 +365,12 @@
   function animateBikeMesh(bg, dt, speedMps, A) {
     if (!bg || !bg.visible || !bg.userData) return;
     var ud = bg.userData;
-    var wStep = (speedMps / 0.32) * dt;
+    var wStep = (speedMps / 0.30) * dt;
     if (ud.wheels) {
       for (var i = 0; i < ud.wheels.length; i++) ud.wheels[i].rotation.x += wStep;
     }
     if (ud.crank) {
-      if (A && typeof A.bikePh === 'number' && speedMps > 0.05) {
+      if (A && typeof A.bikePh === 'number') {
         ud.crank.rotation.x = A.bikePh;
       } else if (speedMps > 0.05) {
         ud.crank.rotation.x += wStep * 0.85;
@@ -1187,10 +1201,6 @@
     this.speedBadgeEl.style.cssText = 'position:absolute;left:50%;transform:translateX(-50%);top:calc(max(10px,env(safe-area-inset-top)) + 108px);font-size:13px;font-weight:800;background:rgba(30,26,22,.78);padding:6px 14px;border-radius:999px;pointer-events:none;display:none;z-index:4;white-space:nowrap;font-variant-numeric:tabular-nums';
     if (this.speedBadgeEl.setAttribute) this.speedBadgeEl.setAttribute('data-speed-trap-badge', '1');
     el.appendChild(this.speedBadgeEl);
-    this.bikeHudEl = document.createElement('div');
-    this.bikeHudEl.style.cssText = 'position:absolute;left:50%;transform:translateX(-50%);top:calc(max(10px,env(safe-area-inset-top)) + 108px);font-size:13px;font-weight:800;background:rgba(217,123,62,.88);color:#fff;padding:6px 14px;border-radius:999px;pointer-events:none;display:none;z-index:3;white-space:nowrap;font-variant-numeric:tabular-nums;box-shadow:0 4px 12px rgba(0,0,0,.22)';
-    if (this.bikeHudEl.setAttribute) this.bikeHudEl.setAttribute('data-bike-hud', '1');
-    el.appendChild(this.bikeHudEl);
     this.hint = document.createElement('div');
     this.hint.style.cssText = 'position:absolute;left:50%;transform:translateX(-50%);top:calc(max(10px,env(safe-area-inset-top)) + 66px);font-size:13px;background:rgba(30,26,22,.55);padding:8px 14px;border-radius:999px;pointer-events:none;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis;z-index:3';
     this.hint.textContent = ('ontouchstart' in window) ? '左下搖桿移動，右邊滑動轉視角' : 'WASD 移動，拖曳畫面轉視角';
@@ -1453,8 +1463,22 @@
   };
   Lobby.prototype.setBike = function (on, silent) {
     if (on && this.seat) this.standUp();
+    if (on) this.prayT = 0;
     this.ridingBike = !!on;
     if (this.bikeMesh) this.bikeMesh.visible = this.ridingBike;
+    if (this.me && this.me.A && this.me.root) {
+      this.me.A.k = this.me.A.k || {};
+      if (this.ridingBike) {
+        this.me.A.k.pray = 0;
+        this.me.A.k.wave = 0;
+        this.me.A.k.sit = 0;
+        this.me.A.k.study = 0;
+      }
+      this.me.A.k.bike = this.ridingBike ? 1 : 0;
+      this.me.root.position.y = this.ridingBike ? 0.14 : 0;
+      AV.animate(this.me.root, this.me.A, 0, this.ridingBike ? 'bike_idle' : 'idle');
+      animateBikeMesh(this.bikeMesh, 0, 0, this.me.A);
+    }
     if (this.bikeBtn) {
       this.bikeBtn.textContent = this.ridingBike ? '🚲 下車' : '🚲 騎單車';
       this.bikeBtn.style.background = this.ridingBike ? '#c95228' : '#d97b3e';
@@ -2481,11 +2505,9 @@
     var mvDx = r.position.x - prevX, mvDz = r.position.z - prevZ;
     var instSpeed = dt > 1e-4 ? Math.sqrt(mvDx * mvDx + mvDz * mvDz) / dt : 0;
     this.speedKmh = instSpeed * 3.6;
-    var inTrapNow = false;
     if (this.world && this.world.speedTrap) {
       var stp = this.world.speedTrap;
       var inTrap = Math.abs(r.position.x - stp.x) <= stp.hx && Math.abs(r.position.z - stp.z) <= stp.hz;
-      inTrapNow = inTrap;
       if (this.speedBadgeEl) {
         if (inTrap) {
           var over = this.speedKmh > stp.limitKmh;
@@ -2498,14 +2520,6 @@
       }
       if (inTrap && this.speedKmh > stp.limitKmh && this.speedTrapCooldown <= 0) {
         this.triggerSpeedTrap(this.speedKmh);
-      }
-    }
-    if (this.bikeHudEl) {
-      if (this.ridingBike && !inTrapNow) {
-        this.bikeHudEl.style.display = 'block';
-        this.bikeHudEl.textContent = '🚲 臺大單車・' + Math.round(this.speedKmh) + ' km/h' + (this.moving ? '（踩踏前進中）' : '（停駐待命）');
-      } else {
-        this.bikeHudEl.style.display = 'none';
       }
     }
     if (this.moving && this.prayT > 0) this.prayT = 0;

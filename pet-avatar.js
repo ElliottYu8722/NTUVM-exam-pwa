@@ -1069,12 +1069,12 @@
 
   function newAnim() {
     return {
-      t: 0, ph: 0, bikePh: 0, prayPh: 0,
+      t: 0, ph: 0, bikePh: 0.65, prayPh: 0,
       k: { sit: 0, study: 0, wave: 0, push: 0, sleep: 0, phone: 0, bike: 0, pray: 0 }
     };
   }
   function animate(g, A, dt, act) {
-    var U = g.userData, i, k = Math.min(1, dt * 8);
+    var U = g.userData, i, k = Math.min(1, dt * 10);
     if (!U || !U.legs) return;
     A.k = A.k || { sit: 0, study: 0, wave: 0, push: 0, sleep: 0, phone: 0, bike: 0, pray: 0 };
     A.t = (A.t || 0) + dt;
@@ -1082,7 +1082,8 @@
     var isBikeAny = isBikeMove || act === 'bike_idle';
     var walk = act === 'walk' || act === 'run' || act === 'push';
     A.ph = (A.ph || 0) + dt * (act === 'run' ? 13 : (walk ? 8 : 0));
-    A.bikePh = (A.bikePh || 0) + dt * (isBikeMove ? 11.5 : 0);
+    if (A.bikePh == null) A.bikePh = 0.65;
+    if (isBikeMove) A.bikePh += dt * 9.5;
     if (act === 'pray') A.prayPh = (A.prayPh || 0) + dt * 1.05;
     else if ((A.k.pray || 0) < 0.05) A.prayPh = 0;
 
@@ -1099,14 +1100,29 @@
     var amp = act === 'run' ? 0.9 : (walk ? 0.55 : 0), s = Math.sin(A.ph) * amp;
     var bow = pr > 0.01 ? (0.5 - 0.5 * Math.cos((A.prayPh || 0) * Math.PI * 2)) : 0;
 
+    // 雙連桿逆向運動學 (2-Link Analytical IK)：鞋底精準鎖定於單車左右旋轉踏板頂面
+    // 髖關節於 me.root 座標 (Y = 0.58, Z = 0)，單車大盤軸心 (Y = 0.21, Z = 0.16)，曲柄半徑 R = 0.10
+    var L1 = 0.24, soleY = -0.250, soleZ = 0.038;
+    var L2 = Math.sqrt(soleY * soleY + soleZ * soleZ); // ~0.25287
+    var alpha0 = Math.atan2(soleZ, -soleY);            // ~0.15084
+
     for (i = 0; i < 2; i++) {
       var sd = i === 0 ? 1 : -1;
       var baseHip = s * sd * (1 - sit) - 1.5 * sit;
       var baseKnee = Math.max(0, -s * sd) * 0.6 * (1 - sit) + 1.5 * sit;
-      // 騎腳踏車：左右腿相位差 180° 圓周踩踏運動（大腿抬踩＋膝蓋屈伸連動）
-      var phB = (A.bikePh || 0) + (i === 0 ? 0 : Math.PI);
-      var bikeHip = -0.94 + Math.sin(phB) * 0.44;
-      var bikeKnee = 1.12 + Math.sin(phB - 0.68) * 0.50;
+      // i=0 為右腳(x<0, 相位 bikePh)，i=1 為左腳(x>0, 相位 bikePh + π)
+      var phB = A.bikePh + (i === 0 ? 0 : Math.PI);
+      var pedTopY = 0.21 + 0.10 * Math.cos(phB) + 0.012;
+      var pedTopZ = 0.16 + 0.10 * Math.sin(phB);
+      var dy = 0.58 - pedTopY;
+      var dz = pedTopZ;
+      var D = Math.max(0.10, Math.min(L1 + L2 - 0.003, Math.sqrt(dy * dy + dz * dz)));
+      var cosB = Math.max(-1, Math.min(1, (D * D - L1 * L1 - L2 * L2) / (2 * L1 * L2)));
+      var beta = Math.acos(cosB);
+      var gamma = Math.atan2(dz, dy);
+      var delta = Math.atan2(L2 * Math.sin(beta), L1 + L2 * cosB);
+      var bikeHip = -(gamma + delta);
+      var bikeKnee = beta + alpha0;
       U.legs[i].rotation.x = baseHip * (1 - bk) + bikeHip * bk;
       U.knees[i].rotation.x = baseKnee * (1 - bk) + bikeKnee * bk;
 
@@ -1115,11 +1131,13 @@
       var baseElbX = -0.25 * walk - 0.6 * st + (i === 1 ? Math.sin(A.t * 9) * 0.15 * st : 0) - 0.2 * ps;
       var baseArmZ = (i === 0 ? -0.12 : 0.12);
 
-      // 騎單車雙手前伸握龍頭把手
-      var bikeBob = isBikeMove ? Math.sin((A.bikePh || 0) * 2) * 0.025 : 0;
-      var armX = baseArmX * (1 - bk) + (-0.98 + bikeBob) * bk;
+      // 騎單車雙手精準握住龍頭左右橡膠握套 (±0.195, 0.873, 0.404)，自動適配纖細/標準/圓潤體型肩寬
+      var bikeBob = isBikeMove ? Math.sin(A.bikePh * 2) * 0.012 : 0;
+      var shAbsX = Math.abs(U.arms[i].position.x) || 0.227;
+      var bikeArmZ = ((shAbsX - 0.195) / 0.32) * (i === 0 ? 1 : -1);
+      var armX = baseArmX * (1 - bk) + (-1.36 + bikeBob) * bk;
       var elbX = baseElbX * (1 - bk) + (-0.34) * bk;
-      var armZ = baseArmZ * (1 - bk) + (i === 0 ? -0.06 : 0.06) * bk;
+      var armZ = baseArmZ * (1 - bk) + bikeArmZ * bk;
 
       // 點香拜拜雙手合十持香於胸前並隨鞠躬微舉
       if (pr > 0.01) {
@@ -1138,11 +1156,10 @@
       U.arms[1].rotation.z = 0.12 + wv * (2.5 + Math.sin(A.t * 12) * 0.35);
       U.arms[1].rotation.x *= 1 - wv; U.elbows[1].rotation.x = -0.3 * wv;
     }
-    var bikeSeatBounce = isBikeMove ? Math.abs(Math.sin(A.bikePh)) * 0.018 * bk : 0;
-    U.body.position.y = (walk ? Math.abs(Math.sin(A.ph)) * (act === 'run' ? 0.05 : 0.025) : 0) - 0.04 * sit - 0.03 * bk + bikeSeatBounce;
+    U.body.position.y = (walk ? Math.abs(Math.sin(A.ph)) * (act === 'run' ? 0.05 : 0.025) : 0) - 0.04 * sit + 0.08 * bk;
     U.body.rotation.x = -Math.PI / 2 * sl;
-    U.torso.rotation.x = 0.08 * ps + 0.1 * st + 0.18 * bk + pr * (0.12 + 0.36 * bow);
-    U.head.rotation.x = 0.3 * st - 0.10 * bk + pr * (0.14 + 0.26 * bow) + Math.sin(A.t * 1.5) * 0.03 + Math.sin(A.t * 0.9) * 0.08 * st;
+    U.torso.rotation.x = 0.08 * ps + 0.1 * st + 0.24 * bk + pr * (0.12 + 0.36 * bow);
+    U.head.rotation.x = 0.3 * st - 0.14 * bk + pr * (0.14 + 0.26 * bow) + Math.sin(A.t * 1.5) * 0.03 + Math.sin(A.t * 0.9) * 0.08 * st;
     U.head.rotation.y = Math.sin(A.t * 0.6) * 0.15 * (1 - st) * (1 - pr) * (walk || isBikeMove ? 0.2 : 1);
     U.head.position.y = 0.5 + 0.72 + Math.sin(A.t * 2) * 0.006;
     U.book.visible = st > 0.4 && pn < 0.4 && pr < 0.3;
