@@ -798,9 +798,9 @@
     row('檢', '健康檢查', '每月一次', C.CFG.checkupPrice, p.care.checkup === mk, 'checkup');
     body.appendChild(card);
     body.appendChild(h('p', { class: 'muted', style: 'margin:4px 2px', text: '每月 ' + C.CFG.graceDays + ' 號後還沒做完，開心上限會降到 ' + C.CFG.capNoCare + '。' }));
+    if (!C.mammal(p)) return;
     body.appendChild(h('div', { class: 'sec', text: '一次性' }));
     var c2 = h('div', { class: 'card' }); card = c2;
-    if (!C.mammal(p)) return;
     row('紮', '結紮', '之後食量需求 -10%，比較容易變胖', C.CFG.neuterPrice, p.neutered, 'neuter');
     body.appendChild(c2);
   }

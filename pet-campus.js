@@ -866,6 +866,10 @@
     temple.add(M(new T.SphereGeometry(0.12, 8, 6), '#f09432', 0.48, 1.48, 1.2));
     temple.add(M(new T.SphereGeometry(0.12, 8, 6), '#e04238', 0.66, 1.48, 1.2));
     temple.add(M(new T.CylinderGeometry(0.36, 0.28, 0.72, 12), '#9a7432', 0, 0.76, 2.8));
+    // 香爐金邊雙耳與爐內香灰層
+    temple.add(M(new T.TorusGeometry(0.35, 0.035, 6, 16), '#d8a642', 0, 1.11, 2.8));
+    temple.children[temple.children.length - 1].rotation.x = Math.PI / 2;
+    temple.add(M(new T.CylinderGeometry(0.31, 0.31, 0.06, 12), '#cfc8bc', 0, 1.10, 2.8));
     var templeLanternMat = new T.MeshBasicMaterial({ color: 0xff5a3c });
     [-2.5, 2.5].forEach(function (lx2) {
       temple.add(M(new T.SphereGeometry(0.32, 10, 8), templeLanternMat, lx2, 3.2, 2.2, 0.9, 1.25, 0.9));
@@ -879,11 +883,49 @@
     addLabel('臺大土地公廟・伯公亭', 138, 7.0, 178, { bg: 'rgba(184,46,36,.94)', h: 0.78 }, 92);
 
     var incensePuffs = [];
-    for (var ip = 0; ip < 6; ip++) {
-      var pf = M(new T.SphereGeometry(0.14, 7, 6), new T.MeshBasicMaterial({ color: 0xf4f0ea, transparent: true, opacity: 0.45 }), 138, 1.2 + ip * 0.45, 180.8);
+    for (var ip = 0; ip < 8; ip++) {
+      var pf = M(new T.SphereGeometry(0.14, 7, 6), new T.MeshBasicMaterial({ color: 0xf4f0ea, transparent: true, opacity: 0.45 }), 138, 1.2 + ip * 0.42, 180.8);
       g.add(pf);
-      incensePuffs.push({ mesh: pf, phase: ip / 6 });
+      incensePuffs.push({ mesh: pf, phase: ip / 8 });
     }
+    var incenseSticks = [];
+    var incenseBoostObj = { t: 0 };
+    var censerGlowMat = new T.MeshBasicMaterial({ color: 0xffb74d, transparent: true, opacity: 0 });
+    var censerGlow = M(new T.SphereGeometry(0.34, 10, 8), censerGlowMat, 138, 1.26, 180.8, 1, 0.55, 1);
+    g.add(censerGlow);
+
+    function plantIncense(opts) {
+      opts = opts || {};
+      var count = Math.max(1, Math.min(3, Number(opts.count) || 3));
+      var created = [];
+      for (var si = 0; si < count; si++) {
+        var ang = Math.random() * Math.PI * 2;
+        var rad = 0.04 + Math.random() * 0.16;
+        var sg = new T.Group();
+        sg.position.set(138 + Math.cos(ang) * rad, 1.11, 180.8 + Math.sin(ang) * rad);
+        sg.rotation.set((Math.random() - 0.5) * 0.18, 0, (Math.random() - 0.5) * 0.18);
+        sg.add(M(new T.CylinderGeometry(0.008, 0.008, 0.12, 6), '#c8342b', 0, 0.06, 0));
+        sg.add(M(new T.CylinderGeometry(0.009, 0.009, 0.28, 6), '#d2b486', 0, 0.26, 0));
+        var emberMat = new T.MeshBasicMaterial({ color: 0xff4518 });
+        var ember = M(new T.SphereGeometry(0.018, 6, 5), emberMat, 0, 0.405, 0);
+        var halo = M(new T.SphereGeometry(0.032, 6, 5), new T.MeshBasicMaterial({ color: 0xffd54f, transparent: true, opacity: 0.65 }), 0, 0.408, 0);
+        sg.add(ember);
+        sg.add(halo);
+        g.add(sg);
+        var entry = { group: sg, ember: ember, halo: halo, age: 0, phase: Math.random() * 6.28 };
+        incenseSticks.push(entry);
+        created.push(entry);
+      }
+      while (incenseSticks.length > 24) {
+        var oldS = incenseSticks.shift();
+        if (oldS && oldS.group) g.remove(oldS.group);
+      }
+      incenseBoostObj.t = 7.0;
+      return created;
+    }
+    // 預先插上 3 炷香讓香爐一進場就有溫暖煙火氣
+    plantIncense({ count: 3 });
+    incenseBoostObj.t = 0;
 
     // 祈福放天燈服務站（土地公廟旁開闊廣場）
     addRoadStrip(162, 158, 20, 18, 0, '#e3cfa8', 0.024);
@@ -1372,6 +1414,8 @@
       ntustBox: { x0: 201.5, x1: 318.5, z0: -126.5, z1: -33.5 },
       activeLanterns: activeLanterns,
       spawnLantern: spawnLantern,
+      incenseSticks: incenseSticks,
+      plantIncense: plantIncense,
       applySky: applySky,
       getLastSky: function () { return lastSky; },
       zoneAt: zoneAt,
@@ -1395,12 +1439,22 @@
           dk.group.position.set(nx, 0.04, nz);
           dk.group.rotation.y = Math.atan2(-Math.sin(dk.ang) * dk.spd, Math.cos(dk.ang) * dk.spd * 0.78);
         });
+        if (incenseBoostObj.t > 0) incenseBoostObj.t = Math.max(0, incenseBoostObj.t - dt);
+        var boostK = incenseBoostObj.t > 0 ? Math.min(1, incenseBoostObj.t / 2.5) : 0;
+        if (censerGlowMat) censerGlowMat.opacity = boostK * (0.28 + 0.1 * Math.sin(t * 7));
+        for (var isi = 0; isi < incenseSticks.length; isi++) {
+          var ist = incenseSticks[isi];
+          ist.age += dt;
+          var eFlk = 0.85 + 0.25 * Math.sin(t * 11 + ist.phase);
+          ist.halo.scale.set(eFlk, eFlk, eFlk);
+        }
         incensePuffs.forEach(function (ip) {
-          ip.phase = (ip.phase + dt * 0.28) % 1;
-          ip.mesh.position.set(138 + Math.sin(t * 1.8 + ip.phase * 6) * 0.16, 1.2 + ip.phase * 2.4, 180.8);
-          var sc = 0.6 + ip.phase * 1.1;
+          ip.phase = (ip.phase + dt * (0.28 + 0.22 * boostK)) % 1;
+          var swirl = 0.16 + 0.12 * boostK;
+          ip.mesh.position.set(138 + Math.sin(t * 1.8 + ip.phase * 6) * swirl, 1.32 + ip.phase * (2.4 + 1.1 * boostK), 180.8 + Math.cos(t * 1.4 + ip.phase * 5) * swirl * 0.5);
+          var sc = (0.6 + ip.phase * 1.1) * (1 + 0.38 * boostK);
           ip.mesh.scale.set(sc, sc, sc);
-          if (ip.mesh.material) ip.mesh.material.opacity = (1 - ip.phase) * 0.42;
+          if (ip.mesh.material) ip.mesh.material.opacity = (1 - ip.phase) * (0.42 + 0.26 * boostK);
         });
         if (speedTrapZone.flashT > 0) {
           speedTrapZone.flashT = Math.max(0, speedTrapZone.flashT - dt);

@@ -285,20 +285,86 @@
 
   function buildBikeMesh() {
     var bg = new T.Group(), M = I.mesh;
-    // 雙輪（可愛台大腳踏車造型）
+    var wheels = [], pedals = [];
+    // 前後輪（含金屬輪框與輻條，騎乘時真實轉動）
     [-0.56, 0.56].forEach(function (wz) {
-      var wh = M(new T.TorusGeometry(0.32, 0.045, 6, 14), '#2d3138', 0, 0.34, wz);
-      wh.rotation.y = Math.PI / 2;
-      bg.add(wh);
+      var wg = new T.Group();
+      wg.position.set(0, 0.34, wz);
+      var tire = M(new T.TorusGeometry(0.32, 0.045, 6, 16), '#2d3138', 0, 0, 0);
+      tire.rotation.y = Math.PI / 2;
+      wg.add(tire);
+      var rim = M(new T.TorusGeometry(0.285, 0.014, 6, 16), '#cfd6df', 0, 0, 0);
+      rim.rotation.y = Math.PI / 2;
+      wg.add(rim);
+      var hub = M(new T.CylinderGeometry(0.032, 0.032, 0.09, 8), '#9da6b2', 0, 0, 0);
+      hub.rotation.z = Math.PI / 2;
+      wg.add(hub);
+      for (var si = 0; si < 4; si++) {
+        var spk = M(new T.BoxGeometry(0.012, 0.56, 0.012), '#d8dee8', 0, 0, 0);
+        spk.rotation.x = (si / 4) * Math.PI;
+        wg.add(spk);
+      }
+      bg.add(wg);
+      wheels.push(wg);
     });
-    // 車架、龍頭、坐墊、前菜籃
-    bg.add(M(new T.BoxGeometry(0.08, 0.09, 1.12), '#e8833a', 0, 0.56, 0));
-    bg.add(M(new T.CylinderGeometry(0.035, 0.04, 0.62, 6), '#e8833a', 0, 0.68, 0.44));
-    bg.add(M(new T.BoxGeometry(0.58, 0.05, 0.06), '#434852', 0, 0.98, 0.44));
-    bg.add(M(new T.BoxGeometry(0.24, 0.08, 0.3), '#3a2c24', 0, 0.72, -0.18));
+    // 台大單車經典車架、前叉、龍頭握把、坐墊、前菜籃與車鈴
+    var topTube = M(new T.BoxGeometry(0.055, 0.06, 0.72), '#e8833a', 0, 0.64, 0.08);
+    topTube.rotation.x = -0.18; bg.add(topTube);
+    var downTube = M(new T.BoxGeometry(0.055, 0.065, 0.72), '#e8833a', 0, 0.49, 0.16);
+    downTube.rotation.x = 0.46; bg.add(downTube);
+    var seatTube = M(new T.CylinderGeometry(0.028, 0.032, 0.46, 8), '#e8833a', 0, 0.53, -0.16);
+    seatTube.rotation.x = -0.22; bg.add(seatTube);
+    var rearStay = M(new T.BoxGeometry(0.075, 0.045, 0.52), '#e8833a', 0, 0.42, -0.32);
+    rearStay.rotation.x = 0.24; bg.add(rearStay);
+    // 龍頭立管＋把手＋左右橡膠握套＋金色小車鈴
+    bg.add(M(new T.CylinderGeometry(0.032, 0.038, 0.64, 8), '#e8833a', 0, 0.68, 0.44));
+    bg.add(M(new T.BoxGeometry(0.56, 0.044, 0.048), '#cfd6df', 0, 0.96, 0.42));
+    [-1, 1].forEach(function (sd) {
+      var grip = M(new T.CylinderGeometry(0.026, 0.026, 0.14, 8), '#2d3138', sd * 0.24, 0.96, 0.40);
+      grip.rotation.z = Math.PI / 2;
+      bg.add(grip);
+    });
+    bg.add(M(new T.SphereGeometry(0.032, 8, 6), '#f5c542', 0.13, 0.99, 0.42));
+    // 舒適坐墊＋藤編前菜籃＋後泥除
+    bg.add(M(new T.BoxGeometry(0.22, 0.075, 0.30), '#3a2c24', 0, 0.73, -0.18));
     bg.add(M(new T.BoxGeometry(0.34, 0.24, 0.28), '#c7a46c', 0, 0.84, 0.64));
+    // 大盤曲柄與左右腳踏板（與角色雙腳踩踏同步旋轉！）
+    var crank = new T.Group();
+    crank.position.set(0, 0.34, -0.05);
+    var ring = M(new T.CylinderGeometry(0.095, 0.095, 0.018, 12), '#7e8794', 0.055, 0, 0);
+    ring.rotation.z = Math.PI / 2;
+    crank.add(ring);
+    [1, -1].forEach(function (sd, idx) {
+      var dir = idx === 0 ? 1 : -1;
+      var arm = M(new T.BoxGeometry(0.02, 0.15, 0.026), '#aeb6c2', sd * 0.09, dir * 0.07, 0);
+      crank.add(arm);
+      var pd = M(new T.BoxGeometry(0.095, 0.024, 0.07), '#2a2e36', sd * 0.135, dir * 0.14, 0);
+      crank.add(pd);
+      pedals.push(pd);
+    });
+    bg.add(crank);
+    bg.userData = { wheels: wheels, crank: crank, pedals: pedals };
     bg.visible = false;
     return bg;
+  }
+
+  function animateBikeMesh(bg, dt, speedMps, A) {
+    if (!bg || !bg.visible || !bg.userData) return;
+    var ud = bg.userData;
+    var wStep = (speedMps / 0.32) * dt;
+    if (ud.wheels) {
+      for (var i = 0; i < ud.wheels.length; i++) ud.wheels[i].rotation.x += wStep;
+    }
+    if (ud.crank) {
+      if (A && typeof A.bikePh === 'number' && speedMps > 0.05) {
+        ud.crank.rotation.x = A.bikePh;
+      } else if (speedMps > 0.05) {
+        ud.crank.rotation.x += wStep * 0.85;
+      }
+      if (ud.pedals) {
+        for (var p = 0; p < ud.pedals.length; p++) ud.pedals[p].rotation.x = -ud.crank.rotation.x;
+      }
+    }
   }
 
   function Lobby(petIds, opts) {
@@ -308,10 +374,10 @@
     this.keys = {}; this.jx = 0; this.jy = 0; this.yaw = 0; this.pitch = 0.42; this.zoomScale = 1; this.tt = 0;
     this.players = {}; this.state = 'load'; this.act = 'idle'; this.seat = null; this.sitMode = null; this.restT0 = 0;
     this.firstPerson = false; this.fpPitch = 0; this.birdsHidden = false;
-    this.waveT = 0; this.feedT = 0; this.feedTarget = null; this.studySec = 0;
+    this.waveT = 0; this.prayT = 0; this.feedT = 0; this.feedTarget = null; this.studySec = 0;
     this.ridingBike = false; this.timeOverride = null; this.skyPresetIdx = 0; this.skySyncT = 0;
     this.curZone = '椰林大道'; this.speedKmh = 0; this.speedTrapCooldown = 0; this.speedTickets = 0;
-    this.ntustWarnCooldown = 0; this.lastLantern = null; this.prayedCount = 0; this.lastFortune = null;
+    this.ntustWarnCooldown = 0; this.lastLantern = null; this.lastIncense = null; this.incenseCount = 0; this.prayedCount = 0; this.lastFortune = null;
     this.hospitalNpc = null; this.nearHospitalNpc = false; this.npcQuizOpen = false;
   }
   Lobby.prototype.setZoom = function (z) { this.zoomScale = clamp(z, 0.45, 2.0); };
@@ -1121,6 +1187,10 @@
     this.speedBadgeEl.style.cssText = 'position:absolute;left:50%;transform:translateX(-50%);top:calc(max(10px,env(safe-area-inset-top)) + 108px);font-size:13px;font-weight:800;background:rgba(30,26,22,.78);padding:6px 14px;border-radius:999px;pointer-events:none;display:none;z-index:4;white-space:nowrap;font-variant-numeric:tabular-nums';
     if (this.speedBadgeEl.setAttribute) this.speedBadgeEl.setAttribute('data-speed-trap-badge', '1');
     el.appendChild(this.speedBadgeEl);
+    this.bikeHudEl = document.createElement('div');
+    this.bikeHudEl.style.cssText = 'position:absolute;left:50%;transform:translateX(-50%);top:calc(max(10px,env(safe-area-inset-top)) + 108px);font-size:13px;font-weight:800;background:rgba(217,123,62,.88);color:#fff;padding:6px 14px;border-radius:999px;pointer-events:none;display:none;z-index:3;white-space:nowrap;font-variant-numeric:tabular-nums;box-shadow:0 4px 12px rgba(0,0,0,.22)';
+    if (this.bikeHudEl.setAttribute) this.bikeHudEl.setAttribute('data-bike-hud', '1');
+    el.appendChild(this.bikeHudEl);
     this.hint = document.createElement('div');
     this.hint.style.cssText = 'position:absolute;left:50%;transform:translateX(-50%);top:calc(max(10px,env(safe-area-inset-top)) + 66px);font-size:13px;background:rgba(30,26,22,.55);padding:8px 14px;border-radius:999px;pointer-events:none;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis;z-index:3';
     this.hint.textContent = ('ontouchstart' in window) ? '左下搖桿移動，右邊滑動轉視角' : 'WASD 移動，拖曳畫面轉視角';
@@ -1216,14 +1286,17 @@
     this.feedBtn = mkBtn('餵寵物', 'background:#e8833a;min-width:96px', function () { self.feedMenu(); });
     side.appendChild(this.bikeBtn); side.appendChild(this.discussBtn); side.appendChild(this.statsBtn); side.appendChild(this.examBtn); side.appendChild(this.feedBtn); side.appendChild(this.restBtn); side.appendChild(this.studyBtn); el.appendChild(side);
 
-    // 臺大土地公廟＆放天燈靠近互動條（置於上方中央空曠區，完全避開頂部按鈕列、左下搖桿與右側按鈕，兩顆按鍵分明不重疊）
+    // 臺大土地公廟＆放天燈靠近互動條（置於上方中央空曠區，完全避開頂部按鈕列、左下搖桿與右側按鈕）
     this.templeBar = document.createElement('div');
-    this.templeBar.style.cssText = 'position:absolute;left:50%;transform:translateX(-50%);top:calc(max(10px,env(safe-area-inset-top)) + 156px);display:none;flex-direction:row;flex-wrap:nowrap;align-items:center;justify-content:center;gap:14px;z-index:6;max-width:calc(100vw - 24px);pointer-events:auto';
+    this.templeBar.style.cssText = 'position:absolute;left:50%;transform:translateX(-50%);top:calc(max(10px,env(safe-area-inset-top)) + 156px);display:none;flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px;z-index:6;max-width:calc(100vw - 20px);pointer-events:auto';
     if (this.templeBar.setAttribute) this.templeBar.setAttribute('data-temple-bar', '1');
-    this.prayBtn = mkBtn('🙏 拜拜求籤', 'background:#c8342b;padding:10px 16px;font-size:14px;white-space:nowrap;flex:none;touch-action:manipulation', function () { self.openTempleModal(); });
+    this.incenseBtn = mkBtn('🕯 點香拜拜', 'background:#b8451e;padding:10px 15px;font-size:14px;white-space:nowrap;flex:none;touch-action:manipulation', function () { self.lightIncense(); });
+    if (this.incenseBtn.setAttribute) this.incenseBtn.setAttribute('data-temple-incense-btn', '1');
+    this.prayBtn = mkBtn('🙏 拜拜求籤', 'background:#c8342b;padding:10px 15px;font-size:14px;white-space:nowrap;flex:none;touch-action:manipulation', function () { self.openTempleModal(); });
     if (this.prayBtn.setAttribute) this.prayBtn.setAttribute('data-temple-pray-btn', '1');
-    this.lanternBtn = mkBtn('🏮 放天燈', 'background:#e07b24;padding:10px 16px;font-size:14px;white-space:nowrap;flex:none;touch-action:manipulation', function () { self.openLanternModal(); });
+    this.lanternBtn = mkBtn('🏮 放天燈', 'background:#e07b24;padding:10px 15px;font-size:14px;white-space:nowrap;flex:none;touch-action:manipulation', function () { self.openLanternModal(); });
     if (this.lanternBtn.setAttribute) this.lanternBtn.setAttribute('data-lantern-btn', '1');
+    this.templeBar.appendChild(this.incenseBtn);
     this.templeBar.appendChild(this.prayBtn);
     this.templeBar.appendChild(this.lanternBtn);
     el.appendChild(this.templeBar);
@@ -1593,12 +1666,36 @@
     this.campusMapModal = mk;
     return mk;
   };
+  Lobby.prototype.lightIncense = function (opts) {
+    opts = opts || {};
+    if (this.ridingBike) this.setBike(false, true);
+    if (this.seat) this.standUp();
+    var wish = String(opts.wish || '獸醫師國考順利過關').trim().slice(0, 32) || '平安順心・考試過關';
+    if (this.me && this.me.root) {
+      var rx = this.me.root.position.x, rz = this.me.root.position.z;
+      this.me.root.rotation.y = Math.atan2(138 - rx, 178 - rz);
+      if (this.me.A) this.me.A.prayPh = 0;
+    }
+    this.prayT = 3.0;
+    this.incenseCount++;
+    if (this.world && this.world.plantIncense) {
+      this.world.plantIncense({ count: 3, wish: wish });
+    }
+    this.lastIncense = { count: 3, wish: wish, ts: Date.now() };
+    this.sendPresence(true, { incense: this.lastIncense });
+    if (!opts.silentToast) {
+      this.meBubble('🕯 誠心上香祈福！');
+      this.toast('🕯 已點燃三炷清香向臺大土地公三鞠躬並插進香爐：「' + wish + '」香煙裊裊保佑中！');
+    }
+    return this.lastIncense;
+  };
   Lobby.prototype.prayAtTemple = function (opts) {
     opts = opts || {};
     var C = root.PetCampus;
     var fortunes = (C && C.FORTUNES) ? C.FORTUNES : [{ grade: '上上籤', title: '金榜題名', poem: '考運亨通，下筆有神！', blessing: '考試順利過關！' }];
     var wish = String(opts.wish || '獸醫師國考一次過關').trim().slice(0, 40) || '考試順利過關';
     var offerGrassJelly = opts.offerGrassJelly !== false;
+    this.lightIncense({ wish: wish, silentToast: true });
     var roll = Math.random();
     var divination = roll < 0.85 ? '聖筊（一正一反・大吉）' : '笑筊（土地公笑咪咪點頭保佑）';
     var idx = Math.floor(Math.random() * fortunes.length);
@@ -1606,7 +1703,7 @@
     this.prayedCount++;
     this.lastFortune = { wish: wish, offerGrassJelly: offerGrassJelly, divination: divination, fortune: fortune, ts: Date.now() };
     this.meBubble('🙏 ' + fortune.grade + '！');
-    this.toast('🙏 臺大土地公廟：擲出' + divination + '，抽得「' + fortune.grade + '・' + fortune.title + '」！');
+    this.toast('🙏 臺大土地公廟：誠心點香上香，擲出' + divination + '，抽得「' + fortune.grade + '・' + fortune.title + '」！');
     return this.lastFortune;
   };
   Lobby.prototype.openTempleModal = function () {
@@ -1655,20 +1752,33 @@
     if (resultBox.setAttribute) resultBox.setAttribute('data-temple-result', '1');
     card.appendChild(resultBox);
 
-    var submitBtn = document.createElement('button'); submitBtn.textContent = '🕯 誠心上香・擲筊求籤';
+    var btnRow = d('display:flex;gap:8px;flex-wrap:wrap');
+    var incenseOnlyBtn = document.createElement('button'); incenseOnlyBtn.textContent = '🕯 點香三鞠躬';
+    if (incenseOnlyBtn.setAttribute) incenseOnlyBtn.setAttribute('data-temple-modal-incense', '1');
+    incenseOnlyBtn.style.cssText = 'flex:1;min-width:130px;border:0;border-radius:12px;padding:11px;font-size:14px;font-weight:800;background:#b8451e;color:#fff;cursor:pointer;font-family:inherit';
+    incenseOnlyBtn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      self.lightIncense({ wish: wishInp.value });
+      mk.remove(); self.templeModal = null;
+    });
+    btnRow.appendChild(incenseOnlyBtn);
+
+    var submitBtn = document.createElement('button'); submitBtn.textContent = '🙏 上香・擲筊求籤';
     if (submitBtn.setAttribute) submitBtn.setAttribute('data-temple-submit', '1');
-    submitBtn.style.cssText = 'border:0;border-radius:12px;padding:11px;font-size:15px;font-weight:800;background:#c8342b;color:#fff;cursor:pointer;font-family:inherit';
+    submitBtn.style.cssText = 'flex:1.3;min-width:160px;border:0;border-radius:12px;padding:11px;font-size:15px;font-weight:800;background:#c8342b;color:#fff;cursor:pointer;font-family:inherit';
     submitBtn.addEventListener('click', function (e) {
       e.stopPropagation();
       var res = self.prayAtTemple({ wish: wishInp.value, offerGrassJelly: !!offerChk.checked });
       resultBox.innerHTML = '';
       resultBox.style.display = 'flex';
+      resultBox.appendChild(d('font-size:12px;font-weight:700;color:#9e3c14', '🕯 已點燃三炷清香敬拜插爐'));
       resultBox.appendChild(d('font-size:13px;font-weight:800;color:#a8241d', '🌙 擲筊結果：' + res.divination));
       resultBox.appendChild(d('font-size:16px;font-weight:900;color:#7a3e0a', '📜 ' + res.fortune.grade + '・' + res.fortune.title));
       resultBox.appendChild(d('font-size:13px;color:#4a331d;white-space:pre-line;line-height:1.6', res.fortune.poem));
       resultBox.appendChild(d('font-size:12px;font-weight:700;color:#226b46', '✨ ' + res.fortune.blessing + (res.offerGrassJelly ? '（仙草蜜已敬獻）' : '')));
     });
-    card.appendChild(submitBtn);
+    btnRow.appendChild(submitBtn);
+    card.appendChild(btnRow);
 
     mk.appendChild(card);
     this.el.appendChild(mk);
@@ -1947,8 +2057,10 @@
     if (root.PetSocial.petSummary) d.pets = this.petsData().map(root.PetSocial.petSummary);
     if (extra && extra.wave) { this.lastWave = extra.wave; }
     if (extra && extra.lantern) { this.lastLantern = extra.lantern; }
+    if (extra && extra.incense) { this.lastIncense = extra.incense; }
     d.wave = this.lastWave && Date.now() - this.lastWave.ts < 4000 ? this.lastWave : null;
     if (this.lastLantern && Date.now() - this.lastLantern.ts < 10000) d.lantern = this.lastLantern;
+    if (this.lastIncense && Date.now() - this.lastIncense.ts < 8000) d.incense = this.lastIncense;
     root.PetSocial.setPresence(d, force);
   };
   Lobby.prototype.sync = function (list) {
@@ -1964,7 +2076,7 @@
         c.bikeMesh.visible = !!v.bike;
         if (c.root && c.root.add) c.root.add(c.bikeMesh);
         c.root.position.set(v.x || 0, v.bike ? 0.14 : 0, v.z || 0); c.root.rotation.y = v.ry || 0;
-        pl = self.players[v.code] = { code: v.code, name: v.name, c: c, cur: c.root.position, data: v, waveSeen: v.wave ? v.wave.ts : 0, lanternSeen: 0, wv: 0 };
+        pl = self.players[v.code] = { code: v.code, name: v.name, c: c, cur: c.root.position, data: v, waveSeen: v.wave ? v.wave.ts : 0, lanternSeen: 0, incenseSeen: 0, wv: 0, prayT: 0 };
       }
       var lk = JSON.stringify(v.look || {});
       if (lk !== pl.c.lookSig) {
@@ -1991,6 +2103,15 @@
         if (self.world && self.world.spawnLantern) {
           self.world.spawnLantern({ colorId: v.lantern.colorId, wish: v.lantern.wish, x: v.lantern.x, z: v.lantern.z });
         }
+      }
+      if (v.incense && v.incense.ts > (pl.incenseSeen || 0) && Date.now() - v.incense.ts < 10000) {
+        pl.incenseSeen = v.incense.ts;
+        pl.prayT = 3.0;
+        if (pl.c && pl.c.A) pl.c.A.prayPh = 0;
+        if (self.world && self.world.plantIncense) {
+          self.world.plantIncense({ count: v.incense.count || 3, wish: v.incense.wish });
+        }
+        self.bubble(pl, '🕯 誠心上香～');
       }
     });
     Object.keys(this.players).forEach(function (k) {
@@ -2360,9 +2481,11 @@
     var mvDx = r.position.x - prevX, mvDz = r.position.z - prevZ;
     var instSpeed = dt > 1e-4 ? Math.sqrt(mvDx * mvDx + mvDz * mvDz) / dt : 0;
     this.speedKmh = instSpeed * 3.6;
+    var inTrapNow = false;
     if (this.world && this.world.speedTrap) {
       var stp = this.world.speedTrap;
       var inTrap = Math.abs(r.position.x - stp.x) <= stp.hx && Math.abs(r.position.z - stp.z) <= stp.hz;
+      inTrapNow = inTrap;
       if (this.speedBadgeEl) {
         if (inTrap) {
           var over = this.speedKmh > stp.limitKmh;
@@ -2377,8 +2500,20 @@
         this.triggerSpeedTrap(this.speedKmh);
       }
     }
+    if (this.bikeHudEl) {
+      if (this.ridingBike && !inTrapNow) {
+        this.bikeHudEl.style.display = 'block';
+        this.bikeHudEl.textContent = '🚲 臺大單車・' + Math.round(this.speedKmh) + ' km/h' + (this.moving ? '（踩踏前進中）' : '（停駐待命）');
+      } else {
+        this.bikeHudEl.style.display = 'none';
+      }
+    }
+    if (this.moving && this.prayT > 0) this.prayT = 0;
+    if (this.prayT > 0) { this.prayT = Math.max(0, this.prayT - dt); act = 'pray'; }
     if (this.waveT > 0) { this.waveT -= dt; if (act === 'idle') act = 'wave'; }
-    AV.animate(r, me.A, dt, this.ridingBike ? 'sit' : act);
+    var avAct = this.prayT > 0 ? 'pray' : (this.ridingBike ? (this.moving ? 'bike' : 'bike_idle') : act);
+    AV.animate(r, me.A, dt, avAct);
+    animateBikeMesh(this.bikeMesh, dt, this.ridingBike && this.moving ? instSpeed : 0, me.A);
     if (this.meBubT > 0) { this.meBubT -= dt; if (this.meBubT <= 0 && this.meBub) { r.remove(this.meBub); this.meBub = null; } }
     r.position.y = this.ridingBike ? 0.14 : ((act === 'sit' && this.seat && this.seat.s && this.seat.s.kind === 'bench') ? 0.04 : 0);
     if (this.sitting) {
@@ -2462,7 +2597,7 @@
       var ract = v.act === 'study' ? 'study' : (v.act === 'sit' ? 'sit' : 'idle');
       var snapDist = isBike ? 28 : 14;
       var maxPeerSp = isBike ? BIKE * 1.25 : RUN * 1.15;
-      var movingPeer = false;
+      var movingPeer = false, peerSp = 0;
       if (ed > snapDist) {
         rp.x = tx; rp.z = tz;
       } else if (ed > 0.05) {
@@ -2470,14 +2605,18 @@
         rp.x += ex / ed * rs * dt; rp.z += ez / ed * rs * dt;
         if (ed > 0.2) {
           movingPeer = true;
+          peerSp = rs;
           if (!isBike && ract !== 'study' && ract !== 'sit') ract = ed > 2.5 ? 'run' : 'walk';
         }
       }
       if (movingPeer && (isBike || ract === 'walk' || ract === 'run')) c.root.rotation.y += angDiff(Math.atan2(ex, ez), c.root.rotation.y) * Math.min(1, dt * 8);
       else c.root.rotation.y += angDiff(v.ry || 0, c.root.rotation.y) * Math.min(1, dt * 6);
+      if (movingPeer && pl.prayT > 0) pl.prayT = 0;
+      if (pl.prayT > 0) { pl.prayT = Math.max(0, pl.prayT - dt); if (!isBike) ract = 'pray'; }
       if (pl.wv > 0) { pl.wv -= dt; if (!isBike && ract === 'idle') ract = 'wave'; }
       rp.y = isBike ? 0.14 : 0;
-      AV.animate(c.root, c.A, dt, isBike ? 'sit' : ract);
+      AV.animate(c.root, c.A, dt, isBike ? (movingPeer ? 'bike' : 'bike_idle') : ract);
+      animateBikeMesh(c.bikeMesh, dt, isBike && movingPeer ? peerSp : 0, c.A);
       if (pl.bubT > 0) { pl.bubT -= dt; if (pl.bubT <= 0 && pl.bub) { c.root.remove(pl.bub); pl.bub = null; } }
       var rpList = c.pets || [], rn = rpList.length;
       if (rn) {
@@ -2537,6 +2676,7 @@
       var showTL = (nearT || nearL) && !this.sitting;
       this.templeBar.style.display = showTL ? 'flex' : 'none';
       if (showTL) {
+        if (this.incenseBtn) this.incenseBtn.style.display = nearT ? '' : 'none';
         if (this.prayBtn) this.prayBtn.style.display = (nearT || nearL) ? '' : 'none';
         if (this.lanternBtn) this.lanternBtn.style.display = (nearL || nearT) ? '' : 'none';
       }

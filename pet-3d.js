@@ -100,11 +100,11 @@
 
   var SIZE = { L: 1.1, M: 0.85, S: 0.55, C: 0.65 };
   var SIZE_OF = { akita: 'L', doberman: 'L', labrador: 'L', blacklab: 'L', golden: 'L', samoyed: 'L', gsd: 'L',
-    twnative: 'M', shiba: 'M', mixdog: 'M', twdog: 'M', corgi: 'M', beagle: 'M',
+    twnative: 'M', shiba: 'M', mixdog: 'M', twdog: 'M', corgi: 'M', beagle: 'M', cockerBrown: 'M', americanBully: 'M',
     maltese: 'S', pom: 'S', yorkie: 'S', schnauzer: 'S', chihuahua: 'S', chiBW: 'S', poodleBlack: 'S', poodleOrange: 'S', poodleCream: 'S', poodleRed: 'S' };
   for (var pk in PARAMS) PARAMS[pk].s = SIZE[PARAMS[pk].sp === 'cat' ? 'C' : (SIZE_OF[pk] || 'M')];
   function B(o) {
-    var d = { sp: 'bird', s: 0.6, col: '#7ccf5a', col2: '#c9ec8a', col3: '#4a9a3a', hc: null, ck: null, bk: '#e8e0c8', crest: null, crestN: 0, tc: null, tail: 0.5, leg: '#9a8f8a', bars: false, cap: null, face: null, eye: '#14100e' };
+    var d = { sp: 'bird', s: 0.6, col: '#7ccf5a', col2: '#c9ec8a', col3: '#4a9a3a', hc: null, ck: null, bk: '#e8e0c8', crest: null, crestN: 0, tc: null, tail: 0.5, leg: '#9a8f8a', bars: false, barCol: null, cere: null, throatSpots: null, pied: null, cap: null, face: null, eye: '#14100e' };
     for (var k in o) d[k] = o[k];
     return d;
   }
@@ -117,6 +117,12 @@
     bcaique: B({ s: 0.54, col: '#62b84a', col2: '#fbfaf2', col3: '#4a9a3a', hc: '#f2a53a', cap: '#1f1f22', bk: '#2f2f33', tc: '#62b84a', tail: 0.3, belly: true }),
     lory: B({ s: 0.54, col: '#3fae4a', col2: '#ef5a2a', col3: '#2f8a3a', hc: '#3f5fd0', bk: '#ef4a2a', tc: '#3fae4a', tail: 0.55, belly: true }),
     budgie: B({ s: 0.48, col: '#7ccf5a', col2: '#8fdc62', col3: '#3b4a2a', hc: '#f6e45a', bk: '#e8c89a', tc: '#2f5fa8', tail: 0.8, bars: true, ck: '#3a5fd0' }),
+    budgieBlue: B({ s: 0.48, col: '#4fb6ec', col2: '#7bd0f8', col3: '#2a3d52', hc: '#ffffff', bk: '#e8c89a', tc: '#1f4f9c', tail: 0.8, bars: true, barCol: '#1b2636', ck: '#3b4fd8', cere: '#4d88e5', throatSpots: '#1a2230' }),
+    budgieViolet: B({ s: 0.48, col: '#6d5ce8', col2: '#897bf2', col3: '#352c63', hc: '#fbfaff', bk: '#e6c596', tc: '#3b2aa8', tail: 0.8, bars: true, barCol: '#211a42', ck: '#4338ca', cere: '#5b7cfa', throatSpots: '#1f183d' }),
+    budgieYellowface: B({ s: 0.48, col: '#48c4c8', col2: '#75dfe0', col3: '#2a4a52', hc: '#fae660', face: '#fff08a', bk: '#e8c89a', tc: '#2466a8', tail: 0.8, bars: true, barCol: '#1f3036', ck: '#3a5fd0', cere: '#538ee8', throatSpots: '#1e2c30' }),
+    budgieLutino: B({ s: 0.48, col: '#fae04b', col2: '#fff07c', col3: '#f2ca2e', hc: '#fff375', bk: '#f0b88a', tc: '#fff8b8', tail: 0.8, bars: false, ck: '#f5f5fc', cere: '#f2a2b8', leg: '#eba8b0', eye: '#6e1928' }),
+    budgieAlbino: B({ s: 0.48, col: '#fafbfd', col2: '#ffffff', col3: '#eef1f6', hc: '#ffffff', bk: '#f0be96', tc: '#ffffff', tail: 0.8, bars: false, ck: '#e6ecfa', cere: '#f4a8be', leg: '#ebaab2', eye: '#721a2a' }),
+    budgiePied: B({ s: 0.48, col: '#f7e14b', col2: '#55c66c', col3: '#f5dc42', hc: '#fae866', bk: '#e8c696', tc: '#fff8c2', tail: 0.8, bars: true, barCol: '#2b3820', ck: '#4364d8', cere: '#eaa4ba', throatSpots: '#26301c', pied: ['#4ec268', '#ffffff', '#3fb6e0'] }),
     tielk: B({ s: 0.52, col: '#8e9096', col2: '#9a9ca2', col3: '#7a7c82', hc: '#f6e06a', ck: '#f08a3a', crest: '#b8b0a0', crestN: 3, bk: '#9a9a9e', tc: '#6e7076', tail: 1.0, wingSpot: '#ffffff' }),
     tielw: B({ s: 0.52, col: '#fbfaf4', col2: '#ffffff', col3: '#f1efe6', hc: '#ffffff', crest: '#fbfaf4', crestN: 3, bk: '#e8d8c8', tc: '#f1efe6', tail: 1.0, eye: '#5a1f2a' }),
     tiely: B({ s: 0.52, col: '#f6eab0', col2: '#fbf2c8', col3: '#efdf98', hc: '#f9e66a', ck: '#f08a3a', crest: '#f6e06a', crestN: 3, bk: '#e8d8c8', tc: '#efdf98', tail: 1.0, eye: '#5a1f2a' }),
@@ -139,6 +145,9 @@
   PARAMS.munchkin = D({ sp: 'cat', s: SIZE.C, w: 0.95, leg: 0.42, snout: 0.03, ear: 'cat', col: '#f2c26b', col2: '#fbe3b0', col3: '#d99a3a', stripes: true });
   PARAMS.flatCatOrange = D({ sp: 'cat', s: SIZE.C, w: 1.22, h: 1.08, l: 0.92, leg: 0.68, head: 1.28, snout: -0.08, ear: 'flatcat', tail: 'fluffy', col: '#eb9338', col2: '#fff1d9', col3: '#c86416', eyeCol: '#e38a1b', noseCol: '#df7b7b', fluffy: true, stripes: true, flatFace: true });
   PARAMS.flatCatGray = D({ sp: 'cat', s: SIZE.C, w: 1.22, h: 1.08, l: 0.92, leg: 0.68, head: 1.28, snout: -0.08, ear: 'flatcat', tail: 'fluffy', col: '#7d8592', col2: '#dbe0e8', col3: '#4c5360', eyeCol: '#dca026', noseCol: '#69585e', fluffy: true, stripes: true, flatFace: true });
+  PARAMS.cockerBrown = D({ s: SIZE.M, l: 1.04, w: 0.98, h: 0.98, leg: 0.84, head: 1.06, snout: 0.22, ear: 'cocker', es: 1.15, tail: 'fluffy', col: '#5c3622', col2: '#8e5b3a', col3: '#3e2214', earCol: '#482817', noseCol: '#381e14', eyeCol: '#6e3f1d', fluffy: true, chest: true, cocker: true });
+  PARAMS.americanBully = D({ s: SIZE.M, l: 1.06, w: 1.38, h: 1.06, leg: 0.64, head: 1.24, snout: 0.14, ear: 'bully', es: 0.9, tail: 'long', col: '#636c78', col2: '#f7f8fa', col3: '#4a525e', earCol: '#555e6a', noseCol: '#2c3138', eyeCol: '#b88632', chest: true, bully: true });
+  PARAMS.ragdoll = D({ sp: 'cat', s: SIZE.C, w: 1.12, h: 1.04, l: 1.05, leg: 0.82, head: 1.08, snout: 0.03, ear: 'cat', earCol: '#593e31', tail: 'fluffy', col: '#faf4ec', col2: '#ffffff', col3: '#5c4033', eyeCol: '#388ce6', noseCol: '#f09ca4', fluffy: true, ragdoll: true });
 
   function faceKit(head, U, hr, eyeAt, eyeR, eyeCol, ckCol, ringCol) {
     [-1, 1].forEach(function (sd) {
@@ -179,12 +188,22 @@
     var upper = new T.Group(); upper.position.y = leg + th * 0.8; g.add(upper); U.upper = upper; U.upperBase = upper.position.y;
     var torso = mesh(sph(1), pr.col, 0, 0, 0, tw, th, tl, 0.04); torso.rotation.x = -0.55; upper.add(torso); U.torso = torso;
     var bel = mesh(sph(1), pr.col2, 0, -th * 0.12, tl * 0.32, tw * 0.82, th * 0.8, tl * 0.62); bel.rotation.x = -0.55; upper.add(bel);
+    if (pr.pied && pr.pied.length) {
+      var piedBand = mesh(sph(1), pr.pied[0], 0, -th * 0.28, tl * 0.22, tw * 0.88, th * 0.44, tl * 0.56);
+      piedBand.rotation.x = -0.55; upper.add(piedBand);
+      if (pr.pied[2]) {
+        var rumpPatch = mesh(sph(1), pr.pied[2], 0, -th * 0.22, -tl * 0.32, tw * 0.72, th * 0.42, tl * 0.45);
+        rumpPatch.rotation.x = -0.55; upper.add(rumpPatch);
+      }
+    }
+    var barColor = pr.barCol || '#1f2a14';
     U.wings = [];
     [-1, 1].forEach(function (sd) {
       var wp = new T.Group(); wp.position.set(sd * tw * 0.86, th * 0.35, -tl * 0.05); upper.add(wp);
       var w = mesh(sph(1), pr.col3, 0, -th * 0.45, -tl * 0.18, tw * 0.28, th * 0.78, tl * 0.75, 0.05); w.rotation.x = -0.5; wp.add(w);
       if (pr.wingSpot) wp.add(mesh(sph(1), pr.wingSpot, sd * tw * 0.12, -th * 0.2, tl * 0.05, tw * 0.1, th * 0.22, tl * 0.26));
-      if (pr.bars) for (var i = 0; i < 4; i++) wp.add(mesh(new T.BoxGeometry(0.01, 0.012, tl * 0.9), '#1f2a14', sd * tw * 0.2, -th * (0.15 + i * 0.2), -tl * 0.15));
+      if (pr.pied && pr.pied[1]) wp.add(mesh(sph(1), pr.pied[1], sd * tw * 0.14, -th * 0.55, -tl * 0.28, tw * 0.13, th * 0.34, tl * 0.36));
+      if (pr.bars) for (var i = 0; i < 4; i++) wp.add(mesh(new T.BoxGeometry(0.01, 0.012, tl * 0.9), barColor, sd * tw * 0.2, -th * (0.15 + i * 0.2), -tl * 0.15));
       wp.rotation.z = sd * 0.05; U.wings.push(wp);
     });
     limb(g, U, pr, -tw * 0.42, leg + 0.02, tl * 0.05, leg, 0.035, pr.leg, true, [-0.7, 0, 0.7]);
@@ -194,9 +213,17 @@
     head.add(mesh(sph(hr), pr.hc || pr.col, 0, 0, 0, 1, 1, 1, 0.045));
     if (pr.face) head.add(mesh(sph(hr * 0.5), pr.face, 0, 0, hr * 0.62, 1.2, 1, 0.5));
     if (pr.cap) { var cp = new T.SphereGeometry(1, 18, 10, 0, Math.PI * 2, 0, 1.1); head.add(mesh(cp, toon(pr.cap, { side: T.DoubleSide }), 0, hr * 0.05, -hr * 0.05, hr * 1.03, hr * 1.03, hr * 1.03)); }
-    if (pr.bars) for (var b = 0; b < 4; b++) { var br = mesh(new T.TorusGeometry(hr * 0.9, 0.008, 4, 20, Math.PI * 0.7), '#1f2a14', 0, hr * (0.15 - b * 0.17), -hr * 0.25); br.rotation.set(Math.PI / 2 - 0.4, 0, Math.PI * 1.15); head.add(br); }
+    if (pr.bars) for (var b = 0; b < 4; b++) { var br = mesh(new T.TorusGeometry(hr * 0.9, 0.008, 4, 20, Math.PI * 0.7), barColor, 0, hr * (0.15 - b * 0.17), -hr * 0.25); br.rotation.set(Math.PI / 2 - 0.4, 0, Math.PI * 1.15); head.add(br); }
     var bk = new T.ConeGeometry(hr * 0.36, hr * 0.72, 10); bk.rotateX(Math.PI / 2 + 0.5);
     head.add(mesh(bk, pr.bk, 0, -hr * 0.18, hr * 0.95, 1, 1, 1, 0.06));
+    if (pr.cere) {
+      head.add(mesh(sph(hr * 0.135), pr.cere, 0, -hr * 0.01, hr * 0.94, 1.25, 0.72, 0.58));
+    }
+    if (pr.throatSpots) {
+      [-0.5, -0.2, 0.2, 0.5].forEach(function (sx) {
+        head.add(mesh(sph(hr * 0.055), pr.throatSpots, sx * hr, -hr * 0.46, hr * 0.74, 0.9, 1.1, 0.45));
+      });
+    }
     var jaw = mesh(sph(hr * 0.14), '#5a2a30', 0, -hr * 0.42, hr * 0.82, 1, 0.01, 0.8);
     head.add(jaw); U.jaw = jaw; U.jawR = hr * 0.14;
     faceKit(head, U, hr, [hr * 0.6, hr * 0.15, hr * 0.62], hr * 0.17, pr.eye, pr.ck);
@@ -2249,8 +2276,8 @@
         });
       });
     } else {
-      head.add(mesh(sph(sc), snCol, 0, snY, snZ, 1, 0.78, sz, 0.05));
-      head.add(mesh(sph(hr * 0.1), '#2a1a1a', 0, snY + sc * 0.5, tipZ - hr * 0.03, 1.2, 0.85, 0.9));
+      head.add(mesh(sph(sc), snCol, 0, snY, snZ, pr.bully ? 1.24 : 1, pr.bully ? 0.86 : 0.78, sz, 0.05));
+      head.add(mesh(sph(hr * 0.1), pr.noseCol || '#2a1a1a', 0, snY + sc * 0.5, tipZ - hr * 0.03, 1.2, 0.85, 0.9));
       if (pr.beard) head.add(mesh(sph(hr * 0.3), pr.col2, 0, -hr * 0.55, tipZ * 0.85, 1.1, 0.8, 0.8));
     }
 
@@ -2265,10 +2292,16 @@
         e.add(mesh(sph(r * 0.18), '#ffffff', -r * 0.28, -r * 0.28, r * 0.64, 1, 1, 0.55));
         e.add(mesh(sph(r * 1.14), pr.eyeCol || '#c98834', 0, 0, -r * 0.26, 1, 1, 0.42));
       } else {
-        e = mesh(sph(r), '#14100e', sd * hr * 0.43, hr * 0.12, hr * 0.86, 1, 1, 0.6);
+        e = mesh(sph(r), '#14100e', sd * hr * (pr.bully ? 0.48 : 0.43), hr * 0.12, hr * 0.86, 1, 1, 0.6);
         e.add(mesh(sph(r * 0.38), '#ffffff', r * 0.3, r * 0.36, r * 0.62, 1, 1, 0.6));
         e.add(mesh(sph(r * 0.18), '#ffffff', -r * 0.3, -r * 0.3, r * 0.65, 1, 1, 0.6));
-        if (luma(pr.col) < 80 || pr.mask || pr.borderCollie) { e.scale.setScalar(0.85); e.add(mesh(sph(r * 1.3), pr.borderCollie ? '#9a5d24' : '#8a5a32', 0, 0, -r * 0.25, 1, 1, 0.45)); }
+        if (pr.eyeCol) {
+          e.scale.setScalar(0.88);
+          e.add(mesh(sph(r * 1.28), pr.eyeCol, 0, 0, -r * 0.25, 1, 1, 0.46));
+        } else if (luma(pr.col) < 80 || pr.mask || pr.borderCollie) {
+          e.scale.setScalar(0.85);
+          e.add(mesh(sph(r * 1.3), pr.borderCollie ? '#9a5d24' : '#8a5a32', 0, 0, -r * 0.25, 1, 1, 0.45));
+        }
       }
       head.add(e); U.eyes.push(e);
       var bg = new T.Group(); bg.position.set(sd * hr * (pr.flatFace ? 0.46 : 0.43), hr * (pr.flatFace ? 0.36 : 0.42), hr * (pr.flatFace ? 0.64 : 0.8));
@@ -2288,6 +2321,30 @@
         em.add(mesh(new T.ConeGeometry(fer * 0.62, feh * 0.65, 6), '#ecc0bc', 0, feh * 0.36, hr * 0.06, 1, 1, 0.35));
         em.add(mesh(sph(fer * 0.42), pr.col2, -sd * fer * 0.22, feh * 0.16, hr * 0.07, 0.85, 0.72, 0.55));
         eg.position.set(sd * hr * 0.78, hr * 0.52, -hr * 0.04);
+        kind = 'up';
+      } else if (pr.ear === 'cocker') {
+        // 可卡犬專屬：低耳位、長而蓬鬆微捲波浪大垂耳（三層波浪羽狀毛束）
+        em = new T.Group();
+        em.add(mesh(sph(hr * 0.28), ec, sd * hr * 0.12, -hr * 0.42, 0.02, 0.58, 1.75, 0.92, 0.055));
+        em.add(mesh(sph(hr * 0.32), ec, sd * hr * 0.17, -hr * 0.92, 0.04, 0.68, 1.55, 1.04, 0.05));
+        em.add(mesh(sph(hr * 0.27), pr.col2, sd * hr * 0.18, -hr * 1.32, 0.05, 0.76, 1.05, 0.96, 0.045));
+        [-0.56, -0.92, -1.24].forEach(function (wy, wi) {
+          em.add(mesh(sph(hr * 0.16), wi === 2 ? pr.col2 : ec, sd * hr * 0.25, hr * wy, (wi % 2 ? 0.08 : -0.04) * hr, 0.65, 0.78, 0.88));
+        });
+        eg.position.set(sd * hr * 0.84, hr * 0.26, -hr * 0.04);
+        kind = 'hang';
+      } else if (pr.ear === 'bully') {
+        // 惡霸犬專屬：高耳位、精悍俐落玫瑰半立短耳（寬基部＋微外折耳尖＋粉灰內耳）
+        em = new T.Group();
+        var beh = hr * 0.46 * pr.es, ber = hr * 0.24 * pr.es;
+        em.add(mesh(new T.ConeGeometry(ber, beh, 5), ec, 0, beh * 0.46, 0, 1.0, 1.0, 0.55, 0.055));
+        em.add(mesh(new T.ConeGeometry(ber * 0.6, beh * 0.66, 4), '#cfa09c', 0, beh * 0.40, hr * 0.06, 1, 1, 0.34));
+        var bTip = new T.Group();
+        bTip.position.set(sd * ber * 0.15, beh * 0.80, -hr * 0.02);
+        bTip.rotation.set(0.45, 0, -sd * 0.68);
+        bTip.add(mesh(new T.ConeGeometry(ber * 0.56, hr * 0.22, 5), ec, 0, hr * 0.10, 0, 1, 1, 0.5));
+        em.add(bTip);
+        eg.position.set(sd * hr * 0.74, hr * 0.66, -hr * 0.06);
         kind = 'up';
       } else if (pr.ear === 'collie') {
         // 邊境牧羊犬標誌半立折耳（直立耳根＋微微前折耳尖＋粉棕內耳＋耳緣飾毛）
@@ -2339,7 +2396,7 @@
     head.add(teeth); U.teeth = teeth;
 
     var tail = new T.Group(); tail.position.set(0, th * 0.3, -tl * 0.95); tail.rotation.order = 'YXZ'; upper.add(tail); U.tail = tail;
-    var tc = pr.pts ? pr.col2 : pr.col, tt = pr.tail;
+    var tc = pr.ragdoll ? pr.col3 : (pr.pts ? pr.col2 : pr.col), tt = pr.tail;
     if (tt === 'long') { tail.rotation.x = pr.sp === 'cat' ? -0.35 : -0.95; tail.add(mesh(new T.CapsuleGeometry(0.05, 0.5, 4, 8), tc, 0, 0.3, 0, 1, 1, 1, 0.07)); }
     else if (tt === 'fluffy') { tail.rotation.x = pr.flatFace ? -0.45 : -0.9; tail.add(mesh(sph(1), tc, 0, 0.28, 0, pr.flatFace ? 0.14 : 0.13, pr.flatFace ? 0.34 : 0.36, pr.flatFace ? 0.14 : 0.13, 0.05)); }
     else if (tt === 'curl') { tail.rotation.x = -0.2; var tr = mesh(new T.TorusGeometry(0.13, 0.05, 8, 16, Math.PI * 1.5), tc, 0, 0.14, 0.02, 1, 1, 1, 0.07); tr.rotation.y = Math.PI / 2; tail.add(tr); }
@@ -2397,6 +2454,80 @@
       var tailTip = mesh(sph(1), pr.col2, 0, 0.50, 0, 0.115, 0.20, 0.115, 0.04);
       tail.add(tailTip); bcDetails.push(tailTip);
       U.borderCollieDetails = bcDetails;
+    }
+    if (pr.cocker) {
+      // 咖啡色可卡犬專屬：圓頂頭冠絨毛、柔軟嘴邊肉、摩卡胸毛與波浪裙擺腹毛、四肢羽狀長飾毛
+      var ckDetails = [];
+      var crown = mesh(sph(hr * 0.52), pr.col, 0, hr * 0.64, -hr * 0.04, 1.08, 0.62, 0.96, 0.035);
+      head.add(crown); ckDetails.push(crown);
+      [-1, 1].forEach(function (sd) {
+        var lip = mesh(sph(hr * 0.23), pr.col, sd * hr * 0.24, snY - sc * 0.12, snZ + sc * 0.28, 0.86, 0.96, 1.18, 0.035);
+        head.add(lip); ckDetails.push(lip);
+        var skirt = mesh(sph(1), pr.col2, sd * tw * 0.72, -th * 0.58, 0, tw * 0.34, th * 0.36, tl * 0.78, 0.03);
+        upper.add(skirt); ckDetails.push(skirt);
+      });
+      var chestPlume = mesh(sph(1), pr.col2, 0, -th * 0.30, tl * 0.78, tw * 0.56, th * 0.52, tl * 0.36, 0.03);
+      upper.add(chestPlume); ckDetails.push(chestPlume);
+      U.legs.forEach(function (pv) {
+        var py = pv.position.y;
+        var legFringe = mesh(sph(legR * 1.12), pr.col2, 0, -py * 0.58, -legR * 0.72, 0.72, 1.95, 0.85);
+        pv.add(legFringe); ckDetails.push(legFringe);
+      });
+      U.cockerDetails = ckDetails;
+    }
+    if (pr.bully) {
+      // 惡霸犬專屬：寬闊厚實肩胸肌肉塊、胸前純白盾斑、方寬臉頰咬肌與眉間皺褶
+      var blDetails = [];
+      [-1, 1].forEach(function (sd) {
+        var deltoid = mesh(sph(1), pr.col, sd * tw * 0.78, -th * 0.08, tl * 0.38, tw * 0.38, th * 0.58, tl * 0.42, 0.035);
+        upper.add(deltoid); blDetails.push(deltoid);
+        var cheekM = mesh(sph(hr * 0.38), pr.col, sd * hr * 0.68, -hr * 0.16, hr * 0.28, 0.84, 0.82, 0.86, 0.035);
+        head.add(cheekM); blDetails.push(cheekM);
+        var muzPad = mesh(sph(hr * 0.22), pr.col2, sd * hr * 0.22, snY - sc * 0.05, snZ + sc * 0.42, 0.95, 0.85, 0.85);
+        head.add(muzPad); blDetails.push(muzPad);
+        var browFurrow = mesh(new T.CapsuleGeometry(hr * 0.025, hr * 0.22, 4, 6), pr.col3, sd * hr * 0.13, hr * 0.34, hr * 0.84, 1, 1, 0.5);
+        browFurrow.rotation.z = sd * 0.35;
+        head.add(browFurrow); blDetails.push(browFurrow);
+      });
+      var shield = mesh(sph(1), pr.col2, 0, -th * 0.24, tl * 0.74, tw * 0.62, th * 0.56, tl * 0.34, 0.03);
+      upper.add(shield); blDetails.push(shield);
+      var neckMuscle = mesh(sph(1), pr.col, 0, th * 0.42, tl * 0.44, tw * 0.68, th * 0.46, tl * 0.44, 0.035);
+      upper.add(neckMuscle); blDetails.push(neckMuscle);
+      U.bullyDetails = blDetails;
+    }
+    if (pr.ragdoll) {
+      // 布偶貓（雙色重點色 Bicolor Ragdoll）專屬：海豹棕眼周面具＋經典雪白倒 V 開臉（inverted-V blaze）、蓬鬆白大圍脖、可可色背披與四足白手套
+      var rgDetails = [];
+      [-1, 1].forEach(function (sd) {
+        var eyePatch = mesh(sph(hr * 0.44), pr.col3, sd * hr * 0.46, hr * 0.16, hr * 0.58, 0.95, 0.92, 0.68);
+        eyePatch.rotation.y = sd * 0.38;
+        head.add(eyePatch); rgDetails.push(eyePatch);
+        var cheekFluff = mesh(sph(hr * 0.36), pr.col2, sd * hr * 0.68, -hr * 0.26, hr * 0.30, 0.78, 0.76, 0.76, 0.03);
+        head.add(cheekFluff); rgDetails.push(cheekFluff);
+      });
+      // 雪白倒 V 字開臉（鼻樑至雙頰下巴純白三角形）
+      var vTop = mesh(new T.ConeGeometry(hr * 0.34, hr * 0.62, 4), pr.col2, 0, -hr * 0.06, hr * 0.74, 1.08, 1.0, 0.46);
+      vTop.rotation.y = Math.PI / 4;
+      head.add(vTop); rgDetails.push(vTop);
+      var whiteMuz = mesh(sph(hr * 0.32), pr.col2, 0, -hr * 0.26, hr * 0.74, 1.15, 0.78, 0.68);
+      head.add(whiteMuz); rgDetails.push(whiteMuz);
+      // 豐厚雪白胸前大圍脖（ruff & bib）
+      var rgRuff = mesh(new T.TorusGeometry(1, 0.20, 10, 24), pr.col2, 0, -hr * 0.62, -hr * 0.14, hr * 1.08, hr * 1.08, hr * 0.86);
+      rgRuff.rotation.x = 1.16;
+      head.add(rgRuff); rgDetails.push(rgRuff);
+      var rgBib = mesh(sph(1), pr.col2, 0, -th * 0.26, tl * 0.76, tw * 0.64, th * 0.58, tl * 0.38, 0.03);
+      upper.add(rgBib); rgDetails.push(rgBib);
+      // 背部柔和奶咖披肩色塊
+      var mantleCap = new T.SphereGeometry(1, 18, 10, 0, Math.PI * 2, 0, 1.05);
+      var rgMantle = mesh(mantleCap, toon('#cbb7a3', { side: T.DoubleSide }), 0, 0.01, -tl * 0.08, tw * 1.025, th * 1.025, tl * 0.84);
+      upper.add(rgMantle); rgDetails.push(rgMantle);
+      // 四肢雪白手套（mittens）
+      U.legs.forEach(function (pv) {
+        var py = pv.position.y, mitH = Math.max(0.10, py * 0.42);
+        var mit = mesh(new T.CylinderGeometry(legR * 1.05, legR * 1.08, mitH, 10), pr.col2, 0, -py + legR * 0.9 + mitH * 0.5, 0);
+        pv.add(mit); rgDetails.push(mit);
+      });
+      U.ragdollDetails = rgDetails;
     }
     if (pr.curly) {
       var CS = 0.25, CN = 18;

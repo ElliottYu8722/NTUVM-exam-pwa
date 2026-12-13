@@ -7397,6 +7397,7 @@ async function renderQuestionInGroupMode() {
     // 設定下拉選單
     subjectSel.value = entry.subj;
     yearSel.value = entry.year;
+    updateRoundOptionsByYear();
     // roundSel 用「第一次／第二次」
     roundSel.value = (String(entry.round) === '1') ? '第一次' : '第二次';
 
@@ -7534,6 +7535,7 @@ async function renderQuestion() {
     // 設定選單到正確科目、年、梯次
     subjectSel.value = entry.subj;
     yearSel.value = entry.year;
+    updateRoundOptionsByYear();
     roundSel.value = (entry.round === '1') ? '第一次' : '第二次';
 
     // 載入題庫
@@ -7542,6 +7544,7 @@ async function renderQuestion() {
     // 還原選單
     subjectSel.value = oldSubj;
     yearSel.value = oldYear;
+    updateRoundOptionsByYear();
     roundSel.value = oldRound;
   }
 
@@ -15931,4 +15934,119 @@ function initSwipeGestures(){
   }
 
   window.openOfflineDatabaseModal = openOfflineDatabaseModal;
+})();
+
+/* ===== 題目／詳解圖片點擊放大檢視（Lightbox）＋ 刷題鍵盤快捷鍵 ===== */
+(function () {
+  if (typeof document === "undefined" || typeof document.addEventListener !== "function") return;
+  let activeLightbox = null;
+
+  function closeLightbox() {
+    if (activeLightbox) {
+      try { activeLightbox.remove(); } catch {}
+      activeLightbox = null;
+    }
+  }
+
+  function openLightbox(src, altText) {
+    if (!src) return;
+    closeLightbox();
+    const wrap = document.createElement("div");
+    wrap.className = "img-lightbox-backdrop";
+    wrap.setAttribute("role", "dialog");
+    wrap.setAttribute("aria-label", altText || "放大檢視圖片");
+
+    const img = document.createElement("img");
+    img.src = src;
+    img.alt = altText || "";
+
+    const closeBtn = document.createElement("button");
+    closeBtn.type = "button";
+    closeBtn.className = "img-lightbox-close";
+    closeBtn.textContent = "✕";
+    closeBtn.title = "關閉 (Esc)";
+    closeBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      closeLightbox();
+    });
+
+    wrap.addEventListener("click", (e) => {
+      if (e.target === wrap) closeLightbox();
+    });
+
+    wrap.appendChild(img);
+    wrap.appendChild(closeBtn);
+    document.body.appendChild(wrap);
+    activeLightbox = wrap;
+  }
+
+  document.addEventListener("click", (e) => {
+    const t = e && e.target;
+    if (!t || t.tagName !== "IMG") return;
+    const isZoomable =
+      t.id === "qImg" ||
+      (typeof t.closest === "function" && (t.closest("#question-images") || t.closest("#qExplain")));
+    if (!isZoomable || !t.src || t.classList.contains("hidden")) return;
+    openLightbox(t.src, t.alt || "考題附圖");
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (!e || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === "Escape") {
+      if (activeLightbox) {
+        e.preventDefault();
+        closeLightbox();
+        return;
+      }
+      const qSearch = document.getElementById("questionSearch");
+      if (qSearch && document.activeElement === qSearch && qSearch.value) {
+        qSearch.value = "";
+        qSearch.dispatchEvent(new Event("input", { bubbles: true }));
+        qSearch.blur();
+        return;
+      }
+    }
+
+    const ae = document.activeElement;
+    if (ae) {
+      const tag = (ae.tagName || "").toUpperCase();
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || ae.isContentEditable) return;
+    }
+    // 若寵物大廳／寵物房間／字卡／全螢幕觀念視窗開啟中，不攔截方向鍵
+    if (
+      document.getElementById("petLobbyRoot") ||
+      document.getElementById("petRoomRoot") ||
+      document.getElementById("petPlayRoot") ||
+      document.getElementById("fc-study-screen") ||
+      (window.PetUI && typeof window.PetUI.isOpen === "function" && window.PetUI.isOpen())
+    ) {
+      return;
+    }
+    const cnOverlay = document.getElementById("concept-notes-overlay");
+    if (cnOverlay && !cnOverlay.classList.contains("hidden") && cnOverlay.style.display !== "none") return;
+
+    if (e.key === "ArrowLeft") {
+      const prevBtn = document.getElementById("prev");
+      if (prevBtn && !prevBtn.disabled) {
+        e.preventDefault();
+        prevBtn.click();
+      }
+    } else if (e.key === "ArrowRight") {
+      const nextBtn = document.getElementById("next");
+      if (nextBtn && !nextBtn.disabled) {
+        e.preventDefault();
+        nextBtn.click();
+      }
+    } else if (/^[1-4a-dA-D]$/.test(e.key)) {
+      const map = { "1": 0, "2": 1, "3": 2, "4": 3, a: 0, b: 1, c: 2, d: 3 };
+      const idx = map[e.key.toLowerCase()];
+      const qOptsEl = document.getElementById("qOpts");
+      if (!qOptsEl) return;
+      const radios = qOptsEl.querySelectorAll('input[type="radio"]');
+      if (radios && radios[idx] && !radios[idx].disabled) {
+        e.preventDefault();
+        radios[idx].click();
+      }
+    }
+  });
 })();

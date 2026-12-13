@@ -783,8 +783,37 @@
     phone.add(M(new T.BoxGeometry(0.08, 0.15, 0.012), '#2b2b33', 0, 0, 0, 1, 1, 1, 0.05));
     phone.add(M(new T.BoxGeometry(0.068, 0.13, 0.004), '#7fd0ff', 0, 0, -0.0065));
     U.phone = phone;
+    var inc = buildIncenseProp(M, S); torso.add(inc.group); U.incense = inc.group; U.incenseWisps = inc.wisps;
     g.userData = U;
     return g;
+  }
+
+  function buildIncenseProp(M, S) {
+    var grp = new T.Group();
+    grp.visible = false;
+    grp.position.set(0, 0.25, 0.30);
+    grp.rotation.x = 0.26;
+    var emberMat = new T.MeshBasicMaterial({ color: 0xff4d1a });
+    var glowMat = new T.MeshBasicMaterial({ color: 0xffd54f, transparent: true, opacity: 0.65 });
+    [-1, 0, 1].forEach(function (idx) {
+      var st = new T.Group();
+      st.position.set(idx * 0.012, 0, Math.abs(idx) * -0.004);
+      st.rotation.z = -idx * 0.07;
+      // 紅色香腳＋檀香柱＋發亮紅火頭
+      st.add(M(new T.CylinderGeometry(0.004, 0.004, 0.11, 6), '#c8342b', 0, 0.055, 0));
+      st.add(M(new T.CylinderGeometry(0.0045, 0.0045, 0.20, 6), '#cdb183', 0, 0.21, 0));
+      st.add(M(S(0.009), emberMat, 0, 0.315, 0));
+      st.add(M(S(0.016), glowMat, 0, 0.318, 0));
+      grp.add(st);
+    });
+    var wisps = [];
+    for (var wi = 0; wi < 3; wi++) {
+      var wMat = new T.MeshBasicMaterial({ color: 0xf5f2ec, transparent: true, opacity: 0.42 });
+      var wm = M(S(0.022 + wi * 0.006), wMat, 0, 0.36 + wi * 0.06, 0);
+      grp.add(wm);
+      wisps.push({ mesh: wm, phase: wi / 3 });
+    }
+    return { group: grp, wisps: wisps };
   }
 
   function buildHospitalNpc() {
@@ -1028,48 +1057,112 @@
     pt.rotation.x = 0.36;
     U.pony = pt;
 
-    // 保留空 book/phone 節點相容 animate()
+    // 保留空 book/phone/incense 節點相容 animate()
     var book = new T.Group(); book.visible = false; torso.add(book); U.book = book;
     var page = new T.Group(); book.add(page); U.page = page;
     var phone = new T.Group(); phone.visible = false; torso.add(phone); U.phone = phone;
+    var incNpc = buildIncenseProp(M, S); torso.add(incNpc.group); U.incense = incNpc.group; U.incenseWisps = incNpc.wisps;
 
     g.userData = U;
     return g;
   }
 
-  function newAnim() { return { t: 0, ph: 0, k: { sit: 0, study: 0, wave: 0, push: 0, sleep: 0, phone: 0 } }; }
+  function newAnim() {
+    return {
+      t: 0, ph: 0, bikePh: 0, prayPh: 0,
+      k: { sit: 0, study: 0, wave: 0, push: 0, sleep: 0, phone: 0, bike: 0, pray: 0 }
+    };
+  }
   function animate(g, A, dt, act) {
     var U = g.userData, i, k = Math.min(1, dt * 8);
-    A.t += dt;
+    if (!U || !U.legs) return;
+    A.k = A.k || { sit: 0, study: 0, wave: 0, push: 0, sleep: 0, phone: 0, bike: 0, pray: 0 };
+    A.t = (A.t || 0) + dt;
+    var isBikeMove = act === 'bike';
+    var isBikeAny = isBikeMove || act === 'bike_idle';
     var walk = act === 'walk' || act === 'run' || act === 'push';
-    A.ph += dt * (act === 'run' ? 13 : (walk ? 8 : 0));
-    ['sit', 'study', 'wave', 'push', 'sleep', 'phone'].forEach(function (n) {
-      var on = n === act || (n === 'sit' && (act === 'study' || act === 'phone')) || (n === 'study' && act === 'phone');
+    A.ph = (A.ph || 0) + dt * (act === 'run' ? 13 : (walk ? 8 : 0));
+    A.bikePh = (A.bikePh || 0) + dt * (isBikeMove ? 11.5 : 0);
+    if (act === 'pray') A.prayPh = (A.prayPh || 0) + dt * 1.05;
+    else if ((A.k.pray || 0) < 0.05) A.prayPh = 0;
+
+    ['sit', 'study', 'wave', 'push', 'sleep', 'phone', 'bike', 'pray'].forEach(function (n) {
+      if (A.k[n] == null) A.k[n] = 0;
+      var on = n === act
+        || (n === 'sit' && (act === 'study' || act === 'phone'))
+        || (n === 'study' && act === 'phone')
+        || (n === 'bike' && isBikeAny);
       A.k[n] += ((on ? 1 : 0) - A.k[n]) * k;
     });
     var sit = A.k.sit, st = A.k.study, wv = A.k.wave, ps = A.k.push, sl = A.k.sleep, pn = A.k.phone;
+    var bk = A.k.bike || 0, pr = A.k.pray || 0;
     var amp = act === 'run' ? 0.9 : (walk ? 0.55 : 0), s = Math.sin(A.ph) * amp;
+    var bow = pr > 0.01 ? (0.5 - 0.5 * Math.cos((A.prayPh || 0) * Math.PI * 2)) : 0;
+
     for (i = 0; i < 2; i++) {
       var sd = i === 0 ? 1 : -1;
-      U.legs[i].rotation.x = s * sd * (1 - sit) - 1.5 * sit;
-      U.knees[i].rotation.x = Math.max(0, -s * sd) * 0.6 * (1 - sit) + 1.5 * sit;
+      var baseHip = s * sd * (1 - sit) - 1.5 * sit;
+      var baseKnee = Math.max(0, -s * sd) * 0.6 * (1 - sit) + 1.5 * sit;
+      // 騎腳踏車：左右腿相位差 180° 圓周踩踏運動（大腿抬踩＋膝蓋屈伸連動）
+      var phB = (A.bikePh || 0) + (i === 0 ? 0 : Math.PI);
+      var bikeHip = -0.94 + Math.sin(phB) * 0.44;
+      var bikeKnee = 1.12 + Math.sin(phB - 0.68) * 0.50;
+      U.legs[i].rotation.x = baseHip * (1 - bk) + bikeHip * bk;
+      U.knees[i].rotation.x = baseKnee * (1 - bk) + bikeKnee * bk;
+
       var ar = -s * sd * 0.8 * (1 - ps);
-      U.arms[i].rotation.x = ar * (1 - st) - 1.05 * st - 1.2 * ps;
-      U.elbows[i].rotation.x = -0.25 * walk - 0.6 * st + (i === 1 ? Math.sin(A.t * 9) * 0.15 * st : 0) - 0.2 * ps;
-      U.arms[i].rotation.z = (i === 0 ? -0.12 : 0.12);
+      var baseArmX = ar * (1 - st) - 1.05 * st - 1.2 * ps;
+      var baseElbX = -0.25 * walk - 0.6 * st + (i === 1 ? Math.sin(A.t * 9) * 0.15 * st : 0) - 0.2 * ps;
+      var baseArmZ = (i === 0 ? -0.12 : 0.12);
+
+      // 騎單車雙手前伸握龍頭把手
+      var bikeBob = isBikeMove ? Math.sin((A.bikePh || 0) * 2) * 0.025 : 0;
+      var armX = baseArmX * (1 - bk) + (-0.98 + bikeBob) * bk;
+      var elbX = baseElbX * (1 - bk) + (-0.34) * bk;
+      var armZ = baseArmZ * (1 - bk) + (i === 0 ? -0.06 : 0.06) * bk;
+
+      // 點香拜拜雙手合十持香於胸前並隨鞠躬微舉
+      if (pr > 0.01) {
+        var prayArmX = -1.06 - bow * 0.16;
+        var prayElbX = -0.78 - bow * 0.08;
+        var prayArmZ = i === 0 ? 0.42 : -0.42;
+        armX = armX * (1 - pr) + prayArmX * pr;
+        elbX = elbX * (1 - pr) + prayElbX * pr;
+        armZ = armZ * (1 - pr) + prayArmZ * pr;
+      }
+      U.arms[i].rotation.x = armX;
+      U.elbows[i].rotation.x = elbX;
+      U.arms[i].rotation.z = armZ;
     }
-    if (wv > 0.01) {
+    if (wv > 0.01 && pr < 0.2) {
       U.arms[1].rotation.z = 0.12 + wv * (2.5 + Math.sin(A.t * 12) * 0.35);
       U.arms[1].rotation.x *= 1 - wv; U.elbows[1].rotation.x = -0.3 * wv;
     }
-    U.body.position.y = (walk ? Math.abs(Math.sin(A.ph)) * (act === 'run' ? 0.05 : 0.025) : 0) - 0.04 * sit;
+    var bikeSeatBounce = isBikeMove ? Math.abs(Math.sin(A.bikePh)) * 0.018 * bk : 0;
+    U.body.position.y = (walk ? Math.abs(Math.sin(A.ph)) * (act === 'run' ? 0.05 : 0.025) : 0) - 0.04 * sit - 0.03 * bk + bikeSeatBounce;
     U.body.rotation.x = -Math.PI / 2 * sl;
-    U.torso.rotation.x = 0.08 * ps + 0.1 * st;
-    U.head.rotation.x = 0.3 * st + Math.sin(A.t * 1.5) * 0.03 + Math.sin(A.t * 0.9) * 0.08 * st;
-    U.head.rotation.y = Math.sin(A.t * 0.6) * 0.15 * (1 - st) * (walk ? 0.2 : 1);
+    U.torso.rotation.x = 0.08 * ps + 0.1 * st + 0.18 * bk + pr * (0.12 + 0.36 * bow);
+    U.head.rotation.x = 0.3 * st - 0.10 * bk + pr * (0.14 + 0.26 * bow) + Math.sin(A.t * 1.5) * 0.03 + Math.sin(A.t * 0.9) * 0.08 * st;
+    U.head.rotation.y = Math.sin(A.t * 0.6) * 0.15 * (1 - st) * (1 - pr) * (walk || isBikeMove ? 0.2 : 1);
     U.head.position.y = 0.5 + 0.72 + Math.sin(A.t * 2) * 0.006;
-    U.book.visible = st > 0.4 && pn < 0.4;
-    U.phone.visible = pn > 0.4;
+    U.book.visible = st > 0.4 && pn < 0.4 && pr < 0.3;
+    U.phone.visible = pn > 0.4 && pr < 0.3;
+    if (U.incense) {
+      U.incense.visible = pr > 0.25;
+      if (U.incense.visible) {
+        U.incense.rotation.x = 0.26 - bow * 0.22;
+        if (U.incenseWisps) {
+          for (i = 0; i < U.incenseWisps.length; i++) {
+            var wp = U.incenseWisps[i];
+            wp.phase = (wp.phase + dt * 0.55) % 1;
+            wp.mesh.position.set(Math.sin(A.t * 3 + wp.phase * 5) * 0.018, 0.34 + wp.phase * 0.18, Math.cos(A.t * 2.4 + wp.phase * 4) * 0.012);
+            var wsc = 0.7 + wp.phase * 0.9;
+            wp.mesh.scale.set(wsc, wsc, wsc);
+            if (wp.mesh.material) wp.mesh.material.opacity = (1 - wp.phase) * 0.44;
+          }
+        }
+      }
+    }
 
     if (U.book.visible) {
       var cyc = (A.t % 4) / 4;
