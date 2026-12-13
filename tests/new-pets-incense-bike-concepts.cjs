@@ -122,13 +122,13 @@ function createThreeMock() {
 }
 
 (async function run() {
-  /* ===== 1. Verify 156 Exam Explanation Files & 156 Concept Note Files ===== */
+  /* ===== 1. Verify 156 Exam Explanation Files & Concept Note Files (100-104 Taken Down, Explanations Kept) ===== */
   const qDir = path.join(ROOT, 'data', '題目');
   const cDir = path.join(ROOT, 'data', '觀念');
   const qFiles = fs.readdirSync(qDir).filter((f) => f.endsWith('.json')).sort();
   const cFiles = fs.readdirSync(cDir).filter((f) => f.endsWith('.html')).sort();
   assert.strictEqual(qFiles.length, 156, 'Must have all 156 exam question JSON files');
-  assert.strictEqual(cFiles.length, 156, 'Must have all 156 concept note HTML files');
+  assert(!cFiles.some((f) => /^[a-f]10[0-4]_[12]\.html$/.test(f)), '100-104 concept HTML files must be taken down');
 
   for (const qf of qFiles) {
     const qs = JSON.parse(fs.readFileSync(path.join(qDir, qf), 'utf8'));
@@ -137,8 +137,8 @@ function createThreeMock() {
       assert(q.explanation && q.explanation.trim().length >= 30 && q.explanation.trim() !== '<div class="user-note"></div>',
         `${qf} Q${q.id} must have a non-empty explanation`);
     }
-    const cf = qf.replace('.json', '.html');
-    assert(cFiles.includes(cf), `Missing concept HTML ${cf}`);
+  }
+  for (const cf of cFiles) {
     const html = fs.readFileSync(path.join(cDir, cf), 'utf8');
     assert(html.includes('<article class="cn-doc">') && html.includes('<h1>') && html.includes('<nav class="cn-toc">'), `${cf} must have cn-doc structure`);
     const tocRefs = [...html.matchAll(/href="#(cn-ch\d+)"/g)].map((m) => m[1]);

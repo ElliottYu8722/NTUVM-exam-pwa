@@ -1,5 +1,5 @@
 // 更新檔案時改版本字串，強制更新快取
-const CACHE_CORE = 'ntuvm-core-v131';
+const CACHE_CORE = 'ntuvm-core-v132';
 // 離線資料庫快取（跨版本保留，不隨 CACHE_CORE 升級清空）
 const CACHE_OFFLINE = 'ntuvm-offline-data-v1';
 
@@ -107,6 +107,13 @@ async function networkFirstData(req) {
   const cleanUrl = stripSearch(req.url);
   try {
     const netRes = await fetch(req, { cache: 'no-store' });
+    if (req.method === 'GET' && netRes && netRes.status === 404) {
+      caches.has(CACHE_OFFLINE).then(async (hasOffline) => {
+        if (!hasOffline) return;
+        const cache = await caches.open(CACHE_OFFLINE);
+        await cache.delete(cleanUrl);
+      }).catch(() => {});
+    }
     if (req.method === 'GET' && netRes && netRes.ok) {
       const clone = netRes.clone();
       caches.has(CACHE_OFFLINE).then(async (hasOffline) => {
