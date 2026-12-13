@@ -1,974 +1,1054 @@
 [
-    {
-        "id": 1,
-        "text": "1.下列有關豬輪狀病毒（rotavirus）的敘述，何者錯誤？",
-        "options": {
-            "A": "Group A為常見的血清型",
-            "B": "造成小腸絨毛萎縮",
-            "C": "下痢發生24小時內病毒排出量最高",
-            "D": "檢測IgG抗體常用來診斷感染"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 2,
-        "text": "2.下列何者未列入我國甲、乙、丙三類動物傳染病？",
-        "options": {
-            "A": "豬丹毒",
-            "B": "羊布氏桿菌症",
-            "C": "豬赤痢",
-            "D": "豬萎縮性鼻炎"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 3,
-        "text": "3.下列有關豬流行性下痢（porcine epidemic diarrhea）的敘述，何者錯誤？",
-        "options": {
-            "A": "病原為冠狀病毒",
-            "B": "主要臨床症狀為血樣下痢",
-            "C": "主要病變在小腸",
-            "D": "未見結腸有組織病理變化"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 4,
-        "text": "4.豬罹患結核病時，以感染什麼型為主？",
-        "options": {
-            "A": "豬型或人型",
-            "B": "人型或牛型",
-            "C": "人型或鳥型",
-            "D": "牛型或鳥型"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 5,
-        "text": "5.下列有關豬輪狀病毒之敘述，何者錯誤？",
-        "options": {
-            "A": "主要感染哺乳豬和剛離乳豬",
-            "B": "病毒因外形類似車輪狀而得名",
-            "C": "台灣至今尚無感染病例報告",
-            "D": "病毒對酸鹼具有相當的抵抗力"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 6,
-        "text": "6.下列何種豬病不是冠狀病毒所引起？",
-        "options": {
-            "A": "傳染性胃腸炎",
-            "B": "豬水疱病",
-            "C": "血球凝集腦脊髓炎",
-            "D": "流行性下痢"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 7,
-        "text": "7.下列何種黴菌毒素對皮膚和消化道會有嚴重的刺激發炎，甚或潰瘍？",
-        "options": {
-            "A": "Aflatoxin",
-            "B": "Penicillium roqueforti（PR）toxin",
-            "C": "Slaframine",
-            "D": "T-2、HT-2 toxin"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 8,
-        "text": "8.下列有關日本腦炎病毒的敘述，何者錯誤﹖",
-        "options": {
-            "A": "對蚊子無病原性",
-            "B": "可在蚊子吞噬細胞及血淋巴細胞中增殖",
-            "C": "在蚊子唾液腺中可發現病毒",
-            "D": "與豬瘟病毒屬於同一病毒屬"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 9,
-        "text": "9.下列何者無法藉由空氣傳播？",
-        "options": {
-            "A": "黴漿菌性肺炎",
-            "B": "口蹄疫",
-            "C": "萎縮性鼻炎",
-            "D": "沙門氏菌症"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 10,
-        "text": "10.下列有關豬滲出性表皮炎之敘述，何者錯誤？",
-        "options": {
-            "A": "僅感染豬",
-            "B": "好發於3月齡以下豬",
-            "C": "多因創傷後發生",
-            "D": "有劇癢症狀"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 11,
-        "text": "11.下列何者常因器具消毒不完全而造成感染？",
-        "options": {
-            "A": "豬丹毒",
-            "B": "豬鏈球菌症",
-            "C": "豬黴漿菌肺炎",
-            "D": "水疱疹"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 12,
-        "text": "12.下列何者為豬肉囊蟲（Cysticercus cellulosae）之最終宿主？",
-        "options": {
-            "A": "豬",
-            "B": "牛",
-            "C": "狗",
-            "D": "人"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 13,
-        "text": "13.下列何種細菌於菌體外產生大量毒素造成食物中毒？",
-        "options": {
-            "A": "Clostridium tetani",
-            "B": "Clostridium botulinum",
-            "C": "Salmonella Typhimurium",
-            "D": "Salmonella Choleraesuis"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 14,
-        "text": "14.目前已知假性狂犬病病毒有幾種血清型﹖",
-        "options": {
-            "A": "1",
-            "B": "3",
-            "C": "5",
-            "D": "7"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 15,
-        "text": "15.下列有關豬罹患放線桿菌胸膜肺炎之敘述，何者正確？",
-        "options": {
-            "A": "剖檢可見大腸鈕扣狀潰瘍",
-            "B": "肥育豬感染最為普遍",
-            "C": "是造成哺乳豬下痢的主因",
-            "D": "是造成氣腫疽的主因"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 16,
-        "text": "16.下列何者的培養並不需要X因子，但需要V因子？",
-        "options": {
-            "A": "Mycoplasma hyopneumoniae",
-            "B": "Erysipelothrix rhusiopathiae",
-            "C": "Salmonella Choleraesuis",
-            "D": "Haemophilus parasuis"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 17,
-        "text": "17.豬瘟的下痢便通常有何特徵？",
-        "options": {
-            "A": "黑色膏狀",
-            "B": "白色乳糜狀",
-            "C": "黃灰色水樣",
-            "D": "紅色血樣"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 18,
-        "text": "18.里奧病毒（reovirus）可引起雞隻的何種疾病？",
-        "options": {
-            "A": "雞病毒性腎炎",
-            "B": "家禽腦脊髓炎",
-            "C": "傳染性支氣管炎",
-            "D": "病毒性關節炎"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 19,
-        "text": "19.下列何種禽病常以血清平板凝集反應結果作為診斷之依據？",
-        "options": {
-            "A": "傳染性支氣管炎",
-            "B": "傳染性華氏囊病",
-            "C": "傳染性滑膜炎",
-            "D": "傳染性貧血"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 20,
-        "text": "20.下列何種病原會引起鴨的家禽霍亂？",
-        "options": {
-            "A": "Pasteurella gallinarum",
-            "B": "Pasteurella multocida",
-            "C": "Pasteurella pullorum",
-            "D": "Pasteurella sepsis"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 21,
-        "text": "21.何種年齡雞隻發生傳染性華氏囊病的臨床症狀及病變為最嚴重？",
-        "options": {
-            "A": "1－2週齡",
-            "B": "3－6週齡",
-            "C": "12－16週齡",
-            "D": "25－35週齡"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 22,
-        "text": "22.下列何者為新城病死毒疫苗之優點？",
-        "options": {
-            "A": "較不受移行抗體的干擾",
-            "B": "對呼吸道有良好之局部免疫保護",
-            "C": "可飲水給予而節省人工",
-            "D": "成本較低"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 23,
-        "text": "23.下列何者為傳染性喉頭氣管炎的病原？",
-        "options": {
-            "A": "副黏液病毒",
-            "B": "冠狀病毒",
-            "C": "流行性感冒病毒",
-            "D": "疱疹病毒"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 24,
-        "text": "24.火雞傳染性腸炎或稱藍冠病，是由下列那一種病毒所引起？",
-        "options": {
-            "A": "Rotavirus",
-            "B": "Adenovirus",
-            "C": "Herpesvirus",
-            "D": "Coronavirus"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 25,
-        "text": "25.主要感染火雞的黴漿菌為下列何者？",
-        "options": {
-            "A": "Mycoplasma gallisepticum",
-            "B": "Mycoplasma meleagridis",
-            "C": "Mycoplasma synoviae",
-            "D": "Mycoplasma pullorum"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 26,
-        "text": "26.傳染性支氣管炎病毒的何種蛋白質可誘發中和抗體？",
-        "options": {
-            "A": "F",
-            "B": "G",
-            "C": "S",
-            "D": "M"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 27,
-        "text": "27.下列有關雞隻內源性家禽白血病病毒的敘述，何者正確？",
-        "options": {
-            "A": "引起骨髓性白血病",
-            "B": "引起嚴重的腫瘤病變",
-            "C": "屬於反轉錄病毒",
-            "D": "一定會產生P27抗原蛋白質"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 28,
-        "text": "28.下列那一屬的黴菌常造成家禽感染發病？",
-        "options": {
-            "A": "Fusarium spp.",
-            "B": "Penicillium spp.",
-            "C": "Aspergillus spp.",
-            "D": "Trichothecium spp."
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 29,
-        "text": "29.下列何者為雞白冠病住血原蟲配子體寄生之部位？",
-        "options": {
-            "A": "紅血球",
-            "B": "嗜中性球",
-            "C": "嗜酸性球",
-            "D": "淋巴球"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 30,
-        "text": "30.下列何者會造成雞盲腸大量出血？",
-        "options": {
-            "A": "Eimeria acervulina",
-            "B": "Eimeria tenella",
-            "C": "Eimeria maxima",
-            "D": "Eimeria praecox"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 31,
-        "text": "31.Hjarre's disease係由下列何者引起，可造成家禽全身性肉芽腫？",
-        "options": {
-            "A": "Salmonella pullorum",
-            "B": "Escherichia coli",
-            "C": "Mycobacterium avium",
-            "D": "Aspergillus fumigatus"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 32,
-        "text": "32.下列何種病原引起的乳房炎，臨床上呈突發、乳量劇減或幾乎完全停止泌乳和乳房腫脹？",
-        "options": {
-            "A": "黴菌",
-            "B": "黴漿菌",
-            "C": "化膿棒狀桿菌",
-            "D": "假單胞菌"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 33,
-        "text": "33.牛白血病病毒屬於那一型的反轉錄病毒？",
-        "options": {
-            "A": "Type A",
-            "B": "Type B",
-            "C": "Type C",
-            "D": "Type D"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 34,
-        "text": "34.下列何者屬於篩選布氏桿菌症的檢驗方法？",
-        "options": {
-            "A": "血清急速凝集反應或乳環試驗",
-            "B": "血清試管凝集反應和補體結合反應",
-            "C": "血清中和試驗和補體結合反應",
-            "D": "螢光抗體反應和血清試管凝集反應"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 35,
-        "text": "35.下列何者為牛木舌病（wooden tongue）的病原？",
-        "options": {
-            "A": "Actinomyces bovis",
-            "B": "Actinobacillus lignieresi",
-            "C": "Corynebacterium bovis",
-            "D": "Staphylococcus aureus"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 36,
-        "text": "36.下列有關牛海綿狀腦病之敘述，何者錯誤？",
-        "options": {
-            "A": "是一種牛致死性、傳染性、神經退行性疾病",
-            "B": "潛伏期長",
-            "C": "主要發生在3歲以下",
-            "D": "症狀以行為改變及運動失調為主"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 37,
-        "text": "37.下列何者為牛傳染性鼻氣管炎之病原？",
-        "options": {
-            "A": "Reovirus",
-            "B": "Rhabdovirus",
-            "C": "Paramyxovirus",
-            "D": "Herpesvirus"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 38,
-        "text": "38.下列何者為馬腺疫的病原？",
-        "options": {
-            "A": "鏈球菌",
-            "B": "黴漿菌",
-            "C": "沙門氏菌",
-            "D": "綠膿桿菌"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 39,
-        "text": "39.馬傳染性貧血之病原屬於下列何者？",
-        "options": {
-            "A": "原蟲",
-            "B": "細菌",
-            "C": "黴菌",
-            "D": "病毒"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 40,
-        "text": "40.下列何者為馬病毒性動脈炎病原的重要保毒者？",
-        "options": {
-            "A": "騾",
-            "B": "驢",
-            "C": "種公馬",
-            "D": "牛"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 41,
-        "text": "41.下列那一種病原造成牛肺疫（contagious bovine pleuropneumonia）？",
-        "options": {
-            "A": "Mycoplasma mycoides subsp. mycoides",
-            "B": "M. hyopneumoniae",
-            "C": "M. bovoculi",
-            "D": "M. arginini"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 42,
-        "text": "42.下列何種動物的分娩與發生惡性卡他熱有關？",
-        "options": {
-            "A": "乳牛",
-            "B": "水牛",
-            "C": "鹿",
-            "D": "綿羊"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 43,
-        "text": "43.下列那一種疾病的感染特徵呈新生犢牛體型異常及大腦缺損（水腦症）？",
-        "options": {
-            "A": "日本腦炎",
-            "B": "藍舌病",
-            "C": "赤羽病",
-            "D": "茨城病"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 44,
-        "text": "44.下列有關馬焦蟲病之敘述，何者錯誤？",
-        "options": {
-            "A": "藉由跳蚤媒介傳染",
-            "B": "病原為Babesia equi",
-            "C": "病原為Babesia caballi",
-            "D": "病原寄生於紅血球"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 45,
-        "text": "45.下列何種疾病在感染後期會出現臉部麻痺、運動失調等神經症狀？",
-        "options": {
-            "A": "馬腺疫",
-            "B": "馬媾疫",
-            "C": "馬鼻疽",
-            "D": "馬傳染性貧血"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 46,
-        "text": "46.Mycoplasma bovoculi在牛主要造成下列何種病徵？",
-        "options": {
-            "A": "結膜角膜炎",
-            "B": "肺炎",
-            "C": "關節炎",
-            "D": "陰道炎"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 47,
-        "text": "47.下列那一種黴菌尚無造成動物流產的病例？",
-        "options": {
-            "A": "Aspergillus fumigatus",
-            "B": "Candida tropicalis",
-            "C": "Mortierella wolfii",
-            "D": "Coccidioides immitis"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 48,
-        "text": "48.下列那一種黴菌尚無造成動物足菌腫（mycetoma）的報告？",
-        "options": {
-            "A": "Cladosporium spp.",
-            "B": "Allescheria boydii",
-            "C": "Curvularia geniculata",
-            "D": "Aspergillus fumigatus"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 49,
-        "text": "49.下列何者發病初期以白血球迅速減少、腸炎為特徵？",
-        "options": {
-            "A": "貓傳染性腹膜炎",
-            "B": "貓小DNA病毒感染症",
-            "C": "貓病毒性鼻氣管炎",
-            "D": "貓杯狀病毒感染症"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 50,
-        "text": "50.下列那一種疾病又稱恐水症？",
-        "options": {
-            "A": "犬傳染性肝炎",
-            "B": "假性狂犬病",
-            "C": "狂犬病",
-            "D": "犬瘟熱"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 51,
-        "text": "51.下列何者是貓病毒性鼻氣管炎之病原？",
-        "options": {
-            "A": "腺病毒",
-            "B": "疱疹病毒",
-            "C": "冠狀病毒",
-            "D": "副流行性感冒病毒"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 52,
-        "text": "52.下列何者為孟松裂頭絛蟲的第一中間宿主？",
-        "options": {
-            "A": "水蚤",
-            "B": "犬蝨",
-            "C": "棕色犬壁蝨",
-            "D": "貓蚤"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 53,
-        "text": "53.下列何者為犬心絲蟲（Dirofilaria immitis）在中間宿主發育的部位？",
-        "options": {
-            "A": "體腔",
-            "B": "唾液腺",
-            "C": "中腸",
-            "D": "馬氏管"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 54,
-        "text": "54.下列何者的中間宿主為貓蚤（Ctenocephalides felis）？",
-        "options": {
-            "A": "犬絛蟲（Dipylidium caninum）",
-            "B": "胞狀絛蟲（Taenia hydatigena）",
-            "C": "貓絛蟲（Taenia taeniaeformis）",
-            "D": "多頭絛蟲（Taenia multiceps）"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 55,
-        "text": "55.下列有關萊姆病之敘述，何者錯誤？",
-        "options": {
-            "A": "會感染人",
-            "B": "藉由壁蝨叮咬傳播",
-            "C": "主要侵犯結締組織、關節及血球",
-            "D": "不會有特異性的血清化學變化"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 56,
-        "text": "56.人和動物發生的cutaneous streptothricosis係由下列何者感染所造成？",
-        "options": {
-            "A": "Dermatophilus congolensis",
-            "B": "Sporothrix schenckii",
-            "C": "Rhinosporidium seeberi",
-            "D": "Geotrichum candidum"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 57,
-        "text": "57.Sporothrix schenckii在動物的自然感染主要經由下列那一種途徑？",
-        "options": {
-            "A": "吸入",
-            "B": "食入",
-            "C": "皮膚創傷",
-            "D": "交配接觸"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 58,
-        "text": "58.下列何者為鸚鵡病的病原？",
-        "options": {
-            "A": "病毒",
-            "B": "黴漿菌",
-            "C": "披衣體",
-            "D": "螺旋體"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 59,
-        "text": "59.下列何者為貓傳染性腹膜炎的病原？",
-        "options": {
-            "A": "Adenovirus",
-            "B": "Coronavirus",
-            "C": "Herpesvirus",
-            "D": "Picornavirus"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 60,
-        "text": "60.Blue eye與下列那一種疾病有關？",
-        "options": {
-            "A": "犬出血性下痢",
-            "B": "犬瘟熱",
-            "C": "犬傳染性肝炎",
-            "D": "犬副流行性感冒"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 61,
-        "text": "61.下列那一種動物是胞蟲病（echinococcosis）的終宿主？",
-        "options": {
-            "A": "犬",
-            "B": "牛",
-            "C": "羊",
-            "D": "豬"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 62,
-        "text": "62.下列何種疾病不是藉由壁蝨媒介傳播？",
-        "options": {
-            "A": "洛磯山斑點熱",
-            "B": "艾利希體病",
-            "C": "利什曼原蟲感染症",
-            "D": "萊姆病"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 63,
-        "text": "63.下列有關單胞（猬粒）絛蟲（Echinococcus granulosus）之敘述，何者正確？",
-        "options": {
-            "A": "幼蟲期可以產生很多的原頭節",
-            "B": "自然中間宿主為囓齒類",
-            "C": "蟲卵內含纖毛幼蟲（miracidium）",
-            "D": "人可以成為終宿主及中間宿主"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 64,
-        "text": "64.下列何種魚類不曾有lymphocystis病例的發生？",
-        "options": {
-            "A": "金目鱸",
-            "B": "海鱺",
-            "C": "錦鯉魚",
-            "D": "黃鰭鯛"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 65,
-        "text": "65.養殖泰國蝦大量死亡，病蝦可見肌肉明顯白濁（如圖），病理切片下可見肌肉壞死，未檢出細 菌，下列何者為可能的病原？",
-        "options": {
-            "A": "Picornavirus",
-            "B": "Baculovirus",
-            "C": "Nodavirus",
-            "D": "Parvovirus"
-        },
-        "image": "./圖片/e1002_img1.jpg",
-        "images": [
-            "./圖片/e1002_img1.jpg"
-        ]
-    },
-    {
-        "id": 66,
-        "text": "66. 台灣養殖加州鱸，在夏季常見體表小潰瘍灶，內臟可見多發性白色結節，其病理切片所見如圖， 細菌分離結果為弱抗酸性染色的長桿菌，最有可能為下列何者？",
-        "options": {
-            "A": "Mycobacterium spp.",
-            "B": "Photobacterium spp.",
-            "C": "Nocardia spp.",
-            "D": "Pasteurella spp."
-        },
-        "image": "./圖片/e1002_img2.jpg",
-        "images": []
-    },
-    {
-        "id": 67,
-        "text": "67.鮭鱒科魚類的中成魚，發生大量死亡，病魚體色變黑、斑駁，有些病魚背部肌肉凹陷，剖檢另可 見病變如圖箭號所示，這可能是何種病原所引起？",
-        "options": {
-            "A": "Lactococcus garvieae",
-            "B": "Renibacterium salmoninarum",
-            "C": "Aeromonas salmonicida",
-            "D": "Vibrio salmonicida"
-        },
-        "image": "./圖片/e1002_img3.jpg",
-        "images": []
-    },
-    {
-        "id": 68,
-        "text": "68.下列有關Edwardsiella tarda感染症之敘述，何者正確？",
-        "options": {
-            "A": "好發於日本鰻",
-            "B": "是冷水魚的疾病",
-            "C": "可由眼部的病變判斷是否發生",
-            "D": "可採用有機磷類藥物浸泡治療"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 69,
-        "text": "69.在蝦殼上的病徵（如圖），正確的診斷為下列何者？",
-        "options": {
-            "A": "陶拉症候群（Taura syndrome）",
-            "B": "肝胰腺小DNA病毒（hepatopancreatic parvovirus）感染症",
-            "C": "白斑症候群（white spot syndrome）",
-            "D": "黃頭病（yellow head disease）"
-        },
-        "image": "./圖片/e1002_img4.jpg",
-        "images": [
-            "./圖片/e1002_img4.jpg"
-        ]
-    },
-    {
-        "id": 70,
-        "text": "70.台灣養殖的香魚出現急性至慢性死亡，剖檢可見腹腔及內臟有大量白色結節（如圖一），其病原 （如圖二）最可能為下列何者？",
-        "options": {
-            "A": "微孢子蟲",
-            "B": "黏液孢子蟲",
-            "C": "球蟲",
-            "D": "鞭毛蟲"
-        },
-        "image": "./圖片/e1002_img5.jpg",
-        "images": [
-            "./圖片/e1002_img5.jpg"
-        ]
-    },
-    {
-        "id": 71,
-        "text": "71.本圖為下列何者？",
-        "options": {
-            "A": "Myxobolus spp.",
-            "B": "Kudoa spp.",
-            "C": "Myxidium spp.",
-            "D": "Pleistophora spp."
-        },
-        "image": "./圖片/e1002_img6.jpg",
-        "images": [
-            "./圖片/e1002_img6.jpg"
-        ]
-    },
-    {
-        "id": 72,
-        "text": "72.疱疹病毒感染綠蠵龜所造成的疾病為下列何者？",
-        "options": {
-            "A": "Black patch disease",
-            "B": "Gray patch disease",
-            "C": "Bumblefoot",
-            "D": "Inclusion body disease"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 73,
-        "text": "73.下列有關巴氏桿菌（Pasteurella multocida）感染兔子之敘述，何者正確？",
-        "options": {
-            "A": "兔子常帶此菌，但不會有臨床疾病",
-            "B": "主要引起肺炎，但不會導致兔子死亡",
-            "C": "可引起萎縮性鼻炎、結膜炎、支氣管肺炎、敗血病、死胎及流產",
-            "D": "此菌不易培養，聚合酶鏈反應（PCR）是目前主要的診斷方式"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 74,
-        "text": "74.兔子耳朵常見的典型症狀（如圖），最可能由下列何者所引起？",
-        "options": {
-            "A": "Baylisascaris procyonis",
-            "B": "Psoroptes cuniculi",
-            "C": "Cheyletiella parasitovorax",
-            "D": "Passalurus ambiguus"
-        },
-        "image": "./圖片/e1002_img7.jpg",
-        "images": [
-            "./圖片/e1002_img7.jpg"
-        ]
-    },
-    {
-        "id": 75,
-        "text": "75.小鼠肝臟外觀病變（如圖），最可能由下列何者所引起？",
-        "options": {
-            "A": "Rodentolepis nana",
-            "B": "Hymenolepis diminuta",
-            "C": "Cysticercus fasciolaris",
-            "D": "Encephalitozoon cuniculi"
-        },
-        "image": "./圖片/e1002_img8.jpg",
-        "images": [
-            "./圖片/e1002_img8.jpg"
-        ]
-    },
-    {
-        "id": 76,
-        "text": "76.下列有關肝螺桿菌（Helicobacter hepaticus）之敘述，何者正確？",
-        "options": {
-            "A": "感染小鼠後，可引起增生性盲腸結腸炎",
-            "B": "對免疫健全小鼠不會引起任何臨床或組織病變",
-            "C": "僅感染兩週齡以內的幼鼠，成年小鼠不會帶菌",
-            "D": "只會感染免疫系統不健全的小鼠"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 77,
-        "text": "77.貂傳染性腦炎（transmissible mink encephalopathy）的病原為下列何者？",
-        "options": {
-            "A": "革蘭氏陰性的細菌",
-            "B": "RNA病毒",
-            "C": "變性蛋白質",
-            "D": "有鞭毛的原蟲"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 78,
-        "text": "78.一般常用於檢查四翼無刺蟯蟲（Aspiculuris tetraptera）的方法為下列何者？",
-        "options": {
-            "A": "浮游法",
-            "B": "蘇格蘭膠帶檢查法",
-            "C": "血清抗體檢查",
-            "D": "血液抹片檢查"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 79,
-        "text": "79.最有可能經由野生狐狸糞便感染人，且造成嚴重臨床症狀的寄生蟲為下列何者？",
-        "options": {
-            "A": "多胞絛蟲",
-            "B": "豆狀絛蟲",
-            "C": "胞狀絛蟲",
-            "D": "瓜實絛蟲"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 80,
-        "text": "80.在北美以臭鼬、浣熊等野生動物為終宿主之Baylisascaris屬蛔蟲，極易造成意外宿主（包括人 類）死亡之原因為下列何者？",
-        "options": {
-            "A": "仔蟲體內移行",
-            "B": "破壞肝臟",
-            "C": "造成大量出血",
-            "D": "造成貧血"
-        },
-        "image": null,
-        "images": []
-    }
+  {
+    "id": 1,
+    "text": "1.下列有關豬輪狀病毒（rotavirus）的敘述，何者錯誤？",
+    "options": {
+      "A": "Group A為常見的血清型",
+      "B": "造成小腸絨毛萎縮",
+      "C": "下痢發生24小時內病毒排出量最高",
+      "D": "檢測IgG抗體常用來診斷感染"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(D) 檢測IgG抗體常用來診斷感染</b></p><p>豬輪狀病毒（Porcine rotavirus）廣泛常在於全球養豬場，絕大多數成豬與經初乳獲得移行抗體的哺乳仔豬血清中皆普遍帶有輪狀病毒特異性 IgG 抗體，因此檢測單次血清 IgG 抗體無法區分既往暴露、移行抗體或當下急性感染，不能作為臨床確診依據。豬輪狀病毒下痢的確診必須採集發病初期糞便或小腸組織，以 ELISA、免疫層析快篩、RT-PCR、電泳（PAGE）或電子顯微鏡直接檢測病毒抗原、核酸或病毒顆粒。</p><p>(A) 對：豬輪狀病毒雖檢出有 A、B、C、E、H 等群，但臨床上最常見且對哺乳與離乳仔豬致病最重要的血清群為 Group A 輪狀病毒。</p><p>(B) 對：病毒專一感染小腸絨毛頂端與中段成熟的吸收上皮細胞使其腫脹脫落，導致小腸絨毛變短萎縮與乳糖消化吸收不良性下痢。</p><p>(C) 對：仔豬出現臨床下痢症狀後 24 小時內糞便排毒量達到最高峰，數日後排毒量即迅速下降，故採樣應於發病首日進行。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 2,
+    "text": "2.下列何者未列入我國甲、乙、丙三類動物傳染病？",
+    "options": {
+      "A": "豬丹毒",
+      "B": "羊布氏桿菌症",
+      "C": "豬赤痢",
+      "D": "豬萎縮性鼻炎"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(C) 豬赤痢</b></p><p>依據我國《動物傳染病防治條例》公告之法定甲、乙、丙三類動物傳染病名錄，「豬赤痢（Swine dysentery，由豬赤痢蛇形螺旋體 <i>Brachyspira hyodysenteriae</i> 引起之大腸黏液出血性腸炎）」雖為養豬場常見重要消化道細菌性疾病，但並未列入我國法定甲、乙、丙三類動物傳染病之中。</p><p>(A) 對：豬丹毒（Swine erysipelas，由 <i>Erysipelothrix rhusiopathiae</i> 引起）列屬於我國丙類動物傳染病。</p><p>(B) 對：羊布氏桿菌症（<i>Brucella melitensis</i> / <i>B. ovis</i> 感染）為重要人畜共通與流產疫病，列屬於我國乙類動物傳染病。</p><p>(D) 對：豬萎縮性鼻炎（Atrophic rhinitis，由產毒素 <i>Pasteurella multocida</i> 與 <i>Bordetella bronchiseptica</i> 引起）列屬於我國丙類動物傳染病。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 3,
+    "text": "3.下列有關豬流行性下痢（porcine epidemic diarrhea）的敘述，何者錯誤？",
+    "options": {
+      "A": "病原為冠狀病毒",
+      "B": "主要臨床症狀為血樣下痢",
+      "C": "主要病變在小腸",
+      "D": "未見結腸有組織病理變化"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(B) 主要臨床症狀為血樣下痢</b></p><p>豬流行性下痢（Porcine epidemic diarrhea, PED）臨床表現與豬傳染性胃腸炎（TGE）極為相似，哺乳與保育仔豬感染後主要臨床症狀為嘔吐、劇烈「黃色至淡黃綠色水樣下痢（watery diarrhea）」、內含未消化凝乳塊、嚴重脫水與高死亡率，並不會引起血樣下痢；豬群「黏液血樣下痢」主要見於豬赤痢（<i>Brachyspira hyodysenteriae</i>）、急性增殖性出血性腸病（<i>Lawsonia intracellularis</i>）、鞭蟲症或沙門氏菌症。</p><p>(A) 對：PED 的病原為豬流行性下痢病毒（PEDV），屬於冠狀病毒科甲型冠狀病毒屬（<i>Alphacoronavirus</i>），為具封套單股正鏈 RNA 病毒。</p><p>(C) 對：PEDV 主要侵犯空腸與迴腸絨毛吸收上皮細胞，剖檢主要病變集中於小腸（腸壁變薄透明、腸腔充滿黃色水樣液體、絨毛嚴重萎縮）。</p><p>(D) 對：PEDV 雖偶可於結腸上皮檢出抗原，但一般不會在結腸引起絨毛／黏膜壞死等明顯組織病理變化，病變主要限於小腸。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 4,
+    "text": "4.豬罹患結核病時，以感染什麼型為主？",
+    "options": {
+      "A": "豬型或人型",
+      "B": "人型或牛型",
+      "C": "人型或鳥型",
+      "D": "牛型或鳥型"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(D) 牛型或鳥型</b></p><p>豬對分枝桿菌具有廣泛感受性，臨床上豬罹患結核病主要以感染「牛型結核菌（<i>Mycobacterium bovis</i>）」或「鳥型分枝桿菌複合群（<i>Mycobacterium avium</i> complex，尤以 <i>M. avium</i> subsp. <i>avium</i> 與 <i>M. avium</i> subsp. <i>hominissuis</i> 最普遍）」為主。其中鳥型感染多經由受野鳥糞便、木屑墊料或廚餘污染之飼料經口感染，常引起下頷與腸繫膜淋巴結局部乾酪樣肉芽腫病變；牛型則多因接觸病牛或生乳製品引起進行性全身與肺肝脾淋巴結結核病變。</p><p>(A) 錯：分枝桿菌並無所謂獨立的「豬型結核菌」。</p><p>(B) 錯、(C) 錯：人型結核菌（<i>Mycobacterium tuberculosis</i>）偶可經未煮熟人類廚餘感染豬隻引起輕微局部淋巴結病變，但發生率遠低於鳥型與牛型，並非豬結核病的主要病原類型。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 5,
+    "text": "5.下列有關豬輪狀病毒之敘述，何者錯誤？",
+    "options": {
+      "A": "主要感染哺乳豬和剛離乳豬",
+      "B": "病毒因外形類似車輪狀而得名",
+      "C": "台灣至今尚無感染病例報告",
+      "D": "病毒對酸鹼具有相當的抵抗力"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(C) 台灣至今尚無感染病例報告</b></p><p>豬輪狀病毒遍布世界各地養豬國家，在「台灣亦為極普遍的常在性仔豬下痢病原」，早自 1970–1980 年代起台灣即有大量豬輪狀病毒分離、血清流行病學與仔豬白痢病例報告，養豬場血清陽性率極高，故「台灣至今尚無感染病例報告」完全錯誤。</p><p>(A) 對：本病主要發生於 1 至 6 週齡的哺乳仔豬（俗稱仔豬白痢／三週痢）及剛離乳後移行抗體消退、面臨飼料轉換緊迫的保育仔豬。</p><p>(B) 對：負染色電子顯微鏡下，完整雙層衣殼病毒顆粒直徑約 70–75 nm，外型酷似具有輪軸、輻條與輪緣的「車輪狀（ラテン語 <i>rota</i> 意為車輪）」，因而得名輪狀病毒。</p><p>(D) 對：輪狀病毒為無封套三層蛋白衣殼雙股 RNA 病毒，理化性質極為穩定，耐乙醚氯仿，且在 pH 3 至 pH 9 的廣泛酸鹼範圍內均具有相當強的抵抗力。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 6,
+    "text": "6.下列何種豬病不是冠狀病毒所引起？",
+    "options": {
+      "A": "傳染性胃腸炎",
+      "B": "豬水疱病",
+      "C": "血球凝集腦脊髓炎",
+      "D": "流行性下痢"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(B) 豬水疱病</b></p><p>豬水疱病（Swine vesicular disease, SVD）之病原為豬水疱病病毒（SVDV），分類上屬於小 RNA 病毒科（<i>Picornaviridae</i>）腸病毒屬（<i>Enterovirus B</i>），為無封套單股正鏈 RNA 病毒（與人類克沙奇病毒 B5 型抗原近緣），主要引起豬蹄冠、蹄踵與吻端水疱病變，並非由冠狀病毒所引起。</p><p>(A) 對：豬傳染性胃腸炎（TGE）由甲型冠狀病毒（<i>Alphacoronavirus 1</i> 之 TGEV）引起（其棘蛋白缺失變異株則為豬呼吸道冠狀病毒 PRCV）。</p><p>(C) 對：豬血球凝集腦脊髓炎（Hemagglutinating encephalomyelitis，引起仔豬嘔吐消瘦病 Vomiting and wasting disease 與腦脊髓炎）由乙型冠狀病毒（<i>Betacoronavirus 1</i> 之 PHEV）引起。</p><p>(D) 對：豬流行性下痢（PED）由甲型冠狀病毒屬之豬流行性下痢病毒（PEDV）引起。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 7,
+    "text": "7.下列何種黴菌毒素對皮膚和消化道會有嚴重的刺激發炎，甚或潰瘍？",
+    "options": {
+      "A": "Aflatoxin",
+      "B": "Penicillium roqueforti（PR）toxin",
+      "C": "Slaframine",
+      "D": "T-2、HT-2 toxin"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(D) T-2、HT-2 toxin</b></p><p>T-2 毒素與其代謝物 HT-2 毒素是由鐮刀菌屬（如 <i>Fusarium sporotrichioides</i>、<i>F. tricinctum</i>）產生的 A 型單端孢黴烯族黴菌毒素（Type A trichothecenes）。此類毒素能強烈抑制真核細胞 60S 核糖體肽醯轉移酶之蛋白質合成及 DNA/RNA 合成，具有顯著的「類放射線毒性（radiomimetic effect）」與強烈的局部接觸腐蝕壞死作用：動物接觸或食入受污染飼料後，會在口唇皮膚、吻端、口腔舌黏膜、食道及胃腸道引起嚴重的接觸性皮膚炎、黏膜壞死發炎與深層潰瘍，並造成拒食、嘔吐與骨髓淋巴造血抑制。</p><p>(A) 錯：黃麴毒素（Aflatoxin，由 <i>Aspergillus flavus</i> 等產生）主要為強烈肝毒素、免疫抑制劑與致肝癌物，不具皮膚口腔直接接觸潰瘍腐蝕性。</p><p>(B) 錯：洛克福青黴毒素（PR toxin，由青貯料常見黴菌 <i>Penicillium roqueforti</i> 產生）主要抑制肝腎 RNA 與蛋白質合成引起肝腎損傷。</p><p>(C) 錯：流涎胺（Slaframine，由紅三葉草黑斑病菌 <i>Rhizoctonia leguminicola</i> 產生）為擬副交感神經生物鹼，主要引起草食獸大量過度流涎（slobbers），不造成黏膜皮膚壞死潰瘍。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 8,
+    "text": "8.下列有關日本腦炎病毒的敘述，何者錯誤﹖",
+    "options": {
+      "A": "對蚊子無病原性",
+      "B": "可在蚊子吞噬細胞及血淋巴細胞中增殖",
+      "C": "在蚊子唾液腺中可發現病毒",
+      "D": "與豬瘟病毒屬於同一病毒屬"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(D) 與豬瘟病毒屬於同一病毒屬</b></p><p>日本腦炎病毒（Japanese encephalitis virus, JEV）與豬瘟病毒（Classical swine fever virus, CSFV）雖然同屬於「黃病毒科（<i>Flaviviridae</i>）」，但兩者屬於「不同的病毒屬」：日本腦炎病毒屬於正黃病毒屬／黃病毒屬（<i>Orthoflavivirus</i> / <i>Flavivirus</i>，為節肢動物媒介病毒），而豬瘟病毒則屬於瘟疫病毒屬（<i>Pestivirus</i>，非蟲媒接觸傳播病毒），故 (D) 敘述錯誤。</p><p>(A) 對：三斑家蚊（<i>Culex tritaeniorhynchus</i>）與環紋家蚊為日本腦炎病毒的生物性病媒，病毒在蚊體內終身持續感染增殖，但對蚊子本身完全無病原性、不影響蚊子壽命。</p><p>(B) 對：病媒蚊吸食處於病毒血症期之豬隻或水鳥血液後，病毒先感染蚊子中腸上皮，繼而進入血腔在蚊子吞噬細胞、血淋巴細胞與脂肪體等多種組織中增殖擴散。</p><p>(C) 對：病毒經血淋巴移行並於蚊子「唾液腺」上皮細胞內大量增殖蓄積（外潛伏期約 7–14 天），使病媒蚊下次叮咬豬、馬或人類時隨唾液注入病毒完成傳播。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 9,
+    "text": "9.下列何者無法藉由空氣傳播？",
+    "options": {
+      "A": "黴漿菌性肺炎",
+      "B": "口蹄疫",
+      "C": "萎縮性鼻炎",
+      "D": "沙門氏菌症"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(D) 沙門氏菌症</b></p><p>沙門氏菌症（Salmonellosis，在豬主要為霍亂沙門氏菌 <i>Salmonella</i> Choleraesuis 與鼠傷寒沙門氏菌 <i>S.</i> Typhimurium）為典型的消化道「糞口途徑傳染病（fecal-oral transmission）」，主要經由攝食或飲用受病畜及帶菌鼠鳥糞便污染的飼料、飲水或直接接觸糞便而感染，一般畜舍流行病學上不屬於空氣／飛沫長距離氣膠傳播之呼吸道疫病（有別於前三項典型呼吸道飛沫／空氣傳播疾病）。</p><p>(A) 對：豬黴漿菌性肺炎（<i>Mycoplasma hyopneumoniae</i>）除鼻對鼻接觸外，可藉由病豬咳嗽氣膠隨空氣在鄰近豬舍甚至場間（可達數公里）藉由空氣傳播。</p><p>(B) 對：口蹄疫病毒（FMDV）在適宜溫濕度下（尤其豬隻呼出極高濃度病毒氣膠）可隨風進行長距離空氣傳播（陸地可達數十公里）。</p><p>(C) 對：豬萎縮性鼻炎（<i>Bordetella bronchiseptica</i> 與產毒素 <i>Pasteurella multocida</i>）主要經由病豬打噴嚏排出的飛沫與氣膠在豬群間藉空氣飛沫傳播。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 10,
+    "text": "10.下列有關豬滲出性表皮炎之敘述，何者錯誤？",
+    "options": {
+      "A": "僅感染豬",
+      "B": "好發於3月齡以下豬",
+      "C": "多因創傷後發生",
+      "D": "有劇癢症狀"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(D) 有劇癢症狀</b></p><p>豬滲出性表皮炎（Exudative epidermitis，俗稱豬油皮病 Greasy pig disease）由豬葡萄球菌（<i>Staphylococcus hyicus</i>）分泌表皮剝脫毒素（exfoliative toxins, ExhA–D）分解表皮棘狀層與顆粒層間的橋粒芯蛋白所引起。患豬全身皮膚滲出大量漿液與皮脂混合污垢形成黑褐色油膩痂皮、脫水消瘦，但臨床上最重要的鑑別特徵為「通常無搔癢或僅極輕微不適，不會出現劇癢症狀」（「有劇癢擦身症狀」則是豬穿孔疥癬蟲症 <i>Sarcoptes scabiei</i> var. <i>suis</i> 的典型特徵）。</p><p>(A) 對：豬滲出性表皮炎具有高度宿主專一性，自然情況下僅在豬隻引起典型全身性滲出性油皮病變。</p><p>(B) 對：本病主要好發於 1 週齡至離乳後不久（多在 5–35 日齡，即 3 月齡以下缺乏移行抗體保護的哺乳豬與保育仔豬），大豬多具免疫力而呈局部或無症狀帶菌。</p><p>(C) 對：<i>S. hyicus</i> 常在於母豬陰道與皮膚表面，常因仔豬爭搶乳頭犬齒咬傷臉部、粗糙地面磨傷膝關節、剪牙剪尾或疥癬叮咬等皮膚「創傷」後侵入表皮而發病。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 11,
+    "text": "11.下列何者常因器具消毒不完全而造成感染？",
+    "options": {
+      "A": "豬丹毒",
+      "B": "豬鏈球菌症",
+      "C": "豬黴漿菌肺炎",
+      "D": "水疱疹"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(B) 豬鏈球菌症</b></p><p>豬鏈球菌症（<i>Streptococcus suis</i>，尤以第 2 型最重要且屬人畜共通傳染病）常無症狀定殖於母豬與仔豬扁桃腺及鼻腔，除了經呼吸道扁桃腺感染外，在分娩舍極常因為執行仔豬「剪牙、剪尾、剪耳號、去勢（閹割）或注射」時，「器械器具消毒不完全」以及臍帶傷口污染，使細菌直接經由創傷侵入血液引發仔豬化膿性關節炎、腦膜炎、心內膜炎與急性敗血症。</p><p>(A) 錯：豬丹毒（<i>Erysipelothrix rhusiopathiae</i>）主要經由消化道食入受帶菌豬糞尿污染的飼料飲水或經皮膚擦傷感染，好發於架子豬與肥育大豬，並非典型哺乳仔豬器械消毒不全感染症。</p><p>(C) 錯：豬黴漿菌肺炎（<i>Mycoplasma hyopneumoniae</i>）無細胞壁、於體外環境極快死亡，完全經由呼吸道飛沫與母仔鼻對鼻接觸傳播，不經器械傳染。</p><p>(D) 錯：豬水疱疹（Vesicular exanthema of swine，杯狀病毒）主要經由餵飼未煮熟之海洋哺乳動物肉屑／廚餘及直接接觸水疱液傳播（全球已根除）。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 12,
+    "text": "12.下列何者為豬肉囊蟲（Cysticercus cellulosae）之最終宿主？",
+    "options": {
+      "A": "豬",
+      "B": "牛",
+      "C": "狗",
+      "D": "人"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(D) 人</b></p><p>豬肉囊蟲（<i>Cysticercus cellulosae</i>，又稱豬囊尾蚴）是有鉤絛蟲／豬肉帶絛蟲（<i>Taenia solium</i>）的幼蟲期。「人類」是有鉤絛蟲唯一且絕對的「最終宿主（definitive host）」：當人類生食或食用未煮熟、內含豬肉囊蟲的豬肉（「米豬肉」）後，囊尾幼蟲頭節在人小腸外翻並以吸盤與頂突雙圈小鉤固著發育為長達 2–7 公尺的成蟲；而豬（以及誤食成蟲蟲卵的人類自身）則為中間宿主，幼蟲寄生於骨骼肌、心肌與腦部引起囊蟲症（cysticercosis）。</p><p>(A) 錯：豬為豬肉囊蟲（<i>T. solium</i>）的主要「中間宿主」，成蟲無法在豬小腸內發育。</p><p>(B) 錯：牛為無鉤絛蟲／牛肉絛蟲（<i>Taenia saginata</i>，幼蟲為牛肉囊蟲 <i>Cysticercus bovis</i>）的中間宿主，終宿主亦為人。</p><p>(C) 錯：狗是豆狀絛蟲（<i>T. pisiformis</i>）、胞狀絛蟲（<i>T. hydatigena</i>）與多頭絛蟲（<i>T. multiceps</i>）的終宿主，並非豬肉囊蟲終宿主。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 13,
+    "text": "13.下列何種細菌於菌體外產生大量毒素造成食物中毒？",
+    "options": {
+      "A": "Clostridium tetani",
+      "B": "Clostridium botulinum",
+      "C": "Salmonella Typhimurium",
+      "D": "Salmonella Choleraesuis"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(B) Clostridium botulinum</b></p><p>肉毒桿菌（<i>Clostridium botulinum</i>）為革蘭氏陽性、絕對厭氧之產芽孢桿菌，廣泛分布於土壤與水底沉積物。當該菌在缺氧環境的食物、腐敗動物屍體、劣質青貯料或罐頭中大量繁殖時，會於「菌體外（食物基質中）預先產生大量劇毒的肉毒桿菌神經外毒素（botulinum neurotoxin, BoNT A–G 型）」；人與動物（如水禽軟頸病 limberneck、牛馬草料中毒）直接食入含此預成毒素的食物後即引起「毒素型食物中毒（foodborne intoxication）」，毒素阻斷神經肌肉接合處突觸前膜釋放乙醯膽鹼，導致下行性弛緩性麻痺與呼吸衰竭死亡。</p><p>(A) 錯：破傷風梭菌（<i>Clostridium tetani</i>）經深部缺氧傷口感染於體內產毒引起痙攣性麻痺，食入其毒素會被胃酸與消化酶破壞，不會造成食物中毒。</p><p>(C) 錯：鼠傷寒沙門氏菌（<i>Salmonella</i> Typhimurium）及 (D) 霍亂沙門氏菌（<i>S.</i> Choleraesuis）屬於「感染型（foodborne infection）」食媒病原，須食入活菌侵入腸黏膜增殖致病，並非靠菌體外預成外毒素造成中毒。</p><p>(D) 錯：如上所述，<i>S.</i> Choleraesuis 主要為豬宿主適應血清型，引起豬敗血症與副傷寒（在人亦為侵襲性感染而非體外毒素中毒）。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 14,
+    "text": "14.目前已知假性狂犬病病毒有幾種血清型﹖",
+    "options": {
+      "A": "1",
+      "B": "3",
+      "C": "5",
+      "D": "7"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(A) 1</b></p><p>假性狂犬病病毒（Pseudorabies virus, PRV，又稱 Aujeszky's disease virus，正式學名豬第一型甲型疱疹病毒 <i>Suid alphaherpesvirus 1</i>）雖然不同地理分離株在限制酶圖譜（DNA 基因型）與毒力強弱上存在差異，但在免疫血清學分類上，全球已知的假性狂犬病病毒「僅有 1 種血清型（single serotype）」，因此單一血清型基因缺損疫苗（如 gE 缺損疫苗）即可對野外株提供有效交叉保護並配合 DIVA 血清學鑑別診斷。</p><p>(B) 錯、(C) 錯、(D) 錯：假性狂犬病病毒只有單一血清型，並無 3、5 或 7 種血清型之分（口蹄疫病毒才有 O、A、C、Asia 1、SAT 1–3 共 7 種血清型）。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 15,
+    "text": "15.下列有關豬罹患放線桿菌胸膜肺炎之敘述，何者正確？",
+    "options": {
+      "A": "剖檢可見大腸鈕扣狀潰瘍",
+      "B": "肥育豬感染最為普遍",
+      "C": "是造成哺乳豬下痢的主因",
+      "D": "是造成氣腫疽的主因"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(B) 肥育豬感染最為普遍</b></p><p>豬放線桿菌胸膜肺炎（<i>Actinobacillus pleuropneumoniae</i>, APP）主要經由鼻對鼻密切接觸及短距離飛沫傳播。哺乳仔豬多受初乳移行抗體保護，當豬隻進入生長後期至「肥育豬階段（約 8–16 週齡至上市前之生長肥育豬）」時，移行抗體消退加上併欄密飼、通風不良與日夜溫差緊迫，使得肥育豬群感染與爆發急性纖維素性出血性壞死性胸膜肺炎最為普遍且死亡損失最慘重。</p><p>(A) 錯：剖檢於盲腸與結腸黏膜出現同心圓狀「大腸鈕扣狀潰瘍（button ulcers）」是慢性豬瘟（CSF）或慢性豬沙門氏菌症的典型病變，APP 病變專一侷限於胸腔肺臟（特別是膈葉背側）與胸膜。</p><p>(C) 錯：APP 為純粹呼吸道胸膜肺炎病原，並非造成哺乳豬下痢的病因。</p><p>(D) 錯：氣腫疽（黑腿病）為反芻獸感染氣腫疽梭菌（<i>Clostridium chauvoei</i>）所致之骨骼肌壞死氣腫疾病，與豬 APP 無關。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 16,
+    "text": "16.下列何者的培養並不需要X因子，但需要V因子？",
+    "options": {
+      "A": "Mycoplasma hyopneumoniae",
+      "B": "Erysipelothrix rhusiopathiae",
+      "C": "Salmonella Choleraesuis",
+      "D": "Haemophilus parasuis"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(D) Haemophilus parasuis</b></p><p>副豬嗜血桿菌（<i>Haemophilus parasuis</i>，現重新分類更名為副豬格拉瑟氏菌 <i>Glaesserella parasuis</i>，引起豬格拉瑟氏病 Glässer's disease：多發性纖維素性漿膜炎、腦膜炎與關節炎）為巴斯德桿菌科之苛求性革蘭氏陰性小桿菌。其名稱中帶有「<i>para-</i>（副）」字首，即代表其體外培養「不需要 X 因子（氯化血紅素 hemin），但絕對需要 V 因子（菸鹼醯胺腺嘌呤二核苷酸 NAD）」（凡僅需 V 因子不需 X 因子之嗜血桿菌均冠以 <i>para-</i>，與第一型 <i>A. pleuropneumoniae</i> 相同，在血液培養基上需金黃色葡萄球菌畫線提供 V 因子呈衛星生長）。</p><p>(A) 錯：豬肺炎黴漿菌（<i>Mycoplasma hyopneumoniae</i>）需含豬血清、酵母抽出物與膽固醇之特殊 Friis 培養基，並非 X/V 因子分類體系細菌。</p><p>(B) 錯：豬丹毒桿菌（<i>Erysipelothrix rhusiopathiae</i>）與 (C) 霍亂沙門氏菌（<i>Salmonella</i> Choleraesuis）在一般普通營養瓊脂或血液瓊脂上即可良好生長，完全不需要外加 X 因子或 V 因子。</p><p>(C) 錯：如上所述，沙門氏菌營養需求簡單，無須 X 或 V 因子。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 17,
+    "text": "17.豬瘟的下痢便通常有何特徵？",
+    "options": {
+      "A": "黑色膏狀",
+      "B": "白色乳糜狀",
+      "C": "黃灰色水樣",
+      "D": "紅色血樣"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(C) 黃灰色水樣</b></p><p>豬隻罹患典型急性或亞急性豬瘟（Classical swine fever, CSF）時，初期因高熱與腸道蠕動減緩常先出現「便秘」（排出乾硬深褐色、表面覆有黏液或血絲之算盤珠樣糞球）；隨後因腸道黏膜發炎壞死及繼發感染，轉為持續性或與便秘交替出現的惡臭「黃灰色水樣下痢便（yellowish-gray watery diarrhea）」。</p><p>(A) 錯：黑色柏油膏狀便（melena）主要見於胃潰瘍（豬食道部胃潰瘍）等上消化道大量出血性疾病。</p><p>(B) 錯：白色或黃白色乳糜狀糊狀便主要見於哺乳仔豬大腸桿菌白痢（colibacillosis）或球蟲症。</p><p>(D) 錯：鮮紅色黏液血樣或番茄醬樣血便主要見於豬赤痢（<i>Brachyspira hyodysenteriae</i>）或急性增殖性出血性腸病（PHE，<i>Lawsonia intracellularis</i>）。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 18,
+    "text": "18.里奧病毒（reovirus）可引起雞隻的何種疾病？",
+    "options": {
+      "A": "雞病毒性腎炎",
+      "B": "家禽腦脊髓炎",
+      "C": "傳染性支氣管炎",
+      "D": "病毒性關節炎"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(D) 病毒性關節炎</b></p><p>禽正里奧病毒（Avian orthoreovirus，屬於呼腸孤病毒科 <i>Spinareoviridae</i>，無封套 10 節段雙股 RNA 病毒）感染肉雞與種雞（可介卵及水平糞口傳播）最典型且經濟影響最大的疾病為「雞病毒性關節炎／腱鞘炎（Viral arthritis / tenosynovitis）」。病雞表現為蹲坐不願走動、跛行與生長受阻，剖檢可見足跗關節（飛節）與蹠部屈趾肌腱及腓腸肌腱鞘顯著腫脹水腫、滑膜增厚充血，慢性期肌腱硬化沾黏甚至發生腓腸肌腱斷裂出血。</p><p>(A) 錯：雞病毒性腎炎（Avian nephritis）主要由禽星狀病毒（Avian nephritis virus, <i>Avastrovirus</i>）或腎型傳染性支氣管炎病毒引起。</p><p>(B) 錯：家禽腦脊髓炎（Avian encephalomyelitis, AE）由小 RNA 病毒科震顫病毒屬（<i>Tremovirus A</i>）引起雛雞頭頸快速震顫與共濟失調。</p><p>(C) 錯：雞傳染性支氣管炎（Infectious bronchitis, IB）由丙型冠狀病毒（<i>Gammacoronavirus</i>）引起。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 19,
+    "text": "19.下列何種禽病常以血清平板凝集反應結果作為診斷之依據？",
+    "options": {
+      "A": "傳染性支氣管炎",
+      "B": "傳染性華氏囊病",
+      "C": "傳染性滑膜炎",
+      "D": "傳染性貧血"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(C) 傳染性滑膜炎</b></p><p>家禽「血清（或全血）急速平板凝集反應（rapid serum plate agglutination test, RSA/SPA）」在禽病檢疫與常規監測上最主要應用於三大細菌／黴漿菌性疾病：雛白痢／家禽傷寒（<i>Salmonella</i> Pullorum/Gallinarum）、雞慢性呼吸器病（<i>Mycoplasma gallisepticum</i>, MG）以及由滑液囊黴漿菌（<i>Mycoplasma synoviae</i>, MS）所引起的「傳染性滑膜炎（Infectious synovitis）」。將待測雞血清與染色之 MS 死菌平板凝集抗原於玻片等量混合搖晃 2 分鐘內即可判讀凝集顆粒，為種雞場無黴漿菌監測最快速的初篩依據。</p><p>(A) 錯：傳染性支氣管炎（IBV）主要以 ELISA、血球凝集抑制試驗（HI，需先經磷脂酶 C 處理病毒）或 RT-PCR 診斷。</p><p>(B) 錯：傳染性華氏囊病（IBDV）血清學主要採用瓊脂凝膠免疫擴散法（AGID）、ELISA 或病毒中和試驗（VN）。</p><p>(D) 錯：雞傳染性貧血（CIAV，指環病毒科 <i>Gyrovirus</i>）血清學主要採用商品化 ELISA、間接螢光抗體法（IFA）或病毒中和試驗。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 20,
+    "text": "20.下列何種病原會引起鴨的家禽霍亂？",
+    "options": {
+      "A": "Pasteurella gallinarum",
+      "B": "Pasteurella multocida",
+      "C": "Pasteurella pullorum",
+      "D": "Pasteurella sepsis"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(B) Pasteurella multocida</b></p><p>鴨、鵝、雞、火雞等所有家禽與野鳥的家禽霍亂（Fowl cholera）均由「多殺性巴斯德桿菌（<i>Pasteurella multocida</i>）」所引起。本菌為革蘭氏陰性、無運動性、不產芽孢、瑞氏或吉姆薩染色下呈現典型「兩端濃染（bipolar staining）」之莢膜球桿菌（常見莢膜型為 A 型，體抗原以血清型 1、3、4 等最常見）。水禽（鴨、鵝）對本菌感受性極高，常爆發甚急性或急性敗血症大批死亡。</p><p>(A) 錯：雞巴斯德桿菌（<i>Pasteurella gallinarum</i>，現歸入禽桿菌屬 <i>Avibacterium gallinarum</i>）為家禽上呼吸道低毒力伺機菌，非家禽霍亂病原。</p><p>(C) 錯、(D) 錯：細菌學分類中並無 <i>Pasteurella pullorum</i>（雛白痢病原為 <i>Salmonella</i> Pullorum）或 <i>Pasteurella sepsis</i> 這些學名。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 21,
+    "text": "21.何種年齡雞隻發生傳染性華氏囊病的臨床症狀及病變為最嚴重？",
+    "options": {
+      "A": "1－2週齡",
+      "B": "3－6週齡",
+      "C": "12－16週齡",
+      "D": "25－35週齡"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(B) 3－6週齡</b></p><p>雞傳染性華氏囊病（Infectious bursal disease, IBD）的標的器官為華氏囊內正在活躍增殖分化的未成熟表面帶 IgM 之 B 淋巴球。雞隻在「3－6 週齡」時，來自種母雞的卵黃移行抗體已大幅衰退，而華氏囊正處於發育體積最大、未成熟 B 淋巴球最豐富的生理高峰期，此時感染會觸發嚴重的急性壞死性華氏囊炎、全身凝血異常（胸腿肌出血、腺胃與肌胃交界出血）及最高峰的臨床發病率與死亡率。</p><p>(A) 錯：1－2 週齡（尤其 2 週齡內）幼雛感染時通常不表現明顯急性臨床症狀或死亡，但會造成華氏囊永久性萎縮與嚴重的終身免疫抑制。</p><p>(C) 錯：12－16 週齡育成雞華氏囊已開始逐漸生理性退化，感受性明顯降低，多呈輕微或亞臨床感染。</p><p>(D) 錯：25－35 週齡產蛋成雞的華氏囊已完全退化消失，對 IBDV 具天然年齡抵抗性而不發病。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 22,
+    "text": "22.下列何者為新城病死毒疫苗之優點？",
+    "options": {
+      "A": "較不受移行抗體的干擾",
+      "B": "對呼吸道有良好之局部免疫保護",
+      "C": "可飲水給予而節省人工",
+      "D": "成本較低"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(A) 較不受移行抗體的干擾</b></p><p>新城病死毒疫苗（通常為油質乳劑佐劑不活化疫苗 oil-emulsion inactivated vaccine）經由肌肉或皮下注射給予，因含有高抗原量且由油質佐劑緩慢持續釋放抗原刺激全身免疫系統，無須像活毒疫苗般必須在黏膜細胞內複製增殖才能誘發免疫，因此「較不受雞隻體內既有移行抗體或殘存抗體的中和干擾」，且能誘導高力價、整齊且持久的循環 IgY（IgG）體液抗體（常於種雞與蛋雞產蛋前補強，或與活毒疫苗同時免疫雛雞）。</p><p>(B) 錯：點眼、點鼻或噴霧給予之「活毒疫苗」才能有效刺激哈氏腺與呼吸道黏膜產生分泌型 IgA（sIgA）局部黏膜免疫保護；注射死毒疫苗主要產生血中循環抗體，呼吸道局部黏膜免疫較弱。</p><p>(C) 錯：死毒疫苗必須「逐隻注射」給予，極耗費人力；「活毒疫苗」才能透過飲水或噴霧群體投予節省人工。</p><p>(D) 錯：死毒油質疫苗需高濃度病毒濃縮不活化與乳化佐劑製程，加上逐隻注射人工，其疫苗與施打成本遠高於活毒疫苗。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 23,
+    "text": "23.下列何者為傳染性喉頭氣管炎的病原？",
+    "options": {
+      "A": "副黏液病毒",
+      "B": "冠狀病毒",
+      "C": "流行性感冒病毒",
+      "D": "疱疹病毒"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(D) 疱疹病毒</b></p><p>雞傳染性喉頭氣管炎（Infectious laryngotracheitis, ILT）的病原為雞第一型甲型疱疹病毒（<i>Gallid alphaherpesvirus 1</i>, GaHV-1，屬於疱疹病毒科 <i>Herpesviridae</i> 傳染性喉氣管炎病毒屬 <i>Iltovirus</i>），為具封套之線狀雙股 DNA 病毒。本病為雞隻急性上呼吸道傳染病，典型臨床特徵為伸頸張口呼吸（gasping）、囉音及咳出帶血黏液（甩血痰染紅雞籠牆壁）；剖檢見喉頭與氣管黏膜嚴重出血壞死與乾酪樣偽膜栓塞，急性初期（1–5 天）氣管上皮多核融合細胞內可見嗜酸性核內包涵體（Seifried bodies），耐過雞則於三叉神經節終身潛伏帶毒。</p><p>(A) 錯：禽副黏液病毒第一型（APMV-1）為新城病病原。</p><p>(B) 錯：禽丙型冠狀病毒為雞傳染性支氣管炎（IB）病原。</p><p>(C) 錯：正黏液病毒科之 A 型流行性感冒病毒為家禽流行性感冒（AI）病原。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 24,
+    "text": "24.火雞傳染性腸炎或稱藍冠病，是由下列那一種病毒所引起？",
+    "options": {
+      "A": "Rotavirus",
+      "B": "Adenovirus",
+      "C": "Herpesvirus",
+      "D": "Coronavirus"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(D) Coronavirus</b></p><p>火雞傳染性腸炎（Transmissible enteritis of turkeys，又稱火雞冠狀病毒性腸炎、藍冠病 Bluecomb disease 或泥水熱 Mud fever）是由冠狀病毒科（<i>Coronaviridae</i>）丙型冠狀病毒屬（<i>Gammacoronavirus</i>）之火雞冠狀病毒（Turkey coronavirus, TCoV，與雞傳染性支氣管炎病毒 IBV 基因親緣極近，僅棘蛋白 S 基因置換為腸道親和性）所引起。各年齡火雞皆可感染，引起突發厭食、泡沫水樣下痢、失重脫水、體溫下降及頭部皮膚與肉垂因循環不良發紺呈深藍紫色（故稱藍冠病）。</p><p>(A) 錯：火雞輪狀病毒（<i>Rotavirus</i>）雖可引起幼火雞輕度至中度腸炎下痢，但不稱為火雞藍冠病／火雞傳染性腸炎。</p><p>(B) 錯：火雞腺病毒（<i>Siadenovirus</i>）引起的是「火雞出血性腸炎（Hemorrhagic enteritis of turkeys）」與脾腫大，而非藍冠病。</p><p>(C) 錯：火雞疱疹病毒（HVT，<i>Meleagrid alphaherpesvirus 1</i>）在火雞完全無致病性，廣泛用作預防雞馬立克病（MD）的異源活毒疫苗。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 25,
+    "text": "25.主要感染火雞的黴漿菌為下列何者？",
+    "options": {
+      "A": "Mycoplasma gallisepticum",
+      "B": "Mycoplasma meleagridis",
+      "C": "Mycoplasma synoviae",
+      "D": "Mycoplasma pullorum"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(B) Mycoplasma meleagridis</b></p><p>火雞黴漿菌（<i>Mycoplasma meleagridis</i>, MM，種小名 <i>meleagridis</i> 即源自火雞學名 <i>Meleagris gallopavo</i>）具有嚴格的宿主專一性，「主要且專一自然感染火雞」（不感染雞）。本菌主要透過介卵垂直傳播以及受感染種公火雞精液經人工授精／交配性接觸傳播，造成火雞胚胎後期死亡（孵化率下降），以及初生幼火雞氣囊炎（airculitis）、頸椎彎曲變形（wry neck）、跗蹠骨軟骨發育不良彎曲（Turkey syndrome 65, TS-65）與生長遲緩。</p><p>(A) 錯：雞敗血黴漿菌（<i>Mycoplasma gallisepticum</i>）同時廣泛感染雞（引起慢性呼吸器病 CRD）與火雞（引起傳染性鼻竇炎），並非專一主要僅感染火雞之菌種。</p><p>(C) 錯：滑液囊黴漿菌（<i>Mycoplasma synoviae</i>）亦同時感染雞與火雞引起傳染性滑膜炎與氣囊炎。</p><p>(D) 錯：雛黴漿菌（<i>Mycoplasma pullorum</i>）為雞隻呼吸道常見的非致病性腐生黴漿菌。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 26,
+    "text": "26.傳染性支氣管炎病毒的何種蛋白質可誘發中和抗體？",
+    "options": {
+      "A": "F",
+      "B": "G",
+      "C": "S",
+      "D": "M"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(C) S</b></p><p>雞傳染性支氣管炎病毒（Infectious bronchitis virus, IBV）屬於丙型冠狀病毒，其病毒封套及核衣殼主要包含四種結構蛋白：棘狀醣蛋白（Spike glycoprotein, S）、膜蛋白（Membrane glycoprotein, M）、小封套蛋白（Envelope protein, E）與核衣殼蛋白（Nucleocapsid protein, N）。其中突出於封套表面的棒狀「S 醣蛋白」（轉譯後切割為外端球狀 S1 與穿膜桿狀 S2 兩個次單元，尤以 S1 次單元決定宿主受體結合與血清型專一性）是負責「誘發病毒中和抗體（virus-neutralizing antibodies）與血球凝集抑制抗體（HI antibodies）」及提供保護性免疫的最關鍵蛋白質，且因 S1 高變異區極易突變重組，導致 IBV 血清型眾多且交叉保護差。</p><p>(A) 錯：F 蛋白（Fusion protein，融合蛋白）是副黏液病毒科（如新城病病毒 NDV）的表面醣蛋白，冠狀病毒無獨立稱為 F 之結構蛋白。</p><p>(B) 錯：G 蛋白（Attachment/Glycoprotein）主要為彈狀病毒科（如狂犬病病毒）或肺病毒科（如禽偏肺病毒 aMPV）的表面醣蛋白，非 IBV 結構蛋白。</p><p>(D) 錯：M 蛋白（膜蛋白）為冠狀病毒含量最豐富的穿膜結構蛋白，大部分埋於脂質封套內負責病毒出芽組裝，無法單獨誘發有效的中和保護抗體。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 27,
+    "text": "27.下列有關雞隻內源性家禽白血病病毒的敘述，何者正確？",
+    "options": {
+      "A": "引起骨髓性白血病",
+      "B": "引起嚴重的腫瘤病變",
+      "C": "屬於反轉錄病毒",
+      "D": "一定會產生P27抗原蛋白質"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(C) 屬於反轉錄病毒</b></p><p>雞隻家禽白血病病毒（Avian leukosis virus, ALV）不論是外源性病毒亞群（Subgroups A、B、C、D、J、K）或是早已嵌入正常雞隻生殖細胞染色體基因體、隨孟德爾遺傳法則傳給子代的「內源性家禽白血病病毒（Endogenous ALV，歸類為 Subgroup E，即 <i>ev</i> 基因座，代表株如 RAV-0）」，在病毒分類上皆屬於「反轉錄病毒科（<i>Retroviridae</i>）甲型反轉錄病毒屬（<i>Alpharetrovirus</i>）」，具有單股正鏈雙倍體 RNA 與反轉錄酶。</p><p>(A) 錯：在肉種雞引起骨髓性白血病（myeloid leukosis / myelocytomatosis）的是「外源性 J 亞群家禽白血病病毒（ALV-J）」，內源性 ALV-E 不會引起骨髓性白血病。</p><p>(B) 錯：內源性家禽白血病病毒（Subgroup E）因長期與宿主共演化且缺乏強效增強子序列，對雞隻「幾乎完全無致瘤性或致病性極微」，不會引起嚴重腫瘤病變。</p><p>(D) 錯：雞染色體上的內源性前病毒基因座（<i>ev</i> loci，已發現超過 20 多個如 <i>ev-1</i> 至 <i>ev-21</i>）多數為缺陷型前病毒（defective proviruses），依基因缺失程度不同，有些完全沉寂不表現任何蛋白，有些僅表現封套蛋白（chf+），並非所有內源性基因座都一定會產生群特異性衣殼抗原 p27（gs 抗原），因此可育成無 p27 表現之 ev0 雞系以避免干擾 ALV ELISA 檢測。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 28,
+    "text": "28.下列那一屬的黴菌常造成家禽感染發病？",
+    "options": {
+      "A": "Fusarium spp.",
+      "B": "Penicillium spp.",
+      "C": "Aspergillus spp.",
+      "D": "Trichothecium spp."
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(C) Aspergillus spp.</b></p><p>在家禽真菌性疾病中，需區分「黴菌感染症（Mycosis，真菌直接侵入組織生長增殖）」與「黴菌毒素中毒症（Mycotoxicosis，食入飼料毒素中毒）」。直接「感染家禽體內組織造成發病」最常見且最重要的黴菌屬為「麴菌屬（<i>Aspergillus</i> spp.，尤以煙麴菌 <i>Aspergillus fumigatus</i> 占 90% 以上，其次為黃麴菌 <i>A. flavus</i>）」。孵化器或發霉墊料中的大量分生孢子經雛雞呼吸道吸入後，於肺臟、氣囊（甚至腦與眼）萌發菌絲，形成無數米粒至綠豆大黃白色乾酪樣肉芽腫結節，引起高死亡率之「家禽麴菌症（Aspergillosis，又稱育雛性肺炎 Brooder pneumonia）」。</p><p>(A) 錯：鐮刀菌屬（<i>Fusarium</i> spp.）、(B) 青黴菌屬（<i>Penicillium</i> spp.）及 (D) 單端孢黴屬（<i>Trichothecium</i> spp.）主要是在玉米穀物飼料中腐生產生黴菌毒素（如 T-2、DON、玉米赤黴烯酮、赭麴毒素等）引起家禽「黴菌毒素中毒」，並非直接感染家禽組織發病的主要病原真菌。</p><p>(B) 錯、(D) 錯：如上所述，此二屬為飼料腐生產毒黴菌，罕見直接感染活禽組織。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 29,
+    "text": "29.下列何者為雞白冠病住血原蟲配子體寄生之部位？",
+    "options": {
+      "A": "紅血球",
+      "B": "嗜中性球",
+      "C": "嗜酸性球",
+      "D": "淋巴球"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(A) 紅血球</b></p><p>雞白冠病（Leucocytozoonosis，又稱雞住血原蟲症）在台灣主要由卡氏住血白冠原蟲（<i>Leucocytozoon caulleryi</i>）及沙氏住血白冠原蟲（<i>L. sabrazesi</i>）引起。原蟲經庫蠓或蚋叮咬注入子孢子後，先於血管內皮細胞進行裂殖生殖釋出裂殖子，隨後裂殖子侵入血液中的「紅血球系細胞（成紅血球 erythroblasts 與成熟紅血球 erythrocytes）」發育為雌、雄「配子體（gametocytes）」（<i>L. caulleryi</i> 成熟配子體會將紅血球核擠出破壞；<i>L. sabrazesi</i> 則使宿主血球拉長呈紡錘狀），導致大量紅血球破裂崩解而引發嚴重溶血性貧血與雞冠蒼白。（註：早期命名者曾誤認變形宿主血球為白血球而命名為 <i>Leucocytozoon</i>，實則雞兩大病原配子體主要寄生於紅血球系）。</p><p>(B) 錯、(C) 錯、(D) 錯：嗜中性球（禽類為異嗜球 heterophils）、嗜酸性球與淋巴球均非雞白冠病病原配子體的主要寄生標的血球。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 30,
+    "text": "30.下列何者會造成雞盲腸大量出血？",
+    "options": {
+      "A": "Eimeria acervulina",
+      "B": "Eimeria tenella",
+      "C": "Eimeria maxima",
+      "D": "Eimeria praecox"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(B) Eimeria tenella</b></p><p>柔嫩艾美球蟲（<i>Eimeria tenella</i>）為雞球蟲中毒力最強、致死率最高的種類，專一寄生於雞隻「盲腸（ceca）」上皮與固有層。尤其是體積龐大的第二代裂殖體（second-generation schizonts）在盲腸黏膜固有層深處大量發育成熟並同步破裂釋出裂殖子時，會嚴重撕裂微血管網與黏膜組織，造成「雙側盲腸急遽腫大並充滿大量鮮血或暗紅色凝血塊（後期形成乾酪樣血栓盲腸芯 cecal cores）」，臨床排出鮮紅色純血便、迅速貧血蒼白死亡，稱為急性盲腸球蟲症。</p><p>(A) 錯：堆型艾美球蟲（<i>Eimeria acervulina</i>）寄生於十二指腸前段，形成白色橫條斑塊與水樣黏液便，不造成盲腸出血。</p><p>(C) 錯：巨型艾美球蟲（<i>Eimeria maxima</i>）寄生於小腸中段（空腸與迴腸），造成腸腔橘紅色黏液滲出，不侵犯盲腸（小腸中段大出血者則為毒害艾美球蟲 <i>E. necatrix</i>）。</p><p>(D) 錯：早熟艾美球蟲（<i>Eimeria praecox</i>）寄生於十二指腸，致病性極低，完全不引起出血病變。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 31,
+    "text": "31.Hjarre's disease係由下列何者引起，可造成家禽全身性肉芽腫？",
+    "options": {
+      "A": "Salmonella pullorum",
+      "B": "Escherichia coli",
+      "C": "Mycobacterium avium",
+      "D": "Aspergillus fumigatus"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(B) Escherichia coli</b></p><p>赫氏病（Hjärre's disease，又稱為大腸桿菌性肉芽腫 Coligranuloma）是成年雞與火雞一種少見的散發性慢性疾病，由具有特殊黏液型莢膜的「大腸桿菌（mucoid strains of <i>Escherichia coli</i>）」所引起。其特徵為在盲腸、十二指腸、腸繫膜及肝臟（但脾臟通常不受侵犯，可藉此初步與禽結核病區別）形成多發性、堅硬、黃白色乾酪樣壞死結節之「全身性肉芽腫」，肉眼病變極易與家禽結核病（<i>Mycobacterium avium</i>）混淆，必須透過抗酸性染色陰性與細菌分離培養出黏液型大腸桿菌加以確診。</p><p>(A) 錯：雛白痢沙門氏菌（<i>Salmonella</i> Pullorum）主要引起雛雞敗血症、肺心肝灰白壞死小結節與成雞卵巢變形卵泡，不稱 Hjärre's disease。</p><p>(C) 錯：鳥型分枝桿菌（<i>Mycobacterium avium</i>）引起的是「家禽結核病（Avian tuberculosis）」，抗酸染色呈強陽性且常侵犯脾臟與骨髓，並非 Hjärre's disease。</p><p>(D) 錯：煙麴菌（<i>Aspergillus fumigatus</i>）主要引起肺臟與氣囊黴菌性肉芽腫（育雛性肺炎），非 Hjärre's disease。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 32,
+    "text": "32.下列何種病原引起的乳房炎，臨床上呈突發、乳量劇減或幾乎完全停止泌乳和乳房腫脹？",
+    "options": {
+      "A": "黴菌",
+      "B": "黴漿菌",
+      "C": "化膿棒狀桿菌",
+      "D": "假單胞菌"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(B) 黴漿菌</b></p><p>牛黴漿菌性乳房炎（Mycoplasmal mastitis，主要由牛黴漿菌 <i>Mycoplasma bovis</i> 引起）具有極為典型的四大臨床診斷特徵：（1）臨床突發性「乳量劇減甚至在數日內幾乎完全停止泌乳（agalactia）」；（2）在單一乳牛常迅速從一分房擴散波及多個或全部四個分房，呈現瀰漫性堅實「乳房腫脹」，但患牛初期常無明顯全身高燒或劇痛等毒血症表現；（3）擠出乳汁迅速變為含細沙狀沉澱物、淡褐色水樣後轉為膿樣分泌物；（4）對所有常規乳房內抗生素治療完全無效。此即題幹描述之典型黴漿菌性乳房炎。</p><p>(A) 錯：黴菌性乳房炎（如念珠菌 <i>Candida</i>、藻菌 <i>Prototheca</i>）多繼發於長期不當灌注抗生素後，呈散發慢性經過。</p><p>(C) 錯：化膿棒狀桿菌（<i>Trueperella pyogenes</i>，舊稱 <i>Corynebacterium pyogenes</i> / <i>Arcanobacterium pyogenes</i>）引起乾乳牛或育成牛「夏季乳房炎（Summer mastitis）」，特徵為單一分房嚴重化膿、擠出極惡臭黃綠色濃膿與嚴重全身毒血症。</p><p>(D) 錯：綠膿桿菌（<i>Pseudomonas aeruginosa</i>）多因污染沖洗水或擠乳管線引起甚急性壞疽性毒血性乳房炎或慢性反覆亞臨床乳房炎。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 33,
+    "text": "33.牛白血病病毒屬於那一型的反轉錄病毒？",
+    "options": {
+      "A": "Type A",
+      "B": "Type B",
+      "C": "Type C",
+      "D": "Type D"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(C) Type C</b></p><p>在經典反轉錄病毒電子顯微鏡形態學分類（Bernhard's A、B、C、D 四型分類法）中，牛白血病病毒（Bovine leukemia virus, BLV，現分類屬反轉錄病毒科 <i>Deltaretrovirus</i>，與人類 HTLV-1 同屬）屬於典型的「C 型反轉錄病毒（Type C oncovirus / retrovirus）」。C 型顆粒的特徵為細胞質內不先預組裝核心顆粒，而是在宿主細胞膜下方一邊進行新月形電子緻密衣殼核心組裝、一邊同步出芽釋出，成熟病毒顆粒具有位於正中央的球形／二十面體核衣殼核心。</p><p>(A) 錯：A 型顆粒（Type A particles）為僅存於細胞質或內質網池內、不具感染性的雙層環狀未成熟前驅顆粒。</p><p>(B) 錯：B 型反轉錄病毒（Type B）代表為小鼠乳癌病毒（MMTV），在細胞質內先組裝成 A 型核心後再出芽，成熟顆粒具顯著長棘突與「偏心球形核心」。</p><p>(D) 錯：D 型反轉錄病毒（Type D）代表為恆河猴 Mason-Pfizer 猴病毒（MPMV），於細胞質內先組裝核心，成熟顆粒具短棘突與「圓柱棒狀核心」。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 34,
+    "text": "34.下列何者屬於篩選布氏桿菌症的檢驗方法？",
+    "options": {
+      "A": "血清急速凝集反應或乳環試驗",
+      "B": "血清試管凝集反應和補體結合反應",
+      "C": "血清中和試驗和補體結合反應",
+      "D": "螢光抗體反應和血清試管凝集反應"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(A) 血清急速凝集反應或乳環試驗</b></p><p>在牛、羊布氏桿菌症（Brucellosis）的大規模檢疫撲滅計畫中，檢驗流程分為「初篩試驗（screening tests）」與「確診試驗（confirmatory tests）」。其中「血清急速平板凝集反應（如玫瑰苯平板凝集試驗 Rose Bengal plate test, RBPT 或緩衝布氏桿菌抗原平板凝集試驗）」操作簡便迅速、敏感度極高，適用於個體快速初篩；而「布氏桿菌乳環試驗（Brucella milk ring test, MRT，以蘇木紫染色死菌抗原檢測生乳中之乳抗體凝集隨乳脂浮至頂層形成藍紫色環）」則為乳牛群整場總乳最經濟高敏感的群體「篩選方法」。初篩陽性者再進一步以補體結合反應（CFT）或競爭性 ELISA 進行確診。</p><p>(B) 錯、(C) 錯、(D) 錯：補體結合反應（Complement fixation test, CFT）與血清試管慢速凝集反應（SAT）操作繁複耗時且特異性高，國際動物衛生組織（WOAH/OIE）列為初篩陽性後的「確診試驗」而非第一線大量篩選法；此外細菌性布氏桿菌症不使用病毒學的「血清中和試驗」作為檢驗法。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 35,
+    "text": "35.下列何者為牛木舌病（wooden tongue）的病原？",
+    "options": {
+      "A": "Actinomyces bovis",
+      "B": "Actinobacillus lignieresi",
+      "C": "Corynebacterium bovis",
+      "D": "Staphylococcus aureus"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(B) Actinobacillus lignieresi</b></p><p>牛木舌病（Wooden tongue，即牛放線桿菌病 Actinobacillosis）的病原為林氏放線桿菌（<i>Actinobacillus lignieresii</i>，題幹拼為 <i>A. lignieresi</i>，為巴斯德桿菌科之革蘭氏陰性、無運動性、需氧或兼性厭氧小桿菌）。該菌為反芻獸口腔與瘤胃常在菌，藉由粗糙飼料植物芒刺刺傷舌黏膜侵入舌頭肌肉與結締組織軟組織，引發瀰漫性硬化性化膿性肉芽腫性舌炎與廣泛纖維結締組織增生，導致牛隻舌頭腫大、堅硬如木頭、活動喪失而流涎無法採食（切片病灶中央亦可見較小的硫磺顆粒與放射狀嗜酸性棍棒體）。</p><p>(A) 錯：牛放線菌（<i>Actinomyces bovis</i>，革蘭氏陽性分枝絲狀菌）主要侵犯上下顎「硬骨組織」造成骨髓炎腫大，稱為大頷病（Lumpy jaw），而非木舌病。</p><p>(C) 錯：牛棒狀桿菌（<i>Corynebacterium bovis</i>）定殖於乳頭管，僅引起極輕微亞臨床體細胞數略升之乳頭管感染。</p><p>(D) 錯：金黃色葡萄球菌（<i>Staphylococcus aureus</i>）在牛主要引起慢性化膿性或急性壞疽性乳房炎及乳腺葡萄狀菌病（botryomycosis）。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 36,
+    "text": "36.下列有關牛海綿狀腦病之敘述，何者錯誤？",
+    "options": {
+      "A": "是一種牛致死性、傳染性、神經退行性疾病",
+      "B": "潛伏期長",
+      "C": "主要發生在3歲以下",
+      "D": "症狀以行為改變及運動失調為主"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(C) 主要發生在3歲以下</b></p><p>牛海綿狀腦病（Bovine spongiform encephalopathy, BSE，俗稱狂牛症）由異常折疊之傳染性普里昂變性蛋白（PrP<sup>Sc</sup>）經攝食受污染反芻獸肉骨粉（MBM）所引起。由於 BSE 的平均潛伏期極長，高達「4 至 5 年（約 2.5 至 8 年）」，即使犢牛在出生首年即食入受污染飼料，絕大多數臨床發病病例均集中在「4 至 5 歲齡以上」的成年乳牛，極罕見發生在 3 歲以下牛隻（這也是國際屠宰場 BSE 監測與特定風險物質規範多以 30 月齡為重要分界點的原因），故 (C) 敘述錯誤。</p><p>(A) 對：BSE 為牛隻 100% 致死性、具傳染性、無發炎與免疫反應的中樞神經系統海綿狀空泡變性退行性疾病（TSE 之一種，並與人類新型庫賈氏病 vCJD 有關）。</p><p>(B) 對：普里昂疾病均屬於慢病毒樣長潛伏期疾病，BSE 潛伏期平均長達 4–5 年。</p><p>(D) 對：臨床症狀以神經精神與行為改變（神經質、恐懼不安、對聲音觸摸及光線過度敏感、踢人）、感覺異常及漸進性後肢運動失調（共濟失調、跌倒不起）為主。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 37,
+    "text": "37.下列何者為牛傳染性鼻氣管炎之病原？",
+    "options": {
+      "A": "Reovirus",
+      "B": "Rhabdovirus",
+      "C": "Paramyxovirus",
+      "D": "Herpesvirus"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(D) Herpesvirus</b></p><p>牛傳染性鼻氣管炎（Infectious bovine rhinotracheitis, IBR，又稱紅鼻病）之病原為牛第一型甲型疱疹病毒（<i>Bovine alphaherpesvirus 1</i>, BoHV-1），屬於疱疹病毒科（<i>Herpesviridae</i>），為具封套之雙股 DNA 病毒。臨床上除引起高燒、鼻鏡充血壞死、膿性鼻漏、纖維素性壞死性鼻氣管炎與結膜炎外，亦會造成懷孕母牛流產及生殖道傳染性膿疱性陰戶陰道炎（IPV）／龜頭包皮炎（IPB）。</p><p>(A) 錯：呼腸孤病毒科（<i>Reovirus</i> / <i>Orbivirus</i>）在牛的重要疫病為藍舌病與茨城病（流行性出血熱病毒 EHDV）。</p><p>(B) 錯：彈狀病毒科（<i>Rhabdovirus</i>）在牛引起狂犬病、水疱性口炎及牛流行熱（三日熱）。</p><p>(C) 錯：副黏液病毒科（<i>Paramyxovirus</i>）在牛引起牛副流行性感冒第 3 型（BPIV-3，運輸熱病原之一）與牛瘟（已根除）。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 38,
+    "text": "38.下列何者為馬腺疫的病原？",
+    "options": {
+      "A": "鏈球菌",
+      "B": "黴漿菌",
+      "C": "沙門氏菌",
+      "D": "綠膿桿菌"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(A) 鏈球菌</b></p><p>馬腺疫（Strangles）是馬科動物（馬、驢、騾）一種高度接觸傳染性的急性上呼吸道與頭頸淋巴結化膿性疾病，其病原為馬鏈球菌馬亞種（<i>Streptococcus equi</i> subsp. <i>equi</i>，屬於蘭氏分群 C 群 β-溶血性革蘭氏陽性「鏈球菌」，具玻尿酸莢膜與抗吞噬 M 蛋白 SeM）。病馬表現高熱、黏液膿性鼻漏、咽喉炎吞嚥困難，以及下頷淋巴結與咽後淋巴結嚴重急性腫大化膿並破潰排膿（因腫大淋巴結壓迫咽喉氣管導致呼吸喘鳴窒息如被勒頸，英文故名 Strangles）。</p><p>(B) 錯：馬的黴漿菌（如 <i>Mycoplasma felis</i>）僅偶與馬胸膜炎或輕微呼吸道感染相關，非馬腺疫病原。</p><p>(C) 錯：馬沙門氏菌症主要由 <i>Salmonella</i> Typhimurium 引起急性劇烈結腸炎下痢，或由馬流產沙門氏菌（<i>S.</i> Abortusequi）引起母馬流產。</p><p>(D) 錯：綠膿桿菌（<i>Pseudomonas aeruginosa</i>）並非馬腺疫病原（注意：馬鼻疽 Glanders 病原為鼻疽伯克氏菌 <i>Burkholderia mallei</i>，舊曾歸於假單胞菌屬 <i>Pseudomonas mallei</i>，亦與馬腺疫不同）。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 39,
+    "text": "39.馬傳染性貧血之病原屬於下列何者？",
+    "options": {
+      "A": "原蟲",
+      "B": "細菌",
+      "C": "黴菌",
+      "D": "病毒"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(D) 病毒</b></p><p>馬傳染性貧血（Equine infectious anemia, EIA，俗稱沼澤熱 Swamp fever）的病原為馬傳染性貧血病毒（Equine infectious anemia virus, EIAV），在分類上屬於反轉錄病毒科（<i>Retroviridae</i>）慢病毒屬（<i>Lentivirus</i>），為具封套之單股正鏈雙倍體 RNA「病毒」。本病主要藉由大型吸血虻蠅（horseflies <i>Tabanus</i>、廄蠅 <i>Stomoxys</i>）口器機械性傳播或污染針頭血液傳播，引起馬匹反覆週期性高熱、免疫媒介性溶血性貧血、血小板減少、黃疸、腹下水腫與消瘦，一旦感染即終身帶毒（以 Coggins test / AGID 檢疫）。</p><p>(A) 錯：引起馬溶血性貧血的血液原蟲為馬焦蟲（<i>Theileria equi</i> 與 <i>Babesia caballi</i>）或伊氏錐蟲（蘇拉病 <i>Trypanosoma evansi</i>），而非馬傳染性貧血。</p><p>(B) 錯、(C) 錯：細菌與黴菌均非馬傳染性貧血之病原。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 40,
+    "text": "40.下列何者為馬病毒性動脈炎病原的重要保毒者？",
+    "options": {
+      "A": "騾",
+      "B": "驢",
+      "C": "種公馬",
+      "D": "牛"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(C) 種公馬</b></p><p>馬病毒性動脈炎（Equine viral arteritis, EVA，病原為馬動脈炎病毒 EAV）在自然界馬群中得以長期存續與跨場傳播的最關鍵流行病學角色為慢性帶毒的「種公馬（carrier stallions）」。高達 10%–70% 感染過 EAV 的公馬在臨床康復後，病毒會在「睪固酮（testosterone）依賴性」機制下長期甚至終身持續潛伏增殖於副性腺（特別是輸精管壺腹部 ampulla），本身毫無症狀但每次射精皆於精液中排出大量病毒（若將帶毒公馬去勢，排毒即停止），透過自然交配或冷凍／冷藏精液人工授精高效率感染母馬（母馬與幼駒感染康復後均會徹底清除病毒，不會成為慢性帶毒者）。</p><p>(A) 錯、(B) 錯：騾與驢雖屬馬科可被感染（多症狀輕微），但並非維持馬群 EVA 疫病傳播鏈的主要長期保毒核心（種公馬配種排毒才是核心保毒源）。</p><p>(D) 錯：EAV 宿主專一性嚴格限於馬科動物（馬、驢、騾、斑馬），牛完全不具感受性亦不會保毒。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 41,
+    "text": "41.下列那一種病原造成牛肺疫（contagious bovine pleuropneumonia）？",
+    "options": {
+      "A": "Mycoplasma mycoides subsp. mycoides",
+      "B": "M. hyopneumoniae",
+      "C": "M. bovoculi",
+      "D": "M. arginini"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(A) Mycoplasma mycoides subsp. mycoides</b></p><p>牛肺疫（Contagious bovine pleuropneumonia, CBPP，即牛傳染性胸膜肺炎，屬我國甲類動物傳染病）的病原為絲狀黴漿菌絲狀亞種小菌落型（<i>Mycoplasma mycoides</i> subsp. <i>mycoides</i> small colony type, MmmSC）。經飛沫吸入感染牛隻後，引起嚴重單側或雙側纖維素性壞死性胸膜肺炎、胸腔大量黃色滲出液，以及肺小葉間結締組織極度水腫增寬伴隨不同病期紅灰色肝變交錯的典型「大理石樣肺變（marbling of the lung）」，慢性耐過牛肺內形成被纖維包膜包圍的死骨樣壞死塊（sequestra）成為長期帶菌傳染源。</p><p>(B) 錯：<i>Mycoplasma hyopneumoniae</i> 專一感染豬隻，引起豬地方性肺炎（豬黴漿菌性肺炎）。</p><p>(C) 錯：<i>Mycoplasma bovoculi</i> 主要感染牛眼結膜，引發結膜炎並加重牛傳染性角膜結膜炎。</p><p>(D) 錯：<i>Mycoplasma arginini</i> 廣泛分離自反芻獸與多種動物呼吸道黏膜，一般視為非致病性或極低毒力常在腐生黴漿菌。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 42,
+    "text": "42.下列何種動物的分娩與發生惡性卡他熱有關？",
+    "options": {
+      "A": "乳牛",
+      "B": "水牛",
+      "C": "鹿",
+      "D": "綿羊"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(D) 綿羊</b></p><p>牛與鹿的惡性卡他熱（Malignant catarrhal fever, MCF）由丙型疱疹病毒亞科之巨病毒屬（<i>Macavirus</i>）引起，主要分為非洲角馬型（Alcelaphine herpesvirus 1, AlHV-1，於角馬分娩產仔期傳播）與全球普遍發生的「綿羊相關型（Sheep-associated MCF，病原為綿羊第二型疱疹病毒 Ovine herpesvirus 2, OvHV-2）」。綿羊為 OvHV-2 的自然無症狀保毒宿主，特別是在「綿羊分娩期前後（lambing season）」及數月齡幼羔羊鼻涕與眼分泌物中會大量排毒；若將牛或鹿與待產分娩綿羊混牧或鄰近飼養，極易感染而引發高熱、雙眼角膜混濁（由周邊向中心延伸）、全身淋巴結腫大、口鼻黏膜糜爛壞死與全身壞死性淋巴球性血管炎，致死率極高。</p><p>(A) 錯、(B) 錯、(C) 錯：乳牛、水牛與鹿均為惡性卡他熱的「終末發病受害宿主（dead-end hosts）」，彼此間幾乎不發生水平傳染，其分娩亦不會排毒傳播本病。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 43,
+    "text": "43.下列那一種疾病的感染特徵呈新生犢牛體型異常及大腦缺損（水腦症）？",
+    "options": {
+      "A": "日本腦炎",
+      "B": "藍舌病",
+      "C": "赤羽病",
+      "D": "茨城病"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(C) 赤羽病</b></p><p>赤羽病（Akabane disease）由布尼亞病毒目（<i>Bunyavirales</i>）正布尼亞病毒屬（<i>Orthobunyavirus</i>）之赤羽病毒引起，藉由吸血庫蠓（糠蚊 <i>Culicoides</i>）與蚊蟲叮咬傳播。非懷孕成牛感染完全無症狀，但若無抗體懷孕母牛受感染，病毒經胎盤侵犯不同發育階段胎兒中樞神經系統（脊髓腹角運動神經元與大腦皮質），會造成季節性流產、早產、死產，以及極具特徵性的先天畸形犢牛——「體型四肢關節僵硬彎曲症與水腦無腦缺損症候群（Arthrogryposis-Hydranencephaly syndrome, AH syndrome）」（懷孕早期約 3–4 個月感染以大腦皮質完全缺損充滿腦脊髓液之水腦無腦症為主；懷孕中期約 5–6 個月感染則以脊髓受損致四肢關節固定彎曲與脊柱扭曲為主）。</p><p>(A) 錯：日本腦炎病毒主要造成懷孕母豬流產死產木乃伊胎與馬、人腦炎，牛感染多呈不顯性而不引起犢牛 AH 症候群。</p><p>(B) 錯：藍舌病主要在綿羊引起高熱、舌唇發紺水腫潰瘍、蹄葉炎（偶於綿羊胎兒致腦畸形），而在台灣與東亞造成新生犢牛典型體型彎曲與水腦缺損之代表疫病為赤羽病（及同屬之艾諾病毒、中山病毒）。</p><p>(D) 錯：茨城病（Ibaraki disease，鹿流行性出血熱病毒 EHDV-2）主要在成牛引起類似藍舌病的口腔咽喉食道肌肉壞死麻痺與吞嚥困難（嚥下障礙），非新生犢牛水腦關節彎曲症。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 44,
+    "text": "44.下列有關馬焦蟲病之敘述，何者錯誤？",
+    "options": {
+      "A": "藉由跳蚤媒介傳染",
+      "B": "病原為Babesia equi",
+      "C": "病原為Babesia caballi",
+      "D": "病原寄生於紅血球"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(A) 藉由跳蚤媒介傳染</b></p><p>馬焦蟲病（Equine piroplasmosis）與其他所有哺乳動物焦蟲／泰勒蟲病一樣，自然界唯一的生物性傳播病媒為「硬蜱科壁蝨（Ixodid ticks，如革蜱屬 <i>Dermacentor</i>、璃眼蜱屬 <i>Hyalomma</i> 及扇頭蜱屬 <i>Rhipicephalus</i>）」叮咬傳播（以及污染針頭器械機械性血液傳播），絕對不會藉由跳蚤媒介傳染，故 (A) 敘述錯誤。</p><p>(B) 對：馬焦蟲病的兩大病原之一為馬小焦蟲（<i>Babesia equi</i>，現分類學已重新歸入泰勒蟲屬更名為 <i>Theileria equi</i>，紅血球內可見典型四個裂殖子排列成十字架狀之馬爾他十字 Maltese cross），致病性較強。</p><p>(C) 對：另一病原為馬大焦蟲（<i>Babesia caballi</i>，紅血球內蟲體較大，常成對呈銳角梨形排列）。</p><p>(D) 對：兩種馬焦蟲均寄生於馬科動物（馬、驢、騾、斑馬）的「紅血球」內進行增殖（<i>T. equi</i> 先於淋巴球短暫裂殖後再入紅血球），造成急性溶血性貧血、高熱、黃疸與血紅素尿。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 45,
+    "text": "45.下列何種疾病在感染後期會出現臉部麻痺、運動失調等神經症狀？",
+    "options": {
+      "A": "馬腺疫",
+      "B": "馬媾疫",
+      "C": "馬鼻疽",
+      "D": "馬傳染性貧血"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(B) 馬媾疫</b></p><p>馬媾疫（Dourine）是由馬媾疫錐蟲（<i>Trypanosoma equiperdum</i>）所引起的馬科動物慢性性接觸傳染病，也是錐蟲屬中唯一不需吸血昆蟲媒介、直接透過「交配性接觸」傳播的病原。其典型臨床病程分為三期：第一期為生殖器水腫與黏液分泌物（陰唇陰道或包皮陰莖水腫脫色）；第二期為體側與頸部皮膚出現圓形扁平隆起如銀幣狀之蕁麻疹斑塊（silver dollar plaques，最具診斷特異性）；進入「感染後期（第三期神經麻痺期）」時，錐蟲侵犯周邊與中樞神經，病馬即出現單側或雙側「臉部神經麻痺（唇鼻歪斜、眼瞼與耳下垂）、運動失調、後軀漸進性麻痺無力」、極度消瘦惡病質而死亡。</p><p>(A) 錯：馬腺疫（<i>Streptococcus equi</i>）為急性上呼吸道與下頷／咽後淋巴結化膿破潰疾病，不以慢性後期顏面與後軀神經麻痺為特徵。</p><p>(C) 錯：馬鼻疽（Glanders，<i>Burkholderia mallei</i>）特徵為鼻中膈星狀瘢痕潰瘍、肺結節與皮膚沿淋巴管排列的串珠狀潰瘍（皮疽 farcy），非慢性神經麻痺疾病。</p><p>(D) 錯：馬傳染性貧血（EIAV）主要表現為反覆發燒、溶血性貧血、血小板減少出血點與腹下水腫。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 46,
+    "text": "46.Mycoplasma bovoculi在牛主要造成下列何種病徵？",
+    "options": {
+      "A": "結膜角膜炎",
+      "B": "肺炎",
+      "C": "關節炎",
+      "D": "陰道炎"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(A) 結膜角膜炎</b></p><p>牛眼黴漿菌（<i>Mycoplasma bovoculi</i>，種小名 <i>bovoculi</i> 即「牛眼」之意）專一定殖感染於牛隻眼結膜上皮細胞，單獨感染時可引起漿液性至黏液膿性結膜炎，且在牛傳染性角膜結膜炎（Infectious bovine keratoconjunctivitis, IBK，俗稱牛紅眼病 Pinkeye）的發病機制中扮演關鍵的協同前驅角色——<i>M. bovoculi</i> 感染會損傷眼結膜局部防禦並大幅促進主要病原牛莫拉氏菌（<i>Moraxella bovis</i>）在角膜與結膜上的附著定殖與增殖，導致嚴重的「結膜角膜炎」與角膜潰瘍混濁。</p><p>(B) 錯、(C) 錯：造成牛肺炎與多發性關節炎（及乳房炎）的主要黴漿菌為牛黴漿菌（<i>Mycoplasma bovis</i>），另有 <i>M. dispar</i> 引起仔牛小支氣管肺泡炎。</p><p>(D) 錯：造成牛顆粒性陰戶陰道炎與生殖道感染的黴漿菌類病原主要為牛生殖道黴漿菌（<i>Mycoplasma bovigenitalium</i>）及解脲脲原體（<i>Ureaplasma diversum</i>）。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 47,
+    "text": "47.下列那一種黴菌尚無造成動物流產的病例？",
+    "options": {
+      "A": "Aspergillus fumigatus",
+      "B": "Candida tropicalis",
+      "C": "Mortierella wolfii",
+      "D": "Coccidioides immitis"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(D) Coccidioides immitis</b></p><p>粗球黴菌（<i>Coccidioides immitis</i>，雙相性真菌，流行於美洲西南部半乾旱沙漠土壤）經由呼吸道吸入關節孢子感染犬、馬、牛、人等動物，主要引起肺部、支氣管淋巴結與骨骼、皮膚之慢性進行性肉芽腫（球黴菌症／溪谷熱），在獸醫真菌學文獻上並非引起家畜黴菌性胎盤炎與流產的病原（僅馬極罕見零星散播報告，傳統獸醫傳染病學教材明確將前三者列為動物黴菌性流產病原，而 <i>C. immitis</i> 不列為動物流產病因）。</p><p>(A) 對：煙麴菌（<i>Aspergillus fumigatus</i>）是全球乳牛「黴菌性流產（mycotic abortion）」最常見的頭號病原（占牛黴菌性流產約 60%–80%），常因餵飼發霉乾草或青貯料經血行感染胎盤引起壞死性子葉胎盤炎與胎兒皮癬樣斑塊，多在懷孕後期（6–8 個月）流產。</p><p>(B) 對：熱帶念珠菌（<i>Candida tropicalis</i>）與白色念珠菌等酵母菌可經血行或上行感染引起牛與馬的黴菌性胎盤炎與流產。</p><p>(C) 對：沃氏被孢黴（<i>Mortierella wolfii</i>，接合菌門）在紐澳與歐美餵飼不良青貯料的牧場是牛黴菌性流產極重要的病原，且常在母牛流產後數日併發致死性急性黴菌性肺炎。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 48,
+    "text": "48.下列那一種黴菌尚無造成動物足菌腫（mycetoma）的報告？",
+    "options": {
+      "A": "Cladosporium spp.",
+      "B": "Allescheria boydii",
+      "C": "Curvularia geniculata",
+      "D": "Aspergillus fumigatus"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(D) Aspergillus fumigatus</b></p><p>真黴菌性足菌腫（Eumycotic mycetoma）是指腐生真菌經由創傷刺入皮下深層組織後，形成慢性局部腫脹、多發排膿竇道（draining sinus tracts）且排出膿汁中含有由緊密菌絲團塊構成之白色或黑色「菌粒（granules/grains）」的特殊肉芽腫病變。在獸醫黴菌學中，煙麴菌（<i>Aspergillus fumigatus</i>）主要引起家禽氣囊肺炎、牛黴菌性流產、犬鼻竇黴菌病及馬氣囊袋黴菌病，在傳統獸醫教材中並無造成典型動物真黴菌性足菌腫（mycetoma）的報告。</p><p>(A) 對：枝孢菌屬（<i>Cladosporium</i> spp.）為暗色有隔膜真菌（dematiaceous fungi），曾報告於犬、貓及馬引起黑粒型真黴菌性足菌腫或暗色絲孢黴病。</p><p>(B) 對：波氏黴樣真菌（<i>Allescheria boydii</i>，後更名為 <i>Pseudallescheria boydii</i> / <i>Scedosporium boydii</i>）是引起犬、貓、馬及人類「白粒型（white-grain）真黴菌性足菌腫」最常見的代表病原。</p><p>(C) 對：膝曲彎孢菌（<i>Curvularia geniculata</i>，暗色真菌）是引起犬、馬「黑粒型（black-grain）真黴菌性足菌腫」的經典代表病原。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 49,
+    "text": "49.下列何者發病初期以白血球迅速減少、腸炎為特徵？",
+    "options": {
+      "A": "貓傳染性腹膜炎",
+      "B": "貓小DNA病毒感染症",
+      "C": "貓病毒性鼻氣管炎",
+      "D": "貓杯狀病毒感染症"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(B) 貓小DNA病毒感染症</b></p><p>貓小 DNA 病毒感染症（即貓泛白血球減少症 Feline panleukopenia，亦稱貓瘟，病原為貓泛白血球減少症病毒 FPV，屬細小病毒科 <i>Protoparvovirus</i>）因病毒專一感染並摧毀骨髓造血幹細胞、全身淋巴組織與小腸腺窩快速分裂的上皮細胞，故發病初期最具診斷價值的特徵即為循環血液中「全白血球（嗜中性球與淋巴球）迅速急遽減少」（白血球總數常降至 2,000/µL 甚至 500/µL 以下），同時伴隨高燒、劇烈嘔吐、嚴重出血性或水樣壞死性「小腸炎」下痢與嚴重脫水。</p><p>(A) 錯：貓傳染性腹膜炎（FIP，冠狀病毒）血液學常呈現「嗜中性白血球增多症（伴隨淋巴球減少）」與高球蛋白血症，而非泛白血球迅速減少與急性腺窩壞死性腸炎。</p><p>(C) 錯：貓病毒性鼻氣管炎（FHV-1）與 (D) 貓杯狀病毒感染症（FCV）均為貓上呼吸道疾病（噴嚏、結膜炎、角膜潰瘍或口腔舌潰瘍），血液常呈白血球正常或因炎症反應而白血球升高。</p><p>(D) 錯：如上所述，貓杯狀病毒主要造成口腔潰瘍與上呼吸道症狀，非泛白血球減少性腸炎。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 50,
+    "text": "50.下列那一種疾病又稱恐水症？",
+    "options": {
+      "A": "犬傳染性肝炎",
+      "B": "假性狂犬病",
+      "C": "狂犬病",
+      "D": "犬瘟熱"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(C) 狂犬病</b></p><p>狂犬病（Rabies，由彈狀病毒科狂犬病病毒屬 <i>Lyssavirus rabies</i> 引起之高致死性人畜共通急性病毒性腦脊髓炎）在人類發病時，由於腦幹與支配咽喉吞嚥肌群的神經核高度興奮受損，患者嘗試飲水、甚至僅聽見流水聲或看見水時，即會誘發極度痛苦劇烈的咽喉肌與橫膈呼吸肌反射性痙攣與窒息恐懼感，因而拒絕飲水，故在醫學與獸醫人畜共通傳染病學上又俗稱為「恐水症（Hydrophobia）」（患病犬貓等動物雖會因咽喉麻痺而吞嚥困難與大量流涎，但動物本身並不像人類會對水產生精神恐懼）。</p><p>(A) 錯：犬傳染性肝炎（CAV-1）主要引起肝細胞與血管內皮壞死、出血傾向及恢復期角膜水腫（藍眼症）。</p><p>(B) 錯：假性狂犬病（PRV，豬第一型疱疹病毒）在犬貓與反芻獸感染時因局部神經節炎引起劇烈難以忍受的自殘性搔癢，故又稱「狂癢病（Mad itch）」，而非恐水症。</p><p>(D) 錯：犬瘟熱（CDV）特徵為雙相熱、眼鼻膿性分泌物、硬蹠症（hard pad disease）與肌陣攣神經症狀。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 51,
+    "text": "51.下列何者是貓病毒性鼻氣管炎之病原？",
+    "options": {
+      "A": "腺病毒",
+      "B": "疱疹病毒",
+      "C": "冠狀病毒",
+      "D": "副流行性感冒病毒"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(B) 疱疹病毒</b></p><p>貓病毒性鼻氣管炎（Feline viral rhinotracheitis, FVR）的病原為貓第一型疱疹病毒（<i>Feline alphaherpesvirus 1</i>, FeHV-1 / FHV-1），屬於疱疹病毒科（<i>Herpesviridae</i>）水痘病毒屬（<i>Varicellovirus</i>），為具封套之雙股 DNA 病毒。本病是貓上呼吸道感染症最嚴重且最常見的兩大主因之一（另一為貓杯狀病毒），引起幼貓高燒、劇烈打噴嚏、漿液至膿性鼻漏與結膜炎、鼻甲骨壞死，以及極具特異性的「樹枝狀角膜潰瘍（dendritic corneal ulcers）」；約 80% 康復貓隻病毒會終身潛伏於三叉神經節，於緊迫或使用類固醇時再活化排毒。</p><p>(A) 錯：腺病毒在犬引起犬傳染性喉氣管炎（CAV-2）與傳染性肝炎（CAV-1），並非貓鼻氣管炎病原。</p><p>(C) 錯：貓冠狀病毒（FCoV）引起貓腸道冠狀病毒性下痢與貓傳染性腹膜炎（FIP）。</p><p>(D) 錯：副流行性感冒病毒（CPIV）主要為犬舍咳（犬傳染性氣管支氣管炎）病原。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 52,
+    "text": "52.下列何者為孟松裂頭絛蟲的第一中間宿主？",
+    "options": {
+      "A": "水蚤",
+      "B": "犬蝨",
+      "C": "棕色犬壁蝨",
+      "D": "貓蚤"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(A) 水蚤</b></p><p>孟松裂頭絛蟲（<i>Spirometra mansonoides</i>，以及亞洲常見之曼氏迭宮絛蟲 <i>Spirometra erinaceieuropaei</i>）屬於假葉目裂頭絛蟲科，成蟲寄生於貓、犬等食肉獸小腸。其生活史需要兩個中間宿主：隨糞便排出的有蓋蟲卵於淡水中孵化出鈎球幼蟲（纖毛幼蟲 coracidium），必須先被「第一中間宿主——淡水劍水蚤（<i>Cyclops</i> spp.，橈腳類水蚤）」攝食，於水蚤血腔內發育為原尾幼蟲（procercoid）；含原尾幼蟲的水蚤再被蝌蚪／蛙類、蛇、鳥或哺乳類（含人類）等第二中間宿主（或保幼宿主）吞食，發育為具感染性的全尾幼蟲／裂頭蚴（plerocercoid / sparganum）。</p><p>(B) 錯：犬羽蝨／毛蝨（<i>Trichodectes canis</i>）與 (D) 貓蚤（<i>Ctenocephalides felis</i>）為圓葉目「犬複孔絛蟲（瓜實絛蟲 <i>Dipylidium caninum</i>）」的中間宿主，與裂頭絛蟲無關。</p><p>(C) 錯：棕色犬壁蝨（<i>Rhipicephalus sanguineus</i>）主要媒介犬焦蟲、犬艾利希體與犬肝簇蟲，並非任何絛蟲的中間宿主。</p><p>(D) 錯：如上所述，貓蚤為犬複孔絛蟲的中間宿主。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 53,
+    "text": "53.下列何者為犬心絲蟲（Dirofilaria immitis）在中間宿主發育的部位？",
+    "options": {
+      "A": "體腔",
+      "B": "唾液腺",
+      "C": "中腸",
+      "D": "馬氏管"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(D) 馬氏管</b></p><p>犬心絲蟲（<i>Dirofilaria immitis</i>）成蟲寄生於犬科動物肺動脈與右心室，雌蟲產出微絲蟲（microfilariae）循環於周邊血液。當中間宿主雌蚊（如家蚊、斑蚊、瘧蚊）叮咬吸食含微絲蟲的犬血後，微絲蟲在 24 小時內即由蚊子中腸移行進入其排泄器官——「馬氏管（Malpighian tubules）」的上皮細胞內定居發育，於適溫下經約 10–14 天兩次蛻皮（由臘腸期 L1 蛻變為 L2，再發育為具感染性的第三期幼蟲 L3）；成熟 L3 隨後穿出馬氏管經蚊體血腔移行至頭部下唇喙（labium / proboscis），在蚊子下次叮咬宿主時隨血淋巴滴落於皮膚並由叮咬傷口鑽入體內。</p><p>(A) 錯：體腔（血腔）僅是馬氏管內發育完成的 L3 移行前往口器下唇的短暫通道（部分其他絲蟲於胸肌發育，但心絲蟲專一於馬氏管發育）。</p><p>(B) 錯：心絲蟲不在蚊子唾液腺內發育（瘧原蟲子孢子與日本腦炎病毒才聚集於蚊唾液腺），成熟 L3 係聚集於口器下唇鞘而非唾液腺。</p><p>(C) 錯：中腸僅為蚊子剛吸入血液時微絲蟲短暫停留之處，隨即移往馬氏管發育。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 54,
+    "text": "54.下列何者的中間宿主為貓蚤（Ctenocephalides felis）？",
+    "options": {
+      "A": "犬絛蟲（Dipylidium caninum）",
+      "B": "胞狀絛蟲（Taenia hydatigena）",
+      "C": "貓絛蟲（Taenia taeniaeformis）",
+      "D": "多頭絛蟲（Taenia multiceps）"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(A) 犬絛蟲（Dipylidium caninum）</b></p><p>犬絛蟲（<i>Dipylidium caninum</i>，又稱犬複孔絛蟲或瓜實絛蟲）是犬與貓最常見的小腸絛蟲，其最重要的中間宿主為「貓蚤（<i>Ctenocephalides felis</i>）」與犬蚤（<i>C. canis</i>）（犬羽蝨 <i>Trichodectes canis</i> 亦可為中間宿主）。隨犬貓糞便排出的受精節片（具蠕動性，乾燥後形似米粒或黃瓜籽）釋出卵囊團（egg packets），被環境中具咀嚼式口器的「跳蚤幼蟲」啃食吞入後，六鉤幼蟲在跳蚤體腔內隨跳蚤變態成蛹與成蚤而同步發育為似囊尾幼蟲（cysticercoid）；當犬貓（或幼童）理毛啃咬並吞入帶蟲成蚤時即受感染，故防制瓜實絛蟲必須同時徹底驅除跳蚤。</p><p>(B) 錯：胞狀帶絛蟲（<i>Taenia hydatigena</i>）的中間宿主為豬、牛、綿羊、山羊等偶蹄類草食獸（於腹腔漿膜形成細頸囊蟲）。</p><p>(C) 錯：貓帶絛蟲（<i>Taenia taeniaeformis</i>）的中間宿主為小鼠、大鼠等齧齒類動物（於肝臟形成帶狀囊尾幼蟲 <i>Cysticercus fasciolaris</i>）。</p><p>(D) 錯：多頭帶絛蟲（<i>Taenia multiceps</i>）的中間宿主為綿羊、山羊與牛（於腦及脊髓形成多頭囊蟲 <i>Coenurus cerebralis</i>，引起羊迴旋病）。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 55,
+    "text": "55.下列有關萊姆病之敘述，何者錯誤？",
+    "options": {
+      "A": "會感染人",
+      "B": "藉由壁蝨叮咬傳播",
+      "C": "主要侵犯結締組織、關節及血球",
+      "D": "不會有特異性的血清化學變化"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(C) 主要侵犯結締組織、關節及血球</b></p><p>萊姆病（Lyme disease / Lyme borreliosis）由伯氏疏螺旋體（<i>Borrelia burgdorferi</i> sensu lato，革蘭氏陰性螺旋體菌）引起。該螺旋體進入宿主後為「細胞外病原」，主要透過游動移行並親和侵犯皮膚與皮下「結締組織、關節滑膜囊」（引起犬反覆移行性多發性非糜爛性關節炎與跛行）、心肌、神經系統及腎絲球（免疫複合體沉積引起萊姆腎炎），但「絕對不會侵入或寄生於紅血球、白血球或血小板等血球內」（侵犯血球的壁蝨媒介病原為焦蟲 <i>Babesia</i>、艾利希體 <i>Ehrlichia</i> 與無形體 <i>Anaplasma</i>），故 (C) 敘述錯誤。</p><p>(A) 對：萊姆病為北半球極重要的人畜共通傳染病，人類受帶菌壁蝨叮咬後初期出現典型同心圓狀遊走性紅斑（erythema migrans），後期可併發關節炎、顏面神經麻痺與心肌傳導阻滯。</p><p>(B) 對：本病專一藉由硬蜱屬（<i>Ixodes</i> spp.，如肩胛硬蜱 <i>I. scapularis</i>、蓖子硬蜱 <i>I. ricinus</i>、全溝硬蜱 <i>I. persulcatus</i>）叮咬吸血（通常需附著吸血超過 24–48 小時）傳播。</p><p>(D) 對：絕大多數單純關節炎型萊姆病患犬的常規全血球計數（CBC）與「血清生化檢查均維持在正常範圍內，不會有特異性的血清化學變化」（僅少數併發蛋白流失性萊姆腎炎個體後期才出現氮血症與低白蛋白血症），診斷須仰賴 C6 胜肽抗體檢測與病史。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 56,
+    "text": "56.人和動物發生的cutaneous streptothricosis係由下列何者感染所造成？",
+    "options": {
+      "A": "Dermatophilus congolensis",
+      "B": "Sporothrix schenckii",
+      "C": "Rhinosporidium seeberi",
+      "D": "Geotrichum candidum"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(A) Dermatophilus congolensis</b></p><p>皮膚鏈絲菌病（Cutaneous streptothricosis，現標準病名為嗜皮菌病 Dermatophilosis，在綿羊俗稱塊狀羊毛病 Lumpy wool 或草莓蹄腐病，在牛馬俗稱雨灼病 Rain scald）是一種可感染牛、羊、馬、野生動物與人類（人畜共通）的滲出性痂皮性皮膚病，其病原為剛果嗜皮菌（<i>Dermatophilus congolensis</i>）。本菌屬於放線菌目（革蘭氏陽性兼性厭氧菌），在病變痂皮抹片經吉姆薩染色下呈現極具診斷特異性的「多排縱橫分裂如鐵軌狀／電車軌道狀（railroad track appearance）分枝菌絲與具鞭毛游動孢子（zoospores）」，高溫多雨潮濕與昆蟲壁蝨叮咬損傷表皮為主要誘因，形成畫筆毛束狀厚痂皮。</p><p>(B) 錯：申克氏孢子絲菌（<i>Sporothrix schenckii</i>）為雙相性真菌，引起皮下淋巴管型結節潰瘍之孢子絲菌症（sporotrichosis）。</p><p>(C) 錯：希氏鼻孢子蟲（<i>Rhinosporidium seeberi</i>，中菌動物綱）引起鼻腔黏膜草莓狀息肉腫塊之鼻孢子蟲病。</p><p>(D) 錯：白地黴（<i>Geotrichum candidum</i>）為腐生類酵母黴菌，偶於免疫抑制宿主引起呼吸道或消化道伺機性感染。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 57,
+    "text": "57.Sporothrix schenckii在動物的自然感染主要經由下列那一種途徑？",
+    "options": {
+      "A": "吸入",
+      "B": "食入",
+      "C": "皮膚創傷",
+      "D": "交配接觸"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(C) 皮膚創傷</b></p><p>申克氏孢子絲菌（<i>Sporothrix schenckii</i> 複合群，室溫呈菌絲型、37°C 組織內呈雪茄狀出芽酵母菌型之雙相性真菌，屬重要人畜共通傳染病）廣泛腐生於土壤、水苔、枯枝落葉與玫瑰荊棘植物表面。動物（以貓、馬、犬最常見）與人類（俗稱玫瑰園丁病 Rose gardener's disease）的自然感染最主要經由「皮膚創傷接種（traumatic implantation through skin wounds）」——例如被植物刺棘、木屑刺傷皮膚，或貓隻打架抓傷、咬傷（病貓潰瘍滲出液內含極高濃度酵母菌，極易經抓咬傷直接傳染其他貓與獸醫飼主），進而在傷口局部及沿區域引流淋巴管形成成串皮下結節、化膿破潰與淋巴管炎。</p><p>(A) 錯：經呼吸道「吸入」孢子引起原發性肺部孢子絲菌症在動物與人皆極為罕見（球黴菌、組織胞漿菌與隱球菌才以吸入為主要自然感染途徑）。</p><p>(B) 錯、(D) 錯：食入與交配性接觸均非孢子絲菌症的主要自然傳播途徑。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 58,
+    "text": "58.下列何者為鸚鵡病的病原？",
+    "options": {
+      "A": "病毒",
+      "B": "黴漿菌",
+      "C": "披衣體",
+      "D": "螺旋體"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(C) 披衣體</b></p><p>鸚鵡病（Psittacosis，在鸚鵡目鳥類與人類常稱鸚鵡熱 Psittacosis，在雞鴨鴿火雞等非鸚鵡目禽鳥則通稱鳥病／飼鳥病 Ornithosis）為重要法定人畜共通傳染病，其病原為鸚鵡熱披衣菌（<i>Chlamydia psittaci</i>，舊曾短暫稱 <i>Chlamydophila psittaci</i>），在微生物分類上屬於絕對細胞內寄生、具獨特雙相發育週期（具感染性之網狀小體／原體 elementary body 與細胞內分裂增殖之網狀體 reticulate body）的革蘭氏陰性「披衣體（披衣菌）」。病鳥排出含菌糞便與眼鼻分泌物乾燥成粉塵氣膠，人類吸入後可引發高燒、頭痛與非典型間質性肺炎。</p><p>(A) 錯：披衣體同時擁有 DNA 與 RNA、核糖體及細胞壁，對四環黴素類抗生素敏感，屬於特化絕對胞內細菌而非病毒。</p><p>(B) 錯：黴漿菌無細胞壁且可在無細胞人工培養基生長，披衣體則具外膜細胞壁且必須在活宿主細胞內增殖。</p><p>(D) 錯：螺旋體為細長螺旋狀運動細菌（如鉤端螺旋體、疏螺旋體），並非鸚鵡病病原。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 59,
+    "text": "59.下列何者為貓傳染性腹膜炎的病原？",
+    "options": {
+      "A": "Adenovirus",
+      "B": "Coronavirus",
+      "C": "Herpesvirus",
+      "D": "Picornavirus"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(B) Coronavirus</b></p><p>貓傳染性腹膜炎（Feline infectious peritonitis, FIP）之病原為貓冠狀病毒（Feline coronavirus, FCoV），屬於冠狀病毒科（<i>Coronaviridae</i>）甲型冠狀病毒屬（<i>Alphacoronavirus</i>），為具封套之單股正鏈 RNA 病毒。當低毒力腸道型冠狀病毒（FECV）在貓體內突變獲得巨噬細胞內高效增殖能力（轉變為 FIPV 生物型），且宿主僅產生強烈體液抗體而缺乏有效細胞性免疫時，即引發免疫複合體血管炎與化膿性肉芽腫性多發漿膜炎／實質臟器炎。</p><p>(A) 錯：腺病毒（<i>Adenovirus</i>）並非貓主要病原（在犬引起犬傳染性肝炎與犬傳染性喉氣管炎）。</p><p>(C) 錯：貓第一型疱疹病毒（<i>Herpesvirus</i>, FHV-1）引起貓病毒性鼻氣管炎。</p><p>(D) 錯：小 RNA 病毒（<i>Picornavirus</i>）並非貓傳染性腹膜炎病原（貓常見無封套正鏈 RNA 上呼吸道病毒則屬杯狀病毒科 <i>Calicivirus</i>）。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 60,
+    "text": "60.Blue eye與下列那一種疾病有關？",
+    "options": {
+      "A": "犬出血性下痢",
+      "B": "犬瘟熱",
+      "C": "犬傳染性肝炎",
+      "D": "犬副流行性感冒"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(C) 犬傳染性肝炎</b></p><p>「藍眼症（Blue eye）」是犬隻感染犬第一型腺病毒（Canine adenovirus type 1, CAV-1）所引起的「犬傳染性肝炎（Infectious canine hepatitis, ICH）」（或過去施打未充分減毒之 CAV-1 活毒疫苗後）在亞急性期或臨床恢復期（約感染後 7–21 天）出現的特徵性眼部病變。其發病機制屬於「第三型過敏反應（Type III hypersensitivity / Arthus-type reaction）」：循環中的病毒抗原與宿主新產生的抗體結合形成免疫複合體，沉積於虹膜睫狀體微血管與角膜內皮層，活化補體並吸引嗜中性球浸潤破壞角膜內皮泵水功能，導致前葡萄膜炎與瀰漫性角膜基質水腫混濁而呈現藍白色外觀。</p><p>(A) 錯：犬出血性下痢（如犬小 DNA 病毒 CPV-2 或梭菌性出血性胃腸炎）不引起免疫複合體角膜水腫藍眼症。</p><p>(B) 錯：犬瘟熱（CDV）眼部主要引起膿性結膜炎、乾眼症（淚腺炎）、視神經炎或視網膜脈絡膜病變，非典型免疫複合體藍眼症。</p><p>(D) 錯：犬副流行性感冒（CPIV）僅引起上呼吸道犬舍咳症狀，與藍眼症無關（另註：豬的藍眼病則由副黏液病毒科豬腮腺炎病毒 <i>Porcine rubulavirus</i> 引起）。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 61,
+    "text": "61.下列那一種動物是胞蟲病（echinococcosis）的終宿主？",
+    "options": {
+      "A": "犬",
+      "B": "牛",
+      "C": "羊",
+      "D": "豬"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(A) 犬</b></p><p>胞蟲病（Echinococcosis，又稱棘球蚴病或水胞病 Hydatid disease）是由帶絛蟲科棘球絛蟲屬（<i>Echinococcus</i> spp.，最主要為單房性細粒棘球絛蟲 <i>Echinococcus granulosus</i> 與多房性棘球絛蟲 <i>E. multilocularis</i>）所引起的重大人畜共通寄生蟲病。體長僅 2–7 mm（僅具頭節與 3–4 個節片）的成蟲專一寄生於「犬、狼、狐等犬科食肉動物（終宿主）」的小腸絨毛間並隨犬糞排出具感染性蟲卵；而綿羊、牛、豬、馬、駱駝等草食／雜食家畜以及人類皆為「中間宿主」，食入犬糞污染之蟲卵後於肝臟、肺臟等內臟發育為大型棘球囊（hydatid cyst）。</p><p>(B) 錯、(C) 錯、(D) 錯：牛、綿羊（其中綿羊株最具適應性且原頭節發育最旺盛）與豬均為單胞絛蟲（<i>E. granulosus</i>）的「中間宿主」（體內僅有水胞囊幼蟲期），唯有犬科動物吞食這些家畜含原頭節的內臟水胞囊後才能於小腸發育為成蟲成為終宿主。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 62,
+    "text": "62.下列何種疾病不是藉由壁蝨媒介傳播？",
+    "options": {
+      "A": "洛磯山斑點熱",
+      "B": "艾利希體病",
+      "C": "利什曼原蟲感染症",
+      "D": "萊姆病"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(C) 利什曼原蟲感染症</b></p><p>利什曼原蟲感染症（Leishmaniasis，由動基體目鞭毛原蟲 <i>Leishmania infantum</i>、<i>L. donovani</i> 等引起犬與人類內臟型及皮膚型利什曼原蟲症，犬為重要保毒宿主）的自然界生物性傳播病媒為雙翅目蛾蚋科的吸血「白蛉（Phlebotomine sandflies，舊大陸為白蛉屬 <i>Phlebotomus</i>、新大陸為羅蛉屬 <i>Lutzomyia</i>）」，並非藉由壁蝨媒介傳播。</p><p>(A) 對：洛磯山斑點熱（Rocky Mountain spotted fever，病原為立克次氏立克次體 <i>Rickettsia rickettsii</i>）藉由革蜱屬壁蝨（如美洲犬壁蝨 <i>Dermacentor variabilis</i>、安氏革蜱 <i>D. andersoni</i>）及棕色犬壁蝨叮咬傳播。</p><p>(B) 對：艾利希體病（Ehrlichiosis，如犬單核球艾利希體病 <i>Ehrlichia canis</i>）主要由棕色犬壁蝨（<i>Rhipicephalus sanguineus</i>）等硬蜱媒介傳播。</p><p>(D) 對：萊姆病（Lyme disease，病原為伯氏疏螺旋體 <i>Borrelia burgdorferi</i>）專一藉由硬蜱屬壁蝨（<i>Ixodes</i> spp.）叮咬傳播。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 63,
+    "text": "63.下列有關單胞（猬粒）絛蟲（Echinococcus granulosus）之敘述，何者正確？",
+    "options": {
+      "A": "幼蟲期可以產生很多的原頭節",
+      "B": "自然中間宿主為囓齒類",
+      "C": "蟲卵內含纖毛幼蟲（miracidium）",
+      "D": "人可以成為終宿主及中間宿主"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(A) 幼蟲期可以產生很多的原頭節</b></p><p>單胞絛蟲（細粒棘球絛蟲 <i>Echinococcus granulosus</i>）是少數在「幼蟲期（水胞囊／棘球囊 hydatid cyst）能進行旺盛無性增殖」的圓葉目絛蟲：一個六鉤幼蟲在中間宿主肝肺發育為單房性棘球囊後，囊壁內層的生殖層（germinal layer）會不斷向內出芽形成許多育囊（brood capsules）與子囊（daughter cysts），每個育囊內更無性產生數十個具內翻頭節與小鉤的「原頭節（protoscolices）」，單一成熟棘球囊內可累積多達數萬至數百萬個原頭節（沉於囊液底部俗稱棘球砂 hydatid sand），每一個原頭節被終宿主犬吞食後皆可發育為一條成蟲（若於中間宿主體內囊壁破裂，每個原頭節亦可再發育為次發性棘球囊）。</p><p>(B) 錯：以野生「齧齒類（田鼠等）」為自然中間宿主的是「多胞絛蟲／多房棘球絛蟲（<i>Echinococcus multilocularis</i>）」；單胞絛蟲（<i>E. granulosus</i>）的自然中間宿主為綿羊、牛、豬、馬、鹿等大型有蹄類草食／雜食獸。</p><p>(C) 錯：單胞絛蟲為圓葉目帶絛蟲科，隨糞排出的蟲卵內含具三對小鉤的「六鉤幼蟲（hexacanth embryo / oncosphere）」，而非吸蟲特有的纖毛幼蟲（miracidium）。</p><p>(D) 錯：人類誤食犬糞蟲卵僅會成為「意外中間宿主」（於肝肺形成棘球囊），即使人誤食家畜棘球囊原頭節亦絕對無法在人腸道發育為成蟲，故人不可能成為終宿主。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 64,
+    "text": "64.下列何種魚類不曾有lymphocystis病例的發生？",
+    "options": {
+      "A": "金目鱸",
+      "B": "海鱺",
+      "C": "錦鯉魚",
+      "D": "黃鰭鯛"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(C) 錦鯉魚</b></p><p>魚類淋巴囊腫病（Lymphocystis disease，病原為虹彩病毒科淋巴囊腫病毒屬 <i>Lymphocystivirus</i>）具有演化分類上的宿主範圍限制：本病毒廣泛感染高等真骨魚類（特別是鱸形目 Perciformes、鰈形目 Pleuronectiformes、魨形目等逾百種海水與半淡鹹水魚，使真皮纖維母細胞極度肥大形成體表與鰭上灰白色桑椹狀或菜花狀結節），但低等真骨魚類如鮭形目與「鯉形目鯉科魚類（如錦鯉魚 <i>Cyprinus carpio</i>、金魚、草魚）」對淋巴囊腫病毒具天然抵抗性，不曾有自然發生 lymphocystis 的病例（錦鯉體表蠟樣乳突增生病變實為鯉魚第一型疱疹病毒引起之「鯉痘瘡病 Carp pox」）。</p><p>(A) 對：金目鱸（尖吻鱸 <i>Lates calcarifer</i>，鱸形目）在台灣與東南亞常發生淋巴囊腫病，體表與鰭部出現成簇白色顆粒腫塊。</p><p>(B) 對：海鱺（<i>Rachycentron canadum</i>，鰺形目／廣義鱸類）幼魚與育成期亦常見淋巴囊腫病毒感染病例。</p><p>(D) 對：黃鰭鯛（<i>Acanthopagrus latus</i>）與嘉鱲等鯛科海水魚（鱸形目／鯛形目）為台灣海水養殖極常發生淋巴囊腫病的代表魚種。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 65,
+    "text": "65.養殖泰國蝦大量死亡，病蝦可見肌肉明顯白濁（如圖），病理切片下可見肌肉壞死，未檢出細 菌，下列何者為可能的病原？",
+    "options": {
+      "A": "Picornavirus",
+      "B": "Baculovirus",
+      "C": "Nodavirus",
+      "D": "Parvovirus"
+    },
+    "image": "./圖片/e1002_img1.jpg",
+    "images": [
+      "./圖片/e1002_img1.jpg"
+    ],
+    "explanation": "<p><b>答案：(C) Nodavirus</b></p><p>由圖片可見養殖泰國蝦（羅氏沼蝦 <i>Macrobrachium rosenbergii</i>）後期幼苗與稚蝦（postlarvae）腹部至尾部橫紋肌肉呈現顯著的不透明乳白色混濁外觀，組織病理呈多發性骨骼肌凝固性壞死與變性且無細菌感染，此為泰國蝦苗著名的「白尾病（White tail disease, WTD，又稱肌肉白濁病）」。其主要決定性病原為羅氏沼蝦野田病毒（<i>Macrobrachium rosenbergii</i> nodavirus, MrNV，屬於野田病毒科 <i>Nodaviridae</i>，為無封套雙節段單股正鏈 RNA 病毒，常與依賴其複製之衛星病毒極小病毒 Extra small virus, XSV 共同感染），可介卵垂直與水平傳播，造成蝦苗高達 90%–100% 慘重死亡。</p><p>(A) 錯：小 RNA 病毒類（<i>Picornavirus</i> / <i>Dicistroviridae</i>）在對蝦之代表疫病為陶拉症候群病毒（TSV，引起尾扇紅變與轉換期甲殼黑斑壞死）。</p><p>(B) 錯：桿狀病毒（<i>Baculovirus</i>，現歸輕桿狀病毒科 <i>Nudiviridae</i> 如草蝦球狀桿狀病毒 MBV、<i>Baculovirus penaei</i>）主要侵犯對蝦肝胰腺與中腸上皮形成核內包涵體，不引起泰國蝦白尾病。</p><p>(D) 錯：細小病毒（<i>Parvovirus</i> / <i>Densovirinae</i>）在蝦類代表為傳染性皮下及造血組織壞死病毒（IHHNV，引起白蝦侏儒畸形症）與肝胰腺細小病毒（HPV）。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 66,
+    "text": "66. 台灣養殖加州鱸，在夏季常見體表小潰瘍灶，內臟可見多發性白色結節，其病理切片所見如圖， 細菌分離結果為弱抗酸性染色的長桿菌，最有可能為下列何者？",
+    "options": {
+      "A": "Mycobacterium spp.",
+      "B": "Photobacterium spp.",
+      "C": "Nocardia spp.",
+      "D": "Pasteurella spp."
+    },
+    "image": "./圖片/e1002_img2.jpg",
+    "images": [],
+    "explanation": "<p><b>答案：(C) Nocardia spp.</b></p><p>台灣養殖加州鱸（大口黑鱸 <i>Micropterus salmoides</i>，以及烏魚、海鱺、石斑、黃臘鰺等溫水魚類）於高水溫夏季至初秋極常爆發慢性全身性肉芽腫性疾病：外觀見體表與鰓蓋小潰瘍灶，剖檢於脾、腎、肝、鰾及心外膜布滿粟粒大灰白色結節；對照病理切片圖可見無數典型的同心圓層狀上皮樣細胞與纖維包裹、中央乾酪樣壞死之「多發性慢性肉芽腫（granulomas）」。結合細菌分離為「弱抗酸性染色陽性（weakly / partially acid-fast）的細長分枝桿菌（革蘭氏陽性絲狀桿菌）」，可明確確診為「諾卡氏菌症（Nocardiosis，最主要病原為鰤魚諾卡氏菌 <i>Nocardia seriolae</i>）」。</p><p>(A) 錯：魚類分枝桿菌屬（<i>Mycobacterium</i> spp.，如 <i>M. marinum</i>）雖亦形成極相似的多發性肉芽腫結節，但細菌形態為「強抗酸性染色陽性之短直或微彎桿菌」，而非弱抗酸性細長分枝絲狀桿菌。</p><p>(B) 錯：發光桿菌（<i>Photobacterium damselae</i> subsp. <i>piscicida</i>，舊稱巴斯德桿菌症／類結節症）雖於海鱺、石斑脾腎形成白點類結節，但病原為「革蘭氏陰性、兩端濃染球桿菌，完全無抗酸性」。</p><p>(D) 錯：巴斯德桿菌（<i>Pasteurella</i> spp.）為革蘭氏陰性無抗酸性短球桿菌，非弱抗酸性長桿菌。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 67,
+    "text": "67.鮭鱒科魚類的中成魚，發生大量死亡，病魚體色變黑、斑駁，有些病魚背部肌肉凹陷，剖檢另可 見病變如圖箭號所示，這可能是何種病原所引起？",
+    "options": {
+      "A": "Lactococcus garvieae",
+      "B": "Renibacterium salmoninarum",
+      "C": "Aeromonas salmonicida",
+      "D": "Vibrio salmonicida"
+    },
+    "image": "./圖片/e1002_img3.jpg",
+    "images": [],
+    "explanation": "<p><b>答案：(B) Renibacterium salmoninarum</b></p><p>觀察剖檢圖片（箭號所示），可見鮭鱒魚類腹腔背側暗紅色的腎臟實質腫大，並布滿多發性、大小不一、隆起的「灰白色乾酪樣肉芽腫壞死結節（常覆有一層灰白纖維素假膜）」，配合題幹所述鮭鱒中成魚慢性至亞急性大量死亡、體色變黑斑駁、凸眼，以及極具特徵性的「背部或體側深層骨骼肌肉壞死溶解形成空洞凹陷（cavitation in skeletal muscle）」，此為鮭鱒科魚類最經典的「細菌性腎臟病（Bacterial kidney disease, BKD）」。其病原為鮭魚腎桿菌（<i>Renibacterium salmoninarum</i>），為革蘭氏陽性、無運動性、絕對需氧、生長極緩慢（需含半胱胺酸 L-cysteine 之 KDM-2 培養基培養數週）的胞內寄生小雙桿菌，並可介卵垂直傳播。</p><p>(A) 錯：格氏乳球菌（<i>Lactococcus garvieae</i>）引起魚類鏈球菌症，特徵為嚴重雙側出血性凸眼、角膜混濁、腦膜炎與心外膜炎，不會在腎臟形成典型大型灰白肉芽腫結節與背肌空洞。</p><p>(C) 錯：殺鮭產氣單胞菌（<i>Aeromonas salmonicida</i>）引起鮭鱒癤瘡病（Furunculosis），急性型呈全身出血性敗血症與脾腫大液化，亞急性於肌肉形成充滿暗紅血膿液的出血性癤瘡而非腎臟灰白肉芽腫結節。</p><p>(D) 錯：殺鮭弧菌（<i>Vibrio salmonicida</i>，現稱 <i>Aliivibrio salmonicida</i>）引起大西洋鮭冷水弧菌病（Hitra disease），表現為全身廣泛皮下、鰾與內臟出血性敗血症。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 68,
+    "text": "68.下列有關Edwardsiella tarda感染症之敘述，何者正確？",
+    "options": {
+      "A": "好發於日本鰻",
+      "B": "是冷水魚的疾病",
+      "C": "可由眼部的病變判斷是否發生",
+      "D": "可採用有機磷類藥物浸泡治療"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(A) 好發於日本鰻</b></p><p>遲鈍愛德華氏菌（<i>Edwardsiella tarda</i>）感染症（愛德華氏菌症 Edwardsiellosis）屬於典型的高水溫期（好發於 25–30°C 以上春夏季）溫水性魚類細菌病，在台灣與東亞養殖產業中最經典且好發受害最嚴重的魚種即為「日本鰻（<i>Anguilla japonica</i>）」（亦見於吳郭魚、牙鮃、石斑與鯰魚），在鰻魚引起化膿壞死性肝炎或間質性腎炎，病灶常穿破腹壁肌肉形成惡臭潰瘍穿孔與肛門紅腫突出。</p><p>(B) 錯：<i>E. tarda</i> 為典型「溫水魚」疾病，高水溫期盛行，並非冷水魚疾病（冷水鮭鱒主要為 BKD、癤瘡病、冷水病等）。</p><p>(C) 錯：單憑眼部病變（如凸眼、白內障出血，以鏈球菌症最典型）無法判斷愛德華氏菌症，本病主要病變在肝臟與腎臟化膿潰瘍及腹壁穿孔，確診須靠細菌分離鑑定。</p><p>(D) 錯：有機磷類藥物（如三氯松 Trichlorfon）為殺滅魚蝨、鰠、單殖吸蟲等外寄生蟲的驅蟲藥，對革蘭氏陰性細菌 <i>E. tarda</i> 完全無效，治療須依藥敏試驗選用合法抗菌劑混飼投予並改善水質。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 69,
+    "text": "69.在蝦殼上的病徵（如圖），正確的診斷為下列何者？",
+    "options": {
+      "A": "陶拉症候群（Taura syndrome）",
+      "B": "肝胰腺小DNA病毒（hepatopancreatic parvovirus）感染症",
+      "C": "白斑症候群（white spot syndrome）",
+      "D": "黃頭病（yellow head disease）"
+    },
+    "image": "./圖片/e1002_img4.jpg",
+    "images": [
+      "./圖片/e1002_img4.jpg"
+    ],
+    "explanation": "<p><b>答案：(C) 白斑症候群（white spot syndrome）</b></p><p>由圖片可見剝離下的對蝦頭胸甲殼內表面密布無數直徑約 0.5–2.0 mm、圓形至玫瑰花瓣狀融合的明顯「白色鈣質沉積斑塊」，此即蝦類甲殼最具特異性的肉眼診斷病徵——「白斑症候群（White spot syndrome, WSS）」。病原為白斑症病毒（WSSV，線頭病毒科 <i>Nimaviridae</i>，大型具封套環狀雙股 DNA 病毒），可感染草蝦、白蝦、斑節蝦及多種蟹類與淡水螯蝦，引起胃與表皮外胚層細胞核肥大並出現大型嗜酸性至嗜鹼性核內包涵體（Cowdry type A 轉變為充滿全核），發病數日內即造成全池大量急死。</p><p>(A) 錯：陶拉症候群（Taura syndrome，由小雙節 RNA 病毒 TSV 引起）主要感染白蝦，急性期體色轉淡紅、尾扇鮮紅壞死，慢性轉換期甲殼呈現「多發性不規則黑色素沉積黑斑潰瘍」，而非圓形白色鈣化斑點。</p><p>(B) 錯：肝胰腺小 DNA 病毒（HPV，細小病毒科濃核病毒亞科）專一感染肝胰腺小管上皮形成大型嗜鹼性核內包涵體，造成蝦隻生長遲緩萎縮，甲殼無圓形白斑。</p><p>(D) 錯：黃頭病（Yellow head disease，由棒狀套式病毒科 <i>Roniviridae</i> 單股正鏈 RNA 病毒 YHV 引起）特徵為頭胸甲肝胰腺與鰓部呈現異常淡黃色腫脹外觀，甲殼不出現白色圓斑。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 70,
+    "text": "70.台灣養殖的香魚出現急性至慢性死亡，剖檢可見腹腔及內臟有大量白色結節（如圖一），其病原 （如圖二）最可能為下列何者？",
+    "options": {
+      "A": "微孢子蟲",
+      "B": "黏液孢子蟲",
+      "C": "球蟲",
+      "D": "鞭毛蟲"
+    },
+    "image": "./圖片/e1002_img5.jpg",
+    "images": [
+      "./圖片/e1002_img5.jpg"
+    ],
+    "explanation": "<p><b>答案：(A) 微孢子蟲</b></p><p>由圖一可見台灣重要高經濟冷溫水養殖魚種「香魚（<i>Plecoglossus altivelis</i>）」剖開腹腔後，腸繫膜、脂肪組織、生殖腺、肝脾腎漿膜與腹腔內密布成百上千顆直徑約 1–3 mm 的乳白色球形囊狀結節（異生體／微孢子蟲囊腫 xenomas）；再觀察圖二高倍濕壓片鏡檢，可見大量微小（長約 5–6 µm）、長卵圓形、具高折光性厚孢子壁且一端具有明顯透明「後空泡（posterior vacuole）」、完全無極囊構造的單細胞孢子，可明確確診為香魚格留基「微孢子蟲症（Microsporidiosis，病原為香魚格留基微孢子蟲 <i>Glugea plecoglossi</i>）」。微孢子蟲為絕對細胞內寄生真菌近緣生物，藉由彈出極絲將孢子質注入宿主細胞並誘導宿主細胞極度肥大形成肉眼可見之白色異生體囊胞（xenoma）。</p><p>(B) 錯：黏液孢子蟲（Myxozoa）孢子較大（多為 8–20 µm）且內部必可清楚見到 1 至 4 個明顯的梨形「極囊（polar capsules）」，圖二孢子僅有端空泡而無極囊，故為微孢子蟲而非黏液孢子蟲。</p><p>(C) 錯：魚類球蟲卵囊內部含有 4 個孢子囊（每個含 2 個子孢子），形態與圖二完全不同。</p><p>(D) 錯：鞭毛蟲具有游離鞭毛且在濕壓片下活躍游動，不會形成圖二之厚壁卵圓形休眠孢子與圖一之大量腹腔白色異生體囊腫。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 71,
+    "text": "71.本圖為下列何者？",
+    "options": {
+      "A": "Myxobolus spp.",
+      "B": "Kudoa spp.",
+      "C": "Myxidium spp.",
+      "D": "Pleistophora spp."
+    },
+    "image": "./圖片/e1002_img6.jpg",
+    "images": [
+      "./圖片/e1002_img6.jpg"
+    ],
+    "explanation": "<p><b>答案：(A) Myxobolus spp.</b></p><p>觀察高倍光學顯微鏡圖片，可見緊密排列的成熟黏液孢子蟲孢子，正面觀（殼面觀）呈「圓形至寬卵圓形（透鏡狀）」，厚實的雙殼瓣包圍下，每一個孢子的前端均整齊排列著「兩個對稱的梨形極囊（two pyriform polar capsules at the anterior pole）」，後方則為孢子質，此為黏液孢子蟲綱中最常見代表屬——「黏體蟲屬（<i>Myxobolus</i> spp.，又稱碘泡蟲屬，如鮭鱒腦黏體蟲 <i>M. cerebralis</i>、鯉科鰓與體表 <i>M. koi</i> 等）」最具指標性的標準形態特徵。</p><p>(B) 錯：庫道蟲屬（<i>Kudoa</i> spp.，多寄生於海水魚肌肉造成死後肌肉液化果凍肉）極面觀呈四角形或星形，每個孢子具有「4 個（少數更多）極囊」，而非圖中的 2 個極囊。</p><p>(C) 錯：兩極蟲屬（<i>Myxidium</i> spp.，如鰻魚皮下與腎臟兩極蟲）孢子呈「長紡錘形／檸檬形」，雖然也有 2 個極囊，但兩個極囊分別位於「孢子相反的兩端（兩極各一）」，而非並排於同一前端。</p><p>(D) 錯：匹里微孢子蟲屬（<i>Pleistophora</i> spp.）屬於微孢子蟲，孢子極微小且「完全沒有極囊構造」，與圖中具明顯雙極囊之黏液孢子截然不同。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 72,
+    "text": "72.疱疹病毒感染綠蠵龜所造成的疾病為下列何者？",
+    "options": {
+      "A": "Black patch disease",
+      "B": "Gray patch disease",
+      "C": "Bumblefoot",
+      "D": "Inclusion body disease"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(B) Gray patch disease</b></p><p>海龜灰斑病（Gray patch disease, GPD）是人工集約養殖「綠蠵龜（Green sea turtle, <i>Chelonia mydas</i>）」幼龜（好發於孵化後 2–3 月齡，高水溫與密飼水質緊迫誘發）最著名的急性傳染病，其病原為海龜第一型疱疹病毒（<i>Chelonid herpesvirus 1</i>，屬甲型疱疹病毒亞科）。臨床特徵為幼龜頭頸部與四肢鰭狀肢表皮出現小丘疹或擴展融合呈大片「灰白色表皮壞死斑塊（grayish epidermal patches）」，切片下表皮棘狀層角質細胞增生壞死並含顯著嗜酸性核內包涵體，嚴重爆發時幼龜死亡率高。（註：綠蠵龜另一由 <i>Chelonid alphaherpesvirus 5</i> 引起之慢性腫瘤病則為纖維乳突瘤病 Fibropapillomatosis）。</p><p>(A) 錯：Black patch disease（黑斑壞死病）主要指珊瑚病害或甲殼類外骨骼細菌／真菌性黑斑病，並非綠蠵龜疱疹病毒病名。</p><p>(C) 錯：Bumblefoot（禽掌炎／趾瘤症）為禽鳥與齧齒類、兔足底長期壓迫磨損繼發金黃色葡萄球菌等細菌感染引起之化膿性足底皮膚炎。</p><p>(D) 錯：Inclusion body disease（包涵體病，IBD）為蚺科與蟒科蛇類（boids）由爬蟲類沙狀病毒（<i>Reptarenavirus</i>）所引起的致死性神經與多重器官細胞質內嗜酸性包涵體疾病。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 73,
+    "text": "73.下列有關巴氏桿菌（Pasteurella multocida）感染兔子之敘述，何者正確？",
+    "options": {
+      "A": "兔子常帶此菌，但不會有臨床疾病",
+      "B": "主要引起肺炎，但不會導致兔子死亡",
+      "C": "可引起萎縮性鼻炎、結膜炎、支氣管肺炎、敗血病、死胎及流產",
+      "D": "此菌不易培養，聚合酶鏈反應（PCR）是目前主要的診斷方式"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(C) 可引起萎縮性鼻炎、結膜炎、支氣管肺炎、敗血病、死胎及流產</b></p><p>巴斯德桿菌症（Pasteurellosis，病原為多殺性巴斯德桿菌 <i>Pasteurella multocida</i>）是家兔與實驗兔最重要且最常見的細菌性傳染病。細菌常先定殖於鼻咽黏膜，當緊迫或氨氣刺激時引發俗稱「鼻塞病／傳染性鼻炎（Snuffles）」的黏液膿性鼻炎，慢性感染分泌毒素可造成鼻甲骨吸收之「萎縮性鼻炎」；細菌並可經鼻淚管蔓延引起淚囊炎與「結膜炎」、經耳咽管引起中耳炎與內耳炎（歪頭斜頸）、下行侵入肺臟引起化膿性或纖維素性「支氣管肺炎」與胸膜炎、形成皮下膿瘍，或經血行散播引發急性致死性「敗血病」，感染母兔生殖道則導致子宮蓄膿、「死胎、流產」與不孕，故 (C) 完全正確。</p><p>(A) 錯：兔子雖常有無症狀上呼吸道帶菌，但一旦遭遇運輸、環境緊迫或毒力株感染，極常爆發上述嚴重且多樣化的臨床疾病。</p><p>(B) 錯：<i>P. multocida</i> 引起的兔急性纖維素性出血性胸膜支氣管肺炎與急性敗血症是造成兔群高死亡率的最主要死因之一。</p><p>(D) 錯：<i>P. multocida</i> 在含 5% 綿羊血之血液瓊脂培養基（blood agar）上於 37°C 培養 24 小時即可「非常容易生長」形成灰白黏液狀無溶血菌落，傳統細菌分離培養與生化鑑定即為最主要的標準確診方式。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 74,
+    "text": "74.兔子耳朵常見的典型症狀（如圖），最可能由下列何者所引起？",
+    "options": {
+      "A": "Baylisascaris procyonis",
+      "B": "Psoroptes cuniculi",
+      "C": "Cheyletiella parasitovorax",
+      "D": "Passalurus ambiguus"
+    },
+    "image": "./圖片/e1002_img7.jpg",
+    "images": [
+      "./圖片/e1002_img7.jpg"
+    ],
+    "explanation": "<p><b>答案：(B) Psoroptes cuniculi</b></p><p>由圖片可見家兔外耳道與耳翼內側面堆積大量厚層、乾燥片狀分層如千層派般的黃褐色至深褐色滲出性痂皮（crusts and scabs），此為兔子極為典型的「兔耳疥癬症（Rabbit ear mange / Ear canker）」，病原為非穿孔性表面寄生疥癬蟲——「兔癢蟎（<i>Psoroptes cuniculi</i>）」。該蟎蟲體型較大（肉眼勉可見小白點）、呈卵圓形、口器尖長，各足具「分三節的長柄及鐘形吸盤」，棲息於外耳道表皮表面刺吸組織液並以口水與排泄物誘發劇烈過敏性滲出炎症，導致患兔劇烈搔抓耳朵、甩頭，重度時可穿破鼓膜引發中耳炎歪頭（治療切忌硬剝痂皮以免大出血，投予 Ivermectin 或 Selamectin 後痂皮即自行脫落）。</p><p>(A) 錯：浣熊貝氏蛔蟲（<i>Baylisascaris procyonis</i>）在兔等中間／意外宿主會引起致死性腦脊髓神經幼蟲移行症（歪頭運動失調），不會引起外耳道厚痂皮病變。</p><p>(C) 錯：寄生食毛姬螯蟎（<i>Cheyletiella parasitovorax</i>）主要寄生於兔子「背部與肩胛部皮膚被毛基部」，引起大量白色頭皮屑樣鱗屑（俗稱會走路的頭皮屑 walking dandruff）與輕微脫毛，非外耳道厚層褐色痂皮。</p><p>(D) 錯：兔栓尾蟯蟲（<i>Passalurus ambiguus</i>）為寄生於兔子盲腸與大腸的消化道線蟲，多無明顯臨床症狀，與耳部病變無關。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 75,
+    "text": "75.小鼠肝臟外觀病變（如圖），最可能由下列何者所引起？",
+    "options": {
+      "A": "Rodentolepis nana",
+      "B": "Hymenolepis diminuta",
+      "C": "Cysticercus fasciolaris",
+      "D": "Encephalitozoon cuniculi"
+    },
+    "image": "./圖片/e1002_img8.jpg",
+    "images": [
+      "./圖片/e1002_img8.jpg"
+    ],
+    "explanation": "<p><b>答案：(C) Cysticercus fasciolaris</b></p><p>由圖片可見小鼠暗紅色的肝臟實質表面膨出數個直徑約 4–8 mm、圓球形、囊壁灰白半透明且內含乳白液體與一條分節幼蟲的大型囊泡（黃色箭號所指），此為寄生於終宿主貓科動物小腸之「貓帶絛蟲（<i>Taenia taeniaeformis</i>，舊亦稱 <i>Hydatigera taeniaeformis</i>）」在中間宿主小鼠與大鼠肝臟發育而成的幼蟲期——「帶狀囊尾幼蟲／條狀囊蟲（<i>Cysticercus fasciolaris</i>，因其頭節外翻且後方已長出明顯偽分節鏈體，故又專稱為具節囊尾幼蟲 strobilocercus）」。實驗鼠多因墊料或飼料遭野貓糞便蟲卵污染而經口感染（慢性長期感染在大鼠肝囊壁甚至可誘發肝肉瘤）。</p><p>(A) 錯：微小膜殼絛蟲（<i>Rodentolepis nana</i>，舊稱 <i>Hymenolepis nana</i>）成蟲寄生於小鼠小腸腔，直接生活史之似囊尾幼蟲僅在「小腸絨毛固有層或腸繫膜淋巴結」微觀發育，不會在肝臟形成大型肉眼囊泡。</p><p>(B) 錯：縮小膜殼絛蟲（<i>Hymenolepis diminuta</i>）成蟲寄生於鼠小腸，似囊尾幼蟲發育於麵粉甲蟲或跳蚤體內，不侵犯鼠肝臟。</p><p>(D) 錯：兔腦炎微孢子蟲（<i>Encephalitozoon cuniculi</i>）主要侵犯兔與鼠腦部及腎臟（造成腎皮質凹陷瘢痕與非化膿性肉芽腫性腦炎），不會在肝臟形成大型寄生蟲水囊。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 76,
+    "text": "76.下列有關肝螺桿菌（Helicobacter hepaticus）之敘述，何者正確？",
+    "options": {
+      "A": "感染小鼠後，可引起增生性盲腸結腸炎",
+      "B": "對免疫健全小鼠不會引起任何臨床或組織病變",
+      "C": "僅感染兩週齡以內的幼鼠，成年小鼠不會帶菌",
+      "D": "只會感染免疫系統不健全的小鼠"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(A) 感染小鼠後，可引起增生性盲腸結腸炎</b></p><p>肝螺桿菌（<i>Helicobacter hepaticus</i>）為革蘭氏陰性、微需氧、螺旋彎曲狀且兩端具雙極鞘鞭毛的桿菌，是實驗小鼠設施極重要的腸肝道病原，經糞口途徑感染後主要長期定殖於小鼠的「盲腸與結腸黏膜腺窩」以及肝臟膽小管內。感染小鼠（特別是在 SCID、裸鼠、<i>Rag2<sup>-/-</sup></i>、<i>Il10<sup>-/-</sup></i> 等免疫缺陷或基因改造小鼠及部分敏感品系）可引起顯著的慢性「增生性盲腸結腸炎（proliferative typhlocolitis）」、直腸脫垂與下痢（亦被廣泛用作人類發炎性腸道疾病 IBD 與大腸癌之動物模式）。</p><p>(B) 錯：即使在「免疫健全（immunocompetent）」的敏感品系小鼠（如 A/JCr、C3H/HeNCr、B6C3F1 等，尤以公鼠最明顯），<i>H. hepaticus</i> 仍會引起顯著的「慢性活動性肝炎（chronic active hepatitis）」並進一步誘發肝細胞腺瘤與肝細胞癌（干擾長期致癌性毒理試驗）。</p><p>(C) 錯：各年齡層包含「成年小鼠」均可受感染，且一旦感染即在盲結腸建立「終身持續性帶菌與排菌」。</p><p>(D) 錯：<i>H. hepaticus</i> 在免疫健全小鼠與免疫缺陷小鼠中皆極易建立感染（盛行率高），並非只感染免疫不全小鼠。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 77,
+    "text": "77.貂傳染性腦炎（transmissible mink encephalopathy）的病原為下列何者？",
+    "options": {
+      "A": "革蘭氏陰性的細菌",
+      "B": "RNA病毒",
+      "C": "變性蛋白質",
+      "D": "有鞭毛的原蟲"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(C) 變性蛋白質</b></p><p>貂傳染性腦病（Transmissible mink encephalopathy, TME，題幹譯為貂傳染性腦炎）是人工養殖水貂一種罕見、長潛伏期（7–12 個月以上）且 100% 致死性的「傳染性海綿狀腦病（Transmissible spongiform encephalopathy, TSE）」，與羊搔癢症（Scrapie）、牛海綿狀腦病（BSE）、鹿慢性消耗病（CWD）及人類庫賈氏病（CJD）同類。其病原不含任何核酸（DNA 或 RNA），而是宿主正常細胞普里昂蛋白（PrP<sup>C</sup>）構型異常錯誤折疊並具抗蛋白酶 K 消化能力的傳染性普里昂「變性蛋白質（Prion protein, PrP<sup>Sc</sup>）」，主要因餵飼受牛或羊普里昂污染的動物屠體副產品飼料經口感染，引起大腦灰質神經元與神經氈海綿狀空泡變性、運動失調、嗜睡與尾上舉。</p><p>(A) 錯、(B) 錯、(D) 錯：細菌、RNA 病毒（另注意：水貂阿留申病 Aleutian mink disease 則為細小病毒 DNA 病毒）與鞭毛原蟲均非貂傳染性腦病（TME）之病原。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 78,
+    "text": "78.一般常用於檢查四翼無刺蟯蟲（Aspiculuris tetraptera）的方法為下列何者？",
+    "options": {
+      "A": "浮游法",
+      "B": "蘇格蘭膠帶檢查法",
+      "C": "血清抗體檢查",
+      "D": "血液抹片檢查"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(A) 浮游法</b></p><p>實驗小鼠的兩種常見蟯蟲因產卵習性截然不同，採用的生前糞便／蟲卵檢查方法也完全不同：四翼無刺蟯蟲（<i>Aspiculuris tetraptera</i>）成蟲棲息於近端結腸，雌蟲不會爬出肛門，而是直接將兩側對稱紡錘形的蟲卵產在結腸管腔內並包裹在糞粒表面黏液層中「隨糞便排出體外」，因此臨床常規檢查必須採集新鮮糞便以飽和食鹽水或硫酸鋅溶液進行「糞便浮游法（fecal flotation）」鏡檢蟲卵（或剖檢直視結腸成蟲）。</p><p>(B) 錯：蘇格蘭透明膠帶肛門周圍貼片檢查法（Scotch / cellophane tape test）是專門用於檢查「鼠盲腸蟯蟲（<i>Syphacia obvelata</i> 與大鼠 <i>S. muris</i>）」的方法，因為 <i>Syphacia</i> 雌蟲會移行爬出肛門將香蕉形蟲卵直接黏貼在肛門周圍皮膚上；<i>A. tetraptera</i> 不在肛周產卵，用膠帶貼片法檢出率極低。</p><p>(C) 錯、(D) 錯：腸道腔居蟯蟲感染不進入血液且全身抗體反應微弱，無法以血清抗體檢查或血液抹片檢查診斷。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 79,
+    "text": "79.最有可能經由野生狐狸糞便感染人，且造成嚴重臨床症狀的寄生蟲為下列何者？",
+    "options": {
+      "A": "多胞絛蟲",
+      "B": "豆狀絛蟲",
+      "C": "胞狀絛蟲",
+      "D": "瓜實絛蟲"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(A) 多胞絛蟲</b></p><p>多胞絛蟲（又稱多房性棘球絛蟲 <i>Echinococcus multilocularis</i>）在北半球寒溫帶（如北海道、歐亞大陸與北美）的自然森林生活史以「野生狐狸（赤狐、北極狐，以及郊狼、犬）」為最重要的「終宿主」，並以田鼠等野生齧齒類為自然中間宿主。當人類誤食受野生狐狸糞便蟲卵污染的野莓、山菜、飲水或接觸狐犬毛皮感染時，成為意外中間宿主，六鉤幼蟲在人肝臟內不會被纖維囊壁侷限，而是像惡性腫瘤般以無數微小泡囊外生性出芽浸潤破壞整個肝實質甚至轉移至肺與腦，引起致死率極高（未治療 10 年死亡率逾 90%，俗稱「蟲癌」）的「泡型棘球蚴病／多房性胞蟲病（Alveolar echinococcosis）」。</p><p>(B) 錯：豆狀帶絛蟲（<i>Taenia pisiformis</i>，以兔為中間宿主）與 (C) 胞狀帶絛蟲（<i>Taenia hydatigena</i>，以偶蹄類草食獸為中間宿主）對人類皆不具人畜共通感染性。</p><p>(C) 錯：如上所述，胞狀絛蟲蟲卵不會感染人類。</p><p>(D) 錯：瓜實絛蟲（犬複孔絛蟲 <i>Dipylidium caninum</i>）必須經口誤吞含似囊尾幼蟲的「跳蚤」才會偶爾感染人類幼童（且僅在腸道長成成蟲引起輕微腹瀉肛癢），直接接觸狐犬糞便蟲卵完全不會感染人。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 80,
+    "text": "80.在北美以臭鼬、浣熊等野生動物為終宿主之Baylisascaris屬蛔蟲，極易造成意外宿主（包括人 類）死亡之原因為下列何者？",
+    "options": {
+      "A": "仔蟲體內移行",
+      "B": "破壞肝臟",
+      "C": "造成大量出血",
+      "D": "造成貧血"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(A) 仔蟲體內移行</b></p><p>以北美浣熊為終宿主的浣熊貝氏蛔蟲（<i>Baylisascaris procyonis</i>）及以臭鼬為終宿主的臭鼬貝氏蛔蟲（<i>Baylisascaris columnaris</i>），隨糞便排出極大量在土壤中可存活數年的厚殼蟲卵。當人類（尤以幼兒）、犬、兔、齧齒類、鳥類或靈長類等逾百種動物誤食成熟蟲卵成為意外／保幼宿主時，孵出的幼蟲不會侷限於腸道，而是穿出腸壁隨血流進行極具侵襲破壞性的「仔蟲體內移行（larva migrans，包含內臟移行 VLM、眼移行 OLM，尤其具有高度嗜中樞神經性之神經幼蟲移行症 Neural larva migrans, NLM）」：其幼蟲在移行進入大腦與脊髓過程中體積還會持續長大（可達 1.5–2 mm），造成嚴重的腦組織機械性隧道破壞與劇烈嗜酸性球性腦膜腦炎（eosinophilic meningoencephalitis），因而極易導致意外宿主重度神經殘障或死亡。</p><p>(B) 錯、(C) 錯、(D) 錯：雖然部分仔蟲會經過肝肺形成小型嗜酸性肉芽腫，但造成人類與野生／伴侶動物意外宿主死亡的關鍵致命機制並非單純肝衰竭、大出血或貧血，而是高侵襲性的「仔蟲體內（尤其中樞神經腦部）移行」所致之致死性腦脊髓炎。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  }
 ]

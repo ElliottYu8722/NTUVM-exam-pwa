@@ -1,962 +1,1042 @@
 [
-    {
-        "id": 1,
-        "text": "1.一個pKa值為3.4之弱酸性藥物經口給予由胃（pH值1.4）吸收進入血液（pH值7.4）後，則於 吸收達到穩定平衡時，胃內與血漿中藥物總濃度之比為：",
-        "options": {
-            "A": "1比1",
-            "B": "1比0.01",
-            "C": "1比1000",
-            "D": "1.01比10001"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 2,
-        "text": "2.小腸為多數pKa＞3之弱酸性藥物及pKa＜7.8之弱鹼性藥物的主要吸收位置的原因為：",
-        "options": {
-            "A": "具有廣大之黏膜面積",
-            "B": "腸道蠕動的速度快",
-            "C": "藥物不受腸道酵素之影響",
-            "D": "腸道上皮細胞孔隙較大"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 3,
-        "text": "3.給予藥物後血漿濃度-時間曲線中所出現之二次性高峰（secondary peak），其最可能係由以 下那一因素所造成？",
-        "options": {
-            "A": "藥物濃度之重分布",
-            "B": "藥物之腸肝循環再吸收",
-            "C": "肝臟藥物代謝之飽和現象",
-            "D": "腎臟排除之再吸收現象"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 4,
-        "text": "4.以下那一公式可以使用以計算藥物之半衰期（t 1/2 ）？",
-        "options": {
-            "A": "CL*C p",
-            "B": "0.693*V d ／CL",
-            "C": "V max ／K m",
-            "D": "AUC oral ／AUC iv"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 5,
-        "text": "5.單一次靜脈注射給藥後，由時間零至無限大時之曲線下面積，主由以下何者所決定？",
-        "options": {
-            "A": "藥物分布容積",
-            "B": "藥物之半衰期",
-            "C": "給予藥物之劑量",
-            "D": "達高峰濃度所需時間"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 6,
-        "text": "6.以公式：藥物廓清率*穩定態血漿藥物濃度，所得到之結果為以下何種藥物參數？",
-        "options": {
-            "A": "藥物之投藥速率",
-            "B": "藥物生體可利用率",
-            "C": "藥物之半衰期",
-            "D": "腎臟濾過速率"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 7,
-        "text": "7.當心衰竭之狗投予強心劑之後，其評估標準定在心跳次數下降為每分鐘140次以下之動物數 量，則其評估屬於下列那一型式之反應？",
-        "options": {
-            "A": "biphasic dose-response",
-            "B": "graded dose-response",
-            "C": "quantal dose-response",
-            "D": "step dose-response"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 8,
-        "text": "8.肝臟對藥物的第二期生物轉換（phase II biotransformation）反應又稱為下列何種反應？",
-        "options": {
-            "A": "氧化反應（oxidation）",
-            "B": "還原反應（reduction）",
-            "C": "接合反應（conjugation）",
-            "D": "水解反應（hydrolysis）"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 9,
-        "text": "9.下列何者是動物體內最多數的受體類型？",
-        "options": {
-            "A": "配位體驅動式離子通道型（ligand-gated ion channels）的受體",
-            "B": "改變GTP-接合蛋白（GTP-binding proteins）活性的受體",
-            "C": "激酶所連接的受體（kinase-linked receptors）",
-            "D": "細胞內的受體（intracellular receptors）"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 10,
-        "text": "10.已知作用機制相同的藥物，藥物甲的半有效劑量（ED 50 ）是藥物乙的二倍，則甲、乙的效價 （potency）何者較高？",
-        "options": {
-            "A": "甲",
-            "B": "乙",
-            "C": "二者相同",
-            "D": "效價與ED 50 無關"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 11,
-        "text": "11.下列何者是藥物治療指數（therapeutic index）的正確表示方法？",
-        "options": {
-            "A": "ED 99 ／LD 1",
-            "B": "LD 1 ／ED 99",
-            "C": "ED 50 ／LD 50",
-            "D": "LD 50 ／ED 50"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 12,
-        "text": "12.下列藥物，何者單獨使用時通常無法達成手術之麻醉效果？",
-        "options": {
-            "A": "halothane",
-            "B": "isoflurane",
-            "C": "sevoflurane",
-            "D": "nitrous oxide"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 13,
-        "text": "13.高劑量之atropine對心臟血管系統之主要影響為：",
-        "options": {
-            "A": "心輸出量減少",
-            "B": "血壓下降",
-            "C": "抑制心肌收縮力",
-            "D": "心跳加快"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 14,
-        "text": "14.下列有關巴比妥酸鹽類之敘述，何者正確？",
-        "options": {
-            "A": "酸化尿液可有效的促進巴比妥酸鹽類及其代謝產物的排出",
-            "B": "pentobarbital常用於小動物之剖腹產手術",
-            "C": "低劑量長效巴比妥酸鹽類即可鬆弛胸及腹部肌肉",
-            "D": "超短效巴比妥酸鹽類作用期短主要是因重分布"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 15,
-        "text": "15.下列何者屬於植物鹼（alkaloids）？",
-        "options": {
-            "A": "methadone",
-            "B": "morphine",
-            "C": "xylazine",
-            "D": "naloxone"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 16,
-        "text": "16.鋼瓶的顏色（美規）常為辨識瓶內氣體的重要依據之一，請問於下列配對中，何者錯誤？",
-        "options": {
-            "A": "oxygen－綠色",
-            "B": "nitrous oxide－白色",
-            "C": "carbon dioxide－灰色",
-            "D": "helium－棕色"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 17,
-        "text": "17.下列何藥品因麻醉劑量與半致死劑量接近，而非良好的注射性麻醉劑？",
-        "options": {
-            "A": "pentobarbital",
-            "B": "propofol",
-            "C": "etomidate",
-            "D": "chloral hydrate"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 18,
-        "text": "18.下列抗心律不整藥，何者對心臟傳導性變化不大，能減少動作電位的時程 ，但 QRS 波和 QT 間隔卻不變？",
-        "options": {
-            "A": "quinidine",
-            "B": "atenolol",
-            "C": "lidocaine",
-            "D": "amiodarone"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 19,
-        "text": "19.Aspirin能抑制血小板凝集的作用機制是：",
-        "options": {
-            "A": "抑制platelet activating factor的合成",
-            "B": "抑制prostacyclin的釋出",
-            "C": "抑制thromboxane A 2 的合成",
-            "D": "抑制leukotriene的產生"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 20,
-        "text": "20.下列有關recombinant tissue plasminogen activator的敘述中，何者錯誤？",
-        "options": {
-            "A": "可用於治療心肌梗塞",
-            "B": "對於循環血液中的plasminogen親和性特別高",
-            "C": "能使已與fibrin結合之plasminogen活化",
-            "D": "能分解fibrin使thrombus溶解"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 21,
-        "text": "21.可用於減輕犬隻草酸鈣性膀胱結石症狀的利尿劑是：",
-        "options": {
-            "A": "triamterene",
-            "B": "furosemide",
-            "C": "hydrochlorothiazide",
-            "D": "spironolactone"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 22,
-        "text": "22.下列何者的作用機制為抑制血小板thromboxane A 2 合成？",
-        "options": {
-            "A": "sulfinpyrazone",
-            "B": "aspirin",
-            "C": "clopidogrel",
-            "D": "dipyrimadole"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 23,
-        "text": "23.下列何者能與aldosterone拮抗？",
-        "options": {
-            "A": "furosemide",
-            "B": "mannitol",
-            "C": "spironolactone",
-            "D": "chlorothiazide"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 24,
-        "text": "24.Digitalis中毒時，下列敘述何者錯誤？",
-        "options": {
-            "A": "心肌細胞內鉀含量減少",
-            "B": "有心室心律不整的症狀發生",
-            "C": "房室節（AV node）傳導減慢",
-            "D": "給予thiazide利尿劑可減少毒性"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 25,
-        "text": "25.下列何者是胃腸促動劑cisapride引起藥理作用的受體？",
-        "options": {
-            "A": "H 1",
-            "B": "H 2",
-            "C": "5-HT 4",
-            "D": "M 2"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 26,
-        "text": "26.下列何者對多巴胺（dopamine）和血清素（serotonin）受體皆有作用？",
-        "options": {
-            "A": "cisapride",
-            "B": "droperidol",
-            "C": "metoclopramide",
-            "D": "ondansetron"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 27,
-        "text": "27.蘆薈所含anthraquinone成分的作用屬於下列那一類？",
-        "options": {
-            "A": "潤滑性（emollient）瀉藥",
-            "B": "刺激性（irritant）瀉藥",
-            "C": "容積性（bulk）排便劑",
-            "D": "高滲透壓性（hyperosmotic）瀉藥"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 28,
-        "text": "28.下列何者必須在酸性（如胃液）的環境下才能發揮作用？",
-        "options": {
-            "A": "cimetidine",
-            "B": "cisapride",
-            "C": "misoprostol",
-            "D": "sucralfate"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 29,
-        "text": "29.下列何者常和kaolin合併使用，以治療下痢？",
-        "options": {
-            "A": "pectin",
-            "B": "penicillin G",
-            "C": "prednisolone",
-            "D": "promethazine"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 30,
-        "text": "30.下列何者是動物體合成DNA所必須的維他命？",
-        "options": {
-            "A": "維他命B 1 和C",
-            "B": "維他命B 6 和D",
-            "C": "維他命D和葉酸",
-            "D": "維他命B 12 和葉酸"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 31,
-        "text": "31.患犬長期經口投予抗生素，最有可能導致缺乏下列何種維他命？",
-        "options": {
-            "A": "維他命A",
-            "B": "維他命D",
-            "C": "維他命E",
-            "D": "維他命K"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 32,
-        "text": "32.在肝臟中被代謝為3-methylxanthine與caffeine的氣管擴張藥是：",
-        "options": {
-            "A": "albuterol",
-            "B": "theophylline",
-            "C": "terbutaline",
-            "D": "ipratropium"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 33,
-        "text": "33.下列何者具有血管擴張作用，可用於降低犬肺因性高血壓所引起的呼吸道疾病？",
-        "options": {
-            "A": "sildenafil",
-            "B": "sucralfate",
-            "C": "cromolyn",
-            "D": "diphenhydramine"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 34,
-        "text": "34.Zafirlukast主要拮抗下列何者，用於治療炎症呼吸道疾病？",
-        "options": {
-            "A": "leukotrienes",
-            "B": "N-acetylcysteine",
-            "C": "cyclooxygenase",
-            "D": "serotonin"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 35,
-        "text": "35.下列何者是類鴉片的衍生物，雖沒有類鴉片受體的致效活性，但可以作為止咳劑？",
-        "options": {
-            "A": "dextromethorphan",
-            "B": "hydromorphone",
-            "C": "ipratropium",
-            "D": "codeine"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 36,
-        "text": "36.下列何種藥物是由乳薊草（milk thistle）所萃取的一種活性物質，能清除自由基而有益於肝 病的治療？",
-        "options": {
-            "A": "colchicine",
-            "B": "silymarin",
-            "C": "metronidazole",
-            "D": "ursodiol"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 37,
-        "text": "37.當羊缺乏下列何種物質時，會引起運動失調或搖擺病，有脊髓脫鞘作用及小腦壞死的症狀？",
-        "options": {
-            "A": "copper",
-            "B": "zinc",
-            "C": "selenium",
-            "D": "glutamine"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 38,
-        "text": "38.下列何種藥物無法用以治療組織胺所引起之鼻炎？",
-        "options": {
-            "A": "terbutaline",
-            "B": "hydroxyzine",
-            "C": "chlorpheniramine",
-            "D": "dimenhydrinate"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 39,
-        "text": "39.下列何種藥物較少有便秘的副作用？",
-        "options": {
-            "A": "aluminum hydroxide",
-            "B": "calcium carbonate",
-            "C": "magnesium hydroxide",
-            "D": "bismuth subcarbonate"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 40,
-        "text": "40.下列何種維他命為抗壞血病因子？",
-        "options": {
-            "A": "thiamine",
-            "B": "riboflavin",
-            "C": "ascorbic acid",
-            "D": "pyridoxine"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 41,
-        "text": "41.下列何者的抗雄性激素作用最強？",
-        "options": {
-            "A": "cimetidine",
-            "B": "ranitidine",
-            "C": "nizatidine",
-            "D": "famotidine"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 42,
-        "text": "42.關於altrenogest之藥理作用，下列何者正確？",
-        "options": {
-            "A": "增加經estrogens作用後之腺體的生長",
-            "B": "縮短發情週期之黃體期",
-            "C": "增加子宮肌層對oxytocin之敏感性，促進懷孕時子宮之收縮",
-            "D": "減少食慾及增加身體的活性"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 43,
-        "text": "43.下列何者為作用最強之維他命D 3 代謝產物，具有較快速之開始作用時間及較短之血漿半衰 期？",
-        "options": {
-            "A": "calcitriol",
-            "B": "dihydrotachysterol",
-            "C": "calcium gluconate",
-            "D": "calcium borogluconate"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 44,
-        "text": "44.下列何者是H 1 -抗組織胺最常見的副作用？",
-        "options": {
-            "A": "咳嗽",
-            "B": "鎮靜作用",
-            "C": "抑制氧化酵素",
-            "D": "下痢"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 45,
-        "text": "45.關於ketanserin的敘述，下列何者錯誤？",
-        "options": {
-            "A": "處理ergovaline引起的嚴重血管收縮",
-            "B": "具有β-腎上腺素性阻斷活性",
-            "C": "降低血壓",
-            "D": "降低青光眼的眼內壓"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 46,
-        "text": "46.下列何者可用於犬隻良性前列腺肥大（benign prostatic hypertrophy）的治療？",
-        "options": {
-            "A": "finasteride",
-            "B": "stanozolol",
-            "C": "altrenogest",
-            "D": "amitraz"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 47,
-        "text": "47.下列對自泌素（autacoids）的敘述，何者正確？",
-        "options": {
-            "A": "組織胺（histamine）屬多胜肽類（polypeptides）",
-            "B": "血清素（serotonin）屬於脂質衍生類（lipid-derivatives）",
-            "C": "高血壓素（angiotensin）屬生物胺類（biogenic amines）",
-            "D": "前列腺素（prostaglandins）屬於脂質衍生類（lipid-derivatives）"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 48,
-        "text": "48.下列何者常被用於治療牛卵巢囊腫併發之慕雄狂？",
-        "options": {
-            "A": "STH",
-            "B": "TSH",
-            "C": "LH",
-            "D": "ADH"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 49,
-        "text": "49.Glucocorticoids的臨床應用中，何者的建議劑量最大？",
-        "options": {
-            "A": "抗炎症反應",
-            "B": "免疫抑制",
-            "C": "抗過敏",
-            "D": "荷爾蒙補充療法"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 50,
-        "text": "50.下列何者具有抑制細菌生合成葉酸的作用？",
-        "options": {
-            "A": "salicylic acid",
-            "B": "sulbactam",
-            "C": "sulfadiazine",
-            "D": "sucralfate"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 51,
-        "text": "51.下列何者具有殺病毒的效力？",
-        "options": {
-            "A": "0.4%鹽酸",
-            "B": "5%四級銨鹽",
-            "C": "10%氫氧化鈉",
-            "D": "75%乙醇"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 52,
-        "text": "52.下列何者不適合用於治療厭氧菌感染？",
-        "options": {
-            "A": "lincomycin",
-            "B": "metronidazole",
-            "C": "florfenicol",
-            "D": "ketoconazole"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 53,
-        "text": "53.下列何者不是imipenem常見不良反應？",
-        "options": {
-            "A": "下痢",
-            "B": "痙攣",
-            "C": "搔癢症",
-            "D": "聽力喪失"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 54,
-        "text": "54.下列何者不是gentamicin常見之不良反應？",
-        "options": {
-            "A": "神經肌肉阻斷（neuromuscular blockade）",
-            "B": "耳毒性（ototoxicity）",
-            "C": "蛋白尿（proteinuria）",
-            "D": "貧血（anemia）"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 55,
-        "text": "55.下列何者常添加於豬飼料中用於治療梭菌腸炎（clostridial enteritis）？",
-        "options": {
-            "A": "bacitracin",
-            "B": "tiamulin",
-            "C": "vancomycin",
-            "D": "amprolium"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 56,
-        "text": "56.下列何者可用於治療立克次體的感染？",
-        "options": {
-            "A": "cefazolin",
-            "B": "doxycycline",
-            "C": "gentamicin",
-            "D": "methicillin"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 57,
-        "text": "57.Sulfasalazine在結腸處會受酵素分解生成5-aminosalicylic acid和：",
-        "options": {
-            "A": "sulfathiazole",
-            "B": "sulfapyridine",
-            "C": "sulfamerazine",
-            "D": "sulfamethazine"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 58,
-        "text": "58.注射tilmicosin可能造成豬、羊致死的原因，主要為：",
-        "options": {
-            "A": "抑制心肌收縮",
-            "B": "麻痺呼吸肌肉",
-            "C": "腎衰竭",
-            "D": "抑制中樞神經系統"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 59,
-        "text": "59.下列有關amphotericin B的敘述，何者錯誤？",
-        "options": {
-            "A": "是一種殺肝蛭藥",
-            "B": "胃腸道不吸收",
-            "C": "常以5%葡萄糖液稀釋使用",
-            "D": "是一種polyene macrolide"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 60,
-        "text": "60.下列關於唑類（azoles）藥物的敘述，何者錯誤？",
-        "options": {
-            "A": "可治療犬和貓之腎上腺皮質機能亢進症",
-            "B": "抑制麥角固醇在黴菌細胞膜上的合成",
-            "C": "在食物促進膽汁分泌情況下，經口投予吸收良好",
-            "D": "分布窄，存在脂肪組織中，故高量分布於腦組織"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 61,
-        "text": "61.下列何者不屬於水產動物用藥品使用規範中之藥品？",
-        "options": {
-            "A": "doxycycline",
-            "B": "enrofloxacin",
-            "C": "flumequine",
-            "D": "oxolinic acid"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 62,
-        "text": "62.下列何者在動物投予amoxicillin後，無法達到臨床有效的治療濃度？",
-        "options": {
-            "A": "肺臟",
-            "B": "腎臟",
-            "C": "肝臟",
-            "D": "骨頭"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 63,
-        "text": "63.下列何者以肌肉注射方式給予犬貓，一天只要投藥一次即可？",
-        "options": {
-            "A": "cephapirin",
-            "B": "cephalothin",
-            "C": "cefoxitin",
-            "D": "ceftiofur"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 64,
-        "text": "64.下列何者用於治療犬貓histoplasmosis的效果最好？",
-        "options": {
-            "A": "oxacillin",
-            "B": "cephapirin",
-            "C": "rifampin",
-            "D": "aztreonam"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 65,
-        "text": "65.可能會產生光過敏症的抗生素是：",
-        "options": {
-            "A": "lincosamides",
-            "B": "cephalosporins",
-            "C": "tetracyclines",
-            "D": "penicillins"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 66,
-        "text": "66.Erythromycin為何不宜肌肉注射投藥？",
-        "options": {
-            "A": "脂溶性不佳不利吸收",
-            "B": "刺激注射部位造成疼痛",
-            "C": "容易造成過敏性反應",
-            "D": "造成再生不良性貧血"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 67,
-        "text": "67.下列何者是抗病毒藥物zidovudine的作用標的？",
-        "options": {
-            "A": "thymidine kinase",
-            "B": "reverse transcriptase",
-            "C": "DNA polymerase",
-            "D": "neuraminidase"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 68,
-        "text": "68.兔子皮膚檢出鬚毛癬菌，下列何者為最佳治療用藥？",
-        "options": {
-            "A": "itraconazole",
-            "B": "ivermectin",
-            "C": "indomethacin",
-            "D": "isopropamide"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 69,
-        "text": "69.下列何者為眼科抗黴菌局部用藥？",
-        "options": {
-            "A": "nystatin",
-            "B": "deracoxib",
-            "C": "phenylbutazone",
-            "D": "diclofenac"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 70,
-        "text": "70.Levamisole若與下列何者合併使用會增加其毒性？",
-        "options": {
-            "A": "pyrantel",
-            "B": "atropine",
-            "C": "novobiocin",
-            "D": "meloxicam"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 71,
-        "text": "71.下列何者可以驅除羊雙口吸蟲？",
-        "options": {
-            "A": "resorantel",
-            "B": "phenothiazine",
-            "C": "piperazine",
-            "D": "diethylenediamine"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 72,
-        "text": "72.下列何者不具有抗線蟲作用？",
-        "options": {
-            "A": "halofuginone",
-            "B": "netobimin",
-            "C": "albendazole",
-            "D": "dichlorvos"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 73,
-        "text": "73.下列何者為piperazine之最主要藥理特性？",
-        "options": {
-            "A": "致活蛔蟲肌肉γ-胺基丁酸閘門鈉離子通道",
-            "B": "可使蛔蟲肌肉過極化的γ-胺基丁酸受體致效劑",
-            "C": "致活心絲蟲肌肉麩胺酸閘門氯離子通道",
-            "D": "致活心絲蟲肌肉麩胺酸閘門鈉離子通道"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 74,
-        "text": "74.下列何者為decoquinate的藥理作用機制？",
-        "options": {
-            "A": "麻痺蟲體的肌肉，使其飢餓而死",
-            "B": "破壞蟲體的角皮層",
-            "C": "藉由抑制蟲體粒線體的電子傳遞系統終止球蟲滋養體之發育",
-            "D": "結合至具感受性寄生蟲的電壓依賴性鈣離子通道"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 75,
-        "text": "75.下列何者最適合用於已感染球蟲之動物？",
-        "options": {
-            "A": "zoalene",
-            "B": "diclazuril",
-            "C": "clopidol",
-            "D": "decoquinate"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 76,
-        "text": "76.下列何者對牛之恙蟲病有效？",
-        "options": {
-            "A": "nitroxinil",
-            "B": "oxibendazole",
-            "C": "clioxanide",
-            "D": "parvaquone"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 77,
-        "text": "77.α-Naphthyl thiourea造成動物中毒，主要是引起下列何種病變？",
-        "options": {
-            "A": "肝病變",
-            "B": "大葉性肺水腫",
-            "C": "心臟肥大",
-            "D": "靜脈回流受阻"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 78,
-        "text": "78.犬貓warfarin中毒時，下列何者是最好的解毒劑？",
-        "options": {
-            "A": "vitamin K",
-            "B": "heparin",
-            "C": "sodium oxalate",
-            "D": "coumarin"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 79,
-        "text": "79.有關菸鹼中毒的敘述，下列何者錯誤？",
-        "options": {
-            "A": "起初會刺激骨骼肌運動終板的乙醯膽鹼接受體",
-            "B": "臨床症狀和有機磷中毒的症狀相似",
-            "C": "胃內容物有刺鼻的菸草味",
-            "D": "用硫酸阿托平治療有效"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 80,
-        "text": "80.動物被響尾蛇咬傷後，有關其治療的敘述，下列何者錯誤？",
-        "options": {
-            "A": "給予多力價抗毒蛇血清",
-            "B": "發生高體溫或低血壓時應繼續注射多價血清",
-            "C": "被咬處可用EDTA加以浸潤，以防止腫脹與組織壞死",
-            "D": "用冰袋以減輕腫脹"
-        },
-        "image": null,
-        "images": []
-    }
+  {
+    "id": 1,
+    "text": "1.一個pKa值為3.4之弱酸性藥物經口給予由胃（pH值1.4）吸收進入血液（pH值7.4）後，則於 吸收達到穩定平衡時，胃內與血漿中藥物總濃度之比為：",
+    "options": {
+      "A": "1比1",
+      "B": "1比0.01",
+      "C": "1比1000",
+      "D": "1.01比10001"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(D) 1.01比10001</b></p><p>依據 Henderson-Hasselbalch 方程式與離子捕捉（ion trapping）原理，弱酸性藥物滿足 log([離子態 A-]／[非離子態 HA]) ＝ pH － pKa。當達擴散平衡時，可穿透細胞膜的「非離子態 HA」在胃液與血漿兩側濃度相等（設 [HA] ＝ 1）：① 在胃內（pH 1.4）：pH － pKa ＝ 1.4 － 3.4 ＝ -2，故 [A-] ＝ 10^-2 ＝ 0.01，胃內總濃度 ＝ 1 ＋ 0.01 ＝ 1.01；② 在血漿中（pH 7.4）：pH － pKa ＝ 7.4 － 3.4 ＝ +4，故 [A-] ＝ 10^4 ＝ 10000，血漿總濃度 ＝ 1 ＋ 10000 ＝ 10001。因此胃內與血漿總濃度比為 1.01 比 10001。</p><p>(A) 錯：1 比 1 僅為兩側「非離子態（HA）」的平衡濃度比，未計入解離態（A-）。</p><p>(B) 錯：血漿偏鹼性會使弱酸性藥物大量解離而被捕捉於血漿中，血漿總濃度遠高於胃內。</p><p>(C) 錯：計算指數差值（7.4 － 3.4 ＝ 4，即 10^4 ＝ 10000）及加上非離子態基數 1 後應為 1.01 比 10001。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 2,
+    "text": "2.小腸為多數pKa＞3之弱酸性藥物及pKa＜7.8之弱鹼性藥物的主要吸收位置的原因為：",
+    "options": {
+      "A": "具有廣大之黏膜面積",
+      "B": "腸道蠕動的速度快",
+      "C": "藥物不受腸道酵素之影響",
+      "D": "腸道上皮細胞孔隙較大"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(A) 具有廣大之黏膜面積</b></p><p>小腸具備環狀皺摺、大量指狀絨毛（villi）以及上皮細胞刷狀緣微絨毛（microvilli），使其有效吸收黏膜總表面積比胃黏膜大數百倍以上，且絨毛微血管與乳糜管血流量極為充沛。根據 Fick 擴散定律，被動擴散吸收速率與吸收表面積成正比，因此即使弱酸性藥物在胃中非離子化比例較高，絕大多數 pKa＞3 的弱酸與 pKa＜7.8 的弱鹼藥物經口投予後，仍以小腸為最主要的吸收部位。</p><p>(B) 錯：腸道蠕動若過快反而會縮短藥物在小腸的停留接觸時間而減少吸收。</p><p>(C) 錯：小腸管腔與刷狀緣富含消化酶及 CYP3A4 代謝酵素，許多藥物仍會受腸道酵素分解。</p><p>(D) 錯：小腸上皮細胞間具有緊密連接（tight junctions），多數脂溶性與弱酸鹼藥物主要經由跨細胞脂質膜擴散而非大孔隙通過。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 3,
+    "text": "3.給予藥物後血漿濃度-時間曲線中所出現之二次性高峰（secondary peak），其最可能係由以 下那一因素所造成？",
+    "options": {
+      "A": "藥物濃度之重分布",
+      "B": "藥物之腸肝循環再吸收",
+      "C": "肝臟藥物代謝之飽和現象",
+      "D": "腎臟排除之再吸收現象"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(B) 藥物之腸肝循環再吸收</b></p><p>部分藥物在肝臟經第二期結合反應（特別是葡萄糖醛酸結合 glucuronidation）後，隨膽汁排入十二指腸；當流經小腸後段與大腸時，腸道常在菌叢分泌的 β-葡萄糖醛酸酶（β-glucuronidase）會將結合態藥物水解釋回具脂溶性的原型活性藥物，使其再次穿透腸黏膜經肝門靜脈重吸收進入全身血液循環。此「腸肝循環（enterohepatic circulation）」現象常在進食排膽汁後，使血漿濃度－時間曲線出現明顯的二次性高峰（secondary peak）並延長藥物半衰期。</p><p>(A) 錯：重分布（redistribution）會使血漿藥物濃度呈現雙指數快速下降（分布相轉消除相），不會形成二次上升高峰。</p><p>(C) 錯：肝臟代謝酵素飽和（零階次動力學）會使血中濃度下降斜率變緩呈直線，不會先降後升出現二次波峰。</p><p>(D) 錯：腎小管被動再吸收為持續性過程，僅減慢腎廓清率與延長半衰期，不會產生明顯二次血漿濃度高峰。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 4,
+    "text": "4.以下那一公式可以使用以計算藥物之半衰期（t 1/2 ）？",
+    "options": {
+      "A": "CL*C p",
+      "B": "0.693*V d ／CL",
+      "C": "V max ／K m",
+      "D": "AUC oral ／AUC iv"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(B) 0.693*V d ／CL</b></p><p>在一室模式一階次排除動力學中，血漿消除半衰期（t1/2）與排除速率常數（Ke）的關係為 t1/2 ＝ ln(2) ／ Ke ＝ 0.693 ／ Ke；而排除速率常數 Ke 又等於全身廓清率（CL）除以表觀分布容積（Vd），即 Ke ＝ CL ／ Vd。將兩式代入合併即可導出核心公式：t1/2 ＝ 0.693 × Vd ／ CL，顯示半衰期與分布容積成正比、與廓清率成反比。</p><p>(A) 錯：CL × Cp 計算所得為藥物的即時「排除速率（rate of elimination，單位如 mg/hr）」。</p><p>(C) 錯：Vmax ／ Km 為非線性（Michaelis-Menten）動力學在極低濃度（Cp 遠小於 Km）時的近似內在廓清率。</p><p>(D) 錯：同劑量下 AUC_oral ／ AUC_iv 計算所得為口服「絕對生體可利用率（bioavailability, F）」。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 5,
+    "text": "5.單一次靜脈注射給藥後，由時間零至無限大時之曲線下面積，主由以下何者所決定？",
+    "options": {
+      "A": "藥物分布容積",
+      "B": "藥物之半衰期",
+      "C": "給予藥物之劑量",
+      "D": "達高峰濃度所需時間"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(C) 給予藥物之劑量</b></p><p>單次靜脈注射（IV bolus，生體可利用率 F ＝ 1）後，由時間零至無限大的血漿藥物濃度－時間曲線下面積（AUC_0-∞）公式為：AUC ＝ 投予劑量（Dose）÷ 全身血漿廓清率（CL）。因此在廓清率固定之線性藥物動力學條件下，AUC 的大小主要由「給予藥物之劑量（Dose）」與廓清率決定，且與投予劑量成正比。</p><p>(A) 錯：若廓清率（CL）不變，單純改變分布容積（Vd）會同時改變初始濃度與半衰期並互相抵銷，不會改變總 AUC（AUC ＝ Dose / CL 與 Vd 獨立無關）。</p><p>(B) 錯：半衰期同時受 Vd 與 CL 影響，無法單獨作為決定 AUC 大小的獨立主因。</p><p>(D) 錯：靜脈注射瞬間即達最高血中濃度（Tmax ＝ 0）；即使血管外給藥，吸收快慢（Tmax）亦不改變總 AUC 面積。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 6,
+    "text": "6.以公式：藥物廓清率*穩定態血漿藥物濃度，所得到之結果為以下何種藥物參數？",
+    "options": {
+      "A": "藥物之投藥速率",
+      "B": "藥物生體可利用率",
+      "C": "藥物之半衰期",
+      "D": "腎臟濾過速率"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(A) 藥物之投藥速率</b></p><p>當以恆速靜脈輸注或固定間隔重複投藥達到「穩定狀態（steady state）」時，單位時間內進入體循環的藥物速率（rate in，即有效投藥速率 dosing rate）恰等於單位時間內體內排除藥物的速率（rate out）。由於穩定態排除速率 ＝ 藥物廓清率（CL）× 穩定態血漿藥物濃度（Css），因此「CL × Css」計算所得即為維持該穩定態濃度所需的「藥物投藥速率（如 mg/hr，若為口服則再除以生體可利用率 F）」。</p><p>(B) 錯：生體可利用率（F）為無單位比例，由 AUC 比值計算，非 CL × Css。</p><p>(C) 錯：半衰期公式為 0.693 × Vd ／ CL，單位為時間。</p><p>(D) 錯：腎絲球濾過速率（GFR）為腎功能生理指標（以 inulin 或 creatinine 廓清率測定），單位為體積／時間，而 CL × Css 單位為質量／時間。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 7,
+    "text": "7.當心衰竭之狗投予強心劑之後，其評估標準定在心跳次數下降為每分鐘140次以下之動物數 量，則其評估屬於下列那一型式之反應？",
+    "options": {
+      "A": "biphasic dose-response",
+      "B": "graded dose-response",
+      "C": "quantal dose-response",
+      "D": "step dose-response"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(C) quantal dose-response</b></p><p>劑量－反應關係分為兩大類：當在群體動物中設定一個明確的「全或無（all-or-none）」判定門檻（例如本題設定「心跳次數下降至每分鐘 140 次以下」為有效反應，未達標為無效），並統計在各劑量下「出現該反應的動物個體數量或百分比」時，稱為「計數型／全或無劑量反應（quantal dose-response）」，可用於求算群體的 ED50、TD50 與 LD50。</p><p>(A) 錯：雙相劑量反應（biphasic dose-response）指低劑量與高劑量產生相反方向的生理效應（如興奮轉抑制）。</p><p>(B) 錯：漸進型／定量型劑量反應（graded dose-response）是在單一個體或離體組織中，連續測量反應強度隨劑量遞增的變化幅度（如心跳下降幾次），而非計算達標動物頭數。</p><p>(D) 錯：藥理學標準分類並無 step dose-response 此一正式劑量反應曲線類型。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 8,
+    "text": "8.肝臟對藥物的第二期生物轉換（phase II biotransformation）反應又稱為下列何種反應？",
+    "options": {
+      "A": "氧化反應（oxidation）",
+      "B": "還原反應（reduction）",
+      "C": "接合反應（conjugation）",
+      "D": "水解反應（hydrolysis）"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(C) 接合反應（conjugation）</b></p><p>肝臟藥物生物轉換分為兩期：第一期（Phase I）主要透過氧化、還原或水解暴露出或引入極性官能基（如 -OH、-NH2、-COOH）；第二期（Phase II）生物轉換則又稱為「接合反應／結合反應（conjugation）」，由各類轉移酶催化將藥物或第一期代謝物與內源性高極性小分子（如葡萄糖醛酸 glucuronic acid、硫酸根 sulfate、乙醯基、甘胺酸、麩胱甘肽等）共價結合，大幅提高水溶性以利腎臟尿液或膽汁排泄（注意貓缺乏部分葡萄糖醛酸轉移酶 UGT）。</p><p>(A) 錯：氧化反應（oxidation）屬於第一期（Phase I）生物轉換反應。</p><p>(B) 錯：還原反應（reduction）屬於第一期（Phase I）生物轉換反應。</p><p>(D) 錯：水解反應（hydrolysis）屬於第一期（Phase I）生物轉換反應。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 9,
+    "text": "9.下列何者是動物體內最多數的受體類型？",
+    "options": {
+      "A": "配位體驅動式離子通道型（ligand-gated ion channels）的受體",
+      "B": "改變GTP-接合蛋白（GTP-binding proteins）活性的受體",
+      "C": "激酶所連接的受體（kinase-linked receptors）",
+      "D": "細胞內的受體（intracellular receptors）"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(B) 改變GTP-接合蛋白（GTP-binding proteins）活性的受體</b></p><p>改變 GTP-接合蛋白活性的受體即「G 蛋白偶合受體（G protein-coupled receptors, GPCRs，具七次穿膜結構）」。GPCRs 是哺乳動物基因組中數量最龐大的膜受體超家族（在脊椎動物中超過 800～1,000 種以上），涵蓋自主神經（毒蕈鹼 M、腎上腺素 α/β）、多巴胺、血清素（除 5-HT3 外）、組織胺、類鴉片、前列腺素及多數胜肽荷爾蒙受體，亦是目前臨床藥物作用標的中占比最高（約 35% 以上）的受體類型。</p><p>(A) 錯：配位體驅動式離子通道受體（如 nAChR、GABAA、NMDA）反應最快（毫秒級），但受體家族成員數量遠少於 GPCRs。</p><p>(C) 錯：激酶連接受體（如胰島素、生長因子、細胞激素受體）數量少於 GPCRs 超家族。</p><p>(D) 錯：細胞內核受體（如類固醇、甲狀腺素、維生素 D 受體）在哺乳動物僅約 48 種左右，數量最少。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 10,
+    "text": "10.已知作用機制相同的藥物，藥物甲的半有效劑量（ED 50 ）是藥物乙的二倍，則甲、乙的效價 （potency）何者較高？",
+    "options": {
+      "A": "甲",
+      "B": "乙",
+      "C": "二者相同",
+      "D": "效價與ED 50 無關"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(B) 乙</b></p><p>藥物的「效價強度（potency）」是指產生特定強度藥理反應（通常以半數有效劑量 ED50 或半數有效濃度 EC50 為指標）所需的藥物劑量大小。所需之 ED50 數值「愈小」，代表只需更少的藥量即可達到相同效果，其效價（potency）就「愈高」。題幹指出藥物甲的 ED50 是藥物乙的 2 倍（即乙只需甲一半的劑量即可達半數有效反應），故藥物乙的效價較高。</p><p>(A) 錯：藥物甲需要兩倍劑量才能達到與乙相同的半數反應，故甲的效價較低（僅乙的一半）。</p><p>(C) 錯：兩者 ED50 相差兩倍，效價並不相同（最大有效性 efficacy 才可能相同）。</p><p>(D) 錯：ED50（或 EC50）正是定量比較同機制藥物效價（potency）的核心標準指標（與 ED50 成反比）。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 11,
+    "text": "11.下列何者是藥物治療指數（therapeutic index）的正確表示方法？",
+    "options": {
+      "A": "ED 99 ／LD 1",
+      "B": "LD 1 ／ED 99",
+      "C": "ED 50 ／LD 50",
+      "D": "LD 50 ／ED 50"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(D) LD 50 ／ED 50</b></p><p>藥物治療指數（therapeutic index, TI）在動物毒理與藥理實驗中的標準定義為「半數致死劑量（median lethal dose, LD50）與半數有效劑量（median effective dose, ED50）之比值」，即 TI ＝ LD50 ／ ED50（在人體臨床試驗則以半數中毒劑量 TD50 ／ ED50 表示）。此比值愈大，代表產生療效與導致死亡的劑量距離愈遠，藥物愈安全。</p><p>(A) 錯：分子與分母顛倒，且 ED99 與 LD1 並非治療指數的定義。</p><p>(B) 錯：LD1 ／ ED99 稱為「確定安全係數（certain safety factor）」或「標準安全範圍」，比治療指數更嚴謹考量劑量反應曲線斜率，但並非治療指數（TI）的公式。</p><p>(C) 錯：ED50 ／ LD50 將分子與分母倒置；安全性愈高時比值應大於 1 且愈大愈安全。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 12,
+    "text": "12.下列藥物，何者單獨使用時通常無法達成手術之麻醉效果？",
+    "options": {
+      "A": "halothane",
+      "B": "isoflurane",
+      "C": "sevoflurane",
+      "D": "nitrous oxide"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(D) nitrous oxide</b></p><p>氧化亞氮（nitrous oxide, N2O，笑氣）雖然血液溶解度極低、誘導迅速且具良好輔助止痛作用，但其麻醉效價極低，在犬、貓、馬等動物的最小肺泡濃度（MAC）高達 180%～220%（人類亦超過 104%）。在常壓（1 大氣壓）且必須維持至少 20%～30% 氧氣分壓以避免致命低血氧的前提下，單獨使用 N2O 絕對無法達到 1 MAC 的外科手術麻醉深度，僅能作為搭配其他強效吸入麻醉劑的第二氣體輔助劑。</p><p>(A) 錯：halothane 效價強（犬 MAC 約 0.87%），單獨配合氧氣即可輕易達成深淺自如的外科手術麻醉。</p><p>(B) 錯：isoflurane 效價強（犬 MAC 約 1.28%），單獨配合氧氣即可達成完整手術麻醉。</p><p>(C) 錯：sevoflurane 誘導平順且效價足夠（犬 MAC 約 2.1%～2.3%），單獨配合氧氣即可達成外科手術麻醉。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 13,
+    "text": "13.高劑量之atropine對心臟血管系統之主要影響為：",
+    "options": {
+      "A": "心輸出量減少",
+      "B": "血壓下降",
+      "C": "抑制心肌收縮力",
+      "D": "心跳加快"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(D) 心跳加快</b></p><p>Atropine 為競爭性毒蕈鹼型乙醯膽鹼受體（muscarinic receptor）拮抗劑。在臨床治療或高劑量下，atropine 會完全阻斷心臟竇房結（SA node）與房室結（AV node）突觸後的 M2 毒蕈鹼受體，解除迷走神經（副交感神經）對心臟的日常煞車抑制張力，並加速房室傳導，因此對心血管系統最主要且顯著的影響為「心跳加快（心搏過速，tachycardia）」（註：極低劑量時才會因阻斷突觸前 M1 自體受體造成短暫反射性心跳減慢）。</p><p>(A) 錯：心跳加快消除迷走性心搏過緩時，心輸出量通常維持正常或增加，而非減少。</p><p>(B) 錯：多數阻力血管床缺乏副交感神經支配，高劑量 atropine 不會降低血壓（甚至因心跳加快維持或略升血壓，僅中毒時出現皮膚微血管擴張潮紅）。</p><p>(C) 錯：心室肌幾乎不受迷走神經支配，atropine 不會抑制心肌收縮力。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 14,
+    "text": "14.下列有關巴比妥酸鹽類之敘述，何者正確？",
+    "options": {
+      "A": "酸化尿液可有效的促進巴比妥酸鹽類及其代謝產物的排出",
+      "B": "pentobarbital常用於小動物之剖腹產手術",
+      "C": "低劑量長效巴比妥酸鹽類即可鬆弛胸及腹部肌肉",
+      "D": "超短效巴比妥酸鹽類作用期短主要是因重分布"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(D) 超短效巴比妥酸鹽類作用期短主要是因重分布</b></p><p>超短效硫代巴比妥酸鹽（如 thiopental、thiamylal）脂溶性極高，單次靜脈注射後數十秒內即大量進入高血流量的腦組織產生麻醉；隨後在 5～15 分鐘內，藥物順著濃度梯度迅速由腦部轉移至骨骼肌與脂肪組織，使腦內濃度降至麻醉閾值以下而甦醒，此現象稱為「重分布（redistribution）」。事實上其肝臟代謝極慢，若重複追加注射使周邊組織飽和，甦醒就會大幅延長。</p><p>(A) 錯：巴比妥酸鹽屬於「弱酸性藥物」，必須以碳酸氫鈉「鹼化尿液」才能增加其在腎小管內的解離度、減少再吸收並促進排出（酸化尿液反而促進再吸收加重中毒）。</p><p>(B) 錯：pentobarbital 極易穿透胎盤並嚴重抑制胎兒呼吸中樞（新生仔畜肝代謝極差易致死），嚴禁用於小動物剖腹產手術。</p><p>(C) 錯：巴比妥酸鹽本身骨骼肌鬆弛作用較差，低劑量長效巴比妥（如 phenobarbital）僅具鎮靜抗癲癇作用，唯有深層全身麻醉劑量才能鬆弛胸腹肌肉。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 15,
+    "text": "15.下列何者屬於植物鹼（alkaloids）？",
+    "options": {
+      "A": "methadone",
+      "B": "morphine",
+      "C": "xylazine",
+      "D": "naloxone"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(B) morphine</b></p><p>植物鹼（生物鹼，alkaloids）是指天然存在於植物體內、具生理活性的含氮鹼性有機化合物。Morphine（嗎啡）是直接由罌粟（<i>Papaver somniferum</i>）未成熟蒴果乳汁（鴉片 opium）中分離純化出的天然菲類（phenanthrene）「鴉片植物生物鹼」（天然鴉片生物鹼尚包含 codeine、thebaine、papaverine）。</p><p>(A) 錯：methadone 為完全「人工化學合成」的類鴉片 μ 受體致效劑，非天然植物萃取生物鹼。</p><p>(C) 錯：xylazine 為完全人工化學合成的噻嗪類 α2-腎上腺素受體致效劑，非植物鹼。</p><p>(D) 錯：naloxone 為經化學結構修飾（由 thebaine 或 oxymorphone 衍生）的「半合成」類鴉片拮抗劑，並非天然植物鹼。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 16,
+    "text": "16.鋼瓶的顏色（美規）常為辨識瓶內氣體的重要依據之一，請問於下列配對中，何者錯誤？",
+    "options": {
+      "A": "oxygen－綠色",
+      "B": "nitrous oxide－白色",
+      "C": "carbon dioxide－灰色",
+      "D": "helium－棕色"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(B) nitrous oxide－白色</b></p><p>在美國標準（美規，USP / CGA 標準）醫療氣體鋼瓶顏色辨識規範中，氧化亞氮（nitrous oxide, N2O，笑氣）的鋼瓶標準顏色為「藍色（blue）」（不論美規或國際 ISO 標準，N2O 皆為藍色；而「白色」則是國際 ISO 標準的氧氣鋼瓶顏色），因此 (B) 配對為白色屬於錯誤敘述。</p><p>(A) 對：美規標準中，醫療用氧氣（oxygen, O2）鋼瓶顏色為「綠色（green）」。</p><p>(C) 對：美規（及國際）標準中，二氧化碳（carbon dioxide, CO2）鋼瓶顏色為「灰色（gray）」。</p><p>(D) 對：美規（及國際）標準中，氦氣（helium, He）鋼瓶顏色為「棕色（brown）」。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 17,
+    "text": "17.下列何藥品因麻醉劑量與半致死劑量接近，而非良好的注射性麻醉劑？",
+    "options": {
+      "A": "pentobarbital",
+      "B": "propofol",
+      "C": "etomidate",
+      "D": "chloral hydrate"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(D) chloral hydrate</b></p><p>水合氯醛（chloral hydrate）為古老的鎮靜催眠藥（在體內由醇脫氫酶還原為活性物 trichloroethanol），過去曾用於馬、牛等大動物保定。然而其本身缺乏止痛作用，且治療指數極窄——若單獨提高劑量以達外科手術全身麻醉深度，其「外科麻醉有效劑量與抑制延腦呼吸中樞及心肌收縮力的半致死劑量（LD50）極為接近」，極易造成呼吸麻痺與心血管衰竭死亡，且血管外漏會引起嚴重組織壞死，故並非良好的單獨注射性麻醉劑（僅低劑量或與硫酸鎂、pentobarbital 複方輔助鎮靜）。</p><p>(A) 錯：pentobarbital 曾為標準實驗動物與小動物短效巴比妥全身麻醉劑，安全範圍雖需注意但優於單用 chloral hydrate 外科麻醉。</p><p>(B) 錯：propofol 代謝迅速、甦醒平順且無蓄積性，為目前小動物臨床最優良廣泛使用的短效靜脈誘導／維持麻醉劑。</p><p>(C) 錯：etomidate 治療指數高（心血管與呼吸抑制極微），安全範圍寬，特別適合高風險心臟病患畜誘導麻醉。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 18,
+    "text": "18.下列抗心律不整藥，何者對心臟傳導性變化不大，能減少動作電位的時程 ，但 QRS 波和 QT 間隔卻不變？",
+    "options": {
+      "A": "quinidine",
+      "B": "atenolol",
+      "C": "lidocaine",
+      "D": "amiodarone"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(C) lidocaine</b></p><p>Lidocaine 屬於 Vaughan-Williams 第 IB 類（Class IB）鈉離子通道阻斷抗心律不整藥。它高度偏好結合於「不活化態（inactivated state）」及缺血去極化的心室肌鈉通道，且在舒張期解離極為迅速；因此在正常竇性心律與正常心肌組織中，它對正常房室與心室傳導速度影響極小，且能促進第 3 期復極化而「縮短動作電位時程（APD）」，故在心電圖上「正常的 QRS 波寬度與 QT 間隔幾乎維持不變」，是治療犬隻急性心室心律不整（如 VPCs、心室頻脈）的首選靜脈藥物。</p><p>(A) 錯：quinidine 為第 IA 類抗心律不整藥，解離中速並阻斷鉀通道，會減慢傳導且「延長」APD、使 QRS 波變寬與 QT 間隔延長。</p><p>(B) 錯：atenolol 為第 II 類選擇性 β1 阻斷劑，主要減慢竇房結心率並顯著減慢房室結傳導（延長 PR 間隔），不縮短心室 APD。</p><p>(D) 錯：amiodarone 主要為第 III 類鉀通道阻斷劑，會顯著「延長」動作電位時程（APD）與有效不應期，使 QT 間隔明顯延長。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 19,
+    "text": "19.Aspirin能抑制血小板凝集的作用機制是：",
+    "options": {
+      "A": "抑制platelet activating factor的合成",
+      "B": "抑制prostacyclin的釋出",
+      "C": "抑制thromboxane A 2 的合成",
+      "D": "抑制leukotriene的產生"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(C) 抑制thromboxane A 2 的合成</b></p><p>Aspirin（乙醯水楊酸）能將乙醯基（acetyl group）共價轉移至環氧合酶（COX-1 與 COX-2）活性位點的絲胺酸殘基上，造成「不可逆性乙醯化抑制」。由於成熟的血小板沒有細胞核，無法重新合成新的 COX-1 酵素，低劑量 aspirin 即可在血小板整個生命週期（約 7～10 天）內持續阻斷花生四烯酸轉化為強效促血小板凝集與血管收縮物質「血栓素 A2（thromboxane A2, TXA2）」，從而達到長效抗血小板凝集、預防動脈血栓的作用。</p><p>(A) 錯：血小板活化因子（PAF）是由膜磷脂經磷脂酶 A2 與乙醯轉移酶合成的醚磷脂，不受 aspirin 抑制 COX 的直接阻斷。</p><p>(B) 錯：前列環素（prostacyclin, PGI2，由血管內皮細胞合成）的作用是「抑制」血小板凝集與擴張血管；高劑量 aspirin 若同時抑制內皮 PGI2 反而會削弱抗血栓效益（故臨床抗血栓須用極低劑量）。</p><p>(D) 錯：白三烯素（leukotrienes）經由 5-lipoxygenase（5-LOX）合成，aspirin 不會抑制 5-LOX（甚至可能使花生四烯酸分流增加白三烯素）。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 20,
+    "text": "20.下列有關recombinant tissue plasminogen activator的敘述中，何者錯誤？",
+    "options": {
+      "A": "可用於治療心肌梗塞",
+      "B": "對於循環血液中的plasminogen親和性特別高",
+      "C": "能使已與fibrin結合之plasminogen活化",
+      "D": "能分解fibrin使thrombus溶解"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(B) 對於循環血液中的plasminogen親和性特別高</b></p><p>重組組織胞漿素原活化劑（recombinant tissue plasminogen activator, rt-PA，如 alteplase）屬於「纖維蛋白選擇性（fibrin-selective）」血栓溶解劑。其最大藥理特點在於：它對「游離於循環血液中的胞漿素原（plasminogen）親和性極低」，但對「已經結合在血栓纖維蛋白（fibrin）網上的 plasminogen 親和性極高（活性提升數百倍）」；藉此能將血栓溶解作用侷限於血栓局部，減少全身性纖維蛋白原分解與大出血風險，故 (B) 敘述恰與事實相反，為錯誤選項。</p><p>(A) 對：rt-PA 在人醫廣泛用於急性心肌梗塞與缺血性腦中風急救，小動物亦曾嘗試用於貓主動脈血栓栓塞症（ATE）溶栓。</p><p>(C) 對：rt-PA 與血栓上的 fibrin 結合後構型改變，能高效切割並活化已結合於 fibrin 上的 plasminogen 轉變為胞漿素（plasmin）。</p><p>(D) 對：生成的活性 plasmin 為絲胺酸蛋白酶，能直接水解血栓骨架中的 fibrin 纖維網，使血栓（thrombus）溶解再通。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 21,
+    "text": "21.可用於減輕犬隻草酸鈣性膀胱結石症狀的利尿劑是：",
+    "options": {
+      "A": "triamterene",
+      "B": "furosemide",
+      "C": "hydrochlorothiazide",
+      "D": "spironolactone"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(C) hydrochlorothiazide</b></p><p>Hydrochlorothiazide 為 thiazide 類利尿劑，抑制遠端腎小管前端管腔膜的 Na+-Cl- 共同運輸蛋白（NCC）。與環利尿劑相反，thiazide 類會降低遠端腎小管上皮細胞內鈉濃度，促進基底側膜 Na+/Ca2+ 交換器將鈣離子運回血液，並連帶增強近端腎小管鈣與水鈉的被動再吸收，從而「顯著促進腎小管對鈣離子的再吸收、減少尿鈣排泄量（降低高尿鈣症 hypercalciuria）」。因此臨床上可用於預防及減輕犬隻復發性「草酸鈣（calcium oxalate）尿路／膀胱結石」。</p><p>(A) 錯：triamterene 為集尿管保鉀利尿劑，無顯著降低尿鈣作用，且本身可能析出形成藥物性尿結石，禁用於尿結石患犬。</p><p>(B) 錯：furosemide（環利尿劑）會廢除亨利氏環管腔正電位，大幅「增加尿中鈣離子排泄（促進排鈣）」，反而會惡化草酸鈣結石形成！</p><p>(D) 錯：spironolactone 為醛固酮拮抗保鉀利尿劑，不具 thiazide 類特有的遠端腎小管強效降尿鈣防治草酸鈣結石作用。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 22,
+    "text": "22.下列何者的作用機制為抑制血小板thromboxane A 2 合成？",
+    "options": {
+      "A": "sulfinpyrazone",
+      "B": "aspirin",
+      "C": "clopidogrel",
+      "D": "dipyrimadole"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(B) aspirin</b></p><p>Aspirin 透過不可逆性乙醯化並抑制血小板內的環氧合酶-1（COX-1），阻斷花生四烯酸轉變為前列腺素 H2 及下游的「血栓素 A2（thromboxane A2, TXA2）」，使血小板在整個存活期內皆無法合成 TXA2，為最經典的 TXA2 合成抑制型抗血小板藥物。</p><p>(A) 錯：sulfinpyrazone 主要臨床分類為促進尿酸排泄的抗痛風藥（uricosuric agent，抑制腎小管尿酸再吸收），雖兼具極微弱可逆性抗血小板作用，但標準抑制血小板 TXA2 合成的代表抗血小板藥為不可逆抑制之 aspirin。</p><p>(C) 錯：clopidogrel 為噻吩并吡啶類前驅藥，作用機制是不可逆阻斷血小板膜上的「ADP 受體（P2Y12 受體）」，並非抑制 TXA2 合成。</p><p>(D) 錯：dipyridamole 的作用機制為抑制血小板磷酸二酯酶（PDE）以提高細胞內 cAMP/cGMP，並抑制紅血球與內皮細胞回收腺苷（adenosine），非直接抑制 COX-1。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 23,
+    "text": "23.下列何者能與aldosterone拮抗？",
+    "options": {
+      "A": "furosemide",
+      "B": "mannitol",
+      "C": "spironolactone",
+      "D": "chlorothiazide"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(C) spironolactone</b></p><p>Spironolactone 為人工合成的類固醇內酯化合物，化學結構與內源性鹽皮質素「醛固酮（aldosterone）」極為相似，能在遠端腎小管後端與集尿管主細胞（以及心肌與血管纖維母細胞）細胞質內，專一性「競爭拮抗醛固酮受體（mineralocorticoid receptor）」，阻斷醛固酮促進鈉水滯留、排鉀及誘發心肌血管纖維化重塑的作用，廣泛用於犬鬱血性心衰竭與肝硬化腹水之輔助治療。</p><p>(A) 錯：furosemide 直接抑制亨利氏環上行粗支 NKCC2 運輸蛋白，不拮抗醛固酮受體（長期使用反而會活化 RAAS 使血中醛固酮升高）。</p><p>(B) 錯：mannitol 為滲透壓性利尿劑，在腎小管管腔內藉由物理滲透壓阻止水分再吸收，不作用於荷爾蒙受體。</p><p>(D) 錯：chlorothiazide 直接抑制遠端腎小管前端 Na+-Cl- 共同運輸蛋白，與醛固酮受體無拮抗關係。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 24,
+    "text": "24.Digitalis中毒時，下列敘述何者錯誤？",
+    "options": {
+      "A": "心肌細胞內鉀含量減少",
+      "B": "有心室心律不整的症狀發生",
+      "C": "房室節（AV node）傳導減慢",
+      "D": "給予thiazide利尿劑可減少毒性"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(D) 給予thiazide利尿劑可減少毒性</b></p><p>毛地黃強心配醣體（digitalis，如 digoxin）與血漿中的鉀離子（K+）會互相競爭心肌細胞膜上 Na+/K+-ATPase 的結合位點。由於 thiazide 類利尿劑（及環利尿劑）會促進遠端腎小管排鉀而引起「低血鉀症（hypokalemia）」，當血鉀降低時，對 digitalis 的競爭抑制減弱，會使更多 digitalis 緊密結合並抑制 Na+/K+-ATPase，大幅「加重並誘發嚴重的毛地黃中毒與致命心律不整」，絕非減少毒性，故 (D) 敘述錯誤（中毒且低血鉀時反而應審慎補充鉀離子或用 lidocaine 控制心室心律不整）。</p><p>(A) 對：digitalis 中毒過度抑制 Na+/K+-ATPase，阻止細胞外 K+ 泵入心肌細胞內，導致心肌細胞內鉀含量顯著減少、靜止膜電位去極化偏正。</p><p>(B) 對：細胞內鈣離子超載會引發延遲後去極化（DADs）與異位節律點自律性亢進，常出現心室早期收縮（VPCs）、雙聯律甚至心室顫動等心室心律不整。</p><p>(C) 對：digitalis 強烈興奮迷走神經並抑制房室結傳導，中毒時會使房室結（AV node）傳導顯著減慢，引起第一、二度甚至完全房室傳導阻滯。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 25,
+    "text": "25.下列何者是胃腸促動劑cisapride引起藥理作用的受體？",
+    "options": {
+      "A": "H 1",
+      "B": "H 2",
+      "C": "5-HT 4",
+      "D": "M 2"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(C) 5-HT 4</b></p><p>Cisapride 為苯甲醯胺類（benzamide）全胃腸道促動劑（prokinetic agent）。其主要藥理機轉為選擇性活化胃腸壁肌間神經叢（myenteric plexus）膽鹼能運動神經元突觸前的「血清素第 4 型受體（5-HT4 receptor，為 Gs 蛋白偶合受體）」，促進神經末梢釋放乙醯膽鹼（ACh），進而刺激從食道下括約肌、胃、小腸一直到結腸平滑肌的協調性推進蠕動。獸醫臨床特別常用於治療貓巨結腸症（megacolon）便秘、胃輕癱及兔胃腸停滯（因在人類阻斷心臟 hERG 鉀通道致長 QT 心律不整已下市，獸醫以調劑藥使用）。</p><p>(A) 錯：組織胺 H1 受體與過敏及平滑肌收縮相關，非 cisapride 的促胃腸蠕動標靶受體。</p><p>(B) 錯：組織胺 H2 受體主要位於胃壁細胞調控胃酸分泌，與 cisapride 作用無關。</p><p>(D) 錯：cisapride 並非直接作用於平滑肌 M2/M3 毒蕈鹼受體的擬膽鹼致效劑（如 bethanechol），而是經由活化神經元 5-HT4 受體間接促進生理性 ACh 釋出。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 26,
+    "text": "26.下列何者對多巴胺（dopamine）和血清素（serotonin）受體皆有作用？",
+    "options": {
+      "A": "cisapride",
+      "B": "droperidol",
+      "C": "metoclopramide",
+      "D": "ondansetron"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(C) metoclopramide</b></p><p>Metoclopramide 為兼具中樞止吐與上消化道促蠕動雙重作用的常用藥物，其獨特之處在於同時對「多巴胺（dopamine）受體」與「血清素（serotonin, 5-HT）受體」皆有顯著藥理活性：① 拮抗延腦化學受體觸動區（CTZ）與胃腸道的「多巴胺 D2 受體」（產生中樞止吐並解除多巴胺對胃蠕動的抑制）；② 致效腸肌神經叢的「5-HT4 受體」（促進乙醯膽鹼釋放以加速胃排空與十二指腸蠕動）；③ 在較高劑量下亦能拮抗中樞與迷走神經末梢的「5-HT3 受體」（增強抗化療嘔吐效果）。</p><p>(A) 錯：cisapride 為純促胃腸蠕動劑（致效 5-HT4 受體），完全不具拮抗多巴胺 D2 受體的活性（故無中樞止吐作用亦無錐體外路副作用）。</p><p>(B) 錯：droperidol 為 butyrophenone 類強效多巴胺 D2 受體拮抗劑（精神安定與止吐），對血清素 5-HT4/5-HT3 無主要促動雙重活性。</p><p>(D) 錯：ondansetron 為高選擇性「5-HT3 血清素受體拮抗劑」（強效止吐藥），對多巴胺受體幾乎無親和力。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 27,
+    "text": "27.蘆薈所含anthraquinone成分的作用屬於下列那一類？",
+    "options": {
+      "A": "潤滑性（emollient）瀉藥",
+      "B": "刺激性（irritant）瀉藥",
+      "C": "容積性（bulk）排便劑",
+      "D": "高滲透壓性（hyperosmotic）瀉藥"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(B) 刺激性（irritant）瀉藥</b></p><p>蘆薈（aloe）、番瀉葉（senna）、鼠李皮（cascara sagrada）與大黃等植物瀉藥皆含有蔥醌配醣體（anthraquinone glycosides）。口服後在小腸不易吸收，到達結腸後被大腸細菌水解還原為具活性的蔥酚（anthrones / anthraquinones），能直接刺激結腸黏膜與肌間神經叢（Auerbach's plexus）誘發強烈推進蠕動，並抑制結腸上皮 Na+/K+-ATPase 以促進水分與電解質向腸腔分泌，故在分類上屬於「刺激性／接觸性瀉藥（irritant / stimulant cathartics）」。</p><p>(A) 錯：潤滑性／糞便軟化瀉藥（emollient / lubricant laxatives）代表為礦物油（mineral oil，石蠟油）與介面活性劑 docusate。</p><p>(C) 錯：容積性排便劑（bulk-forming laxatives）為不可消化的親水性植物纖維多醣，如洋車前子（psyllium）、甲基纖維素與麩皮。</p><p>(D) 錯：高滲透壓性瀉藥（hyperosmotic cathartics）代表為硫酸鎂、氫氧化鎂、磷酸鈉、lactulose 及聚乙二醇（PEG）。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 28,
+    "text": "28.下列何者必須在酸性（如胃液）的環境下才能發揮作用？",
+    "options": {
+      "A": "cimetidine",
+      "B": "cisapride",
+      "C": "misoprostol",
+      "D": "sucralfate"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(D) sucralfate</b></p><p>Sucralfate（硫糖鋁）是由蔗糖八硫酸酯（sucrose octasulfate）與氫氧化鋁組成的局部胃腸黏膜保護劑。它「必須在酸性胃液環境（pH＜4）下」才會解離出鋁離子並發生交聯聚合，轉變為帶有強負電荷的黏稠膠狀糊化物，藉靜電引力緊密結合於潰瘍病灶表面帶正電荷的壞死滲出蛋白質（如白蛋白、纖維蛋白原）上，形成維持約 6 小時的物理保護屏障隔絕胃酸、胃蛋白酶與膽汁侵蝕。因此臨床若需同時給予制酸劑、H2 阻斷劑或 PPIs，應將 sucralfate 先行空腹投予並間隔至少 30～60 分鐘。</p><p>(A) 錯：cimetidine 為經腸道吸收進入全身血液後阻斷胃壁細胞基底側 H2 受體的藥物，不依賴胃腔強酸聚合作用。</p><p>(B) 錯：cisapride 經腸道吸收作用於腸神經叢 5-HT4 受體促蠕動，無須胃酸活化。</p><p>(C) 錯：misoprostol 為合成 PGE1 類似物，直接作用於胃壁與黏膜上皮前列腺素受體，不須酸性環境聚合活化。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 29,
+    "text": "29.下列何者常和kaolin合併使用，以治療下痢？",
+    "options": {
+      "A": "pectin",
+      "B": "penicillin G",
+      "C": "prednisolone",
+      "D": "promethazine"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(A) pectin</b></p><p>高嶺土（kaolin，水合矽酸鋁礦物黏土吸附劑）在獸醫與人醫臨床上最常與「果膠（pectin，由柑橘果皮或蘋果萃取之聚半乳糖醛酸水溶性植物多醣）」組合成經典複方止瀉懸浮液（俗稱高克痢 Kaopectate）。Kaolin 負責物理性吸附腸腔內細菌毒素、刺激物與游離水分，而 pectin 則能在腸黏膜表面形成舒緩保護膠膜、螯合重金屬／刺激物，並可作為大腸有益菌發酵受質維持黏膜健康，兩者協同改善急性非特異性下痢的糞便成形度。</p><p>(B) 錯：penicillin G 口服易遭胃酸破壞，不會與 kaolin 配成標準止瀉複方（且 kaolin 會吸附同服抗生素阻礙吸收）。</p><p>(C) 錯：prednisolone 為全身性抗發炎／免疫抑制糖皮質素，不與 kaolin 製成口服吸附止瀉複方，且會被 kaolin 吸附影響吸收。</p><p>(D) 錯：promethazine 為 phenothiazine 類 H1 抗組織胺與止吐鎮靜藥，並非與 kaolin 搭配的標準腸道保護止瀉成分。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 30,
+    "text": "30.下列何者是動物體合成DNA所必須的維他命？",
+    "options": {
+      "A": "維他命B 1 和C",
+      "B": "維他命B 6 和D",
+      "C": "維他命D和葉酸",
+      "D": "維他命B 12 和葉酸"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(D) 維他命B 12 和葉酸</b></p><p>葉酸（folic acid，在體內轉為四氫葉酸 THF）是一碳單位（one-carbon unit）轉移的關鍵載體，為合成胸苷酸（dTMP，DNA 特有嘧啶核苷酸）與嘌呤（purines）所必需；而維他命 B12（cobalamin）則是甲硫胺酸合成酶的輔酶，負責將 N5-甲基四氫葉酸脫甲基以再生游離四氫葉酸（缺乏 B12 會造成「葉酸陷阱 folate trap」）。因此「維他命 B12 和葉酸」兩者皆是動物體快速分裂細胞（如骨髓紅血球前驅細胞與腸上皮細胞）合成 DNA 所不可或缺的維他命，缺乏時會導致巨母紅血球性／大球性貧血。</p><p>(A) 錯：維他命 B1 為脫羧酶輔酶（糖類能量代謝），維他命 C 參與膠原蛋白羥化與抗氧化，非直接合成 DNA 核苷酸之核心輔酶對。</p><p>(B) 錯：維他命 B6 主要參與胺基酸轉胺作用，維他命 D 調節鈣磷吸收與骨代謝。</p><p>(C) 錯：葉酸雖為合成 DNA 所必需，但維他命 D 主要調控鈣磷恆定與基因分化，非 DNA 核苷酸生合成必需輔酶。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 31,
+    "text": "31.患犬長期經口投予抗生素，最有可能導致缺乏下列何種維他命？",
+    "options": {
+      "A": "維他命A",
+      "B": "維他命D",
+      "C": "維他命E",
+      "D": "維他命K"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(D) 維他命K</b></p><p>動物體內的維他命 K 來源有二：一是食物中的葉綠醌（phylloquinone，維他命 K1），二是由腸道正常共生細菌大量合成並供宿主吸收的甲萘醌（menaquinones，維他命 K2）。當患犬長期經口投予廣效性抗生素（如磺胺劑、四環素類、廣效頭孢菌素等）時，會大量殺滅並抑制腸道內負責合成維他命 K2 的常在菌叢（某些含 NMTT 側鏈頭孢菌素亦直接抑制維他命 K 環氧化物還原酶），若同時食慾不佳攝取不足，最容易導致「維他命 K 缺乏」而引發凝血因子 II、VII、IX、X 活性不足的出血傾向。</p><p>(A) 錯：維他命 A 必須由飲食（動物肝臟或胡蘿蔔素）攝取且肝臟儲存量豐富，非由腸道細菌合成供給。</p><p>(B) 錯：犬貓維他命 D 主要仰賴飲食攝取（犬貓皮膚紫外線合成效率極低），腸道菌叢不合成維他命 D。</p><p>(C) 錯：維他命 E 完全來自飲食植物油與飼料添加，與腸道常在菌叢受抗生素抑制無關。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 32,
+    "text": "32.在肝臟中被代謝為3-methylxanthine與caffeine的氣管擴張藥是：",
+    "options": {
+      "A": "albuterol",
+      "B": "theophylline",
+      "C": "terbutaline",
+      "D": "ipratropium"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(B) theophylline</b></p><p>Theophylline（茶鹼，化學名 1,3-dimethylxanthine）為甲基黃嘌呤類支氣管擴張劑。進入體內後約 85%～90% 在肝臟經微粒體細胞色素 P450（主要為 CYP1A2）進行生物轉換，包括 N-去甲基化生成仍具部分支氣管擴張活性的「3-甲基黃嘌呤（3-methylxanthine）」及 1,3-二甲基尿酸，同時亦可經 N-7 甲基化生成具中樞興奮與支氣管擴張活性的「咖啡因（caffeine，即 1,3,7-trimethylxanthine，在新生幼畜體內此轉換特別明顯）」。</p><p>(A) 錯：albuterol（salbutamol）為兒茶酚胺衍生之選擇性 β2-腎上腺素受體致效劑，主要經硫酸結合代謝排出，不含黃嘌呤結構。</p><p>(C) 錯：terbutaline 為間苯二酚類選擇性 β2-腎上腺素受體致效劑，主要以硫酸結合態排出，不會代謝為甲基黃嘌呤或咖啡因。</p><p>(D) 錯：ipratropium 為阿托品之四級銨鹽吸入型抗膽鹼支氣管擴張劑，全身吸收極少，不生成黃嘌呤代謝物。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 33,
+    "text": "33.下列何者具有血管擴張作用，可用於降低犬肺因性高血壓所引起的呼吸道疾病？",
+    "options": {
+      "A": "sildenafil",
+      "B": "sucralfate",
+      "C": "cromolyn",
+      "D": "diphenhydramine"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(A) sildenafil</b></p><p>肺血管床的內皮細胞會釋出一氧化氮（NO）活化平滑肌鳥苷酸環化酶生成 cGMP 使肺動脈舒張，而肺血管平滑肌內高度表現「第 5 型磷酸二酯酶（phosphodiesterase type 5, PDE5）」專門分解 cGMP。Sildenafil（威而鋼）為高選擇性 PDE5 抑制劑，能阻止肺動脈平滑肌內 cGMP 被降解，產生顯著且相對專一的「肺動脈血管擴張作用」，有效降低肺動脈收縮壓與右心室後負荷而不易造成嚴重全身性低血壓，是目前治療犬隻肺動脈高血壓（pulmonary hypertension，如心絲蟲病或慢性退化性瓣膜病／慢性呼吸道病繼發）的一線首選藥物。</p><p>(B) 錯：sucralfate 為口服不吸收的局部胃腸潰瘍黏膜保護劑，無任何血管擴張作用。</p><p>(C) 錯：cromolyn 為吸入或局部使用的肥大細胞穩定劑，無擴張肺動脈降低肺高壓之作用。</p><p>(D) 錯：diphenhydramine 為第一代 H1 抗組織胺，用於抗過敏與止吐鎮靜，無法治療肺動脈高血壓。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 34,
+    "text": "34.Zafirlukast主要拮抗下列何者，用於治療炎症呼吸道疾病？",
+    "options": {
+      "A": "leukotrienes",
+      "B": "N-acetylcysteine",
+      "C": "cyclooxygenase",
+      "D": "serotonin"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(A) leukotrienes</b></p><p>Zafirlukast（以及同類的 montelukast）屬於選擇性、競爭性「半胱胺醯白三烯素第 1 型受體（cysteinyl leukotriene receptor 1, CysLT1）拮抗劑」。它能阻斷發炎過敏細胞釋出的白三烯素（leukotrienes，包括 LTC4、LTD4、LTE4）與氣道平滑肌及微血管上 CysLT1 受體的結合，從而抑制白三烯素引發的強烈支氣管痙攣、黏液過度分泌、微血管通透性增加與嗜酸性球浸潤，臨床用於輔助治療慢性炎症性呼吸道疾病（如貓氣喘與犬嗜酸性支氣管肺炎）。</p><p>(B) 錯：N-acetylcysteine 為含游離硫醇基（-SH）的化痰劑（打斷黏液雙硫鍵）及 acetaminophen 中毒解毒劑，並非內源性發炎介質受體標靶。</p><p>(C) 錯：抑制環氧合酶（cyclooxygenase, COX）是非類固醇消炎藥（NSAIDs）的作用機轉，zafirlukast 作用於 5-LOX 路徑下游的白三烯素受體。</p><p>(D) 錯：拮抗血清素（serotonin）以減輕貓實驗性氣喘支氣管收縮的藥物為 cyproheptadine，而非 zafirlukast。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 35,
+    "text": "35.下列何者是類鴉片的衍生物，雖沒有類鴉片受體的致效活性，但可以作為止咳劑？",
+    "options": {
+      "A": "dextromethorphan",
+      "B": "hydromorphone",
+      "C": "ipratropium",
+      "D": "codeine"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(A) dextromethorphan</b></p><p>Dextromethorphan（右美沙芬）是嗎啡喃類鴉片（levorphanol）的右旋光學異構物（d-isomer）。與左旋體不同，dextromethorphan 對傳統類鴉片受體（μ、κ、δ）幾乎「完全不具致效活性」，因此沒有止痛、呼吸抑制、便秘或成癮性（受管制藥品限制少）；但它能作用於延腦咳嗽中樞（透過結合 sigma-1 受體及非競爭性拮抗 NMDA 麩胺酸受體）以提高咳嗽閾值，發揮中樞性「止咳劑（antitussive）」效果（註：在犬隻口服生體可利用率低且半衰期短，止咳效力遜於 hydrocodone 或 butorphanol）。</p><p>(B) 錯：hydromorphone 為強效純「μ-類鴉片受體完全致效劑」，主要用於中重度止痛與麻醉前給藥。</p><p>(C) 錯：ipratropium 為阿托品衍生的四級銨鹽抗毒蕈鹼支氣管擴張劑，並非類鴉片衍生物，亦非中樞止咳劑。</p><p>(D) 錯：codeine（甲基嗎啡）為天然鴉片生物鹼，本身及代謝出的 morphine「具有 μ-類鴉片受體致效活性」（兼具止痛、中樞止咳、鎮靜與便秘作用）。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 36,
+    "text": "36.下列何種藥物是由乳薊草（milk thistle）所萃取的一種活性物質，能清除自由基而有益於肝 病的治療？",
+    "options": {
+      "A": "colchicine",
+      "B": "silymarin",
+      "C": "metronidazole",
+      "D": "ursodiol"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(B) silymarin</b></p><p>水飛薊素（silymarin，主要活性黃酮木酚素成分為水飛薊賓 silibinin / silybin）是由菊科植物「乳薊草／水飛薊（milk thistle，學名 <i>Silybum marianum</i>）」種子所萃取出的天然保肝活性複合物。它具有強大的「清除自由基與抑制肝細胞膜脂質過氧化」抗氧化能力、能提升肝細胞內穀胱甘肽（GSH）含量、抑制 Kupffer 細胞發炎細胞激素與肝星狀細胞纖維化，並刺激核醣體 RNA 聚合酶 I 促進受損肝細胞再生（亦能阻斷毒鵝膏蕈毒素進入肝細胞），廣泛與 SAMe 併用治療犬貓急慢性肝炎與中毒性肝病。</p><p>(A) 錯：colchicine（秋水仙素）萃取自秋水仙植物（<i>Colchicum autumnale</i>），透過結合微管蛋白抑制膠原蛋白分泌與抗肝纖維化，非乳薊草萃取物。</p><p>(C) 錯：metronidazole 為化學合成硝基咪唑類抗厭氧菌／抗梨形鞭毛蟲藥（在肝腦病變用於減少腸道產氨菌），非植物保肝萃取物。</p><p>(D) 錯：ursodiol（熊去氧膽酸，UDCA）為親水性次級膽汁酸，用於利膽、置換毒性疏水膽汁酸與保護膽管上皮，並非乳薊草萃取物。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 37,
+    "text": "37.當羊缺乏下列何種物質時，會引起運動失調或搖擺病，有脊髓脫鞘作用及小腦壞死的症狀？",
+    "options": {
+      "A": "copper",
+      "B": "zinc",
+      "C": "selenium",
+      "D": "glutamine"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(A) copper</b></p><p>當懷孕母綿羊或山羊攝取飼糧中缺乏「銅（copper, Cu）」（或牧草中鉬 molybdenum 與硫含量過高，在瘤胃內與銅形成不溶性硫代鉬酸銅阻礙銅吸收）時，胎兒與初生羔羊會因依賴銅離子的「細胞色素 c 氧化酶（cytochrome c oxidase）」活性嚴重不足，無法合成中樞神經髓鞘磷脂質，導致大腦白質空洞壞死、小腦發育不全壞死與脊髓白質脫髓鞘（demyelination）。臨床上羔羊出現後軀共濟失調、步態搖晃不穩與麻痺，稱為「地方性運動失調（enzootic ataxia）」或「搖擺病（swayback）」。</p><p>(B) 錯：缺鋅（zinc）主要引起皮膚角化不全症（parakeratosis）、脫毛、傷口癒合不良與免疫下降，不會造成羔羊脫髓鞘搖擺病。</p><p>(C) 錯：羔羊缺乏硒（selenium）與維生素 E 會引起骨骼肌與心肌變性壞死的「白肌病（white muscle disease）」，病變在肌肉而非中樞神經脫髓鞘。</p><p>(D) 錯：麩醯胺酸（glutamine）為體內可自行合成的非必需胺基酸（腸上皮能量來源），並無羊隻缺乏致脊髓脫髓鞘搖擺病之病症。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 38,
+    "text": "38.下列何種藥物無法用以治療組織胺所引起之鼻炎？",
+    "options": {
+      "A": "terbutaline",
+      "B": "hydroxyzine",
+      "C": "chlorpheniramine",
+      "D": "dimenhydrinate"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(A) terbutaline</b></p><p>過敏性鼻炎主要由肥大細胞釋出組織胺作用於鼻黏膜微血管與感覺神經上的「組織胺 H1 受體」，引起鼻黏膜血管擴張充血、微血管通透性增加（流鼻水、鼻塞水腫）與搔癢打噴嚏。Terbutaline 為選擇性「β2-腎上腺素受體致效劑」，主要作用為鬆弛下呼吸道支氣管平滑肌（治療氣喘或支氣管痙攣），既不能拮抗組織胺 H1 受體，亦無 α1 收縮鼻黏膜充血血管的作用，因此無法用以治療組織胺所引起之鼻炎。</p><p>(B) 對：hydroxyzine 為哌嗪類第一代強效 H1 組織胺受體拮抗劑（體內亦代謝為 cetirizine），可有效阻斷組織胺引起的過敏性鼻炎與皮膚搔癢。</p><p>(C) 對：chlorpheniramine 為烷基胺類第一代 H1 組織胺受體拮抗劑，是犬貓臨床最常用於緩解組織胺過敏性鼻炎與上呼吸道過敏流涕的藥物。</p><p>(D) 對：dimenhydrinate 為 diphenhydramine 與 8-chlorotheophylline 的結合鹽，具備完整的第一代 H1 組織胺受體拮抗活性，可拮抗組織胺引起的鼻炎（臨床亦常用於防動暈嘔吐）。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 39,
+    "text": "39.下列何種藥物較少有便秘的副作用？",
+    "options": {
+      "A": "aluminum hydroxide",
+      "B": "calcium carbonate",
+      "C": "magnesium hydroxide",
+      "D": "bismuth subcarbonate"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(C) magnesium hydroxide</b></p><p>氫氧化鎂（magnesium hydroxide, Mg(OH)2，乳劑俗稱鎂乳 Milk of Magnesia）為口服局部制酸劑與鹽類輕瀉劑。它在胃中與鹽酸中和生成氯化鎂，進入小腸後轉為難吸收的碳酸鎂與重碳酸鎂；由於鎂離子在腸道吸收率很低，會將大量水分藉滲透壓滯留於腸腔並刺激膽囊收縮素（CCK）釋放促進腸蠕動，因此其常見副作用反而是「滲透壓性下痢（腹瀉）」，極少有便秘副作用（臨床上常將易腹瀉的氫氧化鎂與易便秘的氫氧化鋁配成複方制酸劑以抵銷彼此腸道副作用）。</p><p>(A) 錯：氫氧化鋁（aluminum hydroxide）的鋁離子會抑制腸道平滑肌收縮並具收斂作用，「便秘」是其最典型的常見副作用。</p><p>(B) 錯：碳酸鈣（calcium carbonate）的鈣離子在腸道會降低平滑肌興奮性並形成硬糞，常引起便秘副作用。</p><p>(D) 錯：次碳酸鉍（bismuth subcarbonate）為鉍鹽類黏膜收斂保護與止瀉劑，具收斂止瀉特性，易造成糞便乾硬便秘（並使糞便呈黑灰色）。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 40,
+    "text": "40.下列何種維他命為抗壞血病因子？",
+    "options": {
+      "A": "thiamine",
+      "B": "riboflavin",
+      "C": "ascorbic acid",
+      "D": "pyridoxine"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(C) ascorbic acid</b></p><p>抗壞血酸（ascorbic acid，即維他命 C）之英文名稱即源自「抗壞血病因子（antiscorbutic factor）」。它是脯胺醯與離胺醯羥化酶（prolyl and lysyl hydroxylases）合成穩定膠原蛋白三股螺旋結構所必需的還原性輔因子。多數哺乳動物（如犬、貓、牛、馬、豬、鼠）可在肝臟由葡萄糖自行合成維他命 C，但人類、非人靈長類、天竺鼠（guinea pigs）與果蝠因缺乏「L-古洛糖酸內酯氧化酶（L-gulonolactone oxidase）」，若飼糧缺乏維他命 C 便會發生膠原蛋白缺陷、牙齦出血、骨膜下與關節出血的「壞血病（scurvy）」。</p><p>(A) 錯：thiamine（維他命 B1）為抗神經炎／抗腳氣病（beriberi）因子，缺乏在動物會引起多發性神經炎或大腦皮質壞死症。</p><p>(B) 錯：riboflavin（維他命 B2）為 FAD/FMN 輔酶前驅物，缺乏在雞引起捲趾麻痺症（curled-toe paralysis）及口角皮膚炎。</p><p>(D) 錯：pyridoxine（維他命 B6）為轉胺酶輔酶 PLP 前驅物，缺乏會引起小球性低色素性貧血、皮膚炎與癲癇痙攣。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 41,
+    "text": "41.下列何者的抗雄性激素作用最強？",
+    "options": {
+      "A": "cimetidine",
+      "B": "ranitidine",
+      "C": "nizatidine",
+      "D": "famotidine"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(A) cimetidine</b></p><p>在組織胺 H2 受體拮抗劑中，cimetidine 因具有咪唑環結構，不僅強效抑制肝微粒體 CYP450（減少雌激素代謝），還能直接與雙氫睪固酮（DHT）競爭結合靶組織細胞內的「雄性激素受體（androgen receptor）」，因此具有四者中最強的「抗雄性激素（antiandrogenic）作用」（高劑量長期使用於人類可能引起男性女乳症與性功能障礙，動物亦可能減少攝護腺體積）。</p><p>(B) 錯：ranitidine 為呋喃環結構，對雄性素受體幾乎無親和力，抗雄性激素副作用極罕見。</p><p>(C) 錯：nizatidine 為噻唑環結構，完全不具結合雄性素受體的抗雄性激素作用。</p><p>(D) 錯：famotidine 同為噻唑環結構，不與雄性素受體結合，亦不抑制性荷爾蒙肝代謝。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 42,
+    "text": "42.關於altrenogest之藥理作用，下列何者正確？",
+    "options": {
+      "A": "增加經estrogens作用後之腺體的生長",
+      "B": "縮短發情週期之黃體期",
+      "C": "增加子宮肌層對oxytocin之敏感性，促進懷孕時子宮之收縮",
+      "D": "減少食慾及增加身體的活性"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(A) 增加經estrogens作用後之腺體的生長</b></p><p>Altrenogest（商品名 Regu-Mate）為口服有效的人工合成助孕素（progestin，黃體素類似物），臨床廣泛用於母馬與女豬的發情同期化、抑制發情表現及維持早期懷孕。其生理與藥理作用與天然黃體素（progesterone）相同：在「先前已經動情素（estrogens）致敏增生的子宮內膜」上，能進一步促進子宮內膜腺體分枝生長與分泌子宮乳（為胚胎著床做準備）。</p><p>(B) 錯：altrenogest 模擬外源性黃體素負迴饋抑制 GnRH 與促性腺激素（LH/FSH），相當於人工延長黃體期以壓抑發情，並非縮短黃體期。</p><p>(C) 錯：助孕素的作用是穩定子宮平滑肌膜電位、「降低」子宮肌層對催產素（oxytocin）的敏感性以防止子宮收縮流產（動情素才會增加對 oxytocin 敏感性）。</p><p>(D) 錯：助孕素通常會使母畜性情趨於安靜溫馴（減少發情躁動）並促進食慾與合成代謝，而非減少食慾或增加活動力。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 43,
+    "text": "43.下列何者為作用最強之維他命D 3 代謝產物，具有較快速之開始作用時間及較短之血漿半衰 期？",
+    "options": {
+      "A": "calcitriol",
+      "B": "dihydrotachysterol",
+      "C": "calcium gluconate",
+      "D": "calcium borogluconate"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(A) calcitriol</b></p><p>維他命 D3（cholecalciferol）需先在肝臟經 25-羥化酶轉為 calcifediol（25-OH-D3），再於腎臟近端腎小管經 1α-羥化酶轉化為最終生物活性最強的荷爾蒙型態「calcitriol（1,25-dihydroxycholecalciferol，骨化三醇）」。因為 calcitriol 不需再經肝腎酵素活化即可直接結合核內維他命 D 受體促進腸道鈣磷吸收，故「效價最強、開始作用時間最快（約 1～4 天）」，且「血漿與生物半衰期最短（僅約數小時，停藥後數日內血鈣即回降）」，一旦發生醫源性高血鈣中毒最易快速調控恢復，為犬貓副甲狀腺功能低下症與腎性次發性副甲狀腺亢進的首選用藥。</p><p>(B) 錯：dihydrotachysterol 需經肝臟 25-羥化活化，效價低於 calcitriol，起始作用較慢且停藥後作用持續較久（約 1～2 週）。</p><p>(C) 錯：calcium gluconate（葡萄糖酸鈣）為直接補充鈣離子的鈣鹽製劑，並非維他命 D3 的代謝產物。</p><p>(D) 錯：calcium borogluconate（硼酸葡萄糖酸鈣）為大動物乳熱症靜脈注射補鈣製劑，非維他命 D3 代謝物。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 44,
+    "text": "44.下列何者是H 1 -抗組織胺最常見的副作用？",
+    "options": {
+      "A": "咳嗽",
+      "B": "鎮靜作用",
+      "C": "抑制氧化酵素",
+      "D": "下痢"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(B) 鎮靜作用</b></p><p>中樞神經系統中的組織胺能神經元（經由下視丘結節乳頭核釋放組織胺作用於大腦皮質 H1 受體）負責維持清醒、警覺與覺醒狀態。獸醫臨床常用的傳統第一代 H1-抗組織胺（如 diphenhydramine、chlorpheniramine、hydroxyzine）脂溶性高，極易穿透血腦障壁（BBB）阻斷中樞 H1 受體，因此「中樞神經抑制／嗜睡鎮靜作用（sedation）」是此類藥物最常見的副作用（偶見高劑量中毒或馬貓反常中樞興奮）。</p><p>(A) 錯：H1 抗組織胺具抗膽鹼乾燥呼吸道分泌物作用（部分甚至輔助鎮咳），咳嗽並非其副作用。</p><p>(C) 錯：顯著抑制肝微粒體 CYP450 氧化酵素是 H2 抗組織胺「cimetidine」的副作用，而非 H1 抗組織胺的共同常見副作用。</p><p>(D) 錯：第一代 H1 抗組織胺多兼具抗毒蕈鹼（抗膽鹼）活性，反而傾向減緩腸蠕動與造成口乾便秘，較少引起下痢。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 45,
+    "text": "45.關於ketanserin的敘述，下列何者錯誤？",
+    "options": {
+      "A": "處理ergovaline引起的嚴重血管收縮",
+      "B": "具有β-腎上腺素性阻斷活性",
+      "C": "降低血壓",
+      "D": "降低青光眼的眼內壓"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(B) 具有β-腎上腺素性阻斷活性</b></p><p>Ketanserin 為高選擇性的「血清素 5-HT2A 受體拮抗劑」，同時兼具明顯的「α1-腎上腺素受體阻斷活性（α1-adrenergic blocking activity）」及弱 H1 阻斷活性，但「並不具有 β-腎上腺素受體阻斷活性」，因此 (B) 敘述錯誤。</p><p>(A) 對：麥角生物鹼 ergovaline（高羊茅草中毒毒素）會強烈致效血管 5-HT2 與 α1 受體引起嚴重末梢血管收縮壞死，ketanserin 可有效拮抗並緩解此血管痙攣。</p><p>(C) 對：ketanserin 藉由雙重阻斷血管平滑肌上的 5-HT2A 受體與 α1-腎上腺素受體，使周邊阻力血管擴張並抑制血小板凝集，具有顯著降低血壓的作用。</p><p>(D) 對：局部或全身給予 ketanserin 可減少房水生成並增加葡萄膜鞏膜房水流出，能降低青光眼之眼內壓。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 46,
+    "text": "46.下列何者可用於犬隻良性前列腺肥大（benign prostatic hypertrophy）的治療？",
+    "options": {
+      "A": "finasteride",
+      "B": "stanozolol",
+      "C": "altrenogest",
+      "D": "amitraz"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(A) finasteride</b></p><p>犬隻良性前列腺（攝護腺）肥大（benign prostatic hypertrophy / hyperplasia, BPH）主要受雙氫睪固酮（5α-dihydrotestosterone, DHT）刺激腺體增生所致。Finasteride 為競爭性「5α-還原酶（5α-reductase）抑制劑」，能專一阻斷睪固酮在前列腺內轉化為強效的 DHT，使肥大的前列腺體積在數週至數月內顯著縮小並消除血尿／排便困難症狀，且保留正常血中睪固酮濃度而不損害種公犬配種繁殖能力。</p><p>(B) 錯：stanozolol 為合成同化性雄性素類固醇，會加重前列腺增生，不可用於治療 BPH。</p><p>(C) 錯：altrenogest 為主要用於母馬與母豬調控發情週期的合成助孕素，並非犬 BPH 標準治療藥。</p><p>(D) 錯：amitraz 為甲脒類外寄生蟲殺蟎／殺壁蝨劑（兼具 α2 致效毒性），與前列腺肥大治療無關。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 47,
+    "text": "47.下列對自泌素（autacoids）的敘述，何者正確？",
+    "options": {
+      "A": "組織胺（histamine）屬多胜肽類（polypeptides）",
+      "B": "血清素（serotonin）屬於脂質衍生類（lipid-derivatives）",
+      "C": "高血壓素（angiotensin）屬生物胺類（biogenic amines）",
+      "D": "前列腺素（prostaglandins）屬於脂質衍生類（lipid-derivatives）"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(D) 前列腺素（prostaglandins）屬於脂質衍生類（lipid-derivatives）</b></p><p>自泌素（autacoids，局部荷爾蒙）依化學結構主要分為三大類：① 生物胺類（biogenic amines）：包括組織胺（histamine）與血清素（serotonin, 5-HT）；② 內源性多胜肽類（polypeptides）：包括高血壓素／血管收縮素（angiotensin）、緩激肽（bradykinin）、P 物質等；③ 「脂質衍生類（lipid-derivatives，類二十碳烷酸 eicosanoids 及血小板活化因子 PAF）」：由細胞膜磷脂質釋出花生四烯酸合成，包括「前列腺素（prostaglandins）」、血栓素（thromboxanes）與白三烯素（leukotrienes）。故僅 (D) 分類完全正確。</p><p>(A) 錯：組織胺是由組胺酸（histidine）脫羧基形成的低分子量「生物胺類（biogenic amine）」，並非多胜肽類。</p><p>(B) 錯：血清素（5-hydroxytryptamine）是由色胺酸（tryptophan）羥化及脫羧形成的「生物胺類」，並非脂質衍生類。</p><p>(C) 錯：高血壓素（如 angiotensin II 為八胜肽）是由胺基酸串聯而成的「多胜肽類（polypeptide）」，並非生物胺類。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 48,
+    "text": "48.下列何者常被用於治療牛卵巢囊腫併發之慕雄狂？",
+    "options": {
+      "A": "STH",
+      "B": "TSH",
+      "C": "LH",
+      "D": "ADH"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(C) LH</b></p><p>乳牛濾泡性卵巢囊腫（follicular ovarian cysts）主要因下視丘－腦下垂體排卵前「黃體生成素（luteinizing hormone, LH）」高峰釋放不足，導致成熟濾泡無法排卵而持續變大並分泌動情素，臨床常引發持續發情、爬跨吼叫的「慕雄狂（nymphomania）」。治療首選為注射具有「LH 活性」的製劑（如腦下垂體萃取 LH、人類絨毛膜性腺激素 hCG，或注射 GnRH 刺激腦下垂體釋放內源性 LH），促使囊腫濾泡壁黃體化（luteinization）轉變為分泌黃體素的黃體組織，隨後再配合 PGF2α 溶解黃體以恢復正常發情週期。</p><p>(A) 錯：STH（somatotropic hormone，即生長激素 GH）用於促進生長與泌乳，無法使卵巢囊腫排卵或黃體化。</p><p>(B) 錯：TSH（促甲狀腺素）專一刺激甲狀腺分泌 T3/T4，對卵巢濾泡囊腫無作用。</p><p>(D) 錯：ADH（抗利尿激素，vasopressin）促進腎集尿管水分再吸收與血管收縮，與卵巢囊腫治療無關。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 49,
+    "text": "49.Glucocorticoids的臨床應用中，何者的建議劑量最大？",
+    "options": {
+      "A": "抗炎症反應",
+      "B": "免疫抑制",
+      "C": "抗過敏",
+      "D": "荷爾蒙補充療法"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(B) 免疫抑制</b></p><p>糖皮質類固醇（glucocorticoids，以犬貓最常用的 prednisolone 為例）依不同臨床適應症所需的每日建議劑量由小至大依序為：① 生理性荷爾蒙補充療法（Addison's disease）：劑量最小，約 0.1～0.2 mg/kg/day；② 抗過敏與抗炎症反應（皮膚過敏、氣喘、關節炎）：中等劑量，約 0.5～1.0 mg/kg/day；③ 「免疫抑制療法（immunosuppression，如自體免疫性溶血性貧血 IMHA、免疫介導性血小板減少症 ITP、天疱瘡）」：需要壓抑巨噬細胞 Fc 受體吞噬功能與淋巴球增殖細胞激素表現，建議劑量最大，高達 2.0～4.0 mg/kg/day。</p><p>(A) 錯：抗炎症劑量（約 0.5～1 mg/kg/day）僅為免疫抑制劑量的四分之一至二分之一。</p><p>(C) 錯：抗過敏止癢劑量與抗發炎劑量相當（約 0.5～1 mg/kg/day），小於自體免疫疾病所需的免疫抑制劑量。</p><p>(D) 錯：荷爾蒙補充療法僅需補足日常基礎生理分泌量（約 0.1～0.2 mg/kg/day），為四者中建議劑量最小者。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 50,
+    "text": "50.下列何者具有抑制細菌生合成葉酸的作用？",
+    "options": {
+      "A": "salicylic acid",
+      "B": "sulbactam",
+      "C": "sulfadiazine",
+      "D": "sucralfate"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(C) sulfadiazine</b></p><p>多數細菌無法直接利用外源性葉酸，必須以對胺基苯甲酸（para-aminobenzoic acid, PABA）、蝶啶與麩胺酸自行生合成葉酸。Sulfadiazine（磺胺嘧啶）屬於磺胺類抗菌劑（sulfonamides），其化學結構與 PABA 高度相似，能「競爭性抑制細菌的二氫蝶酸合成酶（dihydropteroate synthase）」，阻斷 PABA 併入合成二氫葉酸的第一步驟，進而抑制細菌葉酸與核酸（DNA/RNA）生合成（臨床常與抑制下一步二氫葉酸還原酶的 trimethoprim 複方併用產生協同殺菌作用）。</p><p>(A) 錯：salicylic acid（水楊酸）為解熱鎮痛消炎及外用角質溶解劑，不具抑制細菌葉酸合成之抗菌用途。</p><p>(B) 錯：sulbactam 為不可逆性 β-內醯胺酶抑制劑（常與 ampicillin 併用保護其不被水解），不抑制葉酸生合成。</p><p>(D) 錯：sucralfate 為胃十二指腸潰瘍局部黏膜保護劑，無任何抗菌或抑制葉酸合成作用。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 51,
+    "text": "51.下列何者具有殺病毒的效力？",
+    "options": {
+      "A": "0.4%鹽酸",
+      "B": "5%四級銨鹽",
+      "C": "10%氫氧化鈉",
+      "D": "75%乙醇"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(A/B/C/D) 一律給分</b></p><p>本題考選部公布 (A)、(B)、(C)、(D) 一律給分。原因在於四種消毒劑對特定或廣泛病毒皆具備殺病毒（virucidal）效力：① <b>(A) 0.4% 鹽酸</b>提供強酸低 pH 環境，能有效去活化對酸敏感的病毒（如口蹄疫病毒 FMDV 在 pH＜6 即迅速解體失活）；② <b>(B) 5% 四級銨鹽</b>為陽離子介面活性劑，能破壞所有「具封套（enveloped）病毒」的脂質外膜使其失去感染力；③ <b>(C) 10% 氫氧化鈉（強鹼）</b>具極強皂化與蛋白質核酸變性能力，對有封套及多數無封套頑強病毒均有強效殺滅力（畜牧場防疫常用 2%～5%）；④ <b>(D) 75% 乙醇</b>可溶解脂質封套並使病毒衣殼蛋白變性，對各類具封套病毒及部分親水性病毒具良好殺滅效力。故四選項均給分。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 52,
+    "text": "52.下列何者不適合用於治療厭氧菌感染？",
+    "options": {
+      "A": "lincomycin",
+      "B": "metronidazole",
+      "C": "florfenicol",
+      "D": "ketoconazole"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(D) ketoconazole</b></p><p>Ketoconazole 屬於咪唑類（imidazole）「抗黴菌藥物（antifungal agent）」，其作用機制是抑制真菌細胞色素 P450 14α-去甲基酶以阻斷黴菌細胞膜麥角固醇合成（高劑量亦抑制哺乳動物腎上腺與性腺類固醇合成）；原核細菌細胞膜不含麥角固醇，因此 ketoconazole 對所有細菌（包含厭氧菌）均完全無效，絕對不適合用於治療厭氧菌感染。</p><p>(A) 對：lincomycin（及 clindamycin）屬於林可醯胺類抗生素，對多數革蘭氏陽性與陰性厭氧菌（如 <i>Bacteroides</i>、<i>Fusobacterium</i>、梭狀桿菌）具優異抗菌活性。</p><p>(B) 對：metronidazole 在絕對厭氧菌細胞內經鐵氧還蛋白還原生成自由基打斷細菌 DNA，是臨床治療厭氧菌（特別是 <i>Bacteroides fragilis</i> 與梭狀桿菌）的殺菌性首選藥。</p><p>(C) 對：florfenicol（氯黴素類衍生物）脂溶性高、組織穿透力極強，對絕大多數革蘭氏陽性與陰性厭氧菌皆具廣效抗菌效力。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 53,
+    "text": "53.下列何者不是imipenem常見不良反應？",
+    "options": {
+      "A": "下痢",
+      "B": "痙攣",
+      "C": "搔癢症",
+      "D": "聽力喪失"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(D) 聽力喪失</b></p><p>Imipenem 屬於碳青黴烯類（carbapenems）超廣效殺菌性 β-內醯胺抗生素（臨床均與腎脫氫胜肽酶抑制劑 cilastatin 等量複方靜脈或皮下注射）。其不良反應與其他 β-內醯胺類相似並具一定中樞刺激性，但「完全不具內耳耳蝸毛細胞毒性」，因此「聽力喪失（耳毒性 ototoxicity）」並非 imipenem 的不良反應（聽力喪失是氨基配醣體類如 gentamicin 或高劑量環利尿劑 furosemide 的典型毒性）。</p><p>(A) 對：廣效抑制腸道正常菌叢或注射後胃腸刺激，常引起嘔吐、噁心與下痢（diarrhea）等胃腸道不良反應。</p><p>(B) 對：imipenem 及其代謝物可穿透血腦障壁拮抗中樞 GABAA 受體抑制性傳導，特別在腎功能不全或原有腦病變患畜，高劑量易誘發肌陣攣或癲癇痙攣（seizures）。</p><p>(C) 對：作為 β-內醯胺類藥物（且與青黴素具部分交叉過敏性），常見皮膚紅疹、蕁麻疹與搔癢症（pruritus）等過敏反應。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 54,
+    "text": "54.下列何者不是gentamicin常見之不良反應？",
+    "options": {
+      "A": "神經肌肉阻斷（neuromuscular blockade）",
+      "B": "耳毒性（ototoxicity）",
+      "C": "蛋白尿（proteinuria）",
+      "D": "貧血（anemia）"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(D) 貧血（anemia）</b></p><p>Gentamicin 為典型氨基配醣體類（aminoglycoside）殺菌性抗生素，其著名的三大劑量／療程相關不良反應為「腎毒性（nephrotoxicity）」、「耳毒性（ototoxicity）」與「神經肌肉阻斷（neuromuscular blockade）」。Gentamicin 不會抑制骨髓紅血球造血幹細胞，也不會造成溶血，因此「貧血（anemia）」並非 gentamicin 的常見不良反應（骨髓造血抑制致貧血主要是氯黴素 chloramphenicol、磺胺劑或抗癌藥物的副作用）。</p><p>(A) 對：高劑量快速給藥（尤其併用全身麻醉劑或肌鬆劑、低血鈣時）會抑制運動神經末梢鈣離子內流與乙醯膽鹼釋放，造成神經肌肉阻斷與呼吸肌麻痺。</p><p>(B) 對：藥物蓄積於內耳外淋巴液會不可逆破壞前庭與耳蝸感覺毛細胞，引起平衡失調（貓尤敏感）及聽力喪失之耳毒性。</p><p>(C) 對：藥物經腎絲球濾過後蓄積於近端腎小管上皮溶酶體造成小管壞死，早期典型尿檢異常即為「蛋白尿（proteinuria）」、圓柱尿（casts）與尿液濃縮能力下降。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 55,
+    "text": "55.下列何者常添加於豬飼料中用於治療梭菌腸炎（clostridial enteritis）？",
+    "options": {
+      "A": "bacitracin",
+      "B": "tiamulin",
+      "C": "vancomycin",
+      "D": "amprolium"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(A/B) 均給分</b></p><p>本題考選部公布 (A)、(B) 均給分：① <b>(A) bacitracin</b>（如枯草桿菌素鋅或亞甲基雙水楊酸枯草桿菌素 BMD）經口幾乎不吸收，能在腸腔維持高濃度殺滅革蘭氏陽性厭氧梭狀桿菌（<i>Clostridium perfringens</i>），是傳統最經典核准添加於豬與家禽飼料防治壞死性／梭菌性腸炎（clostridial enteritis）的多胜肽抗生素；② <b>(B) tiamulin</b> 為核准添加於豬飼料的截短側耳素類抗生素，除了主治豬赤痢與迴腸炎外，對豬腸道革蘭氏陽性厭氧梭狀桿菌亦具抗菌抑制活性，故兩者均予給分。</p><p>(C) 錯：vancomycin（萬古黴素）為人醫對抗抗藥性革蘭氏陽性菌（MRSA）的最後防線糖肽類藥物，嚴格禁止添加於產食豬隻飼料中。</p><p>(D) 錯：amprolium 為抗球蟲劑（維生素 B1 拮抗劑），對細菌性梭菌腸炎毫無抗菌效力。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 56,
+    "text": "56.下列何者可用於治療立克次體的感染？",
+    "options": {
+      "A": "cefazolin",
+      "B": "doxycycline",
+      "C": "gentamicin",
+      "D": "methicillin"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(B) doxycycline</b></p><p>立克次體（Rickettsia，以及近緣的艾利希體 <i>Ehrlichia</i>、無形體 <i>Anaplasma</i>）屬於絕對細胞內寄生菌（obligate intracellular bacteria），藥物必須具備高脂溶性以穿透宿主真核細胞膜才能發揮療效。Doxycycline 為高親脂性長效四環素類抗生素，能輕易進入宿主白血球與血管內皮細胞內，可逆性結合立克次體的 30S 核醣體抑制蛋白質合成，是目前獸醫臨床治療犬艾利希體症、落磯山斑點熱等立克次體感染的絕對第一線首選藥物。</p><p>(A) 錯：cefazolin 為第一代頭孢菌素（水溶性極性分子），無法有效穿透宿主細胞膜，對細胞內立克次體無效。</p><p>(C) 錯：gentamicin 為強極性多價陽離子氨基配醣體，主要停留於細胞外液，無法進入宿主細胞殺滅立克次體。</p><p>(D) 錯：methicillin 為水溶性抗葡萄球菌青黴素，既不耐胃酸亦無法進入宿主細胞內對抗立克次體。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 57,
+    "text": "57.Sulfasalazine在結腸處會受酵素分解生成5-aminosalicylic acid和：",
+    "options": {
+      "A": "sulfathiazole",
+      "B": "sulfapyridine",
+      "C": "sulfamerazine",
+      "D": "sulfamethazine"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(B) sulfapyridine</b></p><p>Sulfasalazine（柳氮磺胺吡啶）是由水楊酸衍生物「5-胺基水楊酸（5-aminosalicylic acid, 5-ASA，即 mesalamine）」與磺胺劑「磺胺吡啶（sulfapyridine）」藉由偶氮鍵（azo bond, -N=N-）共價連接而成的前驅藥物。口服後偶氮鍵能防止其在小腸被過早吸收，順利抵達結腸後，由大腸常在細菌的偶氮還原酶（azoreductase）切斷偶氮鍵，釋出在結腸黏膜發揮強效局部抗發炎作用的 5-ASA，以及作為載體分子的「sulfapyridine」（用於治療犬慢性特發性結腸炎；注意吸收的 sulfapyridine 可能引起犬乾眼症 KCS 副作用）。</p><p>(A) 錯：sulfathiazole 為短效外用或畜產磺胺劑，非 sulfasalazine 的載體分子。</p><p>(C) 錯：sulfamerazine 為中效嘧啶環磺胺劑，非 sulfasalazine 分解產物。</p><p>(D) 錯：sulfamethazine（sulfadimidine）常用於經濟動物飲水飼料，非 sulfasalazine 偶氮鍵裂解產物。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 58,
+    "text": "58.注射tilmicosin可能造成豬、羊致死的原因，主要為：",
+    "options": {
+      "A": "抑制心肌收縮",
+      "B": "麻痺呼吸肌肉",
+      "C": "腎衰竭",
+      "D": "抑制中樞神經系統"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(A) 抑制心肌收縮</b></p><p>Tilmicosin 是由 tylosin 半合成衍生的獸醫專用巨環類（macrolide）注射抗生素（核准皮下注射治療牛肺炎及飼料添加於豬）。然而 tilmicosin 對心血管系統具有劇烈且具高度物種敏感性的直接心臟毒性：在「豬、山羊、馬、非人靈長類及人類（誤扎針）」注射（或牛隻誤作靜脈注射）後，藥物會干擾心肌細胞膜鈣離子通道與耗竭肌漿網細胞內鈣離子，造成嚴重的「負性肌力作用（強烈抑制心肌收縮力）」與反射性重度心搏過速、心輸出量驟降，於數分鐘至數十分鐘內引發急性心衰竭致死（故嚴禁對豬、山羊注射及嚴禁任何動物靜脈注射）。</p><p>(B) 錯：麻痺呼吸肌肉（神經肌肉阻斷）主要是高劑量 aminoglycosides 的急性致死機轉，而非 tilmicosin。</p><p>(C) 錯：tilmicosin 急性致死發生在注射後極短時間內，死因為急性心肌收縮抑制與循環休克，而非慢性腎衰竭。</p><p>(D) 錯：tilmicosin 不易穿透血腦障壁抑制中樞神經，其致死標的器官為心臟（心肌）。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 59,
+    "text": "59.下列有關amphotericin B的敘述，何者錯誤？",
+    "options": {
+      "A": "是一種殺肝蛭藥",
+      "B": "胃腸道不吸收",
+      "C": "常以5%葡萄糖液稀釋使用",
+      "D": "是一種polyene macrolide"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(A) 是一種殺肝蛭藥</b></p><p>Amphotericin B 是由鏈黴菌（<i>Streptomyces nodosus</i>）產生的廣效全身性「殺黴菌藥物（antifungal agent）」（亦具抗利什曼原蟲活性），專門結合真菌細胞膜上的麥角固醇治療危及生命的深部黴菌感染（如隱球菌症、芽生菌症、組織胞漿菌症），完全沒有驅除吸蟲／肝蛭（<i>Fasciola hepatica</i>）的作用，故 (A) 敘述錯誤（殺肝蛭藥為 triclabendazole、clorsulon、nitroxinil 等）。</p><p>(B) 對：amphotericin B 為雙親性大分子，經口投予在胃腸道幾乎完全不吸收（＜5%），治療全身性黴菌症必須靜脈輸注。</p><p>(C) 對：傳統去氧膽酸鹽膠體製劑若接觸生理食鹽水（NaCl）或含電解質輸液會立即凝集沉澱析出，因此臨床「必須僅以 5% 葡萄糖水溶液（D5W）稀釋」緩慢靜脈點滴。</p><p>(D) 對：在化學結構上，amphotericin B 具有含多個共軛雙鍵的多烯親脂側與多羥基親水側的大環內酯環，屬於典型的「多烯巨環內酯類（polyene macrolide）」抗生素。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 60,
+    "text": "60.下列關於唑類（azoles）藥物的敘述，何者錯誤？",
+    "options": {
+      "A": "可治療犬和貓之腎上腺皮質機能亢進症",
+      "B": "抑制麥角固醇在黴菌細胞膜上的合成",
+      "C": "在食物促進膽汁分泌情況下，經口投予吸收良好",
+      "D": "分布窄，存在脂肪組織中，故高量分布於腦組織"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(D) 分布窄，存在脂肪組織中，故高量分布於腦組織</b></p><p>多數親脂性唑類抗黴菌藥（如 ketoconazole、itraconazole）在體內分布容積其實相當廣泛（高量分布於肝、腎、肺、皮脂腺與角質層），但因其血漿蛋白結合率極高（＞98%～99%）且受血腦障壁外排幫浦限制，實際上「極難穿透血腦障壁，在腦組織與腦脊髓液（CSF）中的濃度極低」（僅水溶性高、蛋白結合率極低的 fluconazole 能高量進入 CSF，但 fluconazole 並非存在脂肪組織且分布廣），因此 (D) 前後邏輯矛盾且與藥動學事實不符，為錯誤敘述。</p><p>(A) 對：ketoconazole 能非選擇性抑制哺乳動物腎上腺皮質類固醇合成相關的 CYP450 酵素，臨床可用於治療犬（及部分文獻提及之貓，惟貓敏感性較不穩定）腎上腺皮質機能亢進症。</p><p>(B) 對：azoles 的核心抗黴菌機制為抑制真菌細胞色素 P450 依賴性的 14α-去甲基酶（14α-demethylase），阻斷羊毛固醇轉化為黴菌細胞膜必需的麥角固醇（ergosterol）。</p><p>(C) 對：高親脂性的 ketoconazole 與 itraconazole（膠囊劑型）在進食刺激胃酸與膽汁酸分泌乳化溶解的情況下，經口投予的生體可利用率顯著提高、吸收良好。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 61,
+    "text": "61.下列何者不屬於水產動物用藥品使用規範中之藥品？",
+    "options": {
+      "A": "doxycycline",
+      "B": "enrofloxacin",
+      "C": "flumequine",
+      "D": "oxolinic acid"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(B) enrofloxacin</b></p><p>為了避免人類重要臨床第二線氟喹諾酮類（fluoroquinolones）抗生素因水產環境投藥而篩選出多重抗藥性菌株危害公共衛生，我國農業部《水產動物用藥品使用規範》中「並未核准 enrofloxacin（恩諾沙星）使用於任何食用水產動物」（僅准許第一代舊型喹諾酮類如 oxolinic acid 與第二代初階 flumequine 用於特定魚類），故水產養殖檢出 enrofloxacin 或其代謝物 ciprofloxacin 均屬違法用藥。</p><p>(A) 對：doxycycline（多西環素）已列入我國水產動物用藥品使用規範，核准用於鱸形目等食用魚類細菌性感染。</p><p>(C) 對：flumequine（氟甲喹）屬於水產動物用藥品使用規範核准藥品，可用於鰻形目、鮭形目、鱸形目等細菌性疾病。</p><p>(D) 對：oxolinic acid（歐索林酸）屬於水產動物用藥品使用規範核准的第一代喹諾酮類藥品，廣泛核准用於多種食用魚蝦類革蘭氏陰性菌感染。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 62,
+    "text": "62.下列何者在動物投予amoxicillin後，無法達到臨床有效的治療濃度？",
+    "options": {
+      "A": "肺臟",
+      "B": "腎臟",
+      "C": "肝臟",
+      "D": "骨頭"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(D) 骨頭</b></p><p>Amoxicillin 為水溶性（親水性）、弱酸性的廣效氨基青黴素，投予後主要分布於細胞外液（ECF）及血流灌注豐富的軟組織器官。它在腎臟（主要原型排泄器官，尿中濃度極高）、肝臟（膽汁濃度高）與肺臟（支氣管分泌物與肺實質）皆能迅速達到極佳的臨床有效殺菌濃度；相對地，由於骨質緻密且血流灌注較低（特別是慢性骨髓炎伴隨缺血死骨形成時），水溶性 β-內醯胺類穿透「骨頭（bone）」組織的能力明顯較差，難以在壞死骨組織達到理想有效濃度（骨髓炎通常偏好選用穿透骨組織極強的 clindamycin 或氟喹諾酮類）。</p><p>(A) 錯：肺臟微血管網極豐富，amoxicillin 可順利進入肺間質液與呼吸道分泌物達到有效治療濃度。</p><p>(B) 錯：amoxicillin 絕大部分以活性原形經腎絲球濾過與腎小管主動分泌排出，在腎臟實質與尿液中的濃度極高。</p><p>(C) 錯：肝臟血流量大且部分 amoxicillin 經膽汁排泄，在肝臟與膽道內均可達有效治療濃度。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 63,
+    "text": "63.下列何者以肌肉注射方式給予犬貓，一天只要投藥一次即可？",
+    "options": {
+      "A": "cephapirin",
+      "B": "cephalothin",
+      "C": "cefoxitin",
+      "D": "ceftiofur"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(D) ceftiofur</b></p><p>Ceftiofur 為獸醫專用的第三代頭孢菌素。注射投予後在體內會迅速被硫酯酶代謝為同樣具強效抗菌活性的主要代謝物「desfuroylceftiofur」，此活性代謝物能可逆性高比例結合於血漿蛋白與發炎組織蛋白形成緩釋儲庫，使其消除半衰期顯著延長（犬貓與家畜約達數小時至十餘小時以上）。因此在犬隻（核准皮下／肌肉注射治療泌尿道感染）及牛豬臨床上，「一天僅需投藥一次（q24h）」即可維持全天有效抑菌濃度（而長效結晶游離酸劑型甚至更長）。</p><p>(A) 錯：cephapirin 為第一代注射型頭孢菌素，半衰期極短（約 30～50 分鐘），一天須注射 3～4 次（q6～8h）。</p><p>(B) 錯：cephalothin 為第一代頭孢菌素，在體內迅速被脫乙醯化並經腎排泄，半衰期約 40 分鐘，須每 6～8 小時投藥一次。</p><p>(C) 錯：cefoxitin 為第二代頭黴素類（cephamycin），半衰期短（犬約 45～60 分鐘），臨床須每 6～8 小時投藥一次。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 64,
+    "text": "64.下列何者用於治療犬貓histoplasmosis的效果最好？",
+    "options": {
+      "A": "oxacillin",
+      "B": "cephapirin",
+      "C": "rifampin",
+      "D": "aztreonam"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(C) rifampin</b></p><p>犬貓組織胞漿菌症（histoplasmosis）是由雙相型深部黴菌 <i>Histoplasma capsulatum</i> 寄生於巨噬細胞內所引起（臨床標準首選為 itraconazole 或 amphotericin B）。在本題四個抗生素選項中，oxacillin、cephapirin 與 aztreonam 均為純作用於原核細菌肽聚醣細胞壁的 β-內醯胺類藥物，對真核黴菌毫無作用；唯有「rifampin（利福平）」具備極高的脂溶性可輕易穿透進入宿主巨噬細胞內，當與多烯類抗黴菌藥（如 amphotericin B 打開黴菌細胞膜孔洞協助其進入黴菌胞內）併用時，rifampin 能有效抑制 <i>Histoplasma</i> 的真菌 RNA 聚合酶而產生顯著的協同抗組織胞漿菌療效。</p><p>(A) 錯：oxacillin 為抗葡萄球菌青黴素，無法進入細胞且對不具肽聚醣細胞壁的黴菌完全無效。</p><p>(B) 錯：cephapirin 為第一代頭孢菌素，僅對細菌有效，對深部黴菌組織胞漿菌毫無作用。</p><p>(D) 錯：aztreonam 為單環 β-內醯胺（monobactam），專一殺滅好氧革蘭氏陰性桿菌，對黴菌完全無效。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 65,
+    "text": "65.可能會產生光過敏症的抗生素是：",
+    "options": {
+      "A": "lincosamides",
+      "B": "cephalosporins",
+      "C": "tetracyclines",
+      "D": "penicillins"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(C) tetracyclines</b></p><p>四環素類抗生素（tetracyclines，特別是 demeclocycline、doxycycline 與 tetracycline）具有多環芳香共軛發色團結構，分布沉積於皮膚真皮與表皮後，能強烈吸收陽光中的長波紫外線（UVA, 320～400 nm）能量而躍遷至激發態，進而在皮膚組織內產生單線態氧與自由基等活性氧物質（ROS），損傷細胞膜與誘發肥大細胞釋放發炎介質。因此服藥動物若暴露於強烈日照下，無毛或淺色皮膚與爪甲極易發生紅斑、水腫、水泡甚至指甲脫落的「光毒性／光過敏症（photosensitization / phototoxicity）」。</p><p>(A) 錯：lincosamides 主要副作用為胃腸菌叢失調（草食獸致死性結腸炎），不具典型光過敏毒性。</p><p>(B) 錯：cephalosporins 主要不良反應為過敏反應或高劑量胃腸不適，極少引起光過敏症。</p><p>(D) 錯：penicillins 主要不良反應為 IgE 介導之第一型過敏反應，不會吸收紫外線引發光毒性皮膚炎。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 66,
+    "text": "66.Erythromycin為何不宜肌肉注射投藥？",
+    "options": {
+      "A": "脂溶性不佳不利吸收",
+      "B": "刺激注射部位造成疼痛",
+      "C": "容易造成過敏性反應",
+      "D": "造成再生不良性貧血"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(B) 刺激注射部位造成疼痛</b></p><p>Erythromycin（紅黴素）為巨環類（macrolide）弱鹼性抗生素，其注射劑型（如乳糖酸鹽或無水鹼溶於有機溶劑）對局部軟組織具有極強的化學刺激性。若以肌肉注射（IM）方式投予犬貓或馬，會在注射部位引發劇烈且持續的「嚴重疼痛、局部紅腫硬結、無菌性壞死甚至組織脫落（sloughing）」（靜脈注射亦極易引起嚴重血栓性靜脈炎），因此在小動物與馬臨床上極不宜以肌肉注射投藥，多採耐酸腸衣錠／酯化鹽經口投予。</p><p>(A) 錯：erythromycin 本身屬於高親脂性（脂溶性佳）的弱鹼性分子，並非因脂溶性不佳而不宜肌注。</p><p>(C) 錯：erythromycin 引起全身性過敏休克的機率遠低於青黴素類，非避免肌注的主因。</p><p>(D) 錯：造成人類特發性再生不良性貧血的是 chloramphenicol，erythromycin 無此骨髓毒性。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 67,
+    "text": "67.下列何者是抗病毒藥物zidovudine的作用標的？",
+    "options": {
+      "A": "thymidine kinase",
+      "B": "reverse transcriptase",
+      "C": "DNA polymerase",
+      "D": "neuraminidase"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(B) reverse transcriptase</b></p><p>Zidovudine（azidothymidine, AZT）屬於核苷類反轉錄酶抑制劑（nucleoside reverse transcriptase inhibitor, NRTI），是胸腺嘧啶核苷（thymidine）的疊氮基結構類似物。進入宿主細胞後經宿主激酶三磷酸化為活性態 AZT-triphosphate，能高親和力競爭性抑制反轉錄病毒（retroviruses）特有的「反轉錄酶（reverse transcriptase，RNA 依賴性 DNA 聚合酶）」，並在嵌入合成中的病毒前病毒 DNA 鏈後因缺乏 3'-OH 基團而終止 DNA 鏈延長。獸醫臨床主要用於治療貓免疫缺陷病毒（FIV）與貓白血病病毒（FeLV）感染（需監測貓非再生性貧血副作用）。</p><p>(A) 錯：依賴病毒胸苷激酶（viral thymidine kinase）專一性磷酸化活化的代表抗疱疹病毒藥為 acyclovir（AZT 由宿主細胞激酶即可磷酸化）。</p><p>(C) 錯：直接抑制疱疹病毒 DNA polymerase 的代表藥物為 acyclovir-triphosphate、ganciclovir 或 foscarnet；AZT 對反轉錄酶親和力比細胞 DNA 聚合酶高百倍。</p><p>(D) 錯：抑制病毒神經胺酸酶（neuraminidase）以阻止子代病毒釋出的是抗流感病毒藥 oseltamivir（克流感）與 zanamivir。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 68,
+    "text": "68.兔子皮膚檢出鬚毛癬菌，下列何者為最佳治療用藥？",
+    "options": {
+      "A": "itraconazole",
+      "B": "ivermectin",
+      "C": "indomethacin",
+      "D": "isopropamide"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(A) itraconazole</b></p><p>鬚毛癬菌（<i>Trichophyton mentagrophytes</i>）是家兔與嚙齒類動物最常見的表淺性人畜共通皮癬菌（dermatophyte）病原。在四個選項中，唯有「itraconazole」屬於三唑類（triazole）抗黴菌藥物，透過抑制黴菌 CYP450 14α-去甲基酶阻斷麥角固醇合成，經口投予後能高度蓄積於兔子皮膚角質層與毛髮中，對家兔安全性良好、副作用少且療效優異，是治療兔鬚毛癬菌症的最佳口服選擇用藥。</p><p>(B) 錯：ivermectin 為大環內酯類驅線蟲與殺疥癬蟲／耳疥蟲藥，對真菌（毛癬菌）完全無效。</p><p>(C) 錯：indomethacin 為強胃腸毒性吲哚乙酸類非類固醇消炎藥（NSAID），無任何抗黴菌作用且易致動物胃腸穿孔死亡。</p><p>(D) 錯：isopropamide 為四級銨鹽長效抗膽鹼（抗毒蕈鹼）止吐解痙藥，完全無抗黴菌作用。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 69,
+    "text": "69.下列何者為眼科抗黴菌局部用藥？",
+    "options": {
+      "A": "nystatin",
+      "B": "deracoxib",
+      "C": "phenylbutazone",
+      "D": "diclofenac"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(A) nystatin</b></p><p>Nystatin（制黴菌素）屬於多烯類（polyene）抗黴菌抗生素，能專一性結合真菌細胞膜上的麥角固醇造成細胞膜穿孔溶菌。由於其全身注射毒性大但局部黏膜刺激性較小且對酵母菌（如念珠菌 <i>Candida</i>）及部分絲狀黴菌具殺滅力，因此可配製為局部眼膏或懸浮點眼劑作為「眼科抗黴菌局部用藥」（眼科局部多烯類抗黴菌藥更常用的尚有 natamycin，以及唑類 miconazole、voriconazole）。其餘三個選項皆為消炎止痛藥而無任何抗黴菌活性。</p><p>(B) 錯：deracoxib 為犬專用的口服選擇性 COX-2 抑制型非類固醇消炎止痛藥（NSAID），無抗黴菌作用。</p><p>(C) 錯：phenylbutazone 為馬最常用的吡唑酮類 NSAID 消炎止痛藥，無任何抗黴菌活性。</p><p>(D) 錯：diclofenac 為苯乙酸類 NSAID（眼科點眼劑用於控制白內障術後葡萄膜炎疼痛發炎），完全不具抗黴菌作用。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 70,
+    "text": "70.Levamisole若與下列何者合併使用會增加其毒性？",
+    "options": {
+      "A": "pyrantel",
+      "B": "atropine",
+      "C": "novobiocin",
+      "D": "meloxicam"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(A) pyrantel</b></p><p>Levamisole（咪唑并噻唑類驅線蟲藥）與「pyrantel（四氫嘧啶類驅線蟲藥，同類尚有 morantel）」兩者的作用機制完全相同——皆為線蟲（高劑量亦波及哺乳動物宿主）神經肌肉接合處與自主神經節的「菸鹼型乙醯膽鹼受體（nicotinic ACh receptor）致效劑」，引起持續去極化痙攣性麻痺。若將 levamisole 與 pyrantel（或有機磷抗膽鹼酯酶劑）合併使用，會在宿主體內產生強烈的加成性擬膽鹼／菸鹼中毒效應，大幅降低安全範圍並引發流涎、肌肉震顫、抽搐與呼吸肌麻痺致死。</p><p>(B) 錯：atropine 為抗毒蕈鹼藥物，反而是在發生 levamisole 中毒時用於緩解流涎、支氣管分泌與腹瀉等「毒蕈鹼樣副作用」的輔助解毒藥，不會增加其毒性。</p><p>(C) 錯：novobiocin 為抗革蘭氏陽性菌抗生素，與 levamisole 無菸鹼受體加成毒性交互作用。</p><p>(D) 錯：meloxicam 為 COX-2 偏好性 NSAID，與 levamisole 無神經肌肉膽鹼性加成毒性。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 71,
+    "text": "71.下列何者可以驅除羊雙口吸蟲？",
+    "options": {
+      "A": "resorantel",
+      "B": "phenothiazine",
+      "C": "piperazine",
+      "D": "diethylenediamine"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(A) resorantel</b></p><p>羊雙口吸蟲（又稱前後盤吸蟲，<i>Paramphistomum</i> spp.）成蟲寄生於反芻獸瘤胃與蜂巢胃，幼蟲移行於十二指腸引起嚴重下痢。Resorantel 為水楊醯苯胺類（salicylanilide 相關二羥基苯甲醯苯胺）抗蠕蟲藥，能干擾扁形動物粒線體氧化磷酸化能量代謝，經口投予對綿羊與牛的絛蟲（<i>Moniezia</i> spp.）以及成蟲與幼蟲期的「雙口吸蟲（前後盤吸蟲）」皆具有極佳的專一驅除效力（現代亦常用 oxyclozanide 或 niclosamide）。</p><p>(B) 錯：phenothiazine 為早期淘汰的抗圓蟲（線蟲）藥物，對吸蟲（雙口吸蟲）完全無效。</p><p>(C) 錯：piperazine（哌嗪）僅窄域針對蛔蟲與結節蟲等少數線蟲產生 GABA 弛緩麻痺，對吸蟲與絛蟲完全無效。</p><p>(D) 錯：diethylenediamine（二亞乙基二胺）即是「piperazine（哌嗪）」的化學別名，同樣僅驅除蛔蟲類線蟲，對雙口吸蟲無效。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 72,
+    "text": "72.下列何者不具有抗線蟲作用？",
+    "options": {
+      "A": "halofuginone",
+      "B": "netobimin",
+      "C": "albendazole",
+      "D": "dichlorvos"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(A) halofuginone</b></p><p>Halofuginone（常山酮，由中藥常山生物鹼 febrifugine 衍生之喹唑啉酮類化合物）為專一性的「抗球蟲與抗血液／腸道原蟲藥物」（核准添加於肉雞與火雞飼料預防球蟲症，歐洲亦用於防治犢牛隱孢子蟲症 <i>Cryptosporidium parvum</i> 及牛泰勒原蟲症），其藥效範圍僅限於頂複門原蟲，完全「不具有任何抗線蟲（蠕蟲）作用」。</p><p>(B) 對：netobimin 為前苯并咪唑類（pro-benzimidazole）前驅藥，在動物胃腸道與肝臟內還原環化轉變為活性「albendazole」，具有廣效抗線蟲、絛蟲與肝蛭作用。</p><p>(C) 對：albendazole 為經典苯并咪唑類廣效驅蟲藥，結合線蟲 β-微管蛋白，對胃腸道與肺線蟲成蟲、幼蟲及蟲卵皆具強效驅除力。</p><p>(D) 對：dichlorvos（DDVP）為廣效有機磷類抗膽鹼酯酶驅蟲藥，口服緩釋樹脂顆粒能麻痺並驅除豬、犬、馬的多種胃腸道線蟲（蛔蟲、鞭蟲、鉤蟲等）。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 73,
+    "text": "73.下列何者為piperazine之最主要藥理特性？",
+    "options": {
+      "A": "致活蛔蟲肌肉γ-胺基丁酸閘門鈉離子通道",
+      "B": "可使蛔蟲肌肉過極化的γ-胺基丁酸受體致效劑",
+      "C": "致活心絲蟲肌肉麩胺酸閘門氯離子通道",
+      "D": "致活心絲蟲肌肉麩胺酸閘門鈉離子通道"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(B) 可使蛔蟲肌肉過極化的γ-胺基丁酸受體致效劑</b></p><p>Piperazine（哌嗪）為傳統極安全的抗蛔蟲窄域驅蟲藥，其最主要的藥理作用機制是選擇性扮演「蛔蟲體壁神經肌肉接合處 γ-胺基丁酸（GABA）受體的致效劑（GABA agonist）」。它能開啟蛔蟲肌肉細胞膜上的「GABA 閘門氯離子（Cl-）通道」，促使大量負電氯離子內流，導致蛔蟲體壁肌肉細胞膜發生「過極化（hyperpolarization）」而無法對乙醯膽鹼產生興奮收縮，使活體蛔蟲陷入可逆性的「弛緩性麻痺（flaccid paralysis）」，隨後被宿主正常的腸道蠕動排出體外。</p><p>(A) 錯：GABA 受體開啟的是「氯離子（Cl-）通道」引起過極化抑制，而非開啟鈉離子通道（鈉內流會導致去極化痙攣）。</p><p>(C) 錯：致活線蟲與節肢動物「麩胺酸閘門氯離子通道（glutamate-gated Cl- channels）」是大環內酯類（如 ivermectin、milbemycin）驅殺微絲蟲與線蟲的主機轉，piperazine 對心絲蟲無效。</p><p>(D) 錯：麩胺酸閘門氯離子通道並非鈉離子通道，且 piperazine 不作用於心絲蟲。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 74,
+    "text": "74.下列何者為decoquinate的藥理作用機制？",
+    "options": {
+      "A": "麻痺蟲體的肌肉，使其飢餓而死",
+      "B": "破壞蟲體的角皮層",
+      "C": "藉由抑制蟲體粒線體的電子傳遞系統終止球蟲滋養體之發育",
+      "D": "結合至具感受性寄生蟲的電壓依賴性鈣離子通道"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(C) 藉由抑制蟲體粒線體的電子傳遞系統終止球蟲滋養體之發育</b></p><p>Decoquinate 屬於 4-羥基喹諾酮類（4-hydroxyquinolones，同類尚有 buquinolate、nequinate）化學合成抑球蟲劑（coccidiostat），常用於家禽與反芻獸（牛、羊）飼料添加預防球蟲症。其核心藥理機制是專一性「阻斷艾美球蟲（<i>Eimeria</i> spp.）粒線體內的細胞色素電子傳遞鏈系統（抑制呼吸作用與 ATP 生成）」，並干擾 DNA 合成，從而在球蟲生活史極早期「終止侵入腸上皮之胞子小體（sporozoites）與第一代滋養體（trophozoites）之發育」（因僅抑制不殺滅，停藥後潛伏蟲體可能恢復發育）。</p><p>(A) 錯：球蟲屬於單細胞原生動物（原蟲），根本沒有多細胞蠕蟲的肌肉組織可供麻痺。</p><p>(B) 錯：角皮層（cuticle）為線蟲或節肢動物的外表構造，球蟲不具角皮層。</p><p>(D) 錯：結合寄生蟲鈣離子通道造成鈣內流痙攣與皮層空泡化是抗吸蟲／絛蟲藥 praziquantel 的作用機制，非 decoquinate。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 75,
+    "text": "75.下列何者最適合用於已感染球蟲之動物？",
+    "options": {
+      "A": "zoalene",
+      "B": "diclazuril",
+      "C": "clopidol",
+      "D": "decoquinate"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(B) diclazuril</b></p><p>抗球蟲藥分為僅抑制早期生活史、必須於感染前混飼「預防」使用的抑球蟲劑（coccidiostats），以及能直接殺滅中後期發育蟲體、可用於「治療已感染發病動物」的殺球蟲劑（coccidiocides）。Diclazuril（及同屬三嗪類的 toltrazuril、ponazuril）為強效化學合成「殺球蟲劑」，對球蟲無性生殖期的第一代與第二代裂殖體（schizonts）以及有性生殖期的配子體（gametocytes）皆具有直接殺滅破壞作用，因此最適合用於治療「已經感染球蟲」的禽畜與伴侶動物，且不干擾宿主建立抗球蟲免疫力。</p><p>(A) 錯：zoalene（dinitolmide）主要為混飼「預防」家禽盲腸球蟲無性裂殖早期的抑球蟲劑，不作為急性已發病治療首選。</p><p>(C) 錯：clopidol 為吡啶醇類抑球蟲劑，僅作用於感染第 1 天的胞子小體（sporozoite）階段，一旦已感染發育進入裂殖期即無效，僅供預防。</p><p>(D) 錯：decoquinate 同樣僅抑制極早期的胞子小體／滋養體（感染首日），屬於純預防性抑球蟲劑，對已感染出現臨床症狀的動物治療效果極差。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 76,
+    "text": "76.下列何者對牛之恙蟲病有效？",
+    "options": {
+      "A": "nitroxinil",
+      "B": "oxibendazole",
+      "C": "clioxanide",
+      "D": "parvaquone"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(D) parvaquone</b></p><p>本題所稱「牛之恙蟲病」為早期國內獸醫藥理教材對牛壁蝨媒介血液原蟲病——「牛泰勒原蟲病／東岸熱（bovine theileriosis / East Coast fever，病原為 <i>Theileria parva</i> 或 <i>Theileria annulata</i>）」之舊譯名。Parvaquone（以及新衍生物 buparvaquone）屬於羥基萘醌類（hydroxynaphthoquinone）抗血液原蟲藥，能模擬泛醌（ubiquinone）專一性阻斷泰勒原蟲粒線體的電子傳遞鏈與嘧啶合成，對寄生於牛淋巴球內的裂殖體及紅血球內蟲體皆有強效殺滅力，是治療牛泰勒原蟲病（東岸熱）的特異有效藥物。</p><p>(A) 錯：nitroxinil 為注射型鹵化酚類「抗肝蛭（<i>Fasciola hepatica</i>）及捻轉胃蟲藥」，對血液原蟲無效。</p><p>(B) 錯：oxibendazole 為苯并咪唑類胃腸道「抗線蟲藥」，對壁蝨媒介血液原蟲無效。</p><p>(C) 錯：clioxanide 為水楊醯苯胺類「抗肝蛭藥（綿羊肝片吸蟲）」，不具抗牛泰勒原蟲活性。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 77,
+    "text": "77.α-Naphthyl thiourea造成動物中毒，主要是引起下列何種病變？",
+    "options": {
+      "A": "肝病變",
+      "B": "大葉性肺水腫",
+      "C": "心臟肥大",
+      "D": "靜脈回流受阻"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(B) 大葉性肺水腫</b></p><p>α-萘基硫脲（α-naphthylthiourea, ANTU）為早期合成殺鼠劑，在肺臟微血管內皮細胞與 Clara 細胞經微粒體 CYP450 代謝生成具細胞毒性的活性含硫中間物，專一性損傷「肺微血管與肺小靜脈內皮細胞」，使其細胞間隙擴大、肺微血管通透性急遽暴增。中毒動物（犬、豬、馬、鼠均極敏感，犬常因飽食胃酸緩衝未吐出而致死）會在數小時內發生大量富含蛋白質的液體滲入肺間質、肺泡腔與胸膜腔，造成嚴重的「急性瀰漫性／大葉性肺水腫（pulmonary edema）與大量胸水（hydrothorax）」，最終因窒息缺氧（宛如溺斃於自身肺水腫液中）而死亡。</p><p>(A) 錯：ANTU 的高度特異性標的器官為「肺臟微血管內皮」，並非以肝壞死病變為主因。</p><p>(C) 錯：ANTU 為急性致死毒物（數小時內肺水腫死亡），不會引起慢性心臟肥大。</p><p>(D) 錯：ANTU 造成的肺水腫屬於微血管內皮受損的「通透性肺水腫（非心因性）」，並非心衰竭或全身靜脈回流受阻所致。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 78,
+    "text": "78.犬貓warfarin中毒時，下列何者是最好的解毒劑？",
+    "options": {
+      "A": "vitamin K",
+      "B": "heparin",
+      "C": "sodium oxalate",
+      "D": "coumarin"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(A) vitamin K</b></p><p>Warfarin（華法林，第一代香豆素類抗凝血殺鼠劑）的中毒機制為抑制肝臟微粒體內的「維他命 K 環氧化物還原酶（vitamin K epoxide reductase, VKOR）」，阻斷氧化態維他命 K 再生為活性還原態維他命 K（hydroquinone），使凝血因子 II、VII、IX、X 無法進行 γ-羧基化活化而引發全身致命內外出血。最專一且有效的解毒劑為投予外源性「維他命 K1（phytonadione / phylloquinone）」（注意不可用無效的合成維他命 K3 menadione），可直接提供新鮮活性輔因子重新啟動凝血因子合成（第一代 warfarin 需持續補充約 1～2 週，第二代長效 brodifacoum 則需補充 3～4 週以上）。</p><p>(B) 錯：heparin（肝素）本身即為活化抗凝血酶 III 的強效抗凝血劑，給予 warfarin 中毒動物會雪上加霜造成致命大出血。</p><p>(C) 錯：sodium oxalate（草酸鈉）為體外試管螯合鈣離子的抗凝血劑（體內具嚴重低血鈣與草酸鈣腎結晶劇毒），絕不可用作解毒劑。</p><p>(D) 錯：coumarin（香豆素）正是 warfarin 同類抗凝血劑的母核結構，非解毒劑。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 79,
+    "text": "79.有關菸鹼中毒的敘述，下列何者錯誤？",
+    "options": {
+      "A": "起初會刺激骨骼肌運動終板的乙醯膽鹼接受體",
+      "B": "臨床症狀和有機磷中毒的症狀相似",
+      "C": "胃內容物有刺鼻的菸草味",
+      "D": "用硫酸阿托平治療有效"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(D) 用硫酸阿托平治療有效</b></p><p>菸鹼（nicotine，常見犬貓誤食菸草、尼古丁貼片／電子煙液或舊型殺蟲劑）專一性作用於交感／副交感自主神經節及骨骼肌神經肌肉接合處的「菸鹼型乙醯膽鹼受體（nicotinic receptors）」，呈現先強烈興奮（流涎、嘔吐、震顫、高血壓心搏過速、痙攣）後轉為持續去極化阻斷麻痺（低血壓、橫膈與肋間呼吸肌麻痺致死）的雙相毒性。由於硫酸阿托品（atropine sulfate）僅能阻斷「毒蕈鹼型受體（muscarinic receptors）」，完全無法拮抗菸鹼型受體引起的神經節阻斷與致命骨骼肌／呼吸肌麻痺（甚至可能遮蔽症狀或加重某些自主神經失衡），故用硫酸阿托品治療菸鹼中毒並無效（急救關鍵為催吐洗胃活性碳與正壓人工呼吸器支持），(D) 敘述錯誤。</p><p>(A) 對：菸鹼中毒初期會直接結合並刺激骨骼肌運動終板（motor end-plate）上的肌肉型菸鹼受體（Nm），引起肌束顫動與全身震顫，隨後才轉為去極化鬆弛麻痺。</p><p>(B) 對：因同時興奮副交感神經節與骨骼肌運動終板，初期會出現劇烈流涎、嘔吐、下痢、縮瞳／散瞳變化、肌束震顫與呼吸困難，臨床症狀與有機磷中毒十分相似。</p><p>(C) 對：經口誤食菸草製品或菸鹼殺蟲劑的動物，嘔吐物或解剖時胃內容物常帶有明顯刺鼻的菸草（tobacco）氣味。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 80,
+    "text": "80.動物被響尾蛇咬傷後，有關其治療的敘述，下列何者錯誤？",
+    "options": {
+      "A": "給予多力價抗毒蛇血清",
+      "B": "發生高體溫或低血壓時應繼續注射多價血清",
+      "C": "被咬處可用EDTA加以浸潤，以防止腫脹與組織壞死",
+      "D": "用冰袋以減輕腫脹"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(B) 發生高體溫或低血壓時應繼續注射多價血清</b></p><p>治療響尾蛇咬傷使用的多力價抗毒蛇血清（polyvalent antivenin）多由馬血清免疫製備而成，屬於異種蛋白質。在靜脈輸注過程中若動物突然出現「高體溫（發熱反應）或急性低血壓（過敏性休克 anaphylaxis）」，代表患畜對異種馬血清產生嚴重的急性過敏或熱原不良反應；此時「必須立即停止（或暫停）注射抗毒蛇血清」，並緊急給予 epinephrine（腎上腺素）、抗組織胺、糖皮質素與靜脈輸液急救，待生命徵象穩定後再評估是否極緩慢滴注，絕不可在過敏休克發作時繼續原速注射血清，故 (B) 敘述錯誤。</p><p>(A) 對：儘早靜脈投予多力價抗毒蛇血清（polyvalent antivenin）以中和游離蛇毒，是響尾蛇咬傷最核心有效的專一性療法。</p><p>(C) 對：響尾蛇毒中的出血毒素與蛋白酶多為需鋅／鈣離子活化的金屬蛋白酶（metalloproteinases），傳統獸醫毒理學教材記載咬傷初期局部以金屬螯合劑 EDTA 浸潤有助抑制蛋白酶活性以減輕腫脹與組織壞死。</p><p>(D) 對：傳統獸醫毒理學教材列舉初期局部冷敷／冰袋可減緩局部腫脹與疼痛（註：現代臨床急診則提醒應避免長時間冰敷或冷凍療法，以免血管過度收縮加重局部冷缺血壞死）。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  }
 ]

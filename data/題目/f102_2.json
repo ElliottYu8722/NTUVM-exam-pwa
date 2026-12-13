@@ -1,962 +1,1042 @@
 [
-    {
-        "id": 1,
-        "text": "1.下列何者是狂犬病帶毒之高危險群動物？①蜥蜴 ②野兔 ③浣熊 ④臭鼬",
-        "options": {
-            "A": "①②",
-            "B": "①③",
-            "C": "②③",
-            "D": "③④"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 2,
-        "text": "2.亨德拉病毒在自然界之帶原者為何？",
-        "options": {
-            "A": "老鼠",
-            "B": "狐蝠",
-            "C": "猴子",
-            "D": "羚羊"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 3,
-        "text": "3.下列有關羊接觸性化膿性口炎之敘述中，那些是正確？①動物直接接觸傳播 ②病原為小病毒 （Picornavirus） ③主要感染一歲以下動物 ④人與人之間不會傳染 ⑤人經由傷口感染",
-        "options": {
-            "A": "②③⑤",
-            "B": "②③④",
-            "C": "①③⑤",
-            "D": "①④⑤"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 4,
-        "text": "4.鸚鵡披衣菌（Chlamydophila psittaci）引起人類的主要病症為何？",
-        "options": {
-            "A": "皮膚紅疹",
-            "B": "出血性潰瘍灶",
-            "C": "結膜炎",
-            "D": "肺炎"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 5,
-        "text": "5.下列有關產氣莢膜梭狀桿菌之敘述，何者正確？",
-        "options": {
-            "A": "僅存在於動物腸管",
-            "B": "為革蘭氏陰性菌",
-            "C": "畜禽肉在烹煮過程中可殺死芽孢",
-            "D": "引起食物中毒的主要為A型菌"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 6,
-        "text": "6.下列何種線蟲不會造成內臟仔蟲移行症（Visceral larva migrans）？",
-        "options": {
-            "A": "Parascaris equorum",
-            "B": "Neoascaris vitulorum",
-            "C": "Dioctophyma renale",
-            "D": "Toxocara canis"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 7,
-        "text": "7.弓蟲的緩殖體（Bradyzoites）主要寄生在何種組織或臟器？",
-        "options": {
-            "A": "纖維芽細胞",
-            "B": "網狀細胞",
-            "C": "肝細胞",
-            "D": "肌肉"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 8,
-        "text": "8.牛肉絛蟲（Beef tapeworm），指的是感染下列Taenia屬之那一個種別？",
-        "options": {
-            "A": "Taenia hydatigena",
-            "B": "Taenia solium",
-            "C": "Taenia ovis",
-            "D": "Taenia saginata"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 9,
-        "text": "9.中華肝吸蟲的生活史中，其存於第二中間宿主魚類的幼蟲，主要存在的部位是：",
-        "options": {
-            "A": "肌肉",
-            "B": "心血管",
-            "C": "糞便及尿液",
-            "D": "眼睛"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 10,
-        "text": "10.下列何種蟲症常造成人的鼻腔軟骨破壞？",
-        "options": {
-            "A": "弓蟲症",
-            "B": "利什曼原蟲症",
-            "C": "焦蟲症",
-            "D": "美洲錐蟲症"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 11,
-        "text": "11.帶狀絛蟲科（Taeniidae），除了人類本身的有鈎、無鈎絛蟲外，其他會造成人類所謂囊蟲症 （Cysticercosis）的帶狀絛蟲科，主要是攝食到下列何種動物糞便污染的卵所造成？",
-        "options": {
-            "A": "牛、羊",
-            "B": "馬、驢",
-            "C": "狗、貓",
-            "D": "雞、鴨"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 12,
-        "text": "12.下列何種生物擔任麥地那絲狀蟲（Dracunculus medinensis）傳播的主要中間宿主？",
-        "options": {
-            "A": "虻（Chrysops）",
-            "B": "劍水蚤（Cyclops）",
-            "C": "白蛉（Sandfly）",
-            "D": "采采蠅（Tsetse fly）"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 13,
-        "text": "13.下列何種寄生蟲之幼蟲是造成人類匍匐疹（Cutaneous larva migrans）的主要病原？",
-        "options": {
-            "A": "豬蛔蟲（Ascaris suum）",
-            "B": "梨形鞭毛蟲（Giardia lamblia）",
-            "C": "犬鈎蟲（Ancylostoma caninum）",
-            "D": "馬來亞絲蟲（Brugia malayi）"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 14,
-        "text": "14.整批鮮蛋而言，劣級品不得超過總數的2%，且不得有變質蛋，是屬於下列何種等級鮮蛋？",
-        "options": {
-            "A": "普通",
-            "B": "丙等",
-            "C": "乙等",
-            "D": "甲等"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 15,
-        "text": "15.下列何種疾病或原因會造成屠體所放出來的血液呈現紫色或朱古力色？",
-        "options": {
-            "A": "藥物造成尿毒症",
-            "B": "敗血症",
-            "C": "藥物破壞紅血球",
-            "D": "放血不良之殘存血液"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 16,
-        "text": "16.肉的僵直保護肌纖維的水分不滲出，維持肉的芳味、細嫩與新鮮度，其主要的原因是動物澱粉 （Glycogen）受何種作用而形成之結果？",
-        "options": {
-            "A": "物理作用",
-            "B": "擠壓作用",
-            "C": "酵素作用",
-            "D": "降溫作用"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 17,
-        "text": "17.鹽漬食品保存食物的原理為何？",
-        "options": {
-            "A": "AW值升高，微生物生長受抑制",
-            "B": "AW值升高，微生物大量生長",
-            "C": "結合態的水分濃度升高，微生物可用的水分下降，微生物生長受到抑制",
-            "D": "自由態的水分升高，微生物生長受到抑制"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 18,
-        "text": "18.屠後檢查判定為屠體感染旋毛蟲，應如何處理？",
-        "options": {
-            "A": "除去有病灶部位，其餘可供食用",
-            "B": "判定為廢棄",
-            "C": "判定為可疑",
-            "D": "判定為煮後合格"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 19,
-        "text": "19.有關Tetrodotoxin之敘述，下列何者錯誤？",
-        "options": {
-            "A": "可在河豚體內找到此毒素",
-            "B": "人誤食後會有下痢、關節疼痛、脫水等症狀",
-            "C": "烹煮食物之熱度不會破壞此毒素",
-            "D": "海洋性Vibrio屬之細菌曾分離出此毒素"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 20,
-        "text": "20.獸醫師可在豬隻屠體何處查出蛔蟲幼蟲移行所造成之疤痕白斑？",
-        "options": {
-            "A": "心臟",
-            "B": "腎臟",
-            "C": "肺臟",
-            "D": "肝臟"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 21,
-        "text": "21.下列何種細菌為革蘭氏陽性，附著於人的皮膚、口腔、鼻喉黏膜，30℃環境中5～6小時即可產生 大量毒素，7℃以下、65.5℃以上時無法生存？",
-        "options": {
-            "A": "腸炎弧菌",
-            "B": "沙門氏菌",
-            "C": "金黃色葡萄球菌",
-            "D": "肉毒桿菌"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 22,
-        "text": "22.黃麴毒素是屬於HACCP管理系統三種危害中之何種危害之一？",
-        "options": {
-            "A": "生物性危害",
-            "B": "物理性危害",
-            "C": "化學性危害",
-            "D": "中毒性危害"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 23,
-        "text": "23.下列何種乳的正常乳汁成分中，所含乳糖成分最多？",
-        "options": {
-            "A": "人乳",
-            "B": "牛乳",
-            "C": "山羊乳",
-            "D": "豬乳"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 24,
-        "text": "24.下列那個族群對L. monocytogenes有較高的感受性？",
-        "options": {
-            "A": "進行移植手術後服用免疫抑制劑的患者",
-            "B": "於HACCP驗證過之起士工廠的員工",
-            "C": "餐廳料理豬肉的廚師",
-            "D": "在合格第二級生物安全實驗室操作的研究人員"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 25,
-        "text": "25.適用乳牛場之放流水標準中的生化需氧量為多少毫克／公升？",
-        "options": {
-            "A": "80",
-            "B": "150",
-            "C": "450",
-            "D": "600"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 26,
-        "text": "26.水的有害物質中，水銀的污染源可能主要來自下列何者？",
-        "options": {
-            "A": "地質",
-            "B": "水道設施",
-            "C": "農藥",
-            "D": "肥料"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 27,
-        "text": "27.養豬廢水第一階段處理目的主要在於去除那些物質？",
-        "options": {
-            "A": "去除細菌與病毒有害微生物",
-            "B": "去除有機與無機大分子固形物",
-            "C": "去除可溶性小分子物質",
-            "D": "去除殘留藥物"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 28,
-        "text": "28.下列何種人畜共通傳染病是屬於直接型的傳播方式？",
-        "options": {
-            "A": "漢他病毒肺症候群（Hantavirus pulmonary syndrome）",
-            "B": "里夫谷熱（Rift Valley fever）",
-            "C": "萊姆病（Lyme disease）",
-            "D": "利什曼原蟲症（Leishmaniasis）"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 29,
-        "text": "29.運用相差危險性（Attributable risk）來研究疾病之相關性，屬於何種流行病學研究法？",
-        "options": {
-            "A": "描述",
-            "B": "分析",
-            "C": "實驗",
-            "D": "回溯"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 30,
-        "text": "30.藉由兩種抗原檢驗法檢驗犬瘟熱感染，若研究者想以平行檢測方式達到整體90%的敏感度，若第 一種檢驗法的敏感度為70%，第二種檢驗法的敏感度應至少為何？",
-        "options": {
-            "A": "60%",
-            "B": "70%",
-            "C": "80%",
-            "D": "90%"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 31,
-        "text": "31.於一項屠宰廠調查中，發現台灣地區每500頭豬腎檢體中，有60頭為鈎端螺旋體分子診斷陽性， 有50頭為鈎端螺旋體培養陽性，請問屠宰場豬鈎端螺旋體感染的累積發生率為：",
-        "options": {
-            "A": "0.1",
-            "B": "0.83",
-            "C": "0.12",
-            "D": "資料不足，不能計算"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 32,
-        "text": "32.下列何者並非影響流行曲線變化的因子？",
-        "options": {
-            "A": "疾病的傳播方式",
-            "B": "疾病的潛伏期",
-            "C": "病原的感染力",
-            "D": "群體中有感受性動物的數目"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 33,
-        "text": "33.獸醫流行病學中所指的疾病內在致病因子，不包括下列那一項？",
-        "options": {
-            "A": "病原",
-            "B": "動物的種類",
-            "C": "品種的感受性",
-            "D": "人"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 34,
-        "text": "34.下列對黃熱病（Yellow fever）的敘述何者正確？",
-        "options": {
-            "A": "由於病毒屬於黃病毒屬（Flavirirus），因此與登革熱病毒有交叉免疫反應",
-            "B": "目前並無疫苗預防人類感染",
-            "C": "病媒蚊可終生帶毒，並可介卵傳給子代",
-            "D": "叢林型黃熱病主要感染動物為老鼠"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 35,
-        "text": "35.下列有關立百病毒感染症之敘述何者錯誤？",
-        "options": {
-            "A": "立百病毒感染在豬隻中為高傳染性低死亡率疾病",
-            "B": "肉豬感染後大多以呼吸症狀為主",
-            "C": "在人類易引起腦炎",
-            "D": "最早的流行是在澳洲的馬場中發現"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 36,
-        "text": "36.下列病毒性人畜共通傳染病傳染環中，何者不以節肢昆蟲做為媒介？",
-        "options": {
-            "A": "波瓦尚腦炎（Powassan encephalitis）",
-            "B": "阿根廷出血熱（Argentine hemorrhagic fever）",
-            "C": "里夫谷熱（Rift Valley fever）",
-            "D": "聖路易腦炎（St. Louis encephalitis）"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 37,
-        "text": "37.下列宿主感染日本腦炎後，會產生臨床症狀者為：",
-        "options": {
-            "A": "犬",
-            "B": "雞",
-            "C": "馬",
-            "D": "牛"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 38,
-        "text": "38.下列針對伊波拉病毒感染症（Ebola virus infection）的描述，何者不正確？",
-        "options": {
-            "A": "人感染的病例主要發生於非洲",
-            "B": "其病原隸屬於絲狀病毒科（Filoviridae）",
-            "C": "依生物性又分為薩伊株與蘇丹株，其中以蘇丹株對人類具強致病性，且快速致死",
-            "D": "菲律賓Reston strain對人類不具致病性"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 39,
-        "text": "39.下列針對漢他病毒感染症（Hantavirus infection）的描述，何者正確？",
-        "options": {
-            "A": "蝙蝠為其自然界之保毒貯主（Reservoir）",
-            "B": "不同的漢他病毒由不同的節肢動物媒介傳播",
-            "C": "吸入感染為主要傳播途徑",
-            "D": "2003年以前，漢他病毒肺症候群僅發生於韓國"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 40,
-        "text": "40.對於疱疹B病毒（Herpesvirus B）之描述，何者正確？",
-        "options": {
-            "A": "具封套（Envelope）之單股RNA 病毒",
-            "B": "病毒分離需在P2安全等級之實驗室操作",
-            "C": "人類病例主要發生與靈長類接觸有關",
-            "D": "天然宿主為恆河猴（Rhesus monkey）"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 41,
-        "text": "41.下列何者為流行性感冒病毒（Influenza virus）分型（type A, B, C）之依據？①封套之M蛋白抗 原 ②病毒顆粒中的核蛋白 ③血球凝集素HA蛋白 ④神經胺酸酶NA蛋白 ⑤RNA聚合酶",
-        "options": {
-            "A": "①②",
-            "B": "③④",
-            "C": "①③",
-            "D": "②⑤"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 42,
-        "text": "42.下列有關淋巴球性脈絡叢腦膜炎（Lymphocytic choriomeningitis）之敘述，何者正確？",
-        "options": {
-            "A": "由Bunyaviridae之Phlebovirus所引起",
-            "B": "其抗原性分類，與拉薩病毒（Lassa virus）同為新世界基因分群",
-            "C": "天然保毒貯主為分布全球的家蹊鼠（Mus musculus）",
-            "D": "本病僅發生於美國"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 43,
-        "text": "43.疫苗接種可預防或治療下列何種人畜共通傳染病？①狂犬病 ②疱疹性腦炎 ③黃熱病 ④淋巴 球性脈絡叢腦膜炎 ⑤伊波拉病毒感染症",
-        "options": {
-            "A": "①③",
-            "B": "①②③",
-            "C": "②④",
-            "D": "①③⑤"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 44,
-        "text": "44.下列疾病何者最有可能以非人類之靈長類（Non-human primates）為天然保毒貯主 （Reservoir）？",
-        "options": {
-            "A": "里夫谷熱（Rift Valley fever）",
-            "B": "委內瑞拉馬腦炎（Venezuelan equine encephalitis）",
-            "C": "漢他出血熱（Hanta hemorrhagic fever）",
-            "D": "馬堡病毒感染（Marburg viral infection）"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 45,
-        "text": "45.下列有關類丹毒的敘述何者正確？",
-        "options": {
-            "A": "病因為Streptococcus pyogenes感染造成",
-            "B": "為職業有關的人畜共通傳染病",
-            "C": "健康豬隻不會帶有此病原菌",
-            "D": "鳥禽類帶原不發病"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 46,
-        "text": "46.下列何者不是布氏桿菌症之臨床症狀？",
-        "options": {
-            "A": "牛懷孕初期流產",
-            "B": "牛間質性乳房炎",
-            "C": "人類感染出現睪丸炎",
-            "D": "老年人常見脊椎炎"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 47,
-        "text": "47.下列有關結核病（Tuberculosis）的敘述中，何者為正確？",
-        "options": {
-            "A": "牛若感染人型結核菌時，臨床症狀及病變均不明顯",
-            "B": "牛、羊均最常以細菌分離診斷本病",
-            "C": "牛隻例行使用卡介苗預防本病",
-            "D": "被感染牛隻多會使用isoniazid進行治療"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 48,
-        "text": "48.下列有關鈎端螺旋體病（Leptospirosis）的敘述中，何者為正確？",
-        "options": {
-            "A": "鈎端螺旋體僅會感染鼠、犬及人類",
-            "B": "保菌宿主可由糞便大量排菌",
-            "C": "僅犬隻於感染後，可完全恢復正常",
-            "D": "洪水氾濫過後，常見本病爆發流行"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 49,
-        "text": "49.下列有關腸出血性大腸桿菌症（Enterohemorrhagic E. coli；EHEC）的敘述中，何者為正確？",
-        "options": {
-            "A": "E. coli O157:H7即屬於EHEC",
-            "B": "豬隻為E. coli O157:H7最主要的儲主",
-            "C": "人類感染源主為被糞便污染的豬絞肉",
-            "D": "能發酵山梨醇（Sorbitol）為E. coli O157:H7的重要生化辨識特性之一"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 50,
-        "text": "50.毛皮工廠的工人常因吸入感染，而稱為「毛工病（Wool sorters’ disease）」的疾病是：",
-        "options": {
-            "A": "炭疽病",
-            "B": "類丹毒",
-            "C": "類鼻疽",
-            "D": "肺結核"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 51,
-        "text": "51.會造成人類腸道熱的是下列何種沙門氏菌？",
-        "options": {
-            "A": "S. Typhi",
-            "B": "S. Typhimurium",
-            "C": "S. Enteritidis",
-            "D": "S. Choleraesuis"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 52,
-        "text": "52.下列細菌當中，何者不能生長於4℃？",
-        "options": {
-            "A": "Listeria monocytogenes",
-            "B": "Campylobacter jejuni",
-            "C": "Yersinia enterocolitica",
-            "D": "Francisella tularensis"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 53,
-        "text": "53.Q熱的傳染途徑主要是下列何者？",
-        "options": {
-            "A": "吸入帶有病原的塵埃",
-            "B": "被帶有病原的昆蟲叮咬",
-            "C": "食入遭病原汙染的豬肉",
-            "D": "與病患有體液交換的行為"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 54,
-        "text": "54.有關於彎曲桿菌的敘述，下列何者正確？",
-        "options": {
-            "A": "C. jejuni主要經由呼吸道感染",
-            "B": "人類彎曲桿菌症主要由C. coli引起",
-            "C": "C. coli於42℃生長最佳",
-            "D": "C. coli不會引起羊的流產"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 55,
-        "text": "55.當人類感染親水性產氣單胞菌（Aeromonas hydrophila）時，下列何者為其主要之症狀？",
-        "options": {
-            "A": "肉芽腫",
-            "B": "眼結膜炎",
-            "C": "脾腎膿瘍",
-            "D": "下痢"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 56,
-        "text": "56.下列何者為隱胞子蟲的鑑定方法：",
-        "options": {
-            "A": "卵囊經Ziehl-neelsen染色染為綠色",
-            "B": "卵囊經Ziehl-neelsen染色染為藍色",
-            "C": "卵囊經Ziehl-neelsen染色染為紅色",
-            "D": "卵囊經Giemsa染色染為紅色"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 57,
-        "text": "57.下列何者為鈎頭蟲症（Acanthocephaliasis）的媒介者：",
-        "options": {
-            "A": "熱帶家蚊（Culex quinquefasciatus）",
-            "B": "白蛉（Sand flies）",
-            "C": "鞘翅類（Coleopterans）",
-            "D": "蟎（Mite）"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 58,
-        "text": "58.下列何者主要為生吃豬肉而感染：",
-        "options": {
-            "A": "無鈎絛蟲",
-            "B": "有鈎絛蟲",
-            "C": "布氏薑片蟲",
-            "D": "異形吸蟲"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 59,
-        "text": "59.下列何時期造成人類感染日本血吸蟲（Schistosoma japonicum）：",
-        "options": {
-            "A": "寄生於魚中的尾動幼蟲（Cercariae）",
-            "B": "寄生於魚中的囊狀幼蟲（Metacercariae）",
-            "C": "水中的囊狀幼蟲（Metacercariae）",
-            "D": "水中的尾動幼蟲（Cercariae）"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 60,
-        "text": "60.豬是下列何種吸蟲最重要的保蟲宿主？",
-        "options": {
-            "A": "中華肝吸蟲（Clonorchis sinensis）",
-            "B": "布氏薑片蟲（Fasciolopsis buski）",
-            "C": "日本住血吸蟲（Schistosoma japonicum）",
-            "D": "衛氏並殖腺吸蟲（Paragonimus westermanii）"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 61,
-        "text": "61.猬粒絛蟲（Echinococcus granulosus）可寄生在人與動物體內多個部位，下列何者是最常見的部 位？",
-        "options": {
-            "A": "肝臟",
-            "B": "脾臟",
-            "C": "腦",
-            "D": "骨髓"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 62,
-        "text": "62.二～四歲幼童接觸寵物，例如親密的與狗、貓等接觸最容易感染下列何種寄生蟲？",
-        "options": {
-            "A": "犬瓜實絛蟲",
-            "B": "旋毛蟲",
-            "C": "廣東住血線蟲",
-            "D": "中華肝吸蟲"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 63,
-        "text": "63.生鮮乳品污染的細菌，下列何種細菌只要每mL乳汁含有2～3個細菌，就足以造成人類的胃腸 炎：",
-        "options": {
-            "A": "Campylobacter jejuni",
-            "B": "Yersinia enterocolitica",
-            "C": "Listeria monocytogenes",
-            "D": "Campylobacter fetus subsp. fetus"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 64,
-        "text": "64.酒精試驗為檢測牛乳品質的衛生檢驗項目，請問酸度高於多少百分比的乳酸含量時，68%的酒精 可以使牛乳中之蛋白質脫水並凝固？",
-        "options": {
-            "A": "0.10",
-            "B": "0.12",
-            "C": "0.15",
-            "D": "0.18"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 65,
-        "text": "65.請問牛乳的比重在15℃下為多少？",
-        "options": {
-            "A": "1.014～1.020",
-            "B": "1.021～1.027",
-            "C": "1.028～1.034",
-            "D": "1.035～1.041"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 66,
-        "text": "66.下列常用農藥中，那一類由於在自然界中穩定性佳，而較易造成禽畜產品的污染？",
-        "options": {
-            "A": "有機磷類",
-            "B": "氨基甲酸酯類（Carbarnates）",
-            "C": "天然除蟲菊類",
-            "D": "氯化碳氫類"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 67,
-        "text": "67.「含藥物飼料添加物使用規範」中的抗寄生蟲類藥品，主要為預防下列何者的感染？",
-        "options": {
-            "A": "絛蟲",
-            "B": "球蟲",
-            "C": "蛔蟲",
-            "D": "焦蟲"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 68,
-        "text": "68.於屠宰場經屠宰衛生檢查人員判定廢棄屠體及內臟之處理方式：",
-        "options": {
-            "A": "常溫放置處理",
-            "B": "抗生素藥品處理",
-            "C": "化學藥品處理",
-            "D": "工作人員帶回"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 69,
-        "text": "69.榨乳環境，為抑制病原菌傳播途徑，除了工作人員手指和榨乳設備徹底清淨消毒外，請選出下列 正確榨乳順序：①無乳房炎之年青母牛 ②無乳房炎之老母牛 ③曾患乳房炎但已治癒之母牛 ④現患乳房炎之母牛",
-        "options": {
-            "A": "①→②→③→④",
-            "B": "②→①→③→④",
-            "C": "④→③→②→①",
-            "D": "③→④→②→①"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 70,
-        "text": "70.下列何者是畜牧場三段式廢水處理中厭氣處理的優點：",
-        "options": {
-            "A": "沼氣產量少，減少火災為害",
-            "B": "污泥產量少，便於有機肥利用管理",
-            "C": "採重力流方式，節省能源使用",
-            "D": "大顆粒糞肥處理能力高，可節省固液分離處理成本"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 71,
-        "text": "71.掩埋因防疫目的撲殺之動物屍體時，屍體投入挖掘土坑後，自屍體頂端距地面至少需要多少公分 以上：",
-        "options": {
-            "A": "30",
-            "B": "50",
-            "C": "100",
-            "D": "250"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 72,
-        "text": "72.滅菌法係指生物醫療廢棄物中微生物消滅之處理方法，其指標微生物削減率至少須達百分之多 少？",
-        "options": {
-            "A": "90",
-            "B": "99",
-            "C": "99.9",
-            "D": "99.999"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 73,
-        "text": "73.假設臺灣地區某鄉鎮之某一養豬場確認首度發生甲類動物傳染病，請問針對此單一發生場內所有 豬隻應採取下列何種控制疾病措施最佳：",
-        "options": {
-            "A": "全面撲殺",
-            "B": "病例清除",
-            "C": "監督屠宰",
-            "D": "隔離並緊急預防注射"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 74,
-        "text": "74.進行獸醫流行病學資料整理時，若以D50表示口腔粘膜相關症狀，D51表示口腔粘膜出血，D53 表示口腔粘膜出血點。此種表示是屬於下列何種編碼：",
-        "options": {
-            "A": "字母順序式編碼（Alphanumeric codes）",
-            "B": "階級開端診斷性編碼（Hierarchic alpha diagnostic codes）",
-            "C": "數字式編碼（Numeric coding）",
-            "D": "符號（Symbols）"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 75,
-        "text": "75.在全臺灣豬隻施打口蹄疫疫苗後調查抗體陽性率的研究中，研究者考慮豬場大小規模的不同，將 豬場依飼養頭數500頭以下、500～2000頭及2000頭以上，分為小、中及大型豬場，之後再按全 臺灣統計資料各型豬場所佔的比例隨機抽出各型豬場待測的豬場數，此種隨機抽樣方式稱為：",
-        "options": {
-            "A": "簡單抽樣（Simple random sampling）",
-            "B": "系統性抽樣（Systematic random sampling）",
-            "C": "分層抽樣（Stratified random sampling）",
-            "D": "叢集抽樣（Cluster random sampling）"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 76,
-        "text": "76.請問下列相對危險性的定義何者正確？",
-        "options": {
-            "A": "暴露組的疾病數／非暴露組的疾病數",
-            "B": "暴露組的疾病率／非暴露組的疾病率",
-            "C": "暴露組的疾病數－非暴露組的疾病數",
-            "D": "暴露組的疾病率－非暴露組的疾病率"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 77,
-        "text": "77.違反畜牧法第二十九條第一項規定，擅自於屠宰場外屠宰或其屠宰未經依同條第二項規定檢查 者，其罰則為下列何者？",
-        "options": {
-            "A": "處新臺幣十萬元以上五十萬元以下罰鍰",
-            "B": "處新臺幣三萬元以上十五萬元以下罰鍰",
-            "C": "處新臺幣二萬元以上十萬元以下罰鍰",
-            "D": "處新臺幣一萬元以上五萬元以下罰鍰"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 78,
-        "text": "78.有關屠宰場使用之刀具及機械器具之衛生管理，其與屠體內臟直接接觸時，應使用攝氏多少度以 上之熱水消毒？",
-        "options": {
-            "A": "85",
-            "B": "83",
-            "C": "80",
-            "D": "70"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 79,
-        "text": "79.下列何者不是實施家畜緊急屠宰的條件？",
-        "options": {
-            "A": "意外災害負傷，但尚可以救治狀態者",
-            "B": "難產、子宮脫、產褥痲痺或急性鼓脹者",
-            "C": "運輸緊迫顯呈衰弱者",
-            "D": "施以外科或產科手術者"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 80,
-        "text": "80.屠宰場設置標準規定家禽屠宰場設備之待判定家禽盛裝容器、廢棄物盛裝容器、不可食肉品盛裝 容器之材質相關規定中，下列何者不正確？",
-        "options": {
-            "A": "具不透水性",
-            "B": "容易清洗消毒、污液及臭味不會滲漏之構造",
-            "C": "具有蓋子及明顯標示之設計",
-            "D": "拋棄式紙箱"
-        },
-        "image": null,
-        "images": []
-    }
+  {
+    "id": 1,
+    "text": "1.下列何者是狂犬病帶毒之高危險群動物？①蜥蜴 ②野兔 ③浣熊 ④臭鼬",
+    "options": {
+      "A": "①②",
+      "B": "①③",
+      "C": "②③",
+      "D": "③④"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(D) ③④</b></p><p>狂犬病（Rabies）僅感染溫血哺乳動物（蜥蜴等爬蟲類不具感受性，野兔等小型兔形目／囓齒類在自然界極少成為保毒傳播源）；北美與野生動物界最主要之高危險保毒貯主為<b>食肉目野生動物（③浣熊、④臭鼬、狐狸、鼬獾）及蝙蝠</b>，故選 (D) ③④。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 2,
+    "text": "2.亨德拉病毒在自然界之帶原者為何？",
+    "options": {
+      "A": "老鼠",
+      "B": "狐蝠",
+      "C": "猴子",
+      "D": "羚羊"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(B) 狐蝠</b></p><p>亨德拉病毒（Hendra virus）與立百病毒同屬副黏液病毒科 <i>Henipavirus</i> 屬，其在自然界之天然保毒貯主（Reservoir）為<b>Pteropus 屬大型果蝠／狐蝠（Flying foxes）</b>，馬匹因接觸受狐蝠尿液或吃剩果實污染之牧草而感染，選 (B)。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 3,
+    "text": "3.下列有關羊接觸性化膿性口炎之敘述中，那些是正確？①動物直接接觸傳播 ②病原為小病毒 （Picornavirus） ③主要感染一歲以下動物 ④人與人之間不會傳染 ⑤人經由傷口感染",
+    "options": {
+      "A": "②③⑤",
+      "B": "②③④",
+      "C": "①③⑤",
+      "D": "①④⑤"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(C) ①③⑤</b></p><p>羊接觸性化膿性口炎（Contagious ecthyma / Orf，羊接觸傳染性膿疱症）病原為<b>痘病毒科副痘病毒屬（<i>Parapoxvirus</i>，雙股 DNA 病毒）</b>而非小病毒（②錯）；主要感染<b>一歲以下幼齡綿羊與山羊</b>，經<b>直接接觸傳播</b>，人類處理病羊時<b>經皮膚傷口感染</b>形成擠乳人結節樣病灶（①③⑤正確；人傳人極罕見但偶有報告），故選 (C)。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 4,
+    "text": "4.鸚鵡披衣菌（Chlamydophila psittaci）引起人類的主要病症為何？",
+    "options": {
+      "A": "皮膚紅疹",
+      "B": "出血性潰瘍灶",
+      "C": "結膜炎",
+      "D": "肺炎"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(D) 肺炎</b></p><p>鸚鵡披衣菌（<i>Chlamydia psittaci</i>）引起人類<b>鸚鵡熱（Psittacosis / Ornithosis）</b>，人類主要吸入乾燥鳥糞或羽毛塵埃感染呼吸道，臨床以發燒、乾咳及<b>非典型間質性肺炎（Pneumonia）</b>為最主要病症（D）。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 5,
+    "text": "5.下列有關產氣莢膜梭狀桿菌之敘述，何者正確？",
+    "options": {
+      "A": "僅存在於動物腸管",
+      "B": "為革蘭氏陰性菌",
+      "C": "畜禽肉在烹煮過程中可殺死芽孢",
+      "D": "引起食物中毒的主要為A型菌"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(D) 引起食物中毒的主要為A型菌</b></p><p>產氣莢膜梭菌（<i>Clostridium perfringens</i>）廣泛存在土壤、水及人畜腸道（A 錯），為<b>革蘭氏陽性厭氧產芽孢桿菌</b>（B 錯）；一般烹煮溫度無法殺死其耐熱芽孢，反會活化芽孢於冷卻慢時大量萌發（C 錯）；引起人類食品中毒者主要為產生腸毒素（CPE）之 <b>A 型菌</b>（D 正確）。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 6,
+    "text": "6.下列何種線蟲不會造成內臟仔蟲移行症（Visceral larva migrans）？",
+    "options": {
+      "A": "Parascaris equorum",
+      "B": "Neoascaris vitulorum",
+      "C": "Dioctophyma renale",
+      "D": "Toxocara canis"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(C) Dioctophyma renale</b></p><p>(A) 馬蛔蟲、(B) 牛蛔蟲、(D) 犬蛔蟲（最常見）之感染性蟲卵被人誤食後，幼蟲於人體內無法發育成蟲而在肝肺等臟器移行，引起<b>內臟仔蟲移行症（VLM）</b>；<b>(C) 腎蟲（<i>Dioctophyma renale</i>）</b>為大型腎臟線蟲，人經食入含幼蟲之魚蛙或貧毛類後成蟲寄生於腎實質，不屬蛔蟲類 VLM 病原。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 7,
+    "text": "7.弓蟲的緩殖體（Bradyzoites）主要寄生在何種組織或臟器？",
+    "options": {
+      "A": "纖維芽細胞",
+      "B": "網狀細胞",
+      "C": "肝細胞",
+      "D": "肌肉"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(D) 肌肉</b></p><p>弓蟲（<i>Toxoplasma gondii</i>）在慢性感染期形成組織囊體（Tissue cysts），內含繁殖緩慢之<b>緩殖體（Bradyzoites）</b>，最主要好發寄生於宿主之<b>骨骼肌、心肌（肌肉組織）</b>以及中樞神經系統（腦、視網膜），為食肉感染之主要來源，選 (D)。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 8,
+    "text": "8.牛肉絛蟲（Beef tapeworm），指的是感染下列Taenia屬之那一個種別？",
+    "options": {
+      "A": "Taenia hydatigena",
+      "B": "Taenia solium",
+      "C": "Taenia ovis",
+      "D": "Taenia saginata"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(D) Taenia saginata</b></p><p>人類<b>牛肉絛蟲（無鈎絛蟲，Beef tapeworm）</b>學名為 <b><i>Taenia saginata</i></b>（囊尾幼蟲 <i>Cysticercus bovis</i> 寄生於牛肌肉）（D）；(B) <i>T. solium</i> 為豬肉絛蟲（有鈎絛蟲），(A) <i>T. hydatigena</i> 與 (C) <i>T. ovis</i> 終宿主為犬科動物。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 9,
+    "text": "9.中華肝吸蟲的生活史中，其存於第二中間宿主魚類的幼蟲，主要存在的部位是：",
+    "options": {
+      "A": "肌肉",
+      "B": "心血管",
+      "C": "糞便及尿液",
+      "D": "眼睛"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(A) 肌肉</b></p><p>中華肝吸蟲（<i>Clonorchis sinensis</i>）第一中間宿主為淡水螺（紋沼螺），尾動幼蟲釋出後鑽入第二中間宿主<b>淡水鯉科魚類</b>，主要於<b>魚體肌肉（魚肉）</b>及皮下結締組織形成囊狀幼蟲（Metacercariae），人類因生食淡水魚生魚片而感染，選 (A)。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 10,
+    "text": "10.下列何種蟲症常造成人的鼻腔軟骨破壞？",
+    "options": {
+      "A": "弓蟲症",
+      "B": "利什曼原蟲症",
+      "C": "焦蟲症",
+      "D": "美洲錐蟲症"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(B) 利什曼原蟲症</b></p><p>新世界皮膚黏膜型<b>利什曼原蟲症（Mucocutaneous leishmaniasis，主要由 <i>Leishmania braziliensis</i> 引起，稱 Espundia）</b>常轉移侵犯口鼻咽喉黏膜，造成嚴重之<b>鼻中膈與鼻腔軟骨破壞塌陷</b>（Tapir nose）（B）。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 11,
+    "text": "11.帶狀絛蟲科（Taeniidae），除了人類本身的有鈎、無鈎絛蟲外，其他會造成人類所謂囊蟲症 （Cysticercosis）的帶狀絛蟲科，主要是攝食到下列何種動物糞便污染的卵所造成？",
+    "options": {
+      "A": "牛、羊",
+      "B": "馬、驢",
+      "C": "狗、貓",
+      "D": "雞、鴨"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(C) 狗、貓</b></p><p>除人類豬肉絛蟲（<i>T. solium</i>）外，其他帶狀絛蟲科如單包／多包絛蟲（<i>Echinococcus</i> spp.，引起包生囊蟲症）或多頭絛蟲（<i>Taenia multiceps</i>，腦共尾蟲症）等，其終宿主均為<b>狗、貓等食肉目動物</b>；人類因誤食受<b>犬、貓糞便中蟲卵</b>污染之食物或飲水而成為中間宿主發生囊蟲症（C）。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 12,
+    "text": "12.下列何種生物擔任麥地那絲狀蟲（Dracunculus medinensis）傳播的主要中間宿主？",
+    "options": {
+      "A": "虻（Chrysops）",
+      "B": "劍水蚤（Cyclops）",
+      "C": "白蛉（Sandfly）",
+      "D": "采采蠅（Tsetse fly）"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(B) 劍水蚤（Cyclops）</b></p><p><b>麥地那絲狀蟲（<i>Dracunculus medinensis</i>，幾內亞蟲）</b>雌蟲於患者下肢皮膚潰瘍遇水時釋出幼蟲，幼蟲被水中浮游橈足類<b>劍水蚤（<i>Cyclops</i>）</b>吞食發育為感染期幼蟲，人類飲用含感染劍水蚤之生水而感染（B）。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 13,
+    "text": "13.下列何種寄生蟲之幼蟲是造成人類匍匐疹（Cutaneous larva migrans）的主要病原？",
+    "options": {
+      "A": "豬蛔蟲（Ascaris suum）",
+      "B": "梨形鞭毛蟲（Giardia lamblia）",
+      "C": "犬鈎蟲（Ancylostoma caninum）",
+      "D": "馬來亞絲蟲（Brugia malayi）"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(C) 犬鈎蟲（Ancylostoma caninum）</b></p><p>人類<b>皮膚仔蟲移行症（Cutaneous larva migrans，又稱匍匐疹 Creeping eruption）</b>最主要是由<b>犬鈎蟲（<i>Ancylostoma caninum</i>）與巴西鈎蟲（<i>A. braziliense</i>）</b>之絲狀幼蟲鑽入接觸沙土之人類皮膚表皮層蜿蜒移行所致（C）。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 14,
+    "text": "14.整批鮮蛋而言，劣級品不得超過總數的2%，且不得有變質蛋，是屬於下列何種等級鮮蛋？",
+    "options": {
+      "A": "普通",
+      "B": "丙等",
+      "C": "乙等",
+      "D": "甲等"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(A) 普通</b></p><p>依我國鮮蛋（雞蛋）分級標準（CNS），整批鮮蛋按品質分為甲等、乙等、丙等及普通級；其中<b>「普通」級</b>規定整批鮮蛋中劣級品不得超過總數之 <b>2%</b>，且不得含有變質腐敗蛋，故選 (A)。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 15,
+    "text": "15.下列何種疾病或原因會造成屠體所放出來的血液呈現紫色或朱古力色？",
+    "options": {
+      "A": "藥物造成尿毒症",
+      "B": "敗血症",
+      "C": "藥物破壞紅血球",
+      "D": "放血不良之殘存血液"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(C) 藥物破壞紅血球</b></p><p>動物若因<b>亞硝酸鹽、氯酸鹽、磺胺劑或苯胺類等藥物／毒物中毒破壞紅血球並使血紅素氧化為變性血紅素（Methemoglobin）</b>，屠體放血時血液會呈現暗紫褐色或<b>朱古力色（巧克力色）</b>，故選 (C)。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 16,
+    "text": "16.肉的僵直保護肌纖維的水分不滲出，維持肉的芳味、細嫩與新鮮度，其主要的原因是動物澱粉 （Glycogen）受何種作用而形成之結果？",
+    "options": {
+      "A": "物理作用",
+      "B": "擠壓作用",
+      "C": "酵素作用",
+      "D": "降溫作用"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(C) 酵素作用</b></p><p>屠宰放血後肌肉缺氧，肌細胞內之<b>肝醣（動物澱粉 Glycogen）</b>經一連串<b>糖解酵素作用（Enzymatic glycolysis）</b>進行無氧分解產生乳酸與 ATP 耗竭，使肌動蛋白與肌凝蛋白結合形成屠後僵直並使 pH 下降，選 (C)。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 17,
+    "text": "17.鹽漬食品保存食物的原理為何？",
+    "options": {
+      "A": "AW值升高，微生物生長受抑制",
+      "B": "AW值升高，微生物大量生長",
+      "C": "結合態的水分濃度升高，微生物可用的水分下降，微生物生長受到抑制",
+      "D": "自由態的水分升高，微生物生長受到抑制"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(C) 結合態的水分濃度升高，微生物可用的水分下降，微生物生長受到抑制</b></p><p>鹽漬法利用高濃度食鹽離子與水分子水合形成<b>結合水（Bound water），使游離態自由水減少、水活性（a<sub>w</sub> 值）顯著下降</b>，並藉高滲透壓使微生物脫水、無法取得可用水分而抑制腐敗菌與致病菌生長，故選 (C)。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 18,
+    "text": "18.屠後檢查判定為屠體感染旋毛蟲，應如何處理？",
+    "options": {
+      "A": "除去有病灶部位，其餘可供食用",
+      "B": "判定為廢棄",
+      "C": "判定為可疑",
+      "D": "判定為煮後合格"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(B) 判定為廢棄</b></p><p><b>旋毛蟲（<i>Trichinella spiralis</i>）</b>為重要人畜共通寄生蟲，幼蟲廣泛包囊於全身橫紋肌內；依《屠宰衛生檢查規則》，屠後檢查發現屠體感染旋毛蟲時，整具屠體應判定為<b>廢棄（不合格銷燬）</b>，選 (B)。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 19,
+    "text": "19.有關Tetrodotoxin之敘述，下列何者錯誤？",
+    "options": {
+      "A": "可在河豚體內找到此毒素",
+      "B": "人誤食後會有下痢、關節疼痛、脫水等症狀",
+      "C": "烹煮食物之熱度不會破壞此毒素",
+      "D": "海洋性Vibrio屬之細菌曾分離出此毒素"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(B) 人誤食後會有下痢、關節疼痛、脫水等症狀</b></p><p><b>河豚毒素（Tetrodotoxin, TTX）</b>由海洋弧菌（<i>Vibrio</i> 等共生菌）產生並蓄積於河豚卵巢肝臟，具極高耐熱性（烹煮無法破壞）；其作用機轉為<b>阻斷神經與肌肉細胞膜之電位閘門鈉離子通道</b>，誤食後引起唇舌指端麻木、運動神經麻痺與<b>呼吸肌麻痺致死</b>，而非以關節疼痛與脫水為主（B 錯誤）。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 20,
+    "text": "20.獸醫師可在豬隻屠體何處查出蛔蟲幼蟲移行所造成之疤痕白斑？",
+    "options": {
+      "A": "心臟",
+      "B": "腎臟",
+      "C": "肺臟",
+      "D": "肝臟"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(D) 肝臟</b></p><p>豬蛔蟲（<i>Ascaris suum</i>）幼蟲孵化後穿過腸壁經門脈循環移行通過<b>肝臟</b>時，引發嗜酸性球性間質性肝炎與隨後的間質纖維化修復，於豬隻屠體<b>肝臟表面形成典型乳白色斑塊，俗稱「乳斑肝（Milk spots）」</b>，選 (D)。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 21,
+    "text": "21.下列何種細菌為革蘭氏陽性，附著於人的皮膚、口腔、鼻喉黏膜，30℃環境中5～6小時即可產生 大量毒素，7℃以下、65.5℃以上時無法生存？",
+    "options": {
+      "A": "腸炎弧菌",
+      "B": "沙門氏菌",
+      "C": "金黃色葡萄球菌",
+      "D": "肉毒桿菌"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(C) 金黃色葡萄球菌</b></p><p><b>金黃色葡萄球菌（<i>Staphylococcus aureus</i>）</b>為革蘭氏陽性球菌，常駐於人皮膚、鼻咽黏膜與化膿傷口；污染食品後於 30℃ 室溫放置 5–6 小時即可大量增殖並產生<b>耐熱性腸毒素（Enterotoxin）</b>（菌體本身於 7℃ 以下不增殖、65.5℃ 以上死滅，但毒素耐熱），選 (C)。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 22,
+    "text": "22.黃麴毒素是屬於HACCP管理系統三種危害中之何種危害之一？",
+    "options": {
+      "A": "生物性危害",
+      "B": "物理性危害",
+      "C": "化學性危害",
+      "D": "中毒性危害"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(C) 化學性危害</b></p><p>在食品安全管制系統（<b>HACCP</b>）危害分析中，危害分為生物性（細菌、病毒、寄生蟲）、化學性與物理性（玻璃、金屬碎屑）；黴菌產生之<b>黃麴毒素（Aflatoxin）</b>等黴菌毒素、農藥及動物用藥殘留均歸類為<b>化學性危害（Chemical hazard）</b>（C）。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 23,
+    "text": "23.下列何種乳的正常乳汁成分中，所含乳糖成分最多？",
+    "options": {
+      "A": "人乳",
+      "B": "牛乳",
+      "C": "山羊乳",
+      "D": "豬乳"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(A) 人乳</b></p><p>各哺乳動物正常常乳中，<b>人乳（Human milk）</b>所含<b>乳糖（Lactose）比例最高，約達 6.8–7.0%</b>；相較之下牛乳約 4.7–4.9%、山羊乳約 4.1–4.5%、豬乳約 4.8–5.2%，故選 (A)。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 24,
+    "text": "24.下列那個族群對L. monocytogenes有較高的感受性？",
+    "options": {
+      "A": "進行移植手術後服用免疫抑制劑的患者",
+      "B": "於HACCP驗證過之起士工廠的員工",
+      "C": "餐廳料理豬肉的廚師",
+      "D": "在合格第二級生物安全實驗室操作的研究人員"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(A) 進行移植手術後服用免疫抑制劑的患者</b></p><p>單核球增多性李氏菌（<i>Listeria monocytogenes</i>）為胞內寄生菌，清除高度仰賴細胞性免疫（T 細胞）；故高危險易感族群（YOPI）為<b>孕婦、新生兒、老年人及器官移植後服用免疫抑制劑／免疫功能低下患者</b>，選 (A)。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 25,
+    "text": "25.適用乳牛場之放流水標準中的生化需氧量為多少毫克／公升？",
+    "options": {
+      "A": "80",
+      "B": "150",
+      "C": "450",
+      "D": "600"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(A) 80</b></p><p>依我國環保署《放流水標準》，畜牧業（草食動物如<b>乳牛場、肉牛場</b>及豬場等適用畜牧業標準）放流水之<b>生化需氧量（BOD）最大限值為 80 mg/L</b>（化學需氧量 COD 在草食動物為 450 mg/L、豬場為 600 mg/L，懸浮固體 SS 為 150 mg/L），故選 (A)。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 26,
+    "text": "26.水的有害物質中，水銀的污染源可能主要來自下列何者？",
+    "options": {
+      "A": "地質",
+      "B": "水道設施",
+      "C": "農藥",
+      "D": "肥料"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(C) 農藥</b></p><p>早年農業廣泛使用<b>有機汞劑農藥（如醋酸苯汞等殺菌／種子消毒農藥）</b>及工業廢水排放，是造成水體與土壤環境<b>水銀（汞）</b>人為污染之主要農牧相關來源，故選 (C)。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 27,
+    "text": "27.養豬廢水第一階段處理目的主要在於去除那些物質？",
+    "options": {
+      "A": "去除細菌與病毒有害微生物",
+      "B": "去除有機與無機大分子固形物",
+      "C": "去除可溶性小分子物質",
+      "D": "去除殘留藥物"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(B) 去除有機與無機大分子固形物</b></p><p>台灣養豬場<b>三段式廢水處理</b>依序為：①<b>第一階段：固液分離（物理初級處理）</b>，主要去除豬糞渣等<b>有機與無機大分子固形物（懸浮固體 SS）</b>；②第二階段：厭氣發酵；③第三階段：好氣（活性污泥）曝氣處理，故選 (B)。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 28,
+    "text": "28.下列何種人畜共通傳染病是屬於直接型的傳播方式？",
+    "options": {
+      "A": "漢他病毒肺症候群（Hantavirus pulmonary syndrome）",
+      "B": "里夫谷熱（Rift Valley fever）",
+      "C": "萊姆病（Lyme disease）",
+      "D": "利什曼原蟲症（Leishmaniasis）"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(A) 漢他病毒肺症候群（Hantavirus pulmonary syndrome）</b></p><p>依 Schwabe 傳播生活史分類，<b>直接型人畜共通傳染病（Direct zoonosis）</b>係由單一脊椎動物宿主直接（接觸、飛沫、氣膠或媒介物）傳給另一脊椎動物，無需節肢動物病媒增殖：<b>(A) 漢他病毒肺症候群</b>由吸入鼠類排泄物氣膠直接傳播；(B) 里夫谷熱（蚊）、(C) 萊姆病（硬蜱）、(D) 利什曼原蟲（白蛉）皆屬異生型／病媒傳播（Metazoonosis）。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 29,
+    "text": "29.運用相差危險性（Attributable risk）來研究疾病之相關性，屬於何種流行病學研究法？",
+    "options": {
+      "A": "描述",
+      "B": "分析",
+      "C": "實驗",
+      "D": "回溯"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(B) 分析</b></p><p>計算暴露組與非暴露組發生率差值之<b>相差危險性／歸因危險度（Attributable risk, AR = I<sub>e</sub> − I<sub>u</sub>）</b>或相對危險性（RR），目的在於檢定暴露因子與疾病間之因果相關性，屬於觀察性研究中之<b>分析流行病學（Analytical epidemiology，如世代研究）</b>（B）。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 30,
+    "text": "30.藉由兩種抗原檢驗法檢驗犬瘟熱感染，若研究者想以平行檢測方式達到整體90%的敏感度，若第 一種檢驗法的敏感度為70%，第二種檢驗法的敏感度應至少為何？",
+    "options": {
+      "A": "60%",
+      "B": "70%",
+      "C": "80%",
+      "D": "90%"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(B) 70%</b></p><p><b>平行檢測（Parallel testing，任一陽性即判陽性）</b>整體敏感度公式為 Se<sub>p</sub> ＝ Se<sub>1</sub> + Se<sub>2</sub> − (Se<sub>1</sub> × Se<sub>2</sub>)。已知 Se<sub>1</sub> = 0.70，欲使 0.70 + Se<sub>2</sub> − 0.70·Se<sub>2</sub> ≥ 0.90 ⇒ 0.30·Se<sub>2</sub> ≥ 0.20 ⇒ Se<sub>2</sub> ≥ <b>66.7%</b>；選項中至少需達 <b>70%</b>（此時整體敏感度為 91%），選 (B)。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 31,
+    "text": "31.於一項屠宰廠調查中，發現台灣地區每500頭豬腎檢體中，有60頭為鈎端螺旋體分子診斷陽性， 有50頭為鈎端螺旋體培養陽性，請問屠宰場豬鈎端螺旋體感染的累積發生率為：",
+    "options": {
+      "A": "0.1",
+      "B": "0.83",
+      "C": "0.12",
+      "D": "資料不足，不能計算"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(D) 資料不足，不能計算</b></p><p>屠宰場單一時間點抽檢 500 頭豬腎屬於<b>橫斷式調查（Cross-sectional survey）</b>，僅能推估當時之<b>盛行率（Prevalence）</b>；由於缺乏一段追蹤期間內「原本無感染之易感族群新發生感染頭數」與「觀察時間」，故<b>資料不足，無法計算累積發生率（Cumulative incidence）</b>，選 (D)。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 32,
+    "text": "32.下列何者並非影響流行曲線變化的因子？",
+    "options": {
+      "A": "疾病的傳播方式",
+      "B": "疾病的潛伏期",
+      "C": "病原的感染力",
+      "D": "群體中有感受性動物的數目"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(A) 疾病的傳播方式</b></p><p>依獸醫流行病學教材，決定一次爆發中<b>流行曲線（Epidemic curve）上升斜率、高峰高度與持續寬度（形狀變化）</b>的量化動力學因子主要為：<b>疾病潛伏期長短、病原感染力（傳播效率）及群體中具感受性動物之數目／密度</b>；而「疾病的傳播方式」是區分共同感染源或連鎖傳播的類別背景，故本題標準答案選 (A)。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 33,
+    "text": "33.獸醫流行病學中所指的疾病內在致病因子，不包括下列那一項？",
+    "options": {
+      "A": "病原",
+      "B": "動物的種類",
+      "C": "品種的感受性",
+      "D": "人"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(D) 人</b></p><p>流行病學致病三角中，<b>內在致病因子（Intrinsic / host-agent determinants）</b>指宿主與病原本身之生物學特性（如病原毒力、動物種類、品種、年齡、性別、基因感受性）；<b>「人」（飼養管理者、人為操作環境）</b>則屬於<b>外在致病因子（Extrinsic / environmental management factor）</b>，選 (D)。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 34,
+    "text": "34.下列對黃熱病（Yellow fever）的敘述何者正確？",
+    "options": {
+      "A": "由於病毒屬於黃病毒屬（Flavirirus），因此與登革熱病毒有交叉免疫反應",
+      "B": "目前並無疫苗預防人類感染",
+      "C": "病媒蚊可終生帶毒，並可介卵傳給子代",
+      "D": "叢林型黃熱病主要感染動物為老鼠"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(A/C) 均給分</b></p><p>本題考選部給分 <b>(A) 或 (C)</b>。黃熱病病毒屬<b>黃病毒屬（<i>Flavivirus</i>）</b>，與同屬之登革熱、日本腦炎病毒具有血清學<b>交叉抗原／交叉免疫反應</b>（A 正確），且埃及斑蚊等病媒蚊感染後<b>終生帶毒並可經卵垂直傳播（Transovarial transmission）</b>（C 正確）；人類已有安全有效之 17D 減毒活疫苗（B 錯），叢林型主要宿主為非人靈長類猴群而非老鼠（D 錯）。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 35,
+    "text": "35.下列有關立百病毒感染症之敘述何者錯誤？",
+    "options": {
+      "A": "立百病毒感染在豬隻中為高傳染性低死亡率疾病",
+      "B": "肉豬感染後大多以呼吸症狀為主",
+      "C": "在人類易引起腦炎",
+      "D": "最早的流行是在澳洲的馬場中發現"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(D) 最早的流行是在澳洲的馬場中發現</b></p><p>立百病毒（Nipah virus）在豬群呈現高傳染率、低死亡率（＜5%）及明顯呼吸道／神經症狀，在人類則引起高致死性腦炎（A、B、C 均正確）；本病最早於 <b>1998–1999 年在馬來西亞（森美蘭州與霹靂州雙溪立百村）的養豬場</b>爆發發現，而在澳洲馬場發現的是<b>亨德拉病毒（Hendra virus，1994 年布里斯本）</b>，故 <b>(D) 錯誤</b>。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 36,
+    "text": "36.下列病毒性人畜共通傳染病傳染環中，何者不以節肢昆蟲做為媒介？",
+    "options": {
+      "A": "波瓦尚腦炎（Powassan encephalitis）",
+      "B": "阿根廷出血熱（Argentine hemorrhagic fever）",
+      "C": "里夫谷熱（Rift Valley fever）",
+      "D": "聖路易腦炎（St. Louis encephalitis）"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(B) 阿根廷出血熱（Argentine hemorrhagic fever）</b></p><p>(A) 波瓦尚腦炎（硬蜱媒介之黃病毒）、(C) 里夫谷熱（蚊媒白蛉病毒）、(D) 聖路易腦炎（家蚊媒介之黃病毒）皆由節肢動物傳播；<b>(B) 阿根廷出血熱（Junin virus，沙狀病毒科 Arenaviridae）</b>由野生田鼠（<i>Calomys</i>）排泄物氣膠或接觸直接傳播，<b>不經節肢昆蟲媒介</b>。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 37,
+    "text": "37.下列宿主感染日本腦炎後，會產生臨床症狀者為：",
+    "options": {
+      "A": "犬",
+      "B": "雞",
+      "C": "馬",
+      "D": "牛"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(C) 馬</b></p><p>日本腦炎病毒（JEV）感染多種動物多呈不顯性感染，但<b>馬</b>（終末宿主，會發燒並出現<b>腦炎神經症狀</b>）與懷孕母豬（死流產、木乃伊胎）會產生明顯臨床症狀；犬、雞、牛絕大多數呈無症狀不顯性感染，故選 (C)。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 38,
+    "text": "38.下列針對伊波拉病毒感染症（Ebola virus infection）的描述，何者不正確？",
+    "options": {
+      "A": "人感染的病例主要發生於非洲",
+      "B": "其病原隸屬於絲狀病毒科（Filoviridae）",
+      "C": "依生物性又分為薩伊株與蘇丹株，其中以蘇丹株對人類具強致病性，且快速致死",
+      "D": "菲律賓Reston strain對人類不具致病性"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(C) 依生物性又分為薩伊株與蘇丹株，其中以蘇丹株對人類具強致病性，且快速致死</b></p><p>伊波拉病毒（<i>Filoviridae</i>）主要流行於非洲，菲律賓猴源 Reston 株對人不致病（A、B、D 正確）；但非洲致病株中，<b>薩伊株（Zaire ebolavirus）對人類致病性最強、致死率最高（高達 70–90%）</b>，高於蘇丹株（Sudan ebolavirus，致死率約 50%），故 <b>(C)</b> 敘述顛倒而不正確。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 39,
+    "text": "39.下列針對漢他病毒感染症（Hantavirus infection）的描述，何者正確？",
+    "options": {
+      "A": "蝙蝠為其自然界之保毒貯主（Reservoir）",
+      "B": "不同的漢他病毒由不同的節肢動物媒介傳播",
+      "C": "吸入感染為主要傳播途徑",
+      "D": "2003年以前，漢他病毒肺症候群僅發生於韓國"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(C) 吸入感染為主要傳播途徑</b></p><p>漢他病毒自然保毒貯主為<b>囓齒類（鼠類）</b>而非蝙蝠（A 錯），且<b>不經節肢動物媒介</b>（B 錯）；人類主要因<b>吸入受鼠尿、糞、唾液污染之塵埃氣膠（吸入感染）</b>而染病（C 正確）；漢他病毒肺症候群（HPS）1993 年發現於<b>美洲（美國四角地區等）</b>而非韓國（韓國為腎症候群出血熱 HFRS，D 錯）。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 40,
+    "text": "40.對於疱疹B病毒（Herpesvirus B）之描述，何者正確？",
+    "options": {
+      "A": "具封套（Envelope）之單股RNA 病毒",
+      "B": "病毒分離需在P2安全等級之實驗室操作",
+      "C": "人類病例主要發生與靈長類接觸有關",
+      "D": "天然宿主為恆河猴（Rhesus monkey）"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(C/D) 均給分</b></p><p>本題考選部給分 <b>(C) 或 (D)</b>。疱疹 B 病毒（<i>Macacine alphaherpesvirus 1</i> / Herpesvirus B）為具封套<b>雙股 DNA 病毒</b>（A 錯），在人類可致高致死率腦脊髓炎，病毒培養分離需於 <b>BSL-4（P4）</b>實驗室進行（B 錯）；其天然宿主為<b>恆河猴、台灣獼猴等獼猴屬（<i>Macaca</i>，Rhesus monkey）靈長類</b>，人類主要因被獼猴咬抓傷或接觸其體液而感染（C、D 皆正確）。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 41,
+    "text": "41.下列何者為流行性感冒病毒（Influenza virus）分型（type A, B, C）之依據？①封套之M蛋白抗 原 ②病毒顆粒中的核蛋白 ③血球凝集素HA蛋白 ④神經胺酸酶NA蛋白 ⑤RNA聚合酶",
+    "options": {
+      "A": "①②",
+      "B": "③④",
+      "C": "①③",
+      "D": "②⑤"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(A) ①②</b></p><p>流行性感冒病毒區分為 <b>A、B、C 型（Type）</b>之抗原依據，為病毒內部保守之<b>①基質蛋白（M1 protein）與 ②核蛋白（Nucleoprotein, NP）</b>抗原性（A）；而表面的 ③血球凝集素（HA）與 ④神經胺酸酶（NA）則是 A 型流感病毒進一步區分<b>亞型（Subtype，如 H1N1、H5N1）</b>的依據。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 42,
+    "text": "42.下列有關淋巴球性脈絡叢腦膜炎（Lymphocytic choriomeningitis）之敘述，何者正確？",
+    "options": {
+      "A": "由Bunyaviridae之Phlebovirus所引起",
+      "B": "其抗原性分類，與拉薩病毒（Lassa virus）同為新世界基因分群",
+      "C": "天然保毒貯主為分布全球的家蹊鼠（Mus musculus）",
+      "D": "本病僅發生於美國"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(C) 天然保毒貯主為分布全球的家蹊鼠（Mus musculus）</b></p><p>淋巴球性脈絡叢腦膜炎病毒（LCMV）屬<b>沙狀病毒科（Arenaviridae）</b>（A 錯），與拉薩病毒同屬於<b>舊世界（Old World）</b>沙狀病毒群而非新世界群（B 錯）；其天然保毒貯主為分布全球之<b>家鼷鼠（<i>Mus musculus</i>）</b>，故呈全球性分布而非僅限美國（C 正確、D 錯）。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 43,
+    "text": "43.疫苗接種可預防或治療下列何種人畜共通傳染病？①狂犬病 ②疱疹性腦炎 ③黃熱病 ④淋巴 球性脈絡叢腦膜炎 ⑤伊波拉病毒感染症",
+    "options": {
+      "A": "①③",
+      "B": "①②③",
+      "C": "②④",
+      "D": "①③⑤"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(A) ①③</b></p><p>選項所列人畜共通病毒病中，常規擁有成熟商用人類疫苗可預防（狂犬病亦可於暴露後接種 PEP 預防發病）者為<b>①狂犬病（Rabies vaccine）</b>與<b>③黃熱病（17D 減毒活疫苗）</b>（A）；疱疹 B 病毒腦炎、LCMV 與（102 年當時）伊波拉病毒皆無常規核准疫苗。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 44,
+    "text": "44.下列疾病何者最有可能以非人類之靈長類（Non-human primates）為天然保毒貯主 （Reservoir）？",
+    "options": {
+      "A": "里夫谷熱（Rift Valley fever）",
+      "B": "委內瑞拉馬腦炎（Venezuelan equine encephalitis）",
+      "C": "漢他出血熱（Hanta hemorrhagic fever）",
+      "D": "馬堡病毒感染（Marburg viral infection）"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(D) 馬堡病毒感染（Marburg viral infection）</b></p><p>1967 年首次爆發之<b>馬堡病毒感染症（Marburg virus）</b>係實驗室人員接觸自烏干達進口之<b>非洲綠猴（<i>Chlorocebus aethiops</i>，非人類靈長類）</b>組織而爆發（雖後續亦發現埃及果蝠為自然宿主，但公衛考題中非人靈長類為其重要直接保毒傳播宿主來源），而 (A) 為反芻獸、(B)(C) 為囓齒類，故選 (D)。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 45,
+    "text": "45.下列有關類丹毒的敘述何者正確？",
+    "options": {
+      "A": "病因為Streptococcus pyogenes感染造成",
+      "B": "為職業有關的人畜共通傳染病",
+      "C": "健康豬隻不會帶有此病原菌",
+      "D": "鳥禽類帶原不發病"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(B) 為職業有關的人畜共通傳染病</b></p><p>人類<b>類丹毒（Erysipeloid）</b>病原為豬丹毒桿菌（<b><i>Erysipelothrix rhusiopathiae</i></b>，A 錯），約 30–50% 健康豬隻扁桃腺可無症狀帶菌（C 錯），火雞等鳥禽類感染亦會發病敗血死亡（D 錯）；屠宰工、獸醫、魚販與肉販常因手部傷口接觸畜肉魚類而感染，為典型<b>職業性人畜共通傳染病</b>（B 正確）。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 46,
+    "text": "46.下列何者不是布氏桿菌症之臨床症狀？",
+    "options": {
+      "A": "牛懷孕初期流產",
+      "B": "牛間質性乳房炎",
+      "C": "人類感染出現睪丸炎",
+      "D": "老年人常見脊椎炎"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(A) 牛懷孕初期流產</b></p><p>牛布氏桿菌（<i>Brucella abortus</i>）因牛胎盤在懷孕中後期才富含赤藻糖醇（Erythritol）促進菌體大量增殖，故典型引起母牛<b>懷孕後期（第 5–8 個月）流產</b>而非懷孕初期流產（<b>A 錯誤</b>）；牛間質性乳房炎、人類睪丸／副睪炎及老年慢性患者脊椎炎（B、C、D）皆為其臨床表現。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 47,
+    "text": "47.下列有關結核病（Tuberculosis）的敘述中，何者為正確？",
+    "options": {
+      "A": "牛若感染人型結核菌時，臨床症狀及病變均不明顯",
+      "B": "牛、羊均最常以細菌分離診斷本病",
+      "C": "牛隻例行使用卡介苗預防本病",
+      "D": "被感染牛隻多會使用isoniazid進行治療"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(A) 牛若感染人型結核菌時，臨床症狀及病變均不明顯</b></p><p>牛隻對牛型結核菌（<i>M. bovis</i>）感受性高，但<b>感染人型結核菌（<i>M. tuberculosis</i>）時多呈自限性，臨床症狀與肉眼病變均不明顯</b>（僅可能造成結核菌素試驗陽性干擾，A 正確）；牛隻常規以<b>皮內結核菌素試驗（TST）</b>篩檢，且為免干擾檢疫並確保撲滅政策，<b>嚴禁對牛施打卡介苗或投予抗結核藥治療</b>（陽性牛依法撲殺，B、C、D 錯）。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 48,
+    "text": "48.下列有關鈎端螺旋體病（Leptospirosis）的敘述中，何者為正確？",
+    "options": {
+      "A": "鈎端螺旋體僅會感染鼠、犬及人類",
+      "B": "保菌宿主可由糞便大量排菌",
+      "C": "僅犬隻於感染後，可完全恢復正常",
+      "D": "洪水氾濫過後，常見本病爆發流行"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(D) 洪水氾濫過後，常見本病爆發流行</b></p><p>鈎端螺旋體（<i>Leptospira</i> spp.）可廣泛感染鼠、犬、豬、牛、馬、野生動物及人（A 錯），保菌宿主定殖於腎小管並由<b>尿液</b>排菌而非糞便（B 錯），多種動物耐過後均可臨床恢復但長期帶菌排尿（C 錯）；<b>大雨洪水氾濫後</b>受鼠尿污染之積水接觸人體皮膚傷口或黏膜，極易引發疫情爆發（D 正確）。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 49,
+    "text": "49.下列有關腸出血性大腸桿菌症（Enterohemorrhagic E. coli；EHEC）的敘述中，何者為正確？",
+    "options": {
+      "A": "E. coli O157:H7即屬於EHEC",
+      "B": "豬隻為E. coli O157:H7最主要的儲主",
+      "C": "人類感染源主為被糞便污染的豬絞肉",
+      "D": "能發酵山梨醇（Sorbitol）為E. coli O157:H7的重要生化辨識特性之一"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(A) E. coli O157:H7即屬於EHEC</b></p><p><b><i>E. coli</i> O157:H7</b> 為最典型之<b>腸出血性大腸桿菌（EHEC / STEC）</b>，可致出血性結腸炎與溶血性尿毒症候群（HUS）（A 正確）；其最主要自然儲主為<b>牛（反芻獸）</b>而非豬，主要經未煮熟<b>牛絞肉（漢堡肉）</b>或生乳蔬果傳染（B、C 錯），且其重要生化特徵為<b>不發酵（或遲緩發酵）山梨醇（Sorbitol-negative）</b>（D 錯）。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 50,
+    "text": "50.毛皮工廠的工人常因吸入感染，而稱為「毛工病（Wool sorters’ disease）」的疾病是：",
+    "options": {
+      "A": "炭疽病",
+      "B": "類丹毒",
+      "C": "類鼻疽",
+      "D": "肺結核"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(A) 炭疽病</b></p><p>處理羊毛、獸皮之工人吸入受<b>炭疽桿菌（<i>Bacillus anthracis</i>）</b>內生芽孢污染之毛塵，引發高致死性肺炭疽（出血性縱膈淋巴結炎與敗血症），歷史上特稱為<b>「毛工病（Woolsorter's disease）」</b>（A）。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 51,
+    "text": "51.會造成人類腸道熱的是下列何種沙門氏菌？",
+    "options": {
+      "A": "S. Typhi",
+      "B": "S. Typhimurium",
+      "C": "S. Enteritidis",
+      "D": "S. Choleraesuis"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(A) S. Typhi</b></p><p>人類<b>腸道熱（Enteric fever，即傷寒 Typhoid fever）</b>係由宿主專一於人類之傷寒沙門氏菌 <b><i>Salmonella</i> Typhi</b>（及副傷寒 <i>S.</i> Paratyphi）引起，表現為持續高燒、相對性緩脈、玫瑰疹與脾腫大（A）；(B)(C) 主要引起非傷寒型急性胃腸炎。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 52,
+    "text": "52.下列細菌當中，何者不能生長於4℃？",
+    "options": {
+      "A": "Listeria monocytogenes",
+      "B": "Campylobacter jejuni",
+      "C": "Yersinia enterocolitica",
+      "D": "Francisella tularensis"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(D) Francisella tularensis</b></p><p>(A) 李氏菌（<i>L. monocytogenes</i>）與 (C) 小腸結腸炎耶氏菌（<i>Y. enterocolitica</i>）均為典型<b>嗜冷性食媒菌</b>，可於 4℃ 冷藏生長（註：(B) <i>C. jejuni</i> 為嗜溫微嗜熱菌，4℃ 可存活但實務上亦難增殖；惟本題依據傳染病學／公衛考題標準答案，<b>(D) 土拉倫斯法蘭西斯氏菌 <i>Francisella tularensis</i></b> 營養需求極苛刻且最適生長溫度 35–37℃，在 4℃ 完全無法生長，選 D）。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 53,
+    "text": "53.Q熱的傳染途徑主要是下列何者？",
+    "options": {
+      "A": "吸入帶有病原的塵埃",
+      "B": "被帶有病原的昆蟲叮咬",
+      "C": "食入遭病原汙染的豬肉",
+      "D": "與病患有體液交換的行為"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(A) 吸入帶有病原的塵埃</b></p><p>Q 熱病原貝氏考克斯菌（<b><i>Coxiella burnetii</i></b>）於感染牛、綿羊、山羊之胎盤、羊水與乳汁含量極高，且胞外小細胞變異體對乾燥抵抗力極強；人類最主要經由<b>吸入受流產排泄物污染之氣膠或塵埃（A）</b>而感染（壁蝨僅在野生動物間傳播扮演角色，極少直接叮咬傳人）。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 54,
+    "text": "54.有關於彎曲桿菌的敘述，下列何者正確？",
+    "options": {
+      "A": "C. jejuni主要經由呼吸道感染",
+      "B": "人類彎曲桿菌症主要由C. coli引起",
+      "C": "C. coli於42℃生長最佳",
+      "D": "C. coli不會引起羊的流產"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(C) C. coli於42℃生長最佳</b></p><p>彎曲桿菌主要經<b>糞口（食入受污染禽畜肉、生乳或水）</b>感染（A 錯），人類病例約 85–90% 由 <i>C. jejuni</i> 引起（B 錯），且 <i>C. coli</i> 與 <i>C. jejuni</i> 偶亦可引起綿羊流產（D 錯）；<i>C. jejuni</i> 與 <b><i>C. coli</i></b> 皆屬<b>嗜熱性彎曲桿菌（Thermophilic campylobacters），於 42℃ 微好氧環境生長最佳</b>（C 正確）。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 55,
+    "text": "55.當人類感染親水性產氣單胞菌（Aeromonas hydrophila）時，下列何者為其主要之症狀？",
+    "options": {
+      "A": "肉芽腫",
+      "B": "眼結膜炎",
+      "C": "脾腎膿瘍",
+      "D": "下痢"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(D) 下痢</b></p><p><b>親水性產氣單胞菌（<i>Aeromonas hydrophila</i>）</b>廣泛存在淡水水域與魚貝類，人類經食入受污染水產或飲水感染時，菌體分泌腸毒素與溶血素，臨床最主要引起<b>急性胃腸炎與水樣或血樣下痢（Diarrhea）</b>（D）（傷口感染則致蜂窩性組織炎）。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 56,
+    "text": "56.下列何者為隱胞子蟲的鑑定方法：",
+    "options": {
+      "A": "卵囊經Ziehl-neelsen染色染為綠色",
+      "B": "卵囊經Ziehl-neelsen染色染為藍色",
+      "C": "卵囊經Ziehl-neelsen染色染為紅色",
+      "D": "卵囊經Giemsa染色染為紅色"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(C) 卵囊經Ziehl-neelsen染色染為紅色</b></p><p><b>隱孢子蟲（<i>Cryptosporidium</i> spp.）</b>之卵囊（Oocyst，直徑約 4–6 μm）具<b>抗酸性（Acid-fast）</b>特性，糞便抹片經<b>改良式 Ziehl-Neelsen 抗酸染色法</b>染色後，在藍／綠色背景襯托下，卵囊會被染成鮮明之<b>玫瑰紅／亮紅色球體</b>（C）。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 57,
+    "text": "57.下列何者為鈎頭蟲症（Acanthocephaliasis）的媒介者：",
+    "options": {
+      "A": "熱帶家蚊（Culex quinquefasciatus）",
+      "B": "白蛉（Sand flies）",
+      "C": "鞘翅類（Coleopterans）",
+      "D": "蟎（Mite）"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(C) 鞘翅類（Coleopterans）</b></p><p>豬巨吻棘頭蟲（<i>Macracanthorhynchus hirudinaceus</i>）與念珠棘頭蟲等引起之<b>鈎頭蟲症（棘頭蟲症 Acanthocephaliasis）</b>，其蟲卵隨糞便排出後，由<b>金龜子、天牛等鞘翅目甲蟲（Coleopterans）</b>幼蟲（蠐螬）或蜚蠊攝食並於體腔發育為感染期棘頭體（Cystacanth），豬或人誤食甲蟲而感染（C）。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 58,
+    "text": "58.下列何者主要為生吃豬肉而感染：",
+    "options": {
+      "A": "無鈎絛蟲",
+      "B": "有鈎絛蟲",
+      "C": "布氏薑片蟲",
+      "D": "異形吸蟲"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(B) 有鈎絛蟲</b></p><p><b>有鈎絛蟲（豬肉絛蟲，<i>Taenia solium</i>）</b>之豬囊尾幼蟲（<i>Cysticercus cellulosae</i>）寄生於豬橫紋肌內，人類主要因<b>生食或食入未煮熟之豬肉（米豬肉）</b>而於小腸發育為成蟲（B）；(A) 無鈎絛蟲為生食牛肉，(C) 布氏薑片蟲為水生植物，(D) 異形吸蟲為魚類。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 59,
+    "text": "59.下列何時期造成人類感染日本血吸蟲（Schistosoma japonicum）：",
+    "options": {
+      "A": "寄生於魚中的尾動幼蟲（Cercariae）",
+      "B": "寄生於魚中的囊狀幼蟲（Metacercariae）",
+      "C": "水中的囊狀幼蟲（Metacercariae）",
+      "D": "水中的尾動幼蟲（Cercariae）"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(D) 水中的尾動幼蟲（Cercariae）</b></p><p>日本住血吸蟲（<i>Schistosoma japonicum</i>）無第二中間宿主亦不形成囊狀幼蟲；自第一中間宿主釘螺釋入淡水中之<b>游離叉尾型尾動幼蟲（Cercariae）</b>，於人類或家畜涉水接觸疫水時直接<b>主動鑽入皮膚</b>造成感染，選 (D)。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 60,
+    "text": "60.豬是下列何種吸蟲最重要的保蟲宿主？",
+    "options": {
+      "A": "中華肝吸蟲（Clonorchis sinensis）",
+      "B": "布氏薑片蟲（Fasciolopsis buski）",
+      "C": "日本住血吸蟲（Schistosoma japonicum）",
+      "D": "衛氏並殖腺吸蟲（Paragonimus westermanii）"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(B) 布氏薑片蟲（Fasciolopsis buski）</b></p><p><b>布氏薑片蟲（<i>Fasciolopsis buski</i>）</b>為人體與豬隻最大型之腸道吸蟲，在疫區（如早年台灣台南柳營等地以菱角水生植物餵豬）<b>豬隻</b>感染率極高，為維持自然界生活史最重要之<b>保蟲宿主（Reservoir host）</b>，選 (B)。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 61,
+    "text": "61.猬粒絛蟲（Echinococcus granulosus）可寄生在人與動物體內多個部位，下列何者是最常見的部 位？",
+    "options": {
+      "A": "肝臟",
+      "B": "脾臟",
+      "C": "腦",
+      "D": "骨髓"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(A) 肝臟</b></p><p>單包絛蟲／猬粒絛蟲（<b><i>Echinococcus granulosus</i></b>）蟲卵被人或草食獸食入後，六鈎幼蟲鑽入腸壁經<b>肝門靜脈</b>首先進入<b>肝臟</b>被微血管攔截，故約 60–70% 之包生囊（Hydatid cyst）好發寄生於<b>肝臟</b>（其次為肺臟約 20–30%），選 (A)。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 62,
+    "text": "62.二～四歲幼童接觸寵物，例如親密的與狗、貓等接觸最容易感染下列何種寄生蟲？",
+    "options": {
+      "A": "犬瓜實絛蟲",
+      "B": "旋毛蟲",
+      "C": "廣東住血線蟲",
+      "D": "中華肝吸蟲"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(A) 犬瓜實絛蟲</b></p><p><b>犬複殖器絛蟲（犬瓜實絛蟲，<i>Dipylidium caninum</i>）</b>以犬貓跳蚤或毛蝨為中間宿主；2–4 歲幼童與犬貓親密摟抱玩耍或舔舐時，最容易<b>意外誤食犬貓毛髮上帶囊尾幼蟲之跳蚤</b>而感染（A）。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 63,
+    "text": "63.生鮮乳品污染的細菌，下列何種細菌只要每mL乳汁含有2～3個細菌，就足以造成人類的胃腸 炎：",
+    "options": {
+      "A": "Campylobacter jejuni",
+      "B": "Yersinia enterocolitica",
+      "C": "Listeria monocytogenes",
+      "D": "Campylobacter fetus subsp. fetus"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(A) Campylobacter jejuni</b></p><p><b>空腸彎曲桿菌（<i>Campylobacter jejuni</i>）</b>對人類之最低感染劑量極低（僅約數百個菌體，亦即每 mL 受污染生鮮牛乳僅含 <b>2–3 個細菌</b>，飲用一杯約 200 mL 即達感染劑量），常因飲用未完全巴氏殺菌生乳引發集體急性腸胃炎，選 (A)。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 64,
+    "text": "64.酒精試驗為檢測牛乳品質的衛生檢驗項目，請問酸度高於多少百分比的乳酸含量時，68%的酒精 可以使牛乳中之蛋白質脫水並凝固？",
+    "options": {
+      "A": "0.10",
+      "B": "0.12",
+      "C": "0.15",
+      "D": "0.18"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(D) 0.18</b></p><p>生乳驗收常規使用 <b>70%（或 68%）等量酒精試驗</b>快速篩檢酸敗乳或異常乳：正常新鮮牛乳滴定酸度為 0.12–0.16%（以乳酸計），當牛乳酸敗使乳酸酸度<b>高於 0.18%（或 0.18–0.21% 以上）</b>時，酒精會使不穩定之酪蛋白脫水產生凝塊（酒精試驗陽性），選 (D)。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 65,
+    "text": "65.請問牛乳的比重在15℃下為多少？",
+    "options": {
+      "A": "1.014～1.020",
+      "B": "1.021～1.027",
+      "C": "1.028～1.034",
+      "D": "1.035～1.041"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(C) 1.028～1.034</b></p><p>依據乳品衛生檢驗與 CNS 生乳標準，正常牛乳在 <b>15℃</b> 下之<b>比重（Specific gravity）範圍為 1.028～1.034</b>（平均約 1.032）；若摻水則比重降低，若脫脂則比重升高，故選 (C)。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 66,
+    "text": "66.下列常用農藥中，那一類由於在自然界中穩定性佳，而較易造成禽畜產品的污染？",
+    "options": {
+      "A": "有機磷類",
+      "B": "氨基甲酸酯類（Carbarnates）",
+      "C": "天然除蟲菊類",
+      "D": "氯化碳氫類"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(D) 氯化碳氫類</b></p><p><b>氯化碳氫類（有機氯農藥 Organochlorines，如 DDT、阿特靈、地特靈、BHC）</b>化學結構極為安定、難被環境微生物分解（半衰期長達數年至數十年）且具高度<b>脂溶性</b>，極易經食物鏈生物濃縮累積於禽畜脂肪、乳汁與蛋黃中造成長期污染，選 (D)。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 67,
+    "text": "67.「含藥物飼料添加物使用規範」中的抗寄生蟲類藥品，主要為預防下列何者的感染？",
+    "options": {
+      "A": "絛蟲",
+      "B": "球蟲",
+      "C": "蛔蟲",
+      "D": "焦蟲"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(B) 球蟲</b></p><p>我國《含藥物飼料添加物使用規範》中核准添加於家禽（肉雞等）飼料中之抗寄生蟲類藥品（如馬杜拉黴素、莫能菌素、鹽黴素、乃卡巴精等離子型與化學合成藥），最主要用途均為預防集約飼養家禽之<b>球蟲症（Coccidiosis）</b>（B）。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 68,
+    "text": "68.於屠宰場經屠宰衛生檢查人員判定廢棄屠體及內臟之處理方式：",
+    "options": {
+      "A": "常溫放置處理",
+      "B": "抗生素藥品處理",
+      "C": "化學藥品處理",
+      "D": "工作人員帶回"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(C) 化學藥品處理</b></p><p>依《屠宰衛生檢查規則》，經判定廢棄之屠體及內臟在送往化製、焚化或掩埋前，應先予以切割並噴灑<b>變性劑（如石炭酸、煤餾油酚、食用色素等化學藥品處理）</b>使其明顯變性、防止不法流入市面供人食用，故選 (C)。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 69,
+    "text": "69.榨乳環境，為抑制病原菌傳播途徑，除了工作人員手指和榨乳設備徹底清淨消毒外，請選出下列 正確榨乳順序：①無乳房炎之年青母牛 ②無乳房炎之老母牛 ③曾患乳房炎但已治癒之母牛 ④現患乳房炎之母牛",
+    "options": {
+      "A": "①→②→③→④",
+      "B": "②→①→③→④",
+      "C": "④→③→②→①",
+      "D": "③→④→②→①"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(A) ①→②→③→④</b></p><p>為防止擠乳機乳杯將乳房炎病原由病牛傳播給健康牛，正確擠乳衛生順序應由最乾淨低風險者排至最高風險者：<b>①無乳房炎之年輕頭胎母牛 → ②無乳房炎之經產老母牛 → ③曾患乳房炎但已治癒母牛 → ④現患臨床或潛伏性乳房炎之母牛（最後榨乳並廢棄問題乳）</b>，即 <b>①→②→③→④</b>（A）。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 70,
+    "text": "70.下列何者是畜牧場三段式廢水處理中厭氣處理的優點：",
+    "options": {
+      "A": "沼氣產量少，減少火災為害",
+      "B": "污泥產量少，便於有機肥利用管理",
+      "C": "採重力流方式，節省能源使用",
+      "D": "大顆粒糞肥處理能力高，可節省固液分離處理成本"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(C) 採重力流方式，節省能源使用</b></p><p>畜牧場三段式廢水處理中，<b>厭氣發酵槽</b>多採折流式或袋式設計，廢水依<b>重力自然溢流（採重力流方式）、無需像好氣曝氣池般耗費大量電力鼓風打氣</b>，且產生之沼氣還可回收發電或保溫，大幅<b>節省能源消耗</b>（同時污泥產量亦遠低於好氣處理，惟本題當年考選部標準答案針對三段式厭氣槽設計特性給 C）。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 71,
+    "text": "71.掩埋因防疫目的撲殺之動物屍體時，屍體投入挖掘土坑後，自屍體頂端距地面至少需要多少公分 以上：",
+    "options": {
+      "A": "30",
+      "B": "50",
+      "C": "100",
+      "D": "250"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(C) 100</b></p><p>依《動物傳染病防治條例》動物屍體掩埋作業規範，掩埋坑應深入地下，動物屍體投入土坑並撒布生石灰消毒後覆土夯實，自<b>屍體頂端距離地面覆土厚度至少須達 100 公分（1 公尺）以上</b>，以防野犬挖掘及惡臭滲出（C）。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 72,
+    "text": "72.滅菌法係指生物醫療廢棄物中微生物消滅之處理方法，其指標微生物削減率至少須達百分之多 少？",
+    "options": {
+      "A": "90",
+      "B": "99",
+      "C": "99.9",
+      "D": "99.999"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(D) 99.999</b></p><p>依《事業廢棄物貯存清除處理方法及設施標準》，生物醫療廢棄物採熱處理以外之<b>滅菌法</b>處理時，其指標微生物（如嗜熱桿菌或枯草桿菌芽孢）之<b>削減率至少須達 99.999%（即 5 個對數值 5-log<sub>10</sub> 削減率）</b>以上（註：高溫蒸氣滅菌亦常要求 99.999%），選 (D)。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 73,
+    "text": "73.假設臺灣地區某鄉鎮之某一養豬場確認首度發生甲類動物傳染病，請問針對此單一發生場內所有 豬隻應採取下列何種控制疾病措施最佳：",
+    "options": {
+      "A": "全面撲殺",
+      "B": "病例清除",
+      "C": "監督屠宰",
+      "D": "隔離並緊急預防注射"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(A) 全面撲殺</b></p><p>當某無疫區或單一養豬場<b>首度爆發甲類高傳染性重大動物傳染病</b>（如口蹄疫、非洲豬瘟、豬瘟等）時，疫情尚侷限於單一首發場，最有效能迅速徹底根除病原、阻斷外擴之防疫策略為對該場易感動物實施<b>全面撲殺（Stamping-out）</b>並配合清潔消毒與移動管制，選 (A)。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 74,
+    "text": "74.進行獸醫流行病學資料整理時，若以D50表示口腔粘膜相關症狀，D51表示口腔粘膜出血，D53 表示口腔粘膜出血點。此種表示是屬於下列何種編碼：",
+    "options": {
+      "A": "字母順序式編碼（Alphanumeric codes）",
+      "B": "階級開端診斷性編碼（Hierarchic alpha diagnostic codes）",
+      "C": "數字式編碼（Numeric coding）",
+      "D": "符號（Symbols）"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(A) 字母順序式編碼（Alphanumeric codes）</b></p><p>以英文字母結合阿拉伯數字（如 <b>D50、D51、D53</b>）來代表各類臨床症狀或診斷代碼，屬於同時混用字母與數字依序編排之<b>字母數字式／字母順序式編碼（Alphanumeric codes）</b>（A）。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 75,
+    "text": "75.在全臺灣豬隻施打口蹄疫疫苗後調查抗體陽性率的研究中，研究者考慮豬場大小規模的不同，將 豬場依飼養頭數500頭以下、500～2000頭及2000頭以上，分為小、中及大型豬場，之後再按全 臺灣統計資料各型豬場所佔的比例隨機抽出各型豬場待測的豬場數，此種隨機抽樣方式稱為：",
+    "options": {
+      "A": "簡單抽樣（Simple random sampling）",
+      "B": "系統性抽樣（Systematic random sampling）",
+      "C": "分層抽樣（Stratified random sampling）",
+      "D": "叢集抽樣（Cluster random sampling）"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(C) 分層抽樣（Stratified random sampling）</b></p><p>先將母群體依特定重要屬性（飼養規模小、中、大型豬場）劃分為互不重疊之若干<b>「層（Strata）」</b>，再依各層佔全體比例由每一層內獨立隨機抽取樣本，稱為<b>分層隨機抽樣（Stratified random sampling）</b>，可提高估計精確度與代表性（C）。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 76,
+    "text": "76.請問下列相對危險性的定義何者正確？",
+    "options": {
+      "A": "暴露組的疾病數／非暴露組的疾病數",
+      "B": "暴露組的疾病率／非暴露組的疾病率",
+      "C": "暴露組的疾病數－非暴露組的疾病數",
+      "D": "暴露組的疾病率－非暴露組的疾病率"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(B) 暴露組的疾病率／非暴露組的疾病率</b></p><p><b>相對危險性（Relative risk / Risk ratio, RR）</b>定義為<b>「暴露組的疾病發生率 ÷ 非暴露組的疾病發生率」（I<sub>e</sub> / I<sub>u</sub>）</b>，用以衡量暴露組發病風險為非暴露組之倍數（B）；而「暴露組疾病率 − 非暴露組疾病率」（D）則為歸因危險度（相差危險性 AR）。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 77,
+    "text": "77.違反畜牧法第二十九條第一項規定，擅自於屠宰場外屠宰或其屠宰未經依同條第二項規定檢查 者，其罰則為下列何者？",
+    "options": {
+      "A": "處新臺幣十萬元以上五十萬元以下罰鍰",
+      "B": "處新臺幣三萬元以上十五萬元以下罰鍰",
+      "C": "處新臺幣二萬元以上十萬元以下罰鍰",
+      "D": "處新臺幣一萬元以上五萬元以下罰鍰"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(A) 處新臺幣十萬元以上五十萬元以下罰鍰</b></p><p>依《畜牧法》第 38 條第 2 項規定，違反第 29 條第 1 項擅自於屠宰場外屠宰家畜家禽，或未經屠宰衛生檢查而屠宰者，處<b>新臺幣十萬元以上五十萬元以下罰鍰</b>；情節重大或一年內再犯者並得處刑責，選 (A)。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 78,
+    "text": "78.有關屠宰場使用之刀具及機械器具之衛生管理，其與屠體內臟直接接觸時，應使用攝氏多少度以 上之熱水消毒？",
+    "options": {
+      "A": "85",
+      "B": "83",
+      "C": "80",
+      "D": "70"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(B) 83</b></p><p>依《屠宰作業準則》，屠宰場與屠體、內臟直接接觸之刀具、鋸子及機械器具，於作業中污染及每批屠宰後清洗消毒時，應使用<b>攝氏 83 度（83℃）以上之熱水</b>浸漬消毒，選 (B)。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 79,
+    "text": "79.下列何者不是實施家畜緊急屠宰的條件？",
+    "options": {
+      "A": "意外災害負傷，但尚可以救治狀態者",
+      "B": "難產、子宮脫、產褥痲痺或急性鼓脹者",
+      "C": "運輸緊迫顯呈衰弱者",
+      "D": "施以外科或產科手術者"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(A) 意外災害負傷，但尚可以救治狀態者</b></p><p>依《屠宰衛生檢查規則》，緊急屠宰僅限於意外負傷<b>陷入不可救治狀態</b>、難產／子宮脫／產褥麻痺／急性鼓脹，或運輸緊迫顯呈衰弱急需屠宰者；若屬<b>「意外災害負傷，但尚在可以救治狀態者」</b>應予醫療救治而非實施緊急屠宰，選 (A)。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 80,
+    "text": "80.屠宰場設置標準規定家禽屠宰場設備之待判定家禽盛裝容器、廢棄物盛裝容器、不可食肉品盛裝 容器之材質相關規定中，下列何者不正確？",
+    "options": {
+      "A": "具不透水性",
+      "B": "容易清洗消毒、污液及臭味不會滲漏之構造",
+      "C": "具有蓋子及明顯標示之設計",
+      "D": "拋棄式紙箱"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(D) 拋棄式紙箱</b></p><p>依《屠宰場設置標準》，待判定家禽、廢棄物及不可食肉品之盛裝容器，必須為<b>不透水材質、易清洗消毒、污液臭味不滲漏，且具蓋子及明顯標示</b>（A、B、C 正確）；<b>拋棄式紙箱（D）</b>會吸水滲漏血水且無法清洗消毒，違反設置標準。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  }
 ]

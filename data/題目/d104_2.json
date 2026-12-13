@@ -1,966 +1,1046 @@
 [
-    {
-        "id": 1,
-        "text": "1.關於馬匹疼痛控制，下列敘述何者錯誤？",
-        "options": {
-            "A": "無法控制疼痛時應施行安樂死術",
-            "B": "中度疼痛時建議使用非類固醇抗發炎藥物",
-            "C": "重度疼痛時建議合併使用opioids和α 2 antagonists",
-            "D": "懷疑小腸阻塞時應立即以外科開腹處理"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 2,
-        "text": "2.馬淺趾屈肌肌腱炎（superficial digital flexor tendinitis），最常發生的位置是下列何項？",
-        "options": {
-            "A": "the second metacarpus",
-            "B": "the third metacarpus",
-            "C": "caudal aspect of the carpus",
-            "D": "stifle"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 3,
-        "text": "3.關於蹄葉炎之治療方式，下列敘述何者正確？",
-        "options": {
-            "A": "減輕深趾屈肌肌腱的張力",
-            "B": "給與類固醇",
-            "C": "將蹄跟部修短以增加著地面積分散疼痛",
-            "D": "強化淺趾屈肌肌腱的張力"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 4,
-        "text": "4.下列何項不適用於舟狀骨疾病（navicular disease）的治療？",
-        "options": {
-            "A": "掌趾神經切除術（palmar digital neurectomy）",
-            "B": "舟狀骨懸韌帶切開術（navicular suspensory ligament desmotomy）",
-            "C": "先休息幾週後，接下來幾週控制其運動量",
-            "D": "將蹄尖背側面削15度角"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 5,
-        "text": "5.幼駒運動過度最常發生下列何處之壓迫性骨折（stress fracture）？",
-        "options": {
-            "A": "脛骨",
-            "B": "腓骨",
-            "C": "掌骨",
-            "D": "尺骨"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 6,
-        "text": "6.下列那一項藥物在治療仔牛腦膜炎（meningitis）後，在腦脊髓液中與血漿中濃度的比值最 高？",
-        "options": {
-            "A": "安比西林（ampicillin）",
-            "B": "健大黴素（gentamicin）",
-            "C": "盤尼西林（penicillin）",
-            "D": "甲氧芐啶（trimethoprim）與磺胺甲噁唑（sulfamethoxazole）"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 7,
-        "text": "7.牛結腸臌脹症之ping test金屬音常出現於下列何處？",
-        "options": {
-            "A": "右側假肋至脇部呈香腸樣條狀區域",
-            "B": "右側第11－13肋上方",
-            "C": "左側第9－12肋上方三分之一處呈圓狀至橢圓狀區域",
-            "D": "左側第9－12肋下方三分之一處呈圓狀至橢圓狀區域"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 8,
-        "text": "8.下列關於心包炎之敘述，何項錯誤？",
-        "options": {
-            "A": "發生初期可聽見摩擦音",
-            "B": "化膿性心包炎會因心包膜與心外膜粘連，造成鬱血性心衰竭",
-            "C": "創傷性心包炎發生時，血液檢查可見白血球增多，但無核左轉現象",
-            "D": "心包炎第二期可發現心音和心搏動均減弱，且心濁音界擴大"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 9,
-        "text": "9.牛在下列何項中毒時會出現青綠色下痢便？",
-        "options": {
-            "A": "鉬",
-            "B": "氟",
-            "C": "銅",
-            "D": "硒"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 10,
-        "text": "10.牛發生重症肝炎時，在飼養上應給與何種日糧？",
-        "options": {
-            "A": "高熱能高蛋白",
-            "B": "低熱能高蛋白",
-            "C": "高熱能低蛋白",
-            "D": "低熱能低蛋白"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 11,
-        "text": "11.皺胃擴張及捻轉最常發生於下列乳牛的那一時期？",
-        "options": {
-            "A": "產前3－6週",
-            "B": "產後3－6週",
-            "C": "產前7－9週",
-            "D": "產後7－9週"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 12,
-        "text": "12.牛酮病時會有那些變化？①血糖下降 ②尿中酮體升高 ③肝臟肝醣上升 ④血糖上升 ⑤ 肝臟肝醣下降",
-        "options": {
-            "A": "①②③",
-            "B": "②③④",
-            "C": "③④⑤",
-            "D": "①②⑤"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 13,
-        "text": "13.下列何種症狀不會出現於牛隻急性維生素E及硒缺乏症？",
-        "options": {
-            "A": "全身麻痺",
-            "B": "步態僵硬",
-            "C": "後弓反張",
-            "D": "心悸亢進"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 14,
-        "text": "14.關於牛慢性蹄葉炎，下列何項敘述錯誤？",
-        "options": {
-            "A": "蹄壁常有蹄輪形成",
-            "B": "蹄尖部角質向前方伸展彎曲",
-            "C": "蹄骨前端向上方伸展壓迫蹄壁",
-            "D": "蹄骨與蹄壁間之間隔擴大"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 15,
-        "text": "15.牛叩診（acoustic percussion）之反響音試驗（ping test）最不適用於下列何項之診斷？",
-        "options": {
-            "A": "皺胃異位",
-            "B": "氣胸",
-            "C": "結腸臌脹",
-            "D": "盲腸捻轉和擴張"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 16,
-        "text": "16.牛在舌頭及鄰近之淋巴結出現軟而厚壁的膿腫，最有可能為下列何項疾病？",
-        "options": {
-            "A": "結核病（tuberculosis）",
-            "B": "放線桿菌病（actinobacillosis）",
-            "C": "乾酪性淋巴結炎（caseous lymphadenitis）",
-            "D": "潰瘍性淋巴管炎（ulcerative lymphangitis）"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 17,
-        "text": "17.下列何者為牛隻羊齒（蕨）植物中毒之主徵？",
-        "options": {
-            "A": "血尿",
-            "B": "咳嗽",
-            "C": "呼吸困難",
-            "D": "便秘"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 18,
-        "text": "18.牛第四心音出現與下列何項有關？",
-        "options": {
-            "A": "心室收縮前期",
-            "B": "心室收縮末期",
-            "C": "心房舒張",
-            "D": "心房收縮"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 19,
-        "text": "19.牛皺胃左側異位，其糞便通常呈現何種性狀？",
-        "options": {
-            "A": "乾燥圓盤狀",
-            "B": "黏稠泥狀",
-            "C": "含黏液帶黑色水樣下痢便",
-            "D": "含血之泥狀栓子塊"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 20,
-        "text": "20.懷孕母牛之飼糧缺乏下列何種元素會引起仔牛一出生即無毛？",
-        "options": {
-            "A": "鐵",
-            "B": "鋅",
-            "C": "銅",
-            "D": "碘"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 21,
-        "text": "21.若要以2% lidocaine進行成牛手術前之尾根硬膜外（caudal epidural anesthesia）麻醉，下 列之總劑量中何者最適當且可以維持牛隻站立？",
-        "options": {
-            "A": "4 ml",
-            "B": "8 ml",
-            "C": "16 ml",
-            "D": "40 ml"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 22,
-        "text": "22.下列各種切開（approach）方式中，何者最適合進行牛帝王切開術且最不會引起腹腔的污 染？",
-        "options": {
-            "A": "左腹脇部切開（left-flank incision）",
-            "B": "右腹脇部切開（right-flank incision）",
-            "C": "斜側腹切開（ventrolateral oblique approach）",
-            "D": "腹中線切開（ventral median incision）"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 23,
-        "text": "23.乳牛在分娩後不久隨即發生陰道脫垂，並於初期可見子宮頸脫垂至陰戶外，此為第幾度之陰 道脫垂？",
-        "options": {
-            "A": "第一度",
-            "B": "第二度",
-            "C": "第三度",
-            "D": "第四度"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 24,
-        "text": "24.應用於乳牛手術前之鎮靜藥物xylazine是屬於下列那一種促效劑（agonist）？",
-        "options": {
-            "A": "α-1",
-            "B": "α-2",
-            "C": "β-1",
-            "D": "β-2"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 25,
-        "text": "25.小牛臍帶感染最常見之部位為下列何項？",
-        "options": {
-            "A": "臍尿管",
-            "B": "臍靜脈",
-            "C": "臍動脈",
-            "D": "臍孔周圍皮下組織"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 26,
-        "text": "26.手術中使用lidocaine作局部麻醉劑時，造成傷口延遲癒合的主要原因為何？",
-        "options": {
-            "A": "麻醉神經的效應",
-            "B": "會與傷口組織分泌之生化物質結合",
-            "C": "成分本身具有組織刺激作用",
-            "D": "製劑為酸性，會造成組織傷害"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 27,
-        "text": "27.切除有病變的腎臟後最容易出現之手術併發症為下列何項？",
-        "options": {
-            "A": "腹膜炎",
-            "B": "腹腔內出血",
-            "C": "肝臟膿腫",
-            "D": "膀胱炎"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 28,
-        "text": "28.山羊在感染山羊關節炎腦炎病毒（caprine arthritis-encephalitis virus）後，主要在那一年齡 層的羊出現腦脊髓白質炎 （leukoencephalomyelitis）症狀？",
-        "options": {
-            "A": "1到2個月",
-            "B": "2到6個月",
-            "C": "6個月到12個月",
-            "D": "12個月到18個月"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 29,
-        "text": "29.下列何種公畜較易發生尿道結石？",
-        "options": {
-            "A": "兔",
-            "B": "閹羊",
-            "C": "閹馬",
-            "D": "豬"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 30,
-        "text": "30.下列何種動物常因胃潰瘍出血而突然死亡？",
-        "options": {
-            "A": "牛",
-            "B": "馬",
-            "C": "豬",
-            "D": "羊"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 31,
-        "text": "31.某山羊場2－8週齡仔羊多數出現急性發燒及死亡，有些出現神經症狀、關節腫脹及肺炎，下 列何種疾病最有可能？",
-        "options": {
-            "A": "黴漿菌感染症",
-            "B": "山羊的病毒性關節炎腦炎",
-            "C": "披衣菌感染症",
-            "D": "沙氏桿菌感染症"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 32,
-        "text": "32.下列何種飼料最易誘發豬隻桑椹心臟病（mulberry heart disease）？",
-        "options": {
-            "A": "硒含量過高",
-            "B": "維生素E過量",
-            "C": "富含玉米、黃豆飼料",
-            "D": "低熱量之飼料"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 33,
-        "text": "33.下列那一種動物最常發生先天性肛門閉鎖（anal atresia）？",
-        "options": {
-            "A": "馬",
-            "B": "牛",
-            "C": "羊",
-            "D": "豬"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 34,
-        "text": "34.下列有關母犬子宮蓄膿之敍述，何者錯誤？",
-        "options": {
-            "A": "患畜大都有多渴多尿症狀",
-            "B": "好發於未結紮的母犬",
-            "C": "患畜常會繼發間質性腎炎",
-            "D": "好發於發情期過後1－2個月期間"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 35,
-        "text": "35.關於牛子宮捻轉，下列敘述何項錯誤？",
-        "options": {
-            "A": "分娩前捻轉多發生在子宮頸部",
-            "B": "陰唇常伴隨腫大及歪斜",
-            "C": "陰道壁捻轉方向與子宮捻轉方向相反",
-            "D": "可使用牛體或胎兒滾轉法處置"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 36,
-        "text": "36.牛胎兒頭部及四肢均無法觸診到的難產為：",
-        "options": {
-            "A": "縱腹位（ventrovertical presentation）",
-            "B": "橫腹位（ventrotransversal presentation）",
-            "C": "縱背位（dorsovertical presentation）",
-            "D": "側頭位（deviation of the head）"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 37,
-        "text": "37.促使黃體退化的內泌素為：",
-        "options": {
-            "A": "FSH",
-            "B": "oxytocin",
-            "C": "PGF2α",
-            "D": "LTH"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 38,
-        "text": "38.下列那種動物胎盤之特徵，歸類為帶狀（zonary）胎盤？",
-        "options": {
-            "A": "牛",
-            "B": "兔",
-            "C": "馬",
-            "D": "貓"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 39,
-        "text": "39.下列有關犬隱睪症（cryptorchidism）之敍述，何者錯誤？",
-        "options": {
-            "A": "隱睪常在的位置是位於腹腔或鼠蹊",
-            "B": "患畜的精子生成作用（spermatogenesis）不會受影響",
-            "C": "患畜的性慾（libido）不會受影響",
-            "D": "患畜睪固酮（testosterone）的分泌不會受影響"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 40,
-        "text": "40.下列何項最不常出現於母犬子宮蓄膿症？",
-        "options": {
-            "A": "尿毒症",
-            "B": "白血球增多症",
-            "C": "酸鹼不平衡",
-            "D": "浮腫"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 41,
-        "text": "41.對於母犬子宮蓄膿症採用下列那項治療法，防止復發最有效？",
-        "options": {
-            "A": "子宮卵巢切除術（ovariohysterectomy）",
-            "B": "注射抗生素及催產素",
-            "C": "卵巢切除術（ovarioectomy）",
-            "D": "抗生素灌洗子宮"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 42,
-        "text": "42.關於動物分娩第一期陣痛（first stage of labour）的特徵，下列何項錯誤？",
-        "options": {
-            "A": "子宮頸擴張",
-            "B": "子宮角構造改變進而擴張",
-            "C": "胎兒姿勢改變為四肢伸展",
-            "D": "胎兒轉動呈上胎向"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 43,
-        "text": "43.關於催產素（oxytocin）的說明，下列何項錯誤？",
-        "options": {
-            "A": "分娩初期啟動子宮肌肉之收縮",
-            "B": "母體於胎兒頭部碰觸到子宮頸時，導致其大量釋出",
-            "C": "其子宮收縮作用與促進前列腺素（PGF 2α ）釋出有關",
-            "D": "其子宮收縮作用與促進鈣離子（Ca 2＋）釋出有關"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 44,
-        "text": "44.乳牛於配種後最早於第幾日採乳汁作助孕酮（progesterone）檢測，其妊娠診斷之可信度最 佳？",
-        "options": {
-            "A": "15",
-            "B": "20",
-            "C": "24",
-            "D": "32"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 45,
-        "text": "45.下列何項不屬於貓的下泌尿道疾病？",
-        "options": {
-            "A": "尿道狹窄",
-            "B": "絲球體性腎炎",
-            "C": "尿道結石",
-            "D": "特發性膀胱炎（idiopathic cystitis）"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 46,
-        "text": "46.一隻犬因為腫瘤而使用doxorubicin治療後，心電圖如下。你的判讀為何？（from small animal internal medicine，lead I，lead II， 25mm/sec）",
-        "options": {
-            "A": "心室期外收縮（ventricular premature complex，VPC）",
-            "B": "心房提早收縮（atrial premature complex，APC）",
-            "C": "右分支阻礙（right bundle branch block，RBBB）",
-            "D": "心室性心搏過速（ventricular tachycardia，VT）"
-        },
-        "image": "./圖片/d1042_img1.jpg",
-        "images": [
-            "./圖片/d1042_img1.jpg"
-        ]
-    },
-    {
-        "id": 47,
-        "text": "47.德國狼犬，7個月齡，削瘦，主訴為長期嘔吐，且大多發生在食後1小時內，嘔吐物為未消化 的食物，有咳嗽症狀，下列何者最有可能為該犬所患疾病？",
-        "options": {
-            "A": "patent ductus arteriosus",
-            "B": "persistent right aortic arch",
-            "C": "gastric dilatation-volvulus",
-            "D": "intestinal intussusception"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 48,
-        "text": "48.獸醫師採用耳翼股反射（pinnal femoral reflex）檢查診斷皮膚疥癬蟲症，請問以下那個疾病 也會有此反應？",
-        "options": {
-            "A": "異位性（atopic）皮膚炎",
-            "B": "維生素E缺乏",
-            "C": "紅斑性狼瘡（systemic lupus erythematosus，SLE）",
-            "D": "庫興氏症候群（Cushing’s syndrome）"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 49,
-        "text": "49.懷疑犬貓有乳糜胸時，以下列何項在胸腔積液和血清中的濃度差異來作確診？",
-        "options": {
-            "A": "膽固醇",
-            "B": "三酸甘油酯",
-            "C": "球蛋白",
-            "D": "白蛋白"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 50,
-        "text": "50.犬細菌性肺炎（bacterial pneumonia）的處置，下列何項最不適合？",
-        "options": {
-            "A": "噴霧治療（nebulization）",
-            "B": "氧氣給與",
-            "C": "止咳劑",
-            "D": "支氣管擴張劑"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 51,
-        "text": "51.在沒有肺動脈狹窄時以心臟超音波都卜勒測量，以下測得的三尖瓣最大回流流速何者屬於嚴 重肺動脈高壓？",
-        "options": {
-            "A": "＜2.8m/sec",
-            "B": "2.9－3.5m/sec",
-            "C": "3.6－4.3m/sec",
-            "D": "＞4.3m/sec"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 52,
-        "text": "52.下列那一項不是前葡萄膜炎（anterior uveitis）所表現的臨床症狀？",
-        "options": {
-            "A": "眼痛",
-            "B": "瞳孔散大",
-            "C": "前房積膿",
-            "D": "前房液閃光（aqueous flare）"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 53,
-        "text": "53.貓的嚴重胰臟炎，下列何項臨床症狀較不常見？",
-        "options": {
-            "A": "精神不佳",
-            "B": "食慾下降",
-            "C": "嘔吐",
-            "D": "黃疸"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 54,
-        "text": "54.血管中下列何項因子，可使液體由血管內流向血管外間質？",
-        "options": {
-            "A": "滲透壓高",
-            "B": "淨水壓高",
-            "C": "膠體滲透壓高",
-            "D": "動脈壓高"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 55,
-        "text": "55.貓多發性骨髓瘤（multiple myeloma）的敘述，下列何項錯誤？",
-        "options": {
-            "A": "歸屬於漿細胞腫瘤（plasma cell neoplasm）",
-            "B": "與FeLV的感染有關",
-            "C": "易造成高黏性症候群（hyperviscosity syndrome）",
-            "D": "可能會導致Bence Jones proteinuria的發生"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 56,
-        "text": "56.馬爾濟斯犬全身脫毛，皮膚很薄，且有皮下鈣化現象，最可能罹患下列何項內分泌疾病？",
-        "options": {
-            "A": "hyperadrenocorticism",
-            "B": "hypothyroidism",
-            "C": "hyperthyroidism",
-            "D": "alopecia X"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 57,
-        "text": "57.下圖是一隻十二歲雌性英國鬥牛犬的bipolar心電圖（紙速25 mm／sec；1 cm =1 mV），其 最不可能的病因為下列何項？",
-        "options": {
-            "A": "慢性二尖瓣閉鎖不全",
-            "B": "心基瘤（heart base tumor）",
-            "C": "三尖瓣閉鎖不全",
-            "D": "心包囊積水"
-        },
-        "image": "./圖片/d1042_img2.jpg",
-        "images": [
-            "./圖片/d1042_img2.jpg"
-        ]
-    },
-    {
-        "id": 58,
-        "text": "58.治療犬warfarin中毒時應給與下列何項藥物？",
-        "options": {
-            "A": "Vitamin B",
-            "B": "Vitamin K 1",
-            "C": "acetylcysteine",
-            "D": "corticosteroid"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 59,
-        "text": "59.治療犬胰臟炎時，最適合輸下列何種血液製劑？",
-        "options": {
-            "A": "新鮮冷凍血漿",
-            "B": "新鮮全血",
-            "C": "濃縮紅血球",
-            "D": "濃縮血小板"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 60,
-        "text": "60.當犬貓口鼻流出淡色或粉紅色泡沫性液體、呼吸淺而快、開口呼吸和喘息及肺部聽診呈現水 泡音時，此犬貓罹患下列何項？",
-        "options": {
-            "A": "肺惡性腫瘤",
-            "B": "肺膿瘍",
-            "C": "肺氣腫",
-            "D": "肺水腫"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 61,
-        "text": "61.犬排黑色糞便，嘔吐物呈咖啡渣樣並含鮮血，此犬罹患下列何症？",
-        "options": {
-            "A": "大腸炎",
-            "B": "胃潰瘍",
-            "C": "小腸炎",
-            "D": "肺挫傷"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 62,
-        "text": "62.貓傳染性腹膜炎病毒，最主要感染源來自於下列何項？",
-        "options": {
-            "A": "口腔分泌物",
-            "B": "鼻腔分泌物",
-            "C": "糞便",
-            "D": "尿"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 63,
-        "text": "63.犬罹患下列何項會引發頭頸部水腫？",
-        "options": {
-            "A": "橫膈膜赫尼亞（diaphragmatic hernia）",
-            "B": "縱膈腔氣胸（pneumomediastinum）",
-            "C": "縱膈腔腫瘤（mediastinal tumor）",
-            "D": "膿胸（pyothorax）"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 64,
-        "text": "64.貓罹患永存性右主動脈弓，會勒住下列何段食道，引起食道阻塞？",
-        "options": {
-            "A": "頸部食道",
-            "B": "胸腔入口食道",
-            "C": "心底部食道",
-            "D": "橫膈前緣食道"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 65,
-        "text": "65.下列有關犬永存性右主動脈弓（persistent right aortic arch）之敘述，何者錯誤？",
-        "options": {
-            "A": "德國狼犬是本病的好發犬種",
-            "B": "本病是因胎兒時期，左第四主動脈弓發育異常，形成血管環壓迫食道",
-            "C": "本病因異常血管環壓迫食道，而引起食物逆流",
-            "D": "本病會繼發吸入性肺炎和體重減輕"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 66,
-        "text": "66.下列何者非貓下泌尿道症候群（feline lower urinary tract disease）之常見症狀？",
-        "options": {
-            "A": "血尿",
-            "B": "在不適當場所排尿（periuria）",
-            "C": "多尿（polyuria）",
-            "D": "頻尿（pollakiuria）"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 67,
-        "text": "67.犬貓嚴重肝硬化會導致：",
-        "options": {
-            "A": "全身性高血壓",
-            "B": "頸靜脈性高血壓",
-            "C": "門脈性高血壓",
-            "D": "肺動脈性高血壓"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 68,
-        "text": "68.犬貓肺水腫的症狀為：",
-        "options": {
-            "A": "呼吸快速和濕性囉音",
-            "B": "呼吸快速和乾性囉音",
-            "C": "呼吸慢且深和濕性囉音",
-            "D": "呼吸慢且深和乾性囉音"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 69,
-        "text": "69.下列何項犬病，易繼發睪丸腫瘤？",
-        "options": {
-            "A": "隱睪症",
-            "B": "睪丸炎",
-            "C": "副睪炎",
-            "D": "布氏桿菌感染"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 70,
-        "text": "70.犬罹患下列何種腫瘤，容易同時罹患肥大性骨病（hypertrophic osteopathy）？",
-        "options": {
-            "A": "肝癌",
-            "B": "肥胖細胞瘤",
-            "C": "肺腫瘤",
-            "D": "乳房腫瘤"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 71,
-        "text": "71.犬水腦症（Hydrocephalus）最好發於下列那些犬種？①Maltese Terrier馬爾第斯梗犬 ②Yorkshire Terrier約克夏梗犬 ③ Chihuahua吉娃娃 ④Toy poodle玩具貴賓犬",
-        "options": {
-            "A": "僅①③",
-            "B": "僅②④",
-            "C": "僅①②③",
-            "D": "①②③④"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 72,
-        "text": "72.小動物自體海綿移植骨（cancellous bone graft）的敍述，下列何項錯誤？",
-        "options": {
-            "A": "海綿骨具有骨質傳導（osteoconduction）及骨質誘導（osteoinduction）之特性",
-            "B": "海綿骨常取自遠端肱骨（humerus）和腸骨翼（ilial wing）",
-            "C": "海綿骨移植可應用於骨折延遲癒合（delayed union）及骨折不癒合（nonunion）之情形",
-            "D": "取得的海綿骨應保存於血液中，並儘快放置於骨折處"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 73,
-        "text": "73.檢查脊髓反射（spinal reflex），其結果出現反射增強（exaggeration）的現象，其病變最可 能出現在下列何處？",
-        "options": {
-            "A": "上位運動神經細胞（upper motor neuron）",
-            "B": "下位運動神經細胞（lower motor neuron）",
-            "C": "上頸神經節（superior cervical ganglia）",
-            "D": "下腸系膜神經節（inferior mesenteric ganglia）"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 74,
-        "text": "74.關於犬貓腸管切開術之術後管理，下列何項錯誤？",
-        "options": {
-            "A": "術後8－12小時就可以開始給水",
-            "B": "術後72小時後，才可開始少量進食",
-            "C": "術後飲食應先少量多餐，再慢慢回復正常",
-            "D": "除非有腹膜炎發生，否則抗生素應在術後2－6小時內停止給與"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 75,
-        "text": "75.關於犬膀胱切開術和部分切開術之敍述，下列敘述何項錯誤？",
-        "options": {
-            "A": "除膀胱三角區域外，最多可切除75%的膀胱組織",
-            "B": "若要確認輸尿管開口或放置輸尿管導管時，則建議由膀胱背側面來進行膀胱切開術",
-            "C": "縫合膀胱壁時縫線不應進入腔內，但要包含黏膜下層",
-            "D": "若膀胱創口有嚴重出血時，可用簡單連續方式先行單獨縫合膀胱黏膜層"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 76,
-        "text": "76.犬髖關節發育不良（hip dysplasia）之敍述，下列何項錯誤？",
-        "options": {
-            "A": "本病為遺傳性疾病，也會受到營養因子及環境因子影響",
-            "B": "pelvic triple osteotomy為外科治療的選項",
-            "C": "體重控制及使用NSAID藥物為內科治療的選項",
-            "D": "本病不會引起退化性關節病"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 77,
-        "text": "77.下列何種腫瘤，最好發於貓的胃部？",
-        "options": {
-            "A": "黑色素瘤（melanoma）",
-            "B": "胃腺癌（gastric adenocarcinoma）",
-            "C": "胃平滑肌瘤（gastric leiomyoma）",
-            "D": "淋巴瘤（lymphoma）"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 78,
-        "text": "78.Bone healing常會受到使用的固定裝置所影響，因為使用不同的固定裝置對骨折骨的血液循 環會有不同的效應，下列何項最不適當？",
-        "options": {
-            "A": "external skeletal fixator對骨外血液供應的影響最少",
-            "B": "intramedullary pin會妨礙骨髓內血管的循環",
-            "C": "cerclage wire會妨礙骨膜的血流供應",
-            "D": "bone plate和screw會造成plate下方的cortical bone的血流供應受阻"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 79,
-        "text": "79.下列那一種局部麻醉藥物（local anesthetics），在犬的相對效價（relative potency）值最 低？",
-        "options": {
-            "A": "procaine",
-            "B": "lidocaine",
-            "C": "mepivacaine",
-            "D": "bupivacaine"
-        },
-        "image": null,
-        "images": []
-    },
-    {
-        "id": 80,
-        "text": "80.犬髖關節脫臼股骨頭的脫臼位置以下列何項為主？",
-        "options": {
-            "A": "頭腹側（cranio-ventral）",
-            "B": "頭背側（cranio-dorsal）",
-            "C": "尾腹側（caudo-ventral）",
-            "D": "尾背側（caudo-dorsal）"
-        },
-        "image": null,
-        "images": []
-    }
+  {
+    "id": 1,
+    "text": "1.關於馬匹疼痛控制，下列敘述何者錯誤？",
+    "options": {
+      "A": "無法控制疼痛時應施行安樂死術",
+      "B": "中度疼痛時建議使用非類固醇抗發炎藥物",
+      "C": "重度疼痛時建議合併使用opioids和α 2 antagonists",
+      "D": "懷疑小腸阻塞時應立即以外科開腹處理"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(C) 重度疼痛時建議合併使用opioids和α 2 antagonists</b></p><p>馬匹重度疼痛控制常合併使用 <b>Opioids（如 butorphanol）與 α<sub>2</sub>-adrenergic agonists（促效劑，如 xylazine、detomidine、romifidine）</b>以發揮協同鎮痛鎮靜效果，而非使用會拮抗鎮痛作用的 α<sub>2</sub> antagonists（拮抗劑，如 yohimbine、atipamezole），故 <b>(C) 錯誤</b>；(A)(B)(D) 皆正確。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 2,
+    "text": "2.馬淺趾屈肌肌腱炎（superficial digital flexor tendinitis），最常發生的位置是下列何項？",
+    "options": {
+      "A": "the second metacarpus",
+      "B": "the third metacarpus",
+      "C": "caudal aspect of the carpus",
+      "D": "stifle"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(B) the third metacarpus</b></p><p>馬匹<b>淺趾屈肌肌腱炎（SDF tendinitis，俗稱弓腱 Bowed tendon）</b>最常好發於前肢<b>第三掌骨（the third metacarpus, MC III）</b>掌側中段（因該處肌腱橫截面積最小且血流供應相對較差），故選 (B)。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 3,
+    "text": "3.關於蹄葉炎之治療方式，下列敘述何者正確？",
+    "options": {
+      "A": "減輕深趾屈肌肌腱的張力",
+      "B": "給與類固醇",
+      "C": "將蹄跟部修短以增加著地面積分散疼痛",
+      "D": "強化淺趾屈肌肌腱的張力"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(A) 減輕深趾屈肌肌腱的張力</b></p><p>馬蹄葉炎（Laminitis）時深趾屈肌肌腱（DDFT）持續牽拉第三趾骨（棺骨 P3）掌側緣，會加劇蹄葉分離與棺骨向腹側旋轉下沉；故治療核心為墊高蹄跟或使用特殊蹄鐵以<b>減輕深趾屈肌肌腱的張力（A）</b>。類固醇會誘發或惡化蹄葉炎（B 錯），修短蹄跟反會增加 DDFT 張力（C 錯）。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 4,
+    "text": "4.下列何項不適用於舟狀骨疾病（navicular disease）的治療？",
+    "options": {
+      "A": "掌趾神經切除術（palmar digital neurectomy）",
+      "B": "舟狀骨懸韌帶切開術（navicular suspensory ligament desmotomy）",
+      "C": "先休息幾週後，接下來幾週控制其運動量",
+      "D": "將蹄尖背側面削15度角"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(D) 將蹄尖背側面削15度角</b></p><p>馬<b>舟狀骨疾病（Navicular disease）</b>矯形修蹄原則為<b>縮短蹄尖（將蹄尖修短後退以利破步 breakover）並適度墊高蹄跟</b>以減輕深趾屈肌腱對舟狀骨之壓迫；並非「將蹄尖背側面削 15 度角」（D 不適用）；(A) 掌趾神經切除、(B) 舟狀骨懸韌帶切開及 (C) 休息與受控運動均為臨床療法。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 5,
+    "text": "5.幼駒運動過度最常發生下列何處之壓迫性骨折（stress fracture）？",
+    "options": {
+      "A": "脛骨",
+      "B": "腓骨",
+      "C": "掌骨",
+      "D": "尺骨"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(C) 掌骨</b></p><p>年輕賽馬／幼駒高強度訓練運動過度時，反覆背側皮質壓縮應力最常引起前肢<b>第三掌骨背外側皮質（掌骨 Metacarpus，俗稱脛骨痛 Bucked shins / dorsal cortical stress fracture）</b>之壓迫性疲勞骨折，選 (C)。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 6,
+    "text": "6.下列那一項藥物在治療仔牛腦膜炎（meningitis）後，在腦脊髓液中與血漿中濃度的比值最 高？",
+    "options": {
+      "A": "安比西林（ampicillin）",
+      "B": "健大黴素（gentamicin）",
+      "C": "盤尼西林（penicillin）",
+      "D": "甲氧芐啶（trimethoprim）與磺胺甲噁唑（sulfamethoxazole）"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(D) 甲氧芐啶（trimethoprim）與磺胺甲噁唑（sulfamethoxazole）</b></p><p>治療仔牛細菌性腦膜炎時，藥物需具高脂溶性與低分子量以穿透血腦障壁（BBB）：<b>Trimethoprim-sulfamethoxazole（TMP-SMX）</b>穿透 BBB 能力極佳，在腦脊髓液與血漿濃度比值（CSF/plasma ratio 可達 30–50% 以上）明顯高於親水性之 β-lactams（ampicillin、penicillin）與幾乎不穿透之 aminoglycosides（gentamicin），選 (D)。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 7,
+    "text": "7.牛結腸臌脹症之ping test金屬音常出現於下列何處？",
+    "options": {
+      "A": "右側假肋至脇部呈香腸樣條狀區域",
+      "B": "右側第11－13肋上方",
+      "C": "左側第9－12肋上方三分之一處呈圓狀至橢圓狀區域",
+      "D": "左側第9－12肋下方三分之一處呈圓狀至橢圓狀區域"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(B) 右側第11－13肋上方</b></p><p>牛隻右側叩診聽診（Ping test）鑑別：<b>結腸臌脹症（螺旋結腸積氣）</b>之金屬反響音範圍較小，典型位於<b>右側第 11–13 肋背側上方（B）</b>；（右側假肋至膁窩大範圍或香腸樣區域多見於盲腸擴張／捻轉或右側皺胃異位；左側第 9–12 肋則為左側皺胃異位 LDA）。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 8,
+    "text": "8.下列關於心包炎之敘述，何項錯誤？",
+    "options": {
+      "A": "發生初期可聽見摩擦音",
+      "B": "化膿性心包炎會因心包膜與心外膜粘連，造成鬱血性心衰竭",
+      "C": "創傷性心包炎發生時，血液檢查可見白血球增多，但無核左轉現象",
+      "D": "心包炎第二期可發現心音和心搏動均減弱，且心濁音界擴大"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(C) 創傷性心包炎發生時，血液檢查可見白血球增多，但無核左轉現象</b></p><p>牛<b>創傷性心包炎（Traumatic pericarditis）</b>多由蜂巢胃金屬異物穿刺橫膈與心包膜並帶入化膿菌引起急性化膿性發炎，血液學典型呈現<b>顯著嗜中性球增多症並伴隨明顯「核左轉（Left shift）」及高纖維素原血症</b>，故 <b>(C)「無核左轉現象」錯誤</b>；(A)(B)(D) 均正確。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 9,
+    "text": "9.牛在下列何項中毒時會出現青綠色下痢便？",
+    "options": {
+      "A": "鉬",
+      "B": "氟",
+      "C": "銅",
+      "D": "硒"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(C) 銅</b></p><p>牛隻急性<b>銅中毒</b>（食入過量硫酸銅等銅鹽）會直接腐蝕胃腸黏膜引發劇烈腹痛與特徵性<b>青綠色至藍綠色水樣黏液下痢便</b>（慢性銅中毒則以急性溶血、黃疸、血紅素尿與槍金屬色腎為主），選 (C)。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 10,
+    "text": "10.牛發生重症肝炎時，在飼養上應給與何種日糧？",
+    "options": {
+      "A": "高熱能高蛋白",
+      "B": "低熱能高蛋白",
+      "C": "高熱能低蛋白",
+      "D": "低熱能低蛋白"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(C) 高熱能低蛋白</b></p><p>牛隻發生重症肝炎／肝衰竭時，肝臟將氨（Ammonia）經尿素循環解毒之能力受損，若給予高蛋白易誘發高血氨與肝性腦病；同時需充足碳水化合物提供能量並減少體蛋白分解，故應給予<b>高熱能（高碳水化合物）、低（但高生物價）蛋白質日糧（C）</b>。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 11,
+    "text": "11.皺胃擴張及捻轉最常發生於下列乳牛的那一時期？",
+    "options": {
+      "A": "產前3－6週",
+      "B": "產後3－6週",
+      "C": "產前7－9週",
+      "D": "產後7－9週"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(B) 產後3－6週</b></p><p>乳牛<b>皺胃異位、皺胃擴張及捻轉（Abomasal dilatation and volvulus）</b>與分娩後高精料低粗料飼糧轉換、低血鈣及產後子宮復舊期腹腔空間變化密切相關，超過 80% 病例好發於<b>產後 3–6 週內（泌乳初期高峰前）</b>，選 (B)。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 12,
+    "text": "12.牛酮病時會有那些變化？①血糖下降 ②尿中酮體升高 ③肝臟肝醣上升 ④血糖上升 ⑤ 肝臟肝醣下降",
+    "options": {
+      "A": "①②③",
+      "B": "②③④",
+      "C": "③④⑤",
+      "D": "①②⑤"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(D) ①②⑤</b></p><p>泌乳高峰乳牛能量負平衡引發<b>酮病（Ketosis）</b>時，體內碳水化合物不足導致<b>①血糖下降（Hypoglycemia）</b>、<b>⑤肝臟肝醣耗竭下降</b>，迫使體脂肪大量動員產生游離脂肪酸於肝臟氧化生成酮體，使血、乳及<b>②尿中酮體顯著升高</b>，故選 (D) ①②⑤。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 13,
+    "text": "13.下列何種症狀不會出現於牛隻急性維生素E及硒缺乏症？",
+    "options": {
+      "A": "全身麻痺",
+      "B": "步態僵硬",
+      "C": "後弓反張",
+      "D": "心悸亢進"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(C) 後弓反張</b></p><p>仔牛<b>維生素 E 及硒缺乏症（白肌病 White muscle disease）</b>分成心肌型（急性心衰竭、<b>心悸亢進</b>、呼吸困難猝死）與骨骼肌型（肌肉變性壞死致<b>步態僵硬</b>、站立困難甚至<b>全身軟弱麻痺</b>倒臥）；<b>(C) 後弓反張（Opisthotonos）</b>為中樞神經病變（如大腦皮質壞死 PEM、破傷風）之症狀，不見於白肌病。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 14,
+    "text": "14.關於牛慢性蹄葉炎，下列何項敘述錯誤？",
+    "options": {
+      "A": "蹄壁常有蹄輪形成",
+      "B": "蹄尖部角質向前方伸展彎曲",
+      "C": "蹄骨前端向上方伸展壓迫蹄壁",
+      "D": "蹄骨與蹄壁間之間隔擴大"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(C) 蹄骨前端向上方伸展壓迫蹄壁</b></p><p>牛慢性蹄葉炎時因蹄葉真皮層壞死鬆脫，加上深趾屈肌腱牽拉，使<b>第三趾骨（蹄骨）前端向「下方（蹄底腹側）」旋轉下沉並壓迫蹄底真皮（甚或穿破蹄底）</b>，同時蹄壁與蹄骨間距離擴大、蹄壁出現平行不規則蹄輪且蹄尖向上翹曲成拖鞋蹄，故 <b>(C)「向上方伸展壓迫蹄壁」錯誤</b>。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 15,
+    "text": "15.牛叩診（acoustic percussion）之反響音試驗（ping test）最不適用於下列何項之診斷？",
+    "options": {
+      "A": "皺胃異位",
+      "B": "氣胸",
+      "C": "結腸臌脹",
+      "D": "盲腸捻轉和擴張"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(B) 氣胸</b></p><p>叩診同時聽診之<b>金屬反響音試驗（Ping test）</b>係檢測腹腔內「同時含有氣體與液體且壁緊繃之空腔臟器」，最適用於診斷 (A) 皺胃異位、(C) 結腸臌脹、(D) 盲腸擴張捻轉；<b>(B) 氣胸</b>位於胸膜腔且無氣液張力腔，主要出現鼓音與肺泡呼吸音消失，不產生典型 Ping 金屬音。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 16,
+    "text": "16.牛在舌頭及鄰近之淋巴結出現軟而厚壁的膿腫，最有可能為下列何項疾病？",
+    "options": {
+      "A": "結核病（tuberculosis）",
+      "B": "放線桿菌病（actinobacillosis）",
+      "C": "乾酪性淋巴結炎（caseous lymphadenitis）",
+      "D": "潰瘍性淋巴管炎（ulcerative lymphangitis）"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(B) 放線桿菌病（actinobacillosis）</b></p><p><b>林氏放線桿菌（<i>Actinobacillus lignieresii</i>）</b>經口腔黏膜傷口侵入牛隻<b>舌頭實質（引起「木舌病 Wooden tongue」）及頭頸部鄰近軟組織與下顎／咽背淋巴結</b>，形成軟至堅實之厚壁化膿性肉芽腫膿腫（膿汁含硫磺顆粒），選 (B)。（<i>Actinomyces bovis</i> 放線菌病則主要侵犯下顎骨質）。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 17,
+    "text": "17.下列何者為牛隻羊齒（蕨）植物中毒之主徵？",
+    "options": {
+      "A": "血尿",
+      "B": "咳嗽",
+      "C": "呼吸困難",
+      "D": "便秘"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(A) 血尿</b></p><p>牛隻長期採食<b>蕨類／羊齒植物（Bracken fern, <i>Pteridium aquilinum</i>）</b>，其所含 ptaquiloside 毒素會抑制骨髓造血（血小板與白血球減少致出血）並誘發膀胱黏膜血管瘤與移行上皮癌，臨床以<b>地方性牛血尿症（Enzootic bovine hematuria，持續或間歇性血尿）</b>為最典型主徵（A）。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 18,
+    "text": "18.牛第四心音出現與下列何項有關？",
+    "options": {
+      "A": "心室收縮前期",
+      "B": "心室收縮末期",
+      "C": "心房舒張",
+      "D": "心房收縮"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(D) 心房收縮</b></p><p>心音生理學：第一心音（S1）為房室瓣關閉、第二心音（S2）為半月瓣關閉、第三心音（S3）為心室舒張早期快速充盈；<b>第四心音（S4，心房音）</b>則發生於心室舒張末期，由<b>心房收縮（Atrial contraction）</b>將血液擠入心室引起振動所致，在牛馬等大動物常可聽及，選 (D)。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 19,
+    "text": "19.牛皺胃左側異位，其糞便通常呈現何種性狀？",
+    "options": {
+      "A": "乾燥圓盤狀",
+      "B": "黏稠泥狀",
+      "C": "含黏液帶黑色水樣下痢便",
+      "D": "含血之泥狀栓子塊"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(B) 黏稠泥狀</b></p><p>牛<b>左側皺胃異位（LDA）</b>屬於部分不完全阻塞，食糜通過緩慢且排出量減少，糞便典型呈現<b>量少、深色、糊狀至黏稠泥狀（Pasty / porridge-like scant feces）</b>（B）（若為皺胃潰瘍出血才會呈黑色柏油水樣便）。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 20,
+    "text": "20.懷孕母牛之飼糧缺乏下列何種元素會引起仔牛一出生即無毛？",
+    "options": {
+      "A": "鐵",
+      "B": "鋅",
+      "C": "銅",
+      "D": "碘"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(D) 碘</b></p><p>懷孕母牛日糧缺乏<b>碘（Iodine）</b>會導致胎兒甲狀腺素合成不足，引起先天性甲狀腺腫大（Goiter）、妊娠期延長、死產或弱胎，且出生仔牛典型呈現<b>先天性全身無毛或毛髮極度稀疏（Alopecia）</b>與皮下黏液水腫，選 (D)。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 21,
+    "text": "21.若要以2% lidocaine進行成牛手術前之尾根硬膜外（caudal epidural anesthesia）麻醉，下 列之總劑量中何者最適當且可以維持牛隻站立？",
+    "options": {
+      "A": "4 ml",
+      "B": "8 ml",
+      "C": "16 ml",
+      "D": "40 ml"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(B) 8 ml</b></p><p>成牛（約 450–600 kg）施行<b>低位尾根硬膜外麻醉（Low caudal epidural anesthesia，注射於 Co1–Co2 或 S5–Co1）</b>以進行會陰、直腸或陰道產科處置並<b>維持後肢站立不倒臥</b>時，<b>2% Lidocaine 適當總劑量為 5–10 mL（約 1 mL/100 kg，故 8 mL 最適當）</b>；若達 16–40 mL 則成高位硬膜外麻醉會阻斷坐骨神經導致後肢癱軟倒臥，選 (B)。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 22,
+    "text": "22.下列各種切開（approach）方式中，何者最適合進行牛帝王切開術且最不會引起腹腔的污 染？",
+    "options": {
+      "A": "左腹脇部切開（left-flank incision）",
+      "B": "右腹脇部切開（right-flank incision）",
+      "C": "斜側腹切開（ventrolateral oblique approach）",
+      "D": "腹中線切開（ventral median incision）"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(C) 斜側腹切開（ventrolateral oblique approach）</b></p><p>當胎牛已死亡腐敗氣腫、子宮內容物嚴重感染時，為<b>避免切開子宮時惡露流入腹腔引起致死性腹膜炎</b>，最適合採側臥下之<b>腹外側斜切開術（Ventrolateral oblique approach）</b>，可將懷孕子宮角直接拉出腹壁切口外再切開取出胎兒，腹腔污染風險最低（C）。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 23,
+    "text": "23.乳牛在分娩後不久隨即發生陰道脫垂，並於初期可見子宮頸脫垂至陰戶外，此為第幾度之陰 道脫垂？",
+    "options": {
+      "A": "第一度",
+      "B": "第二度",
+      "C": "第三度",
+      "D": "第四度"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(C) 第三度</b></p><p>母牛陰道脫垂臨床分四度：第一度僅臥下時陰道壁輕微露出、站立即縮回；第二度陰道壁持續露出陰門外但未含子宮頸；<b>第三度為幾乎整個陰道翻出且可見「子宮頸外口」脫垂暴露於陰門外</b>；第四度為陳舊性嚴重脫垂伴隨壞死纖維化或合併直腸／子宮脫出，故選 (C)。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 24,
+    "text": "24.應用於乳牛手術前之鎮靜藥物xylazine是屬於下列那一種促效劑（agonist）？",
+    "options": {
+      "A": "α-1",
+      "B": "α-2",
+      "C": "β-1",
+      "D": "β-2"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(B) α-2</b></p><p><b>Xylazine</b> 為獸醫最常用之<b>α<sub>2</sub>-腎上腺素性受體促效劑（α<sub>2</sub>-adrenergic agonist）</b>，具鎮靜、中樞性肌肉鬆弛與鎮痛作用；牛對 xylazine 感受性極高，劑量僅需馬或犬的約十分之一（約 0.05–0.1 mg/kg），選 (B)。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 25,
+    "text": "25.小牛臍帶感染最常見之部位為下列何項？",
+    "options": {
+      "A": "臍尿管",
+      "B": "臍靜脈",
+      "C": "臍動脈",
+      "D": "臍孔周圍皮下組織"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(A) 臍尿管</b></p><p>新生小牛臍帶結構包含 1 條臍靜脈、2 條臍動脈與 1 條臍尿管；據大動物外科統計，小牛深部臍帶殘端感染（Umbilical remnant infection）中，以連接膀胱頂端之<b>臍尿管膿瘍／感染（Urachal abscess / infection）最為常見</b>，常併發頻尿、排尿困難或臍部漏尿，選 (A)。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 26,
+    "text": "26.手術中使用lidocaine作局部麻醉劑時，造成傷口延遲癒合的主要原因為何？",
+    "options": {
+      "A": "麻醉神經的效應",
+      "B": "會與傷口組織分泌之生化物質結合",
+      "C": "成分本身具有組織刺激作用",
+      "D": "製劑為酸性，會造成組織傷害"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(D) 製劑為酸性，會造成組織傷害</b></p><p>市售鹽酸利多卡因（<b>Lidocaine HCl</b>，尤含腎上腺素製劑）為維持水溶性與安定性，溶液調配呈<b>酸性（pH 約 4.5–6.5，含腎上腺素者甚至 pH 3.5–5.0）</b>；直接大量浸潤注射於手術切口邊緣時，酸性環境與局部血管收縮會造成局部組織刺激傷害並延遲傷口癒合，選 (D)。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 27,
+    "text": "27.切除有病變的腎臟後最容易出現之手術併發症為下列何項？",
+    "options": {
+      "A": "腹膜炎",
+      "B": "腹腔內出血",
+      "C": "肝臟膿腫",
+      "D": "膀胱炎"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(B) 腹腔內出血</b></p><p>腎臟直接承接約 20–25% 心輸出量，腎動脈直接分支自腹主動脈、腎靜脈直接匯入後腔靜脈，血管短且血壓極高；故施行<b>腎臟切除術（Nephrectomy）</b>若腎動靜脈結紮線滑脫鬆脫，最危險且最易發生之急性術後併發症為大量<b>腹腔內出血（Hemoperitoneum）</b>（B）。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 28,
+    "text": "28.山羊在感染山羊關節炎腦炎病毒（caprine arthritis-encephalitis virus）後，主要在那一年齡 層的羊出現腦脊髓白質炎 （leukoencephalomyelitis）症狀？",
+    "options": {
+      "A": "1到2個月",
+      "B": "2到6個月",
+      "C": "6個月到12個月",
+      "D": "12個月到18個月"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(B) 2到6個月</b></p><p>山羊關節炎腦炎病毒（<b>CAEV</b>，反轉錄病毒科 Lentivirus）臨床表現具明顯年齡差異：成羊主要表現慢性多發性腕關節炎（「大膝病」）與硬乳房；而<b>腦脊髓白質炎型（Leukoencephalomyelitis，進行性後肢共濟失調與麻痺）</b>則特異性好發於 <b>2 到 6 個月齡</b>之仔山羊，選 (B)。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 29,
+    "text": "29.下列何種公畜較易發生尿道結石？",
+    "options": {
+      "A": "兔",
+      "B": "閹羊",
+      "C": "閹馬",
+      "D": "豬"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(B) 閹羊</b></p><p>反芻獸（綿羊、山羊、牛）公畜尿道具有狹窄之<b>乙狀彎曲（Sigmoid flexure）</b>，羊隻尿道前端更有細長之<b>尿道突（Urethral process / vermiform appendix）</b>；若在幼齡過早去勢成為<b>閹羊（Wether）</b>，缺乏睪固酮刺激使尿道管徑發育狹小，飼餵高磷低鈣精料時最易發生阻塞性<b>尿道結石</b>，選 (B)。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 30,
+    "text": "30.下列何種動物常因胃潰瘍出血而突然死亡？",
+    "options": {
+      "A": "牛",
+      "B": "馬",
+      "C": "豬",
+      "D": "羊"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(C) 豬</b></p><p><b>豬隻</b>在飼料粉碎過細、高玉米精料或緊迫下，極易於<b>胃食道部無腺體區（Pars esophagea）</b>發生嚴重潰瘍；一旦潰瘍侵蝕黏膜下大血管引發急性胃內大出血，患豬常無明顯前驅症狀即全身蒼白、因失血性休克而<b>突然死亡</b>，選 (C)。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 31,
+    "text": "31.某山羊場2－8週齡仔羊多數出現急性發燒及死亡，有些出現神經症狀、關節腫脹及肺炎，下 列何種疾病最有可能？",
+    "options": {
+      "A": "黴漿菌感染症",
+      "B": "山羊的病毒性關節炎腦炎",
+      "C": "披衣菌感染症",
+      "D": "沙氏桿菌感染症"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(A) 黴漿菌感染症</b></p><p>2–8 週齡仔山羊爆發<b>急性高燒、高死亡率，並同時出現多發性關節腫脹、纖維素性肺炎及腦膜腦炎神經症狀（或敗血症）</b>，為山羊<b>黴漿菌感染症（如 <i>Mycoplasma mycoides</i> subsp. <i>capri</i> / <i>M. capricolum</i>，傳染性無乳症／黴漿菌敗血症候群）</b>之典型特徵（A）。（CAEV 腦炎型通常不發燒且病程亞急性無急性敗血熱）。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 32,
+    "text": "32.下列何種飼料最易誘發豬隻桑椹心臟病（mulberry heart disease）？",
+    "options": {
+      "A": "硒含量過高",
+      "B": "維生素E過量",
+      "C": "富含玉米、黃豆飼料",
+      "D": "低熱量之飼料"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(C) 富含玉米、黃豆飼料</b></p><p>豬隻<b>桑椹心臟病（Mulberry heart disease）</b>本質為維生素 E 及硒缺乏所致之急性心肌微血管氧化損傷與心肌出血壞死；<b>富含玉米、黃豆（尤其高水分儲存變質或富含不飽和脂肪酸 PUFA）之高能量飼料</b>會大量消耗體內維生素 E 抗氧化儲備而誘發本病，選 (C)。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 33,
+    "text": "33.下列那一種動物最常發生先天性肛門閉鎖（anal atresia）？",
+    "options": {
+      "A": "馬",
+      "B": "牛",
+      "C": "羊",
+      "D": "豬"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(D) 豬</b></p><p>在各家畜中，<b>先天性肛門閉鎖（Anal atresia / Atresia ani）</b>最常發生於<b>仔豬</b>（與常染色體隱性或多基因遺傳有關；公仔豬表現腹部膨大無糞排出，母仔豬常伴隨直腸陰道瘻管而由陰門排糞），選 (D)。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 34,
+    "text": "34.下列有關母犬子宮蓄膿之敍述，何者錯誤？",
+    "options": {
+      "A": "患畜大都有多渴多尿症狀",
+      "B": "好發於未結紮的母犬",
+      "C": "患畜常會繼發間質性腎炎",
+      "D": "好發於發情期過後1－2個月期間"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(C) 患畜常會繼發間質性腎炎</b></p><p>母犬子宮蓄膿症好發於未絕育母犬發情後期（發情後 1–2 個月助孕酮高峰期），大腸桿菌內毒素抑制腎小管對 ADH 反應引起多渴多尿（A、B、D 均正確）；其免疫複合體沉積於腎臟主要繼發<b>免疫複合體性「絲球體性腎炎（Glomerulonephritis）」</b>而非間質性腎炎，故 <b>(C) 錯誤</b>。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 35,
+    "text": "35.關於牛子宮捻轉，下列敘述何項錯誤？",
+    "options": {
+      "A": "分娩前捻轉多發生在子宮頸部",
+      "B": "陰唇常伴隨腫大及歪斜",
+      "C": "陰道壁捻轉方向與子宮捻轉方向相反",
+      "D": "可使用牛體或胎兒滾轉法處置"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(C) 陰道壁捻轉方向與子宮捻轉方向相反</b></p><p>母牛<b>子宮捻轉（Uterine torsion）</b>發生時，大多數捻轉軸連帶牽動子宮頸與前段陰道壁一同旋轉，因此陰道觸診時<b>陰道壁螺旋皺褶的捻轉方向與子宮捻轉方向「完全相同」</b>（順時針捻轉則皺褶亦向順時針旋緊），可據此判斷滾轉矯正方向，故 <b>(C) 錯誤</b>。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 36,
+    "text": "36.牛胎兒頭部及四肢均無法觸診到的難產為：",
+    "options": {
+      "A": "縱腹位（ventrovertical presentation）",
+      "B": "橫腹位（ventrotransversal presentation）",
+      "C": "縱背位（dorsovertical presentation）",
+      "D": "側頭位（deviation of the head）"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(C) 縱背位（dorsovertical presentation）</b></p><p>牛難產胎位中，<b>縱背位（Dorsovertical presentation，又稱豎背位）</b>係胎兒脊柱垂直橫跨母牛骨盆腔入口、胎兒背部正對產道口，而胎兒頭部與四肢皆朝向母牛腹腔前方，故產道觸診時<b>僅摸到胎兒背脊，完全觸診不到胎兒頭部及四肢</b>，選 (C)。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 37,
+    "text": "37.促使黃體退化的內泌素為：",
+    "options": {
+      "A": "FSH",
+      "B": "oxytocin",
+      "C": "PGF2α",
+      "D": "LTH"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(C) PGF2α</b></p><p>大多數家畜（牛、羊、馬、豬）未懷孕時，子宮內膜分泌之<b>前列腺素 F<sub>2α</sub>（PGF<sub>2α</sub>）</b>經局部血管逆流或全身循環作用於卵巢，為促使機能性<b>黃體溶解退化（Luteolysis）</b>之主要內泌素，選 (C)。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 38,
+    "text": "38.下列那種動物胎盤之特徵，歸類為帶狀（zonary）胎盤？",
+    "options": {
+      "A": "牛",
+      "B": "兔",
+      "C": "馬",
+      "D": "貓"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(D) 貓</b></p><p>食肉目動物如<b>犬、貓</b>之絨毛膜絨毛呈寬環帶狀環繞胚囊中央，歸類為內皮絨毛膜型之<b>帶狀胎盤（Zonary placenta）</b>（D）；(A) 牛為子葉型（Cotyledonary）、(B) 兔為盤狀（Discoid）、(C) 馬為瀰漫型（Diffuse）胎盤。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 39,
+    "text": "39.下列有關犬隱睪症（cryptorchidism）之敍述，何者錯誤？",
+    "options": {
+      "A": "隱睪常在的位置是位於腹腔或鼠蹊",
+      "B": "患畜的精子生成作用（spermatogenesis）不會受影響",
+      "C": "患畜的性慾（libido）不會受影響",
+      "D": "患畜睪固酮（testosterone）的分泌不會受影響"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(B) 患畜的精子生成作用（spermatogenesis）不會受影響</b></p><p>隱睪犬因滯留於腹腔或鼠蹊管之睪丸長期處於高於陰囊（正常低體溫 2–4℃）之核心體溫環境，曲細精管生精上皮退化萎縮，導致該側<b>精子生成作用（Spermatogenesis）完全受抑制而喪失</b>（雙側隱睪即不育），故 <b>(B) 錯誤</b>；間質 Leydig 細胞仍能分泌睪固酮，故性慾不受影響（C、D 正確）。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 40,
+    "text": "40.下列何項最不常出現於母犬子宮蓄膿症？",
+    "options": {
+      "A": "尿毒症",
+      "B": "白血球增多症",
+      "C": "酸鹼不平衡",
+      "D": "浮腫"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(D) 浮腫</b></p><p>母犬子宮蓄膿症常見脫水、腎前性／腎性氮血症與<b>尿毒症</b>、顯著嗜中性<b>白血球增多症</b>，以及敗血休克或嘔吐所致之<b>酸鹼與電解質不平衡</b>（A、B、C 常見）；患犬通常呈現脫水而非周邊皮下<b>浮腫（Edema）</b>，故 <b>(D)</b> 最不常出現。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 41,
+    "text": "41.對於母犬子宮蓄膿症採用下列那項治療法，防止復發最有效？",
+    "options": {
+      "A": "子宮卵巢切除術（ovariohysterectomy）",
+      "B": "注射抗生素及催產素",
+      "C": "卵巢切除術（ovarioectomy）",
+      "D": "抗生素灌洗子宮"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(A) 子宮卵巢切除術（ovariohysterectomy）</b></p><p>治療母犬子宮蓄膿症最根本、最安全且能 <b>100% 徹底杜絕復發</b>之標準首選療法，是在穩定輸液與抗生素控制下施行外科<b>子宮卵巢切除術（Ovariohysterectomy, OHE）</b>（A）；內科 PGF<sub>2α</sub>／催產素治療在下次發情周期極易復發。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 42,
+    "text": "42.關於動物分娩第一期陣痛（first stage of labour）的特徵，下列何項錯誤？",
+    "options": {
+      "A": "子宮頸擴張",
+      "B": "子宮角構造改變進而擴張",
+      "C": "胎兒姿勢改變為四肢伸展",
+      "D": "胎兒轉動呈上胎向"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(B) 子宮角構造改變進而擴張</b></p><p>動物分娩<b>第一期（開口期 First stage of labor）</b>特徵為子宮肌層開始規律收縮、<b>子宮頸逐漸軟化鬆弛並完全擴張</b>，同時胎兒主動旋轉調整為正常<b>上胎向（Dorsal position）及頭頸四肢伸展姿勢</b>進入產道（A、C、D 正確）；子宮角係收縮將胎兒推向子宮頸，而非「子宮角構造改變進而擴張」，故 <b>(B) 錯誤</b>。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 43,
+    "text": "43.關於催產素（oxytocin）的說明，下列何項錯誤？",
+    "options": {
+      "A": "分娩初期啟動子宮肌肉之收縮",
+      "B": "母體於胎兒頭部碰觸到子宮頸時，導致其大量釋出",
+      "C": "其子宮收縮作用與促進前列腺素（PGF 2α ）釋出有關",
+      "D": "其子宮收縮作用與促進鈣離子（Ca 2＋）釋出有關"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(A) 分娩初期啟動子宮肌肉之收縮</b></p><p>分娩初期子宮收縮之啟動係由胎兒下視丘－腦下垂體－腎上腺軸成熟分泌 cortisol，促使助孕酮下降、雌激素與 PGF<sub>2α</sub> 上升所致，<b>並非由催產素（Oxytocin）啟動初期分娩</b>（<b>A 錯誤</b>）；催產素主要於第二期胎兒進入壓迫子宮頸與陰道前庭引發 <b>Ferguson 反射</b>時才大量脈衝釋出（B、C、D 正確）。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 44,
+    "text": "44.乳牛於配種後最早於第幾日採乳汁作助孕酮（progesterone）檢測，其妊娠診斷之可信度最 佳？",
+    "options": {
+      "A": "15",
+      "B": "20",
+      "C": "24",
+      "D": "32"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(C) 24</b></p><p>乳牛動情週期平均為 <b>21 天（18–24 天）</b>：若未懷孕，黃體約在第 17–18 天退化使助孕酮驟降，並於配種後第 21–24 天進入下次發情低助孕酮期；若已懷孕則妊娠黃體持續分泌高濃度助孕酮。故配種後於<b>第 21–24 日（選項中以第 24 日可信度最佳）</b>採乳汁測助孕酮最能準確排除未孕母牛（C）。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 45,
+    "text": "45.下列何項不屬於貓的下泌尿道疾病？",
+    "options": {
+      "A": "尿道狹窄",
+      "B": "絲球體性腎炎",
+      "C": "尿道結石",
+      "D": "特發性膀胱炎（idiopathic cystitis）"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(B) 絲球體性腎炎</b></p><p>貓下泌尿道疾病（FLUTD）涵蓋膀胱與尿道病變，包含 (D) 貓特發性膀胱炎（FIC，最常見）、(C) 尿路／尿道結石、尿道栓子及 (A) 尿道狹窄；<b>(B) 絲球體性腎炎（Glomerulonephritis）</b>病變位於腎臟皮質，屬於<b>上泌尿道（腎實質）疾病</b>。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 46,
+    "text": "46.一隻犬因為腫瘤而使用doxorubicin治療後，心電圖如下。你的判讀為何？（from small animal internal medicine，lead I，lead II， 25mm/sec）",
+    "options": {
+      "A": "心室期外收縮（ventricular premature complex，VPC）",
+      "B": "心房提早收縮（atrial premature complex，APC）",
+      "C": "右分支阻礙（right bundle branch block，RBBB）",
+      "D": "心室性心搏過速（ventricular tachycardia，VT）"
+    },
+    "image": "./圖片/d1042_img1.jpg",
+    "images": [
+      "./圖片/d1042_img1.jpg"
+    ],
+    "explanation": "<p><b>答案：(C) 右分支阻礙（right bundle branch block，RBBB）</b></p><p>Doxorubicin 具累積性心臟毒性可致心肌病變與傳導阻滯；觀察心電圖可見每一波前皆有規則竇性 P 波，但 <b>QRS 波群明顯增寬（＞80 ms），且於第 I、II 導程呈現深、寬且頓挫之 S 波（deep, wide slurred S wave）</b>，代表右心室去極化延遲，為典型<b>右束支傳導阻滯（Right bundle branch block, RBBB）</b>（C）。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 47,
+    "text": "47.德國狼犬，7個月齡，削瘦，主訴為長期嘔吐，且大多發生在食後1小時內，嘔吐物為未消化 的食物，有咳嗽症狀，下列何者最有可能為該犬所患疾病？",
+    "options": {
+      "A": "patent ductus arteriosus",
+      "B": "persistent right aortic arch",
+      "C": "gastric dilatation-volvulus",
+      "D": "intestinal intussusception"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(B) persistent right aortic arch</b></p><p><b>德國狼犬</b>為先天性血管環異常<b>永存性右主動脈弓（Persistent right aortic arch, PRAA）</b>之最典型好發品種：離乳改吃固體食物後，心底部食道受血管環勒住形成前段巨食道，呈現<b>食後不久逆流／吐出未消化食物、消瘦發育不良，並因誤吸併發吸入性肺炎（咳嗽）</b>，選 (B)。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 48,
+    "text": "48.獸醫師採用耳翼股反射（pinnal femoral reflex）檢查診斷皮膚疥癬蟲症，請問以下那個疾病 也會有此反應？",
+    "options": {
+      "A": "異位性（atopic）皮膚炎",
+      "B": "維生素E缺乏",
+      "C": "紅斑性狼瘡（systemic lupus erythematosus，SLE）",
+      "D": "庫興氏症候群（Cushing’s syndrome）"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(A) 異位性（atopic）皮膚炎</b></p><p>搓揉耳翼邊緣誘發同側後肢搔抓動作之<b>耳翼－股反射（Pinnal-pedal / pinnal-femoral reflex）</b>雖對犬疥癬蟲症（Canine scabies）具高敏感度（約 80%），但並非絕對特異；其他造成耳翼瘙癢發炎之過敏性皮膚病如<b>異位性皮膚炎（Atopic dermatitis）</b>或食物過敏亦可能出現陽性反應（A），而內分泌脫毛（D）與 SLE（C）通常不癢。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 49,
+    "text": "49.懷疑犬貓有乳糜胸時，以下列何項在胸腔積液和血清中的濃度差異來作確診？",
+    "options": {
+      "A": "膽固醇",
+      "B": "三酸甘油酯",
+      "C": "球蛋白",
+      "D": "白蛋白"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(B) 三酸甘油酯</b></p><p>乳糜液富含來自腸道淋巴管之乳糜微粒（Chylomicrons，主要成分為三酸甘油酯）；故確診犬貓<b>乳糜胸（Chylothorax）</b>之黃金生化指標為比較胸腔積液與血清之<b>三酸甘油酯（Triglycerides）</b>濃度——若<b>胸水三酸甘油酯顯著高於血清濃度</b>（通常 ＞100 mg/dL，且膽固醇／三酸甘油酯比值 ＜1）即可確診（B）。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 50,
+    "text": "50.犬細菌性肺炎（bacterial pneumonia）的處置，下列何項最不適合？",
+    "options": {
+      "A": "噴霧治療（nebulization）",
+      "B": "氧氣給與",
+      "C": "止咳劑",
+      "D": "支氣管擴張劑"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(C) 止咳劑</b></p><p>犬<b>細菌性肺炎</b>氣道內積聚大量化膿性滲出物，咳嗽反射是排出感染痰液與維持氣道暢通的重要防禦機制；治療應給予抗生素、(A) 生理食鹽水噴霧化痰與拍痰、(B) 氧氣支持及必要時 (D) 支氣管擴張劑，<b>最忌給予強效「止咳劑（Antitussives）」（C）</b>，以免抑制排痰導致膿液滯留惡化感染。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 51,
+    "text": "51.在沒有肺動脈狹窄時以心臟超音波都卜勒測量，以下測得的三尖瓣最大回流流速何者屬於嚴 重肺動脈高壓？",
+    "options": {
+      "A": "＜2.8m/sec",
+      "B": "2.9－3.5m/sec",
+      "C": "3.6－4.3m/sec",
+      "D": "＞4.3m/sec"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(D) ＞4.3m/sec</b></p><p>依簡易白努利方程式（ΔP = 4V<sup>2</sup>），無肺動脈狹窄時可由三尖瓣逆流最大流速（TR V<sub>max</sub>）推估收縮期肺動脈壓：正常 ＜2.8 m/s（＜31 mmHg）；輕度肺高壓約 2.9–3.5 m/s（34–49 mmHg）；中度約 3.6–4.3 m/s（52–74 mmHg）；當 <b>TR 流速 ＞4.3 m/s（壓差 ＞74–75 mmHg）</b>即判定為<b>嚴重肺動脈高壓</b>（D）。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 52,
+    "text": "52.下列那一項不是前葡萄膜炎（anterior uveitis）所表現的臨床症狀？",
+    "options": {
+      "A": "眼痛",
+      "B": "瞳孔散大",
+      "C": "前房積膿",
+      "D": "前房液閃光（aqueous flare）"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(B) 瞳孔散大</b></p><p><b>前葡萄膜炎（Anterior uveitis，虹膜睫狀體炎）</b>因前列腺素等發炎介質刺激虹膜括約肌與睫狀肌痙攣，典型出現<b>眼痛畏光、瞳孔「縮瞳（Miosis）」、眼壓下降、前房液閃光（Aqueous flare）及前房積膿／積血</b>；<b>(B) 瞳孔散大（Mydriasis）</b>為青光眼或視網膜／視神經失明之表現，非前葡萄膜炎症狀。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 53,
+    "text": "53.貓的嚴重胰臟炎，下列何項臨床症狀較不常見？",
+    "options": {
+      "A": "精神不佳",
+      "B": "食慾下降",
+      "C": "嘔吐",
+      "D": "黃疸"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(C) 嘔吐</b></p><p>與犬急性胰臟炎（高比例劇烈嘔吐與腹痛）不同，<b>貓嚴重胰臟炎</b>臨床表現極為隱匿非特異：最常見症狀為<b>嗜睡／精神沉鬱（幾乎 80–100%）與食慾廢絕／厭食（80–95%）</b>，並常因總膽管受壓或併發膽管肝炎／脂肪肝出現<b>黃疸</b>；而<b>嘔吐（C）僅見於約 35% 患貓</b>，相對較不常見。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 54,
+    "text": "54.血管中下列何項因子，可使液體由血管內流向血管外間質？",
+    "options": {
+      "A": "滲透壓高",
+      "B": "淨水壓高",
+      "C": "膠體滲透壓高",
+      "D": "動脈壓高"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(B) 淨水壓高</b></p><p>依微血管 <b>Starling 定律</b>：驅動液體由微血管內濾出流向血管外組織間質之主要力量為<b>血管內「靜水壓（淨水壓 Hydrostatic pressure）升高」</b>（B）（如鬱血性心衰竭或靜脈阻塞）；而血管內膠體滲透壓高（C）則是將液體拉回血管內的力量。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 55,
+    "text": "55.貓多發性骨髓瘤（multiple myeloma）的敘述，下列何項錯誤？",
+    "options": {
+      "A": "歸屬於漿細胞腫瘤（plasma cell neoplasm）",
+      "B": "與FeLV的感染有關",
+      "C": "易造成高黏性症候群（hyperviscosity syndrome）",
+      "D": "可能會導致Bence Jones proteinuria的發生"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(B) 與FeLV的感染有關</b></p><p>貓<b>多發性骨髓瘤（Multiple myeloma）</b>屬於惡性<b>漿細胞腫瘤</b>，大量分泌單株免疫球蛋白（M-protein）易引起<b>高黏滯度症候群</b>及尿中排出輕鏈之 <b>Bence Jones 蛋白尿</b>（A、C、D 均正確）；與貓淋巴瘤不同，貓多發性骨髓瘤之發生<b>與貓白血病病毒（FeLV）或 FIV 感染「無關」</b>，故 <b>(B) 錯誤</b>。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 56,
+    "text": "56.馬爾濟斯犬全身脫毛，皮膚很薄，且有皮下鈣化現象，最可能罹患下列何項內分泌疾病？",
+    "options": {
+      "A": "hyperadrenocorticism",
+      "B": "hypothyroidism",
+      "C": "hyperthyroidism",
+      "D": "alopecia X"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(A) hyperadrenocorticism</b></p><p>中老年馬爾濟斯犬出現雙側對稱性全身脫毛、<b>皮膚萎縮變薄、粉刺，以及特徵性「皮膚鈣質沉著症（Calcinosis cutis，皮下鈣化）」</b>，為犬<b>腎上腺皮質功能亢進症（庫興氏症候群 Hyperadrenocorticism）</b>極具診斷特異性之皮膚病變（A）。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 57,
+    "text": "57.下圖是一隻十二歲雌性英國鬥牛犬的bipolar心電圖（紙速25 mm／sec；1 cm =1 mV），其 最不可能的病因為下列何項？",
+    "options": {
+      "A": "慢性二尖瓣閉鎖不全",
+      "B": "心基瘤（heart base tumor）",
+      "C": "三尖瓣閉鎖不全",
+      "D": "心包囊積水"
+    },
+    "image": "./圖片/d1042_img2.jpg",
+    "images": [
+      "./圖片/d1042_img2.jpg"
+    ],
+    "explanation": "<p><b>答案：(C) 三尖瓣閉鎖不全</b></p><p>短吻犬種（如 12 歲英國鬥牛犬）好發主動脈體<b>心基瘤（Heart base tumor）</b>並引起<b>心包囊積水（Pericardial effusion）</b>，心電圖可見 QRS 波幅隨心臟擺動呈現高低交替之電氣交替（Electrical alternans），或於慢性二尖瓣閉鎖不全見左心擴大波型；<b>(C) 三尖瓣閉鎖不全</b>引起右心房室擴大（深 S 波／P pulmonale），與本圖最不相符。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 58,
+    "text": "58.治療犬warfarin中毒時應給與下列何項藥物？",
+    "options": {
+      "A": "Vitamin B",
+      "B": "Vitamin K 1",
+      "C": "acetylcysteine",
+      "D": "corticosteroid"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(B) Vitamin K 1</b></p><p><b>Warfarin</b> 等抗凝血殺鼠劑透過抑制維生素 K 環氧化物還原酶，阻斷凝血因子 II、VII、IX、X 之活化羧化作用；標準解毒劑為持續補充天然活性型<b>維生素 K<sub>1</sub>（Phytonadione, Vitamin K<sub>1</sub>）</b>（B）（嚴重出血初期並配合輸注新鮮或冷凍血漿）。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 59,
+    "text": "59.治療犬胰臟炎時，最適合輸下列何種血液製劑？",
+    "options": {
+      "A": "新鮮冷凍血漿",
+      "B": "新鮮全血",
+      "C": "濃縮紅血球",
+      "D": "濃縮血小板"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(A) 新鮮冷凍血漿</b></p><p>治療重症犬急性胰臟炎時，輸注<b>新鮮冷凍血漿（Fresh frozen plasma, FFP）</b>不僅可補充白蛋白維持膠體滲透壓，更能補充凝血因子防治 DIC，以及提供天然蛋白酶抑制劑（如 α-macroglobulins、α<sub>1</sub>-antitrypsin）以中和血液中活化的胰蛋白酶，為最適合之血液製劑（A）。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 60,
+    "text": "60.當犬貓口鼻流出淡色或粉紅色泡沫性液體、呼吸淺而快、開口呼吸和喘息及肺部聽診呈現水 泡音時，此犬貓罹患下列何項？",
+    "options": {
+      "A": "肺惡性腫瘤",
+      "B": "肺膿瘍",
+      "C": "肺氣腫",
+      "D": "肺水腫"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(D) 肺水腫</b></p><p>犬貓出現急性呼吸淺快、端坐／張口呼吸、聽診瀰漫性濕性水泡音（Crackles），且<b>口鼻流出淡粉紅色泡沫樣漿液血性液體</b>，為嚴重肺泡滲出液與微量紅血球混合氣體所致之典型急性<b>肺水腫（Pulmonary edema）</b>表現（D）。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 61,
+    "text": "61.犬排黑色糞便，嘔吐物呈咖啡渣樣並含鮮血，此犬罹患下列何症？",
+    "options": {
+      "A": "大腸炎",
+      "B": "胃潰瘍",
+      "C": "小腸炎",
+      "D": "肺挫傷"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(B) 胃潰瘍</b></p><p>上消化道出血時，血液經胃酸作用使血紅素轉變為深褐色高鐵血紅素，故嘔吐物呈現典型<b>咖啡渣樣（Coffee-ground vomitus）或混有鮮血（吐血 Hematemesis）</b>，且血液下行經腸道消化排出<b>黑色柏油樣糞便（黑便 Melena）</b>，最符合<b>胃潰瘍（Gastric ulcer）</b>（B）。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 62,
+    "text": "62.貓傳染性腹膜炎病毒，最主要感染源來自於下列何項？",
+    "options": {
+      "A": "口腔分泌物",
+      "B": "鼻腔分泌物",
+      "C": "糞便",
+      "D": "尿"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(C) 糞便</b></p><p>貓傳染性腹膜炎病毒（FIPV）由腸道型貓冠狀病毒（<b>FECV</b>）於貓體內突變而來；自然界貓群間冠狀病毒最主要的排毒感染源為帶毒貓排出的<b>糞便（經共用貓砂盆由糞口途徑傳播）</b>，選 (C)。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 63,
+    "text": "63.犬罹患下列何項會引發頭頸部水腫？",
+    "options": {
+      "A": "橫膈膜赫尼亞（diaphragmatic hernia）",
+      "B": "縱膈腔氣胸（pneumomediastinum）",
+      "C": "縱膈腔腫瘤（mediastinal tumor）",
+      "D": "膿胸（pyothorax）"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(C) 縱膈腔腫瘤（mediastinal tumor）</b></p><p>犬前<b>縱膈腔腫瘤（Cranial mediastinal tumor，如淋巴瘤或胸腺瘤）</b>體積增大壓迫或血栓阻塞<b>前腔靜脈（Cranial vena cava）</b>，使頭、頸及前肢靜脈與淋巴回流受阻，引發特徵性<b>前腔靜脈症候群（頭頸部與前肢水腫）</b>，選 (C)。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 64,
+    "text": "64.貓罹患永存性右主動脈弓，會勒住下列何段食道，引起食道阻塞？",
+    "options": {
+      "A": "頸部食道",
+      "B": "胸腔入口食道",
+      "C": "心底部食道",
+      "D": "橫膈前緣食道"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(C) 心底部食道</b></p><p>犬貓<b>永存性右主動脈弓（PRAA）</b>由右側主動脈弓、左肺動脈與左動脈韌帶共同構成封閉血管環，解剖位置正好環繞勒住位於<b>心底部（Heart base）上方之食道</b>，導致心底部前方食道嚴重擴張與食物阻塞逆流，選 (C)。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 65,
+    "text": "65.下列有關犬永存性右主動脈弓（persistent right aortic arch）之敘述，何者錯誤？",
+    "options": {
+      "A": "德國狼犬是本病的好發犬種",
+      "B": "本病是因胎兒時期，左第四主動脈弓發育異常，形成血管環壓迫食道",
+      "C": "本病因異常血管環壓迫食道，而引起食物逆流",
+      "D": "本病會繼發吸入性肺炎和體重減輕"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(B) 本病是因胎兒時期，左第四主動脈弓發育異常，形成血管環壓迫食道</b></p><p>正常哺乳動物胚胎應由「左第四主動脈弓」發育為成體主動脈弓，右第四主動脈弓退化；<b>永存性右主動脈弓（PRAA）</b>則是因胎兒時期<b>「右第四主動脈弓」異常存留發育為主動脈，且左第四主動脈弓退化</b>，與左側動脈韌帶形成血管環壓迫食道，故 <b>(B) 敘述不精確／錯誤</b>；(A)(C)(D) 均正確。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 66,
+    "text": "66.下列何者非貓下泌尿道症候群（feline lower urinary tract disease）之常見症狀？",
+    "options": {
+      "A": "血尿",
+      "B": "在不適當場所排尿（periuria）",
+      "C": "多尿（polyuria）",
+      "D": "頻尿（pollakiuria）"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(C) 多尿（polyuria）</b></p><p>貓下泌尿道症候群（FLUTD）因膀胱尿道發炎刺激，典型呈現<b>頻尿（每次尿量極少）、排尿困難／疼痛、血尿及砂盆外亂尿（Periuria）</b>（A、B、D）；<b>(C) 多尿（Polyuria，每日總尿量顯著增加）</b>屬於慢性腎病、糖尿病或甲狀腺亢進症狀，並非 FLUTD 症狀。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 67,
+    "text": "67.犬貓嚴重肝硬化會導致：",
+    "options": {
+      "A": "全身性高血壓",
+      "B": "頸靜脈性高血壓",
+      "C": "門脈性高血壓",
+      "D": "肺動脈性高血壓"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(C) 門脈性高血壓</b></p><p>犬貓嚴重<b>肝硬化（Hepatic cirrhosis）</b>時，肝實質廣泛纖維化與再生結節壓迫肝竇狀隙及肝內門脈分支，使門靜脈血流通過肝臟之阻力急遽升高，直接導致<b>肝內型門脈性高血壓（Portal hypertension）</b>、腹水與後天性門體分流，選 (C)。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 68,
+    "text": "68.犬貓肺水腫的症狀為：",
+    "options": {
+      "A": "呼吸快速和濕性囉音",
+      "B": "呼吸快速和乾性囉音",
+      "C": "呼吸慢且深和濕性囉音",
+      "D": "呼吸慢且深和乾性囉音"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(A) 呼吸快速和濕性囉音</b></p><p>犬貓<b>肺水腫（Pulmonary edema）</b>時肺泡與細支氣管內充滿漿液滲出物、肺順應性下降且氣體交換受阻，臨床表現為<b>呼吸急促快速（Tachypnea），且肺部聽診於吸氣末期可聽見明顯之濕性囉音／水泡音（Moist rales / crackles）</b>，選 (A)。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 69,
+    "text": "69.下列何項犬病，易繼發睪丸腫瘤？",
+    "options": {
+      "A": "隱睪症",
+      "B": "睪丸炎",
+      "C": "副睪炎",
+      "D": "布氏桿菌感染"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(A) 隱睪症</b></p><p><b>隱睪症（Cryptorchidism）</b>患犬滯留於腹腔或鼠蹊管之未下降睪丸，發生<b>睪丸腫瘤（尤其支持細胞瘤 Sertoli cell tumor 與精細胞瘤 Seminoma）</b>的風險較正常陰囊內睪丸高出約 <b>9–14 倍</b>，甚至易發生睪丸扭轉，故建議及早絕育摘除（A）。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 70,
+    "text": "70.犬罹患下列何種腫瘤，容易同時罹患肥大性骨病（hypertrophic osteopathy）？",
+    "options": {
+      "A": "肝癌",
+      "B": "肥胖細胞瘤",
+      "C": "肺腫瘤",
+      "D": "乳房腫瘤"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(C) 肺腫瘤</b></p><p>犬<b>肥大性骨病（Hypertrophic osteopathy, HO，又稱瑪麗氏病 Marie's disease）</b>表現四肢遠端長骨骨膜對稱性新生骨增生與腫痛，絕大多數屬於繼發於胸腔佔位性病變——尤其原發或轉移性<b>肺臟腫瘤（Pulmonary neoplasia）</b>刺激迷走神經反射增加四肢骨膜血流所致，選 (C)。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 71,
+    "text": "71.犬水腦症（Hydrocephalus）最好發於下列那些犬種？①Maltese Terrier馬爾第斯梗犬 ②Yorkshire Terrier約克夏梗犬 ③ Chihuahua吉娃娃 ④Toy poodle玩具貴賓犬",
+    "options": {
+      "A": "僅①③",
+      "B": "僅②④",
+      "C": "僅①②③",
+      "D": "①②③④"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(D) ①②③④</b></p><p>犬<b>先天性水腦症（Congenital hydrocephalus）</b>強烈好發於圓頂頭型之<b>小型與玩具犬種（Toy and brachycephalic breeds）</b>，包括 <b>①馬爾濟斯、②約克夏梗、③吉娃娃、④玩具貴賓犬</b>、博美、北京犬與巴哥犬等皆為高好發品種，故選 (D) ①②③④。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 72,
+    "text": "72.小動物自體海綿移植骨（cancellous bone graft）的敍述，下列何項錯誤？",
+    "options": {
+      "A": "海綿骨具有骨質傳導（osteoconduction）及骨質誘導（osteoinduction）之特性",
+      "B": "海綿骨常取自遠端肱骨（humerus）和腸骨翼（ilial wing）",
+      "C": "海綿骨移植可應用於骨折延遲癒合（delayed union）及骨折不癒合（nonunion）之情形",
+      "D": "取得的海綿骨應保存於血液中，並儘快放置於骨折處"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(B/D) 均給分</b></p><p>本題考選部給分 <b>(B) 或 (D)</b>。小動物自體海綿骨最常採自<b>「近端」肱骨大結節（Proximal humerus）、近端脛骨及腸骨翼</b>，而非海綿骨極少的「遠端肱骨」（<b>B 錯誤</b>）；且採得之海綿骨應置於<b>沾有生理食鹽水或些許自體血的濕紗布中保濕</b>，不宜完全浸泡於大量液體或血液中以免沖刷稀釋或破壞成骨細胞活性（<b>D 亦不當</b>）。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 73,
+    "text": "73.檢查脊髓反射（spinal reflex），其結果出現反射增強（exaggeration）的現象，其病變最可 能出現在下列何處？",
+    "options": {
+      "A": "上位運動神經細胞（upper motor neuron）",
+      "B": "下位運動神經細胞（lower motor neuron）",
+      "C": "上頸神經節（superior cervical ganglia）",
+      "D": "下腸系膜神經節（inferior mesenteric ganglia）"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(A) 上位運動神經細胞（upper motor neuron）</b></p><p><b>上位運動神經元（Upper motor neuron, UMN）</b>平時對下位運動神經元（LMN）之脊髓反射弧具有下行抑制調控作用；當病變位於反射弧上方之 <b>UMN</b> 時，下行抑制解除（去抑制），檢查該節段脊髓反射即會出現<b>反射正常至增強／亢進（Hyperreflexia / exaggeration）</b>及肌張力上升（A）。（LMN 病變則為反射減弱或消失）。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 74,
+    "text": "74.關於犬貓腸管切開術之術後管理，下列何項錯誤？",
+    "options": {
+      "A": "術後8－12小時就可以開始給水",
+      "B": "術後72小時後，才可開始少量進食",
+      "C": "術後飲食應先少量多餐，再慢慢回復正常",
+      "D": "除非有腹膜炎發生，否則抗生素應在術後2－6小時內停止給與"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(B) 術後72小時後，才可開始少量進食</b></p><p>早期觀念曾主張胃腸手術後長時間禁食，但現代小動物外科證實<b>早期腸道營養可促進腸黏膜絨毛修復與吻合口癒合</b>：犬貓腸管切開術後若無嘔吐，<b>8–12 小時即可少量給水，12–24 小時內即可開始少量多餐給予易消化流質／軟質食物</b>，絕不應禁食長達 72 小時，故 <b>(B) 錯誤</b>。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 75,
+    "text": "75.關於犬膀胱切開術和部分切開術之敍述，下列敘述何項錯誤？",
+    "options": {
+      "A": "除膀胱三角區域外，最多可切除75%的膀胱組織",
+      "B": "若要確認輸尿管開口或放置輸尿管導管時，則建議由膀胱背側面來進行膀胱切開術",
+      "C": "縫合膀胱壁時縫線不應進入腔內，但要包含黏膜下層",
+      "D": "若膀胱創口有嚴重出血時，可用簡單連續方式先行單獨縫合膀胱黏膜層"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(B) 若要確認輸尿管開口或放置輸尿管導管時，則建議由膀胱背側面來進行膀胱切開術</b></p><p>犬膀胱切開術一般建議於血管分布較少且遠離輸尿管的腹側面（Ventral）切開，但<b>若手術目的是要清楚直視確認位於背側膀胱三角（Trigone）的雙側「輸尿管開口」或放置輸尿管導管時，反而必須由「腹側面（Ventral surface）」切開膀胱壁才能正面直視背側壁上的輸尿管開口</b>（若從背側切開會直接傷及輸尿管與膀胱血管神經叢！），故 <b>(B) 錯誤</b>。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 76,
+    "text": "76.犬髖關節發育不良（hip dysplasia）之敍述，下列何項錯誤？",
+    "options": {
+      "A": "本病為遺傳性疾病，也會受到營養因子及環境因子影響",
+      "B": "pelvic triple osteotomy為外科治療的選項",
+      "C": "體重控制及使用NSAID藥物為內科治療的選項",
+      "D": "本病不會引起退化性關節病"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(D) 本病不會引起退化性關節病</b></p><p>犬<b>髖關節發育不良（CHD）</b>屬多基因遺傳並受快速生長、過重等營養環境影響，因髖關節鬆弛半脫位與關節面受力不均，最終<b>必然會繼發進行性「退化性關節病／骨關節炎（Degenerative joint disease, DJD / OA）」</b>，故 <b>(D)「不會引起退化性關節病」錯誤</b>。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 77,
+    "text": "77.下列何種腫瘤，最好發於貓的胃部？",
+    "options": {
+      "A": "黑色素瘤（melanoma）",
+      "B": "胃腺癌（gastric adenocarcinoma）",
+      "C": "胃平滑肌瘤（gastric leiomyoma）",
+      "D": "淋巴瘤（lymphoma）"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(D) 淋巴瘤（lymphoma）</b></p><p>注意犬貓差異：<b>犬</b>最常見的惡性胃部腫瘤為胃腺癌（Gastric adenocarcinoma）；但<b>貓最常見的胃部腫瘤則是「胃淋巴瘤（Gastric lymphoma，多為 FeLV 陰性之 B 細胞型）」</b>，選 (D)。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 78,
+    "text": "78.Bone healing常會受到使用的固定裝置所影響，因為使用不同的固定裝置對骨折骨的血液循 環會有不同的效應，下列何項最不適當？",
+    "options": {
+      "A": "external skeletal fixator對骨外血液供應的影響最少",
+      "B": "intramedullary pin會妨礙骨髓內血管的循環",
+      "C": "cerclage wire會妨礙骨膜的血流供應",
+      "D": "bone plate和screw會造成plate下方的cortical bone的血流供應受阻"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(C) cerclage wire會妨礙骨膜的血流供應</b></p><p>外固定支架對骨外血流干擾最少、骨髓內釘會破壞髓內血流、傳統骨板壓迫下方皮質骨血流（A、B、D 正確）；而正確施作且緊密貼合於圓柱骨幹的單股金屬<b>環紮鋼絲（Cerclage wire）</b>接觸面積極窄，因骨膜血管係<b>垂直放射狀（Centripetal）穿入皮質而非長軸縱向單一幹流</b>，故正確使用之 cerclage wire <b>並不會顯著妨礙骨膜血流供應</b>（僅扁平帶狀箍帶或鬆脫滑動之鋼絲才會阻斷血流），選 (C)。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 79,
+    "text": "79.下列那一種局部麻醉藥物（local anesthetics），在犬的相對效價（relative potency）值最 低？",
+    "options": {
+      "A": "procaine",
+      "B": "lidocaine",
+      "C": "mepivacaine",
+      "D": "bupivacaine"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(A) procaine</b></p><p>局部麻醉藥依脂溶性決定其相對效價（Relative potency）：酯類之 <b>Procaine 相對效價最低（設基準值 = 1）</b>，作用時間最短；醯胺類之 Lidocaine 與 Mepivacaine 中等（效價約 2），長效型 Bupivacaine 脂溶性最高、相對效價最強（效價約 8），故選 (A)。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  },
+  {
+    "id": 80,
+    "text": "80.犬髖關節脫臼股骨頭的脫臼位置以下列何項為主？",
+    "options": {
+      "A": "頭腹側（cranio-ventral）",
+      "B": "頭背側（cranio-dorsal）",
+      "C": "尾腹側（caudo-ventral）",
+      "D": "尾背側（caudo-dorsal）"
+    },
+    "image": null,
+    "images": [],
+    "explanation": "<p><b>答案：(B) 頭背側（cranio-dorsal）</b></p><p>犬創傷性<b>髖關節脫臼（Coxofemoral luxation）</b>受臀肌與髂腰肌強大向上前方牽拉力量影響，約 <b>75–80% 以上病例均為股骨頭向「頭背側（Craniodorsal）」脫臼</b>，患肢外觀呈現內旋、內收且較健側變短，選 (B)。</p><p style=\"opacity:.6;font-size:12px;\">（AI 生成）</p>"
+  }
 ]
