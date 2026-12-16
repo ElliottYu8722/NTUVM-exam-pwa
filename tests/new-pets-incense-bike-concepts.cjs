@@ -128,8 +128,8 @@ function createThreeMock() {
   const qFiles = fs.readdirSync(qDir).filter((f) => f.endsWith('.json')).sort();
   const cFiles = fs.readdirSync(cDir).filter((f) => f.endsWith('.html')).sort();
   assert.strictEqual(qFiles.length, 156, 'Must have all 156 exam question JSON files');
-  assert(!cFiles.some((f) => /^[a-f]10[0-46-8]_[12]\.html$/.test(f)), 'Script-generated 100-104 and 106-108 concept HTML files must be taken down');
-  assert.strictEqual(cFiles.length, 60, 'Only the 60 verified textbook-grade concept HTML files (105 & 109-115) should remain');
+  assert(!cFiles.some((f) => /^[a-f]10[0-467]_[12]\.html$/.test(f)), 'Script-generated 100-104 and 106-107 concept HTML files must remain taken down until hand-authored');
+  assert.strictEqual(cFiles.length, 72, 'Only the 72 verified textbook-grade concept HTML files (105, 108 & 109-115) should remain');
 
   for (const qf of qFiles) {
     const qs = JSON.parse(fs.readFileSync(path.join(qDir, qf), 'utf8'));

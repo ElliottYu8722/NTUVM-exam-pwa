@@ -1,0 +1,233 @@
+<article class="cn-doc">
+<h1>獸醫公共衛生學　108 年第二次　完整觀念</h1>
+<nav class="cn-toc">
+<ol>
+<li><a href="#cn-ch1">第1章　流行病學基本概念、疾病頻度測量與流行曲線</a></li>
+<li><a href="#cn-ch2">第2章　抽樣樣本數、母數統計與疾病監控系統</a></li>
+<li><a href="#cn-ch3">第3章　流行病學研究設計、干擾因子、因果推論與需治療人數</a></li>
+<li><a href="#cn-ch4">第4章　診斷試驗評估：敏感性、特異性、預測值與 ROC 曲線</a></li>
+<li><a href="#cn-ch5">第5章　獸醫衛生、檢疫與屠宰相關法規體系</a></li>
+<li><a href="#cn-ch6">第6章　屠宰場設置標準、屠宰衛生檢查與廢棄物紀錄</a></li>
+<li><a href="#cn-ch7">第7章　肉品衛生、死後僵直、鹽漬保存與藥物殘留規範</a></li>
+<li><a href="#cn-ch8">第8章　乳品衛生、蛋品分級與水產品衛生</a></li>
+<li><a href="#cn-ch9">第9章　食媒性疾病與細菌性食物中毒</a></li>
+<li><a href="#cn-ch10">第10章　病毒性人畜共通傳染病與重要疫病發源地</a></li>
+<li><a href="#cn-ch11">第11章　細菌性、披衣菌與寄生蟲性人畜共通傳染病</a></li>
+<li><a href="#cn-ch12">第12章　飲用水衛生與生物醫療感染性廢棄物管理</a></li>
+</ol>
+</nav>
+
+<section id="cn-ch1">
+<h2>第1章　流行病學基本概念、疾病頻度測量與流行曲線</h2>
+
+<h3>1.1 經典流行病學三角與疾病流行型態定義</h3>
+<p><strong>經典流行病學三角模式（classic epidemiological triad）</strong>闡述疾病由<strong>宿主動物（host）、病原（agent）與環境（environment）</strong>三要素交互作用打破平衡所致（動物飼主不直接列為三角頂點）。疾病在族群中的分布型態分為：</p>
+<ul>
+<li><strong>地方性（endemic）</strong>：特定區域長期存在、發生頻度可預期並維持於常態水準。</li>
+<li><strong>流行性（epidemic）</strong>：疾病發生數顯著超出該地區預期常態值。</li>
+<li><strong>散發性（sporadic）</strong>：疾病在族群中偶發、不規則且零星出現。</li>
+</ul>
+
+<h3>1.2 發生率、盛行率、侵襲率、致死率與比例死亡率計算</h3>
+<ul>
+<li><strong>累積發生率（cumulative incidence）與發生率密度（incidence density）</strong>：累積發生率以期初風險族群數為分母，表示特定期間個體發病的<strong>危險性（機率）</strong>；發生率密度以動物－時間為分母，表示新病例發生的<strong>速度（速率）</strong>。計算發生率時分母僅納入具感受性之風險族群：例如期初 100 隻貓中 50 隻已帶終身免疫抗體，風險族群為 50 隻；6 個月後陽性增至 60 隻（新增 10 隻），半年累積發生率為 10/50 ＝ 1/5（半年未感染率 4/5）；在風險率恆定下，1 年未感染率為 (4/5)<sup>2</sup> ＝ 16/25，故<strong>年累積發生率 ＝ 1 − 16/25 ＝ 9/25</strong>（60/100 僅為第 6 個月點盛行率）。</li>
+<li><strong>盛行率（P）、發生率（I）、病程（D）與致死率（CFR）</strong>：在穩定族群中 <strong>P ≈ I × D</strong>。<strong>致死率（CFR）</strong>較適合描述<strong>急性</strong>疾病嚴重度；致死率高的疾病因動物迅速死亡或淘汰使病程 D 極短，反而導致<strong>盛行率呈低值</strong>。</li>
+<li><strong>比例死亡率（proportional mortality rate，PMR）</strong>：特定疾病死亡數 ÷ 同期全死因總死亡數（例：總死亡 40 名、鉤端螺旋體死 10 名，PMR ＝ 10/40 ＝ <strong>0.25</strong>；40/1,000 為粗死亡率）。</li>
+<li><strong>侵襲率（attack rate）與流行病曲線（epidemic curve）</strong>：金黃色葡萄球菌食物中毒屬潛伏期極短（1 至 6 小時）之單一共同來源爆發（point-source outbreak，非連鎖感染型），最適宜以<strong>侵襲率</strong>衡量頻度，流行曲線時間單位應以<strong>小時</strong>計。單一共同暴露曲線通常呈正偏態（<strong>右偏</strong>，非左傾）；若<strong>已知潛伏期，繪製流行病曲線可倒推估計暴露時間</strong>。</li>
+</ul>
+</section>
+
+<section id="cn-ch2">
+<h2>第2章　抽樣樣本數、母數統計與疾病監控系統</h2>
+
+<h3>2.1 盛行率估計最小樣本數公式與母數檢定假設</h3>
+<p>簡單隨機抽樣估算族群盛行率所需之最小樣本數公式如下（其中 P 為預期盛行率、Z 為信心水準常態值、d 為容許絕對誤差）：</p>
+<p class="cn-formula">n ＝ Z<sup>2</sup> × P(1 − P) ÷ d<sup>2</sup></p>
+<ul>
+<li><strong>實算範例</strong>：若 Z ＝ 2、P ＝ 10%（0.10）、d ＝ 5%（0.05），則 n ＝ (2<sup>2</sup> × 0.10 × 0.90) ÷ 0.05<sup>2</sup> ＝ 0.36 ÷ 0.0025 ＝ <strong>144 隻</strong>。</li>
+<li><strong>P(1 − P) 拋物線效應</strong>：P(1 − P) 在 <strong>P ＝ 50% 時達最大值（0.25）</strong>，由 10% 至 50% 遞增，超過 50% 至 90% 則遞減。若原預估 P ＝ 20%（P(1−P) ＝ 0.16），實測為 P ＝ 40%（P(1−P) ＝ 0.24），在 Z 與 d 不變時<strong>需增加樣本數</strong>；若不增樣本數則估計誤差 d 變大、或信心程度百分比下降。</li>
+<li><strong>母數檢定法（parametric test）</strong>：如 t 檢定、ANOVA 與 Pearson 相關，針對連續型量化資料，其核心基本假設為<strong>母群體資料呈常態分布</strong>與變異數同質（類別、序位資料與二項式分布檢定 binomial test 均屬無母數檢定）。</li>
+</ul>
+
+<h3>2.2 主動監控與被動監控比較</h3>
+<p><strong>被動監控（passive surveillance）</strong>依賴飼主與臨床獸醫通報異常發病個體，花費低、覆蓋廣，常是發現新病例與新興疾病的第一步，但易漏報而低估頻度。<strong>主動監控（active surveillance）</strong>由防疫機關主動抽樣檢驗（含無症狀個體），花費較高，但分母明確，<strong>能夠正確預估族群中疾病的真實發生頻度</strong>。</p>
+</section>
+
+<section id="cn-ch3">
+<h2>第3章　流行病學研究設計、干擾因子、因果推論與需治療人數</h2>
+
+<h3>3.1 觀察性研究、干擾因子、匹配分析、彌爾法則與 NNT</h3>
+<table>
+<thead>
+<tr><th>方法學主題</th><th>核心定義、適用時機與統計關鍵</th></tr>
+</thead>
+<tbody>
+<tr><td><strong>橫斷式研究（Cross-sectional study）</strong></td><td>於單一時間點同時測量暴露與疾病狀態，適合估計盛行率；但缺乏時間先後關係，無法確立因果（須進一步研究驗證）。</td></tr>
+<tr><td><strong>病例對照研究（Case-control study）</strong></td><td>由病例與對照回溯過去暴露史（較易產生回憶與選樣偏差，無法直接算發生率，亦無法隨機分配），最適用於<strong>發生率低之罕見疾病</strong>（如新庫賈氏病 vCJD）或長潛伏期疾病。對照組須來自相同來源族群且未患目標疾病。<strong>匹配（matching）後於統計分析階段必須進一步分層分析</strong>（如 Mantel-Haenszel 法或條件邏輯斯迴歸）以減少干擾偏差。</td></tr>
+<tr><td><strong>勝算比（OR）近似相對危險性（RR）之條件</strong></td><td>(1) <strong>稀有疾病</strong>假設或採<strong>密度抽樣（incidence density sampling）</strong>；(2) 無選樣偏差——無論有病者或沒病者，被選入研究之機率皆須與暴露狀態無關（若有病者被選入病例組的機會與暴露有關，即產生選樣偏差而使 OR 失真）。</td></tr>
+<tr><td><strong>干擾因子（Confounder）三條件</strong></td><td>(1) 與疾病發生有關（本身可能是危險因子）；(2) <strong>與危險因子暴露有關聯</strong>（絕非無關）；(3) <strong>不是</strong>暴露與疾病間因果路徑上的中介因子。</td></tr>
+<tr><td><strong>彌爾因果推論法則（Mill's canons）</strong></td><td>暴露劑量或濃度愈高（如多氯聯苯濃度愈高），疾病發生率或嚴重度呈規律性同步遞增（劑量－反應關係），屬<strong>共同因素差異法（method of concomitant variation）</strong>（區別：一致法、差異法、類推法）。</td></tr>
+<tr><td><strong>需治療人數（NNT）</strong></td><td><span class="cn-formula">NNT ＝ 1 ÷ ARR ＝ 1 ÷ (對照組事件率 − 治療組事件率)</span><br>例：對照組死亡率 60%、治療組 45%，ARR ＝ 15%（0.15），NNT ＝ 1 ÷ 0.15 ＝ 6.67 ≈ <strong>7 隻</strong>。</td></tr>
+</tbody>
+</table>
+</section>
+
+<section id="cn-ch4">
+<h2>第4章　診斷試驗評估：敏感性、特異性、預測值與 ROC 曲線</h2>
+
+<h3>4.1 敏感性、特異性、預測值、Rogan-Gladen 公式與 ROC 最適切點</h3>
+<ul>
+<li><strong>敏感性（Se）與特異性（Sp）計算</strong>：判讀 2×2 列聯表時須核對陰陽性欄位順序。若真正感染球蟲 15 隻（糞檢陽性 TP ＝ 10、陰性 FN ＝ 5），未感染 35 隻（糞檢陰性 TN ＝ 15、陽性 FP ＝ 20）：
+  <p class="cn-formula">敏感性 Se ＝ TP ÷ (TP ＋ FN) ＝ 10/15　；　特異性 Sp ＝ TN ÷ (TN ＋ FP) ＝ 15/35</p>
+  敏感性愈高，偽陰性率（1 − Se）愈低，所得<strong>偽陰性結果愈少</strong>；疾病清除計畫初期應先採高敏感性試劑找出所有潛在感染動物。</li>
+<li><strong>盛行率對各指標之影響</strong>：<strong>陽性預測值（PPV）與陰性預測值（NPV）</strong>隨族群盛行率變動；<strong>敏感性與特異性</strong>為試劑固有特性，不受盛行率改變影響。提高特異性主要提升 PPV，提高敏感性主要提升 NPV。</li>
+<li><strong>真實盛行率（TP）校正（Rogan-Gladen 公式）</strong>：
+  <p class="cn-formula">TP ＝ (AP ＋ Sp − 1) ÷ (Se ＋ Sp − 1)</p>
+  例：表觀盛行率 AP ＝ 26%（0.26）、Se ＝ 90%、Sp ＝ 90%，則 TP ＝ (0.26 ＋ 0.90 − 1) ÷ (0.90 ＋ 0.90 − 1) ＝ 0.16 ÷ 0.80 ＝ <strong>20%</strong>。</li>
+<li><strong>ROC 曲線最適切點</strong>：Y 軸為敏感性、X 軸為（1 − 特異性），當偽陽性與偽陰性代價同等重要時，最適切點應選最接近<strong>左上角 (0, 1)</strong> 之位置（約登指數最大）。</li>
+</ul>
+</section>
+
+<section id="cn-ch5">
+<h2>第5章　獸醫衛生、檢疫與屠宰相關法規體系</h2>
+
+<h3>5.1 農政與衛政分工、母法授權、診療紀錄保存與輸出入檢疫</h3>
+<table>
+<thead>
+<tr><th>法規與制度項目</th><th>法定主管機關、母法與強制規定</th></tr>
+</thead>
+<tbody>
+<tr><td><strong>肉品流通衛生分工</strong></td><td>屠宰場內屠宰衛生檢查由農業主管機關負責；<strong>食品業者所持屠體、內臟及其分切物之運送、貯存、販賣及加工衛生管理，歸衛生主管機關</strong>依《食品安全衛生管理法》辦理。</td></tr>
+<tr><td><strong>《屠宰場設置標準》會同訂定機關</strong></td><td>依《畜牧法》第 30 條第 2 項，由<strong>中央農業、中央工業與中央環境保護主管機關</strong>會同訂定（<strong>不包括中央衛生主管機關</strong>）。</td></tr>
+<tr><td><strong>《屠宰衛生檢查規則》會同訂定機關</strong></td><td>依《畜牧法》第 29 條，由中央農業主管機關會同<strong>中央衛生主管機關</strong>訂定。</td></tr>
+<tr><td><strong>《屠宰作業準則》授權母法</strong></td><td>依<strong>《畜牧法》</strong>第 30 條第 3 項訂定（非食品衛生管理法、獸醫師法或動物傳染病防治條例）。</td></tr>
+<tr><td><strong>違法屠宰聯合查緝小組職責</strong></td><td>直轄市／縣市政府查緝小組負責受理檢舉、蒐集私宰情報及協調舉發查緝；<strong>在合法屠宰場執行屠宰衛生檢查工作屬中央派駐屠檢獸醫師職責，非查緝小組工作</strong>。</td></tr>
+<tr><td><strong>獸醫診療與檢驗紀錄保存年限</strong></td><td>依《獸醫師法》及施行細則，診療紀錄及檢驗紀錄應保存 <strong>5 年</strong>。</td></tr>
+<tr><td><strong>輸出入動物檢疫關鍵規定</strong></td><td>中央主管機關得公告疫區與非疫區；輸出必要時應申請檢疫；外國運載動物船隻抵港外應豎立動物檢疫信號；依《動物傳染病防治條例》第 32 條之 1，<strong>檢疫不合格者「不得申請複檢」</strong>。</td></tr>
+</tbody>
+</table>
+</section>
+
+<section id="cn-ch6">
+<h2>第6章　屠宰場設置標準、屠宰衛生檢查與廢棄物紀錄</h2>
+
+<h3>6.1 屠宰場設施數據、緊急屠宰、檢查時機與家禽判定</h3>
+<ul>
+<li><strong>預冷室吊軌密度上限</strong>：依《屠宰場設置標準》，每 2 公尺吊軌應吊掛<strong>豬體 6 頭以下或牛體 3 頭以下</strong>。</li>
+<li><strong>冷藏庫與冷凍庫中心溫度標準</strong>：屠宰場冷藏庫應使產品中心溫度經常維持於<strong>攝氏 4 度至零下 2 度（−2°C 至 4°C）</strong>；冷凍庫為 −18°C 以下。</li>
+<li><strong>家禽屠後檢查站設施與速率規範</strong>：檢查站長度每名檢查人員 150 公分以上、照明光度達 500 米燭光以上且不影響色澤、附近設稽留內臟盛盤與吊掛設備；檢查速率須調整為<strong>每分鐘每名檢查人員檢查 35 隻以下</strong>（每分鐘 45 隻已違規超速）。</li>
+<li><strong>雞隻屠前與屠後檢查時機</strong>：屠前檢查於<strong>繫留</strong>階段進行；屠後檢查於<strong>取出內臟（掏膛）</strong>後進行。家禽屠宰作業中，脫毛不完全不可取內臟、取內臟前須先清洗乾淨並避免挖破內臟，且由污染區進入取內臟區時<strong>掛鉤必須更換清潔掛鉤</strong>（不可不更換）。</li>
+<li><strong>家禽屠後檢查全部不合格項目</strong>：<strong>馬立克病</strong>與<strong>雞白血病</strong>屬全身性病毒腫瘤疾病，應判屠體及內臟<strong>全部不合格</strong>；局部雞痘病變組織與局部性萎縮僅需局部切除廢棄。</li>
+<li><strong>緊急屠宰適用與禁止情形</strong>：難產、子宮脫、產褥麻痺、急性鼓脹、運輸緊迫衰弱、施以外科或產科手術及經認定之非感染性急症得申請緊急屠宰；<strong>患有感染性急症者絕對禁止緊急屠宰</strong>。</li>
+<li><strong>廢棄屠體與內臟處理</strong>：須以有蓋且明顯標示之裝盛容器盛裝、作業後固定場所清洗消毒、妥善處理防流供食用，其<strong>處理紀錄依法應保存 1 年以上</strong>（非 2 年以上）。</li>
+</ul>
+</section>
+<section id="cn-ch7">
+<h2>第7章　肉品衛生、死後僵直、鹽漬保存與藥物殘留規範</h2>
+
+<h3>7.1 死後僵直、HACCP 熟煮中心溫度、鹽漬亞硝酸鹽與禁藥規範</h3>
+<ul>
+<li><strong>死後僵直（rigor mortis）生化機轉</strong>：屠宰放血後肌肉缺氧進行無氧醣解，大量堆積<strong>乳酸（lactic acid）</strong>使 pH 降至 5.4 至 5.8，隨 ATP 耗竭與鈣離子釋出，肌動蛋白與肌凝蛋白不可逆結合為肌動凝蛋白而致僵直。</li>
+<li><strong>HACCP 肉品熟煮中心溫度重要管制點</strong>：一般<strong>家畜肉品中心溫度須達 72°C 以上</strong>，<strong>家禽肉品中心溫度須達 74°C 以上</strong>。</li>
+<li><strong>肉品鹽漬添加亞硝酸鹽功能</strong>：包含<strong>抑制肉毒桿菌</strong>芽胞發芽產毒、<strong>固定肉色</strong>（生成一氧化氮肌紅蛋白呈粉紅）、<strong>賦予特殊風味</strong>及抗氧化防酸敗，<strong>不具增加營養價值</strong>之目的。</li>
+<li><strong>動物用藥殘留與禁藥規範</strong>：離子載體抗球蟲劑 <strong>monensin</strong> 口服吸收與殘留風險極低，我國《動物用藥殘留標準》對蛋品規定為<strong>免訂容許量</strong>；人工合成非固醇類動情素<strong>己烯雌酚（diethylstilbestrol，DES）</strong>具明確致癌性與致畸胎性，全面禁止使用於產食動物（penicillin G、天然 progesterone 與 testosterone 均非 DES 類合成禁用致癌動情素）。</li>
+<li><strong>狂牛症（牛海綿狀腦病，BSE）病原</strong>：屬於不含核酸之異常折疊傳染性蛋白質——<strong>普利昂蛋白（prion，PrP<sup>Sc</sup>）</strong>，對一般加熱與常規消毒劑極耐受。</li>
+</ul>
+</section>
+
+<section id="cn-ch8">
+<h2>第8章　乳品衛生、蛋品分級與水產品衛生</h2>
+
+<h3>8.1 生乳殺菌、鮮乳衛生標準、乳房炎乳與乳源污染分類</h3>
+<ul>
+<li><strong>生乳高溫短時間殺菌法（HTST）</strong>：標準條件為 <strong>70 至 75°C（約 72°C）維持 15 秒</strong>（LTLT 為 62 至 65°C 維持 30 分鐘；UHT 為 130 至 150°C 維持 1 至 5 秒）。</li>
+<li><strong>包裝全脂鮮乳生菌數法定上限</strong>：每公克（或每毫升）生菌數不得超過 <strong>50,000（五萬）CFU</strong>。</li>
+<li><strong>乳房炎乳異常成分變化</strong>：為酒精試驗陽性乳（低酸或高酸），源自血液與白血球之<strong>球蛋白、氯、鈉、體細胞數</strong>及過氧化氫酶／磷酸酯酶活性均<strong>升高</strong>；而乳腺合成之<strong>乳糖、酪蛋白與無脂固形物（SNF）則呈現降低</strong>（並非較高）。</li>
+<li><strong>乳媒病原一次污染 vs. 二次污染</strong>：<strong>結核菌、布氏桿菌與鉤端螺旋體</strong>可由病牛經乳腺直接排入乳汁，屬一次污染（內源性）；<strong>傷寒菌（<em>Salmonella</em> Typhi）</strong>係於擠乳運輸加工中受人類帶原者或水源污染，屬<strong>二次污染（外源性）</strong>。</li>
+</ul>
+
+<h3>8.2 鮮蛋洗選水溫、透光氣室分級與水產品組織胺中毒</h3>
+<ul>
+<li><strong>CAS 洗選生鮮蛋洗淨水溫規範</strong>：洗淨水溫應<strong>高於蛋溫攝氏 5 至 10 度</strong>，利用熱脹正壓防止蛋殼表面洗滌水與細菌經氣孔倒吸入蛋內（水溫過低造成負壓倒吸、過高易致蛋殼破裂與蛋白變性）。</li>
+<li><strong>透光照明鮮蛋氣室分級標準</strong>：特級蛋（固定、≤ 3 mm、無氣泡）；甲級蛋（固定、≤ 6 mm、無氣泡）；<strong>乙級蛋（可移動、不超過 9 mm、無氣泡）</strong>；丙級蛋（可移動、超過 9 mm 或有氣泡）。</li>
+<li><strong>紅肉魚類低溫保鮮與鯖魚中毒（Scombroid poisoning）</strong>：鯖魚、鮪魚等富含組胺酸，若保存溫度不當，細菌組胺酸脫羧酶會產生耐熱性<strong>組織胺（histamine）</strong>（烹煮無法破壞），故須全程低溫冷凍抑制其生成。</li>
+</ul>
+</section>
+
+<section id="cn-ch9">
+<h2>第9章　食媒性疾病與細菌性食物中毒</h2>
+
+<h3>9.1 毒素型 vs. 感染型食物中毒與各類肉品高風險病原</h3>
+<table>
+<thead>
+<tr><th>食媒病原</th><th>中毒類型與生長條件</th><th>主要高風險食品與臨床特徵</th></tr>
+</thead>
+<tbody>
+<tr><td><strong>肉毒桿菌（<em>Clostridium botulinum</em>）</strong></td><td><strong>毒素型</strong>（絕對厭氧產芽胞）；預防須將水活性控制於 <strong>0.85 以下</strong>（絕非 0.85 以上）並輔以酸化（pH ≤ 4.6）與亞硝酸鹽。</td><td>膨脹低酸性肉罐頭，引發局部或全身對稱下行性弛緩麻痺與呼吸衰竭。</td></tr>
+<tr><td><strong>金黃色葡萄球菌與仙人掌菌</strong></td><td><strong>毒素型</strong>（預先產生耐熱腸毒素／嘔吐毒素）。</td><td>潛伏期極短（葡萄球菌約 1 至 6 小時），急性劇烈嘔吐。</td></tr>
+<tr><td><strong>沙氏桿菌（<em>Salmonella</em> spp.）</strong></td><td><strong>感染型</strong>（活菌於小腸增殖侵入黏膜，非毒素型）。</td><td>雞肉、蛋品等，潛伏期約 6 至 72 小時。</td></tr>
+<tr><td><strong>腸炎弧菌（<em>Vibrio parahaemolyticus</em>）</strong></td><td>感染型嗜鹽菌（可於 0.5% 至 8% 食鹽濃度生存），潛伏期 12 至 15 小時；<strong>不耐酸而偏好微鹼（非嗜酸性菌）</strong>。</td><td>生食海產，引起劇烈腹痛、水樣下痢與嘔吐。</td></tr>
+<tr><td><strong>腸道出血型大腸桿菌（EHEC，O157:H7）</strong></td><td>牛隻腸道為主要保毒宿主，絞碎將表面污染混入肉品內部。</td><td>未完全熟透之<strong>牛絞肉</strong>風險最高（遠高於成塊牛排、豬頸肉與雞胸肉），可致出血性腸炎與溶血性尿毒症候群（HUS）。</td></tr>
+<tr><td><strong>空腸彎曲桿菌（<em>Campylobacter jejuni</em>）</strong></td><td>家禽腸道常在菌；雞肉常見病原尚含 <em>Listeria monocytogenes</em> 與 <em>Salmonella enterica</em>（<strong>有鉤絛蟲 <em>Taenia solium</em> 源於生食豬肉，與雞肉無關</strong>）。</td><td>人類感染<strong>彎曲桿菌症</strong>主徵為<strong>急性腸炎</strong>（腹痛、水樣或血痢；對比組織漿菌症主攻肺部、日本腦炎攻中樞神經、新城病於人類主要致急性濾泡性結膜炎）。</td></tr>
+</tbody>
+</table>
+</section>
+
+<section id="cn-ch10">
+<h2>第10章　病毒性人畜共通傳染病與重要疫病發源地</h2>
+
+<h3>10.1 裂谷熱、西尼羅熱、狂犬病、伊波拉、流感與漢他病毒</h3>
+<ul>
+<li><strong>裂谷熱（Rift Valley fever，RVF）</strong>：1931 年首見於非洲肯亞，由斑蚊與家蚊媒介傳播。現行 ICTV 分類已改歸布尼亞病毒目<strong>白蛉病毒科（Phenuiviridae）</strong>白蛉病毒屬（非舊稱布尼亞病毒科）；於山羊與綿羊最主要引起<strong>懷孕母羊流產風暴與新生幼羊急性肝壞死</strong>（並非主要引起腦炎）。</li>
+<li><strong>西尼羅熱（West Nile fever）</strong>：鳥類為主要保毒增幅宿主，人與馬為終端宿主，由家蚊媒介；但在人類<strong>確可經由輸血、器官移植、母乳哺餵與懷孕期垂直傳播</strong>。</li>
+<li><strong>狂犬病（Rabies）</strong>：彈狀病毒科麗莎病毒屬（<em>Lyssavirus</em>），包含多種基因型與血清種（非單一血清型）；<strong>牛可遭患病犬隻或吸血蝙蝠攻擊而感染</strong>；人類潛伏期通常為 1 至 3 個月（非 3 至 5 天）；恐水症係因飲水誘發咽喉與呼吸肌劇烈疼痛性痙攣所致。</li>
+<li><strong>血球凝集抑制試驗（HI test）適用性</strong>：<strong>家禽流行性感冒、新城病與西尼羅熱</strong>病毒表面蛋白皆具凝集紅血球活性而適用 HI 試驗；<strong>伊波拉病毒（Ebola virus）</strong>屬絲狀病毒科單股負鏈 RNA 病毒，不具血球凝集能力，<strong>無法以 HI 試驗檢測抗體</strong>。伊波拉病毒自然保毒宿主為非洲<strong>果蝠</strong>（非鳥類），可經直接接觸病患血液傳播，且康復男性精液中可長期檢出病毒。</li>
+<li><strong>日本腦炎（JE）在家禽之表現</strong>：家禽與水鳥為自然保毒宿主，感染<strong>日本腦炎病毒</strong>後通常呈不顯性感染、不表現明顯臨床症狀（對比披衣菌、HPAI 與新城病皆會在家禽引起顯著病徵）。</li>
+<li><strong>流行性感冒病毒核心特性</strong>：歷史上全球大流行皆由 <strong>A 型</strong>流感病毒造成（含 <strong>1918 年西班牙流感主要為 H1N1</strong>）；A／B 型基因體由 <strong>8 條</strong>單股負鏈 RNA 片段構成（非 6 條）；目前已知 A 型具 18 種 H 抗原與 11 種 N 抗原（傳統鳥類 16H／9N）。</li>
+<li><strong>漢他病毒兩大症候群</strong>：
+  <ul>
+  <li><strong>出血熱腎病症候群（HFRS）</strong>：歐亞大陸型，以黑線姬鼠保毒之<strong>漢灘型（Hantaan）</strong>對人類病原性最強、致死率最高（5% 至 15%），高於漢城型（中度）、普瑪拉型（輕度）與不致病之景觀山型。</li>
+  <li><strong>漢他病毒肺症候群（HPS）</strong>：美洲型，主要經由<strong>吸入含帶毒鼠排泄物之空氣懸浮微粒</strong>或鼠咬感染（南美安地斯病毒亦可人傳人接觸感染），<strong>絕不經由鼠蚤等節肢動物媒介傳播</strong>。</li>
+  </ul>
+</li>
+<li><strong>重大疫病最初發源地整理</strong>：最初源自<strong>亞洲</strong>者為<strong>立百病毒感染症（1998 年馬來西亞）</strong>與<strong>日本腦炎（日本）</strong>；漢他病毒肺症候群源自北美洲（美國），口蹄疫最早記載於歐洲（義大利），拉薩熱源自西非（奈及利亞）。</li>
+</ul>
+</section>
+
+<section id="cn-ch11">
+<h2>第11章　細菌性、披衣菌與寄生蟲性人畜共通傳染病</h2>
+
+<h3>11.1 布氏桿菌、炭疽、土拉倫斯病、分枝桿菌、鸚鵡病與志賀氏菌</h3>
+<table>
+<thead>
+<tr><th>疾病與病原</th><th>核心臨床表徵、解剖病變或宿主特性</th></tr>
+</thead>
+<tbody>
+<tr><td><strong>布氏桿菌症（Brucellosis）</strong></td><td>人類急性感染典型發燒型態為週期性反覆升降之<strong>波狀熱（undulant fever）</strong>，別稱馬爾他熱（Malta fever）。</td></tr>
+<tr><td><strong>皮膚型炭疽（<em>Bacillus anthracis</em>）</strong></td><td>傷口感染形成中央凹陷黑色焦痂與周邊非凹陷水腫，臨床稱<strong>惡癰（malignant pustule）</strong>（類丹毒為紫紅斑塊、鉤端螺旋體與披衣菌不形成惡癰）。</td></tr>
+<tr><td><strong>土拉倫斯病（<em>Francisella tularensis</em>）</strong></td><td>日本又稱<strong>大原病（Ohara's disease）</strong>（野兔病；恰格氏病為美洲錐蟲病）；哺乳類剖檢最具特徵且最常見之粟粒狀灰白壞死灶位於<strong>肝臟</strong>（及脾臟、淋巴結）。</td></tr>
+<tr><td><strong>潰瘍分枝桿菌（<em>Mycobacterium ulcerans</em>）</strong></td><td>分泌聚酮類外毒素 mycolactone，於人類引起邊緣潛行性無痛慢性體表潰瘍——<strong>布魯里潰瘍（Buruli ulcer）</strong>。</td></tr>
+<tr><td><strong>結核分枝桿菌（<em>Mycobacterium tuberculosis</em>）</strong></td><td>細胞壁富含黴菌酸、世代時間長達 15 至 20 小時，固體培養須耗時 <strong>2 至 8 週</strong>（遠長於僅需 18 至 24 小時之沙氏桿菌、大腸桿菌與金黃色葡萄球菌）。</td></tr>
+<tr><td><strong>鳥類鸚鵡病（<em>Chlamydia psittaci</em>）</strong></td><td>剖檢最具代表性全身實質臟器病變為顯著<strong>肝腫大</strong>與脾腫大（伴纖維素性氣囊炎與心包炎；華氏囊腫大屬 IBD）。</td></tr>
+<tr><td><strong>志賀氏菌症（<em>Shigella</em> spp.）</strong></td><td>宿主特異性極高，自然宿主幾乎僅限人類與<strong>猿猴類（非人靈長類）</strong>（非犬、貓或鼠類）。</td></tr>
+</tbody>
+</table>
+
+<h3>11.2 重要人畜共通寄生蟲：新胞蟲、日本住血吸蟲與曼氏裂頭絛蟲</h3>
+<ul>
+<li><strong>犬新胞蟲（<em>Neospora caninum</em>）</strong>：唯一已知<strong>最終宿主為犬（犬科動物）</strong>，排卵囊污染飼料水源；牛、羊為中間宿主（貓為弓蟲終宿主）。</li>
+<li><strong>日本住血吸蟲（<em>Schistosoma japonicum</em>）</strong>：以釘螺為中間宿主，水中叉尾型尾動幼蟲直接<strong>穿刺完整皮膚</strong>進入體內（對比中華肝吸蟲、廣節裂頭絛蟲與異形吸蟲皆為生食淡水／半鹹水魚蝦而經口感染）。</li>
+<li><strong>人類裂頭絛蟲症（Sparganosis）</strong>：曼氏裂頭絛蟲（<em>Spirometra mansoni</em>）於青蛙、蛇類等第二中間／待機宿主體內發育為<strong>長尾幼蟲（plerocercoid／裂頭蚴）</strong>，生敷蛙肉於眼部或傷口會直接鑽入人體組織致病（原尾幼蟲存於劍水蚤；囊尾幼蟲屬帶絛蟲；擬囊尾幼蟲屬犬複殖器絛蟲）。</li>
+</ul>
+</section>
+
+<section id="cn-ch12">
+<h2>第12章　飲用水衛生與生物醫療感染性廢棄物管理</h2>
+
+<h3>12.1 飲用水媒病毒與醫療感染性廢棄物顏色分類</h3>
+<ul>
+<li><strong>與飲用水衛生密切相關之病毒</strong>：<strong>A 型肝炎病毒（HAV）</strong>為無封套小 RNA 病毒，耐環境與氯消毒，經糞－口途徑常因飲用水源遭糞便污染而爆發大規模水媒流行（日本腦炎與裂谷熱為蚊媒病毒；有鉤絛蟲成蟲經未熟豬肉感染）。</li>
+<li><strong>感染性生物醫療廢棄物貯存容器法定顏色</strong>：依我國《事業廢棄物貯存清除處理方法及設施標準》，<strong>可燃性感染性廢棄物</strong>（棉球、紗布、手套、塑膠針筒等）須以<strong>紅色</strong>容器或紅色塑膠袋盛裝並焚化處理；不可燃性感染性廢棄物（針頭、刀片等廢尖銳器具）則以<strong>黃色</strong>不易穿透容器盛裝。</li>
+</ul>
+</section>
+</article>
