@@ -1,14 +1,99 @@
-/* pet-store.js  本機存檔、備份匯出入 */
+/* pet-store.js  本機存檔、備份匯出入與金幣保護 */
 (function (root) {
   'use strict';
   var KEY = 'vetpet_v1';
   var KEY_BAK = 'vetpet_v1_bak';
+  var KEY_SIG = 'vetpet_sig';
+  var ADMIN_EMAIL = 'gene22.tw@gmail.com';
+  var TRUSTED_SCRIPT_RE = /pet-(?:core|ui|store|sync|room|battle|discuss|play|social)\.js/i;
+  var UNTRUSTED_FRAME_RE = /(?:^|[@(\s])(?:<anonymous>:\d+|VM\d+:\d+|debugger eval code|eval code)(?:$|[:)\s])/i;
+  var BARE_GLOBAL_RE = /^\s*global code@?\s*$/i;
+
+  function isAdmin() {
+    try {
+      return !!(root.PetAuth && root.PetAuth.isSignedIn && root.PetAuth.isSignedIn() &&
+        String(root.PetAuth.email() || '').toLowerCase() === ADMIN_EMAIL);
+    } catch (e) { return false; }
+  }
+  function isBrowserEnv() {
+    try {
+      return typeof location !== 'undefined' && (location.protocol === 'https:' || location.protocol === 'http:');
+    } catch (e) { return false; }
+  }
+  function isTrustedCaller() {
+    if (!isBrowserEnv() || isAdmin()) return true;
+    var stack = '';
+    try { stack = String((new Error()).stack || ''); } catch (e) { return false; }
+    var lines = stack.split('\n').map(function (l) { return l.trim(); }).filter(Boolean);
+    var callerLines = [];
+    for (var i = 0; i < lines.length; i++) {
+      var line = lines[i];
+      if (i === 0 && /^Error\b/i.test(line)) continue;
+      if (/pet-store\.js/i.test(line) && !callerLines.length) continue;
+      callerLines.push(line);
+    }
+    if (!callerLines.length) return false;
+    if (!TRUSTED_SCRIPT_RE.test(callerLines[0])) return false;
+    for (var j = 0; j < callerLines.length; j++) {
+      if (UNTRUSTED_FRAME_RE.test(callerLines[j]) || BARE_GLOBAL_RE.test(callerLines[j])) return false;
+    }
+    return true;
+  }
+  function coinHash(fc, coins) {
+    var c = Math.max(0, Math.floor(Number(coins) || 0));
+    var str = 'ntuvm_c9x|' + String(fc || '') + '|' + String(c);
+    var h = 2166136261;
+    for (var i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
+      h = Math.imul ? Math.imul(h, 16777619) : ((h * 16777619) >>> 0);
+    }
+    return (h >>> 0).toString(36);
+  }
+  function guardState(s) {
+    if (!s || typeof s !== 'object' || s.__coinsGuarded) return s;
+    var val = Math.max(0, Math.floor(Number(s.coins) || 0));
+    try {
+      Object.defineProperty(s, 'coins', {
+        enumerable: true,
+        configurable: false,
+        get: function () { return val; },
+        set: function (v) {
+          if (!isTrustedCaller()) {
+            if (typeof console !== 'undefined' && console.warn) {
+              console.warn('⛔ 金幣受保護，僅限管理員修改');
+            }
+            return;
+          }
+          val = Math.max(0, Math.floor(Number(v) || 0));
+        }
+      });
+      Object.defineProperty(s, '__coinsGuarded', {
+        enumerable: false,
+        configurable: false,
+        writable: false,
+        value: true
+      });
+    } catch (e) {}
+    return s;
+  }
   function load() {
     try {
       var raw = localStorage.getItem(KEY);
       if (!raw) return null;
       var s = JSON.parse(raw);
       if (!s || s.v !== 1 || !Array.isArray(s.pets)) return null;
+      if (!isAdmin()) {
+        try {
+          var sigRaw = localStorage.getItem(KEY_SIG);
+          if (sigRaw) {
+            var sig = JSON.parse(sigRaw);
+            var fc = s.owner ? (s.owner.friendCode || '') : '';
+            if (sig && typeof sig.c === 'number' && sig.h === coinHash(fc, sig.c)) {
+              if (s.coins !== sig.c) s.coins = sig.c;
+            }
+          }
+        } catch (e2) {}
+      }
       return s;
     } catch (e) { return null; }
   }
@@ -17,11 +102,19 @@
       var prev = localStorage.getItem(KEY);
       if (prev) localStorage.setItem(KEY_BAK, prev);
       localStorage.setItem(KEY, JSON.stringify(s));
+      try {
+        var fc = s && s.owner ? (s.owner.friendCode || '') : '';
+        var c = Math.max(0, Math.floor(Number(s && s.coins) || 0));
+        localStorage.setItem(KEY_SIG, JSON.stringify({ c: c, h: coinHash(fc, c) }));
+      } catch (e2) {}
       return true;
     } catch (e) { return false; }
   }
   function exportJson(s) {
-    var blob = new Blob([JSON.stringify(s, null, 2)], { type: 'application/json' });
+    var out = JSON.parse(JSON.stringify(s));
+    var fc = out && out.owner ? (out.owner.friendCode || '') : '';
+    out._coinSig = coinHash(fc, out.coins);
+    var blob = new Blob([JSON.stringify(out, null, 2)], { type: 'application/json' });
     var a = document.createElement('a');
     var d = new Date();
     a.href = URL.createObjectURL(blob);
@@ -34,6 +127,11 @@
       var s = JSON.parse(text);
       if (!s || s.v !== 1 || !Array.isArray(s.pets) || !s.owner) return null;
       if (typeof s.coins !== 'number') return null;
+      if (typeof s._coinSig === 'string' && !isAdmin()) {
+        var fc = s.owner.friendCode || '';
+        if (s._coinSig !== coinHash(fc, s.coins)) return null;
+      }
+      delete s._coinSig;
       if (!s.quizSeen) s.quizSeen = {};
       if (!s.stats) s.stats = { quizCorrect: 0 };
       return s;
@@ -45,5 +143,12 @@
     }
     return Promise.resolve(false);
   }
-  root.PetStore = { load: load, save: save, exportJson: exportJson, parseBackup: parseBackup, requestPersist: requestPersist };
+  root.PetStore = {
+    load: load,
+    save: save,
+    exportJson: exportJson,
+    parseBackup: parseBackup,
+    requestPersist: requestPersist,
+    guard: guardState
+  };
 })(window);

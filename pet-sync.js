@@ -123,7 +123,7 @@
     if (!ns || ns.v !== 1 || !Array.isArray(ns.pets)) { stMsg = '雲端資料格式不對'; return false; }
     try { localStorage.setItem(BAK, JSON.stringify(s)); } catch (e) {}
     var oldFc = s.owner ? s.owner.friendCode : '';
-    Object.keys(s).forEach(function (k) { delete s[k]; });
+    Object.keys(s).forEach(function (k) { if (k !== 'coins') delete s[k]; });
     var mig = root.PetCore && root.PetCore.migrate ? root.PetCore.migrate(ns) : ns;
     Object.keys(mig).forEach(function (k) { s[k] = mig[k]; });
     mirrorRoomFieldsToLocal(s);

@@ -459,7 +459,7 @@
       rd.onload = function () {
         var s = ST.parseBackup(String(rd.result));
         if (!s) { toast('這不是有效的備份檔'); return; }
-        S = C.migrate(s); selId = null; restoring = false; tab = 'pet'; commit(); toast('還原完成');
+        S = C.migrate(s); if (ST.guard) ST.guard(S); selId = null; restoring = false; tab = 'pet'; commit(); toast('還原完成');
       };
       rd.readAsText(file);
     });
@@ -980,14 +980,14 @@
         ask('刪除飼主和寵物？', '等級、寵物和物品都會刪除，無法復原。' + S.coins + ' 金幣會保留。', '刪除', true).then(function (ok) {
           if (!ok) return;
           var keep = S.coins, seen = S.quizSeen;
-          S = C.newState(); S.coins = keep; S.quizSeen = seen || {};
+          S = C.newState(); S.coins = keep; S.quizSeen = seen || {}; if (ST.guard) ST.guard(S);
           selId = null; adoptOpen = false; tab = 'pet'; ST.save(S); render(); toast('已重新開始，保留 ' + keep + ' 金幣');
         });
       } }),
       h('button', { class: 'link', style: 'display:block;margin:10px auto 0;color:var(--bad)', text: '清除所有寵物資料（包含金幣）', onclick: function () {
         ask('清除所有資料？', '飼主、寵物和金幣都會刪除，無法復原。建議先下載備份。', '清除', true).then(function (ok) {
           if (!ok) return;
-          S = C.newState(); selId = null; adoptOpen = false; tab = 'pet'; ST.save(S); render(); toast('已清除');
+          S = C.newState(); if (ST.guard) ST.guard(S); selId = null; adoptOpen = false; tab = 'pet'; ST.save(S); render(); toast('已清除');
         });
       } })
     ]));
@@ -1392,6 +1392,7 @@
 
   function init() {
     S = C.migrate(ST.load() || C.newState());
+    if (ST.guard) ST.guard(S);
     css(); build(); C.tick(S, now()); ST.save(S);
     placeEntry(); bindQuickPet(); ST.requestPersist();
     if (root.__openPetOnReady) { root.__openPetOnReady = false; open(); }
