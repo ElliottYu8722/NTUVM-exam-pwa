@@ -28,6 +28,17 @@
   function displayName() { return currentUser ? (currentUser.displayName || '') : ''; }
   function isSignedIn() { return !!(currentUser && !currentUser.isAnonymous); }
   function isReady() { return authReady; }
+  var GUEST_KEY = 'pet_auth_guest_mode';
+  function isGuest() {
+    if (isSignedIn()) return false;
+    try { return sessionStorage.getItem(GUEST_KEY) === '1'; } catch (e) { return false; }
+  }
+  function setGuest(on) {
+    try {
+      if (on) sessionStorage.setItem(GUEST_KEY, '1');
+      else sessionStorage.removeItem(GUEST_KEY);
+    } catch (e) {}
+  }
 
   function isStandalonePWA() {
     try {
@@ -95,6 +106,7 @@
     var prevUid = uid();
     currentUser = u;
     authReady = true;
+    setGuest(false);
     var okCb = pendingOnSuccess;
     if (modalEl) closeModal(false);
     if (prevUid !== uid()) emitChange(currentUser);
@@ -166,6 +178,10 @@
       '#petAuthModal .row button{flex:1}',
       '#petAuthModal .err{color:#c0392b;font-size:13px;line-height:1.45;min-height:18px;text-align:center}',
       '#petAuthModal .ok{color:#1f6f46;font-size:13px;line-height:1.45;text-align:center}',
+      '#petAuthModal .guest-wrap{border-top:1px solid #ece4d8;padding-top:10px;display:flex;flex-direction:column;gap:4px;align-items:center}',
+      '#petAuthModal .guest-btn{width:100%;border:1px dashed #d6cab8;border-radius:12px;padding:9px 14px;font-size:13.5px;font-weight:600;cursor:pointer;background:transparent;color:#6f655a;font-family:inherit}',
+      '#petAuthModal .guest-btn:hover{background:#f4eee5;color:#2b2620}',
+      '#petAuthModal .guest-hint{font-size:11.5px;color:#9a8e80;text-align:center;line-height:1.45}',
       '#petAuthModal .lnk{background:none;border:0;color:#8a7f72;font-size:13px;text-decoration:underline;cursor:pointer;padding:4px;font-family:inherit}'
     ].join('\n');
     document.head.appendChild(s);
@@ -265,6 +281,27 @@
     emBox.appendChild(row);
     emBox.appendChild(resetBtn);
 
+    var guestWrap = null;
+    if (opts.allowGuest) {
+      guestWrap = document.createElement('div');
+      guestWrap.className = 'guest-wrap';
+      var guestBtn = document.createElement('button');
+      guestBtn.type = 'button';
+      guestBtn.className = 'guest-btn';
+      guestBtn.textContent = '保持未登入狀態進入';
+      var guestHint = document.createElement('div');
+      guestHint.className = 'guest-hint';
+      guestHint.textContent = '僅存於本機瀏覽器，資料易遺失且無法即時雲端同步、使用大廳或好友私訊';
+      guestBtn.onclick = function () {
+        setGuest(true);
+        var okCb = pendingOnSuccess;
+        closeModal(false);
+        if (okCb) { try { okCb(null); } catch (e) {} }
+      };
+      guestWrap.appendChild(guestBtn);
+      guestWrap.appendChild(guestHint);
+    }
+
     var cancelBtn = document.createElement('button');
     cancelBtn.type = 'button';
     cancelBtn.className = 'lnk';
@@ -362,6 +399,7 @@
     card.appendChild(toggleEmBtn);
     card.appendChild(emBox);
     card.appendChild(errEl);
+    if (guestWrap) card.appendChild(guestWrap);
     card.appendChild(cancelBtn);
     el.appendChild(card);
 
@@ -384,11 +422,17 @@
       if (onAuthed) onAuthed(currentUser);
       return;
     }
+    if (opts.allowGuest && isGuest()) {
+      if (onAuthed) onAuthed(null);
+      return;
+    }
     waitReady(1500).then(function () {
       if (isSignedIn()) {
         if (onAuthed) onAuthed(currentUser);
+      } else if (opts.allowGuest && isGuest()) {
+        if (onAuthed) onAuthed(null);
       } else {
-        openModal({ onSuccess: onAuthed, onCancel: opts.onCancel });
+        openModal({ onSuccess: onAuthed, onCancel: opts.onCancel, allowGuest: !!opts.allowGuest });
       }
     });
   }
@@ -413,6 +457,7 @@
         try { r(); } catch (e) {}
       }
       if (isSignedIn()) {
+        setGuest(false);
         var okCb = pendingOnSuccess;
         if (modalEl) closeModal(false);
         if (okCb) {
@@ -440,6 +485,7 @@
     email: email,
     displayName: displayName,
     isSignedIn: isSignedIn,
+    isGuest: isGuest,
     signInWithGoogle: signInWithGoogle,
     signInWithEmail: signInWithEmail,
     signUpWithEmail: signUpWithEmail,

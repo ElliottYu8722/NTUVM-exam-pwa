@@ -904,17 +904,17 @@
       body.appendChild(h('div', { class: 'card' }, [
         h('div', { class: 'row' }, [
           h('div', { style: 'flex:1;min-width:0' }, [
-            h('b', { text: signed ? (em || '已登入') : '尚未登入（離線模式）', style: 'display:block;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap' }),
-            h('span', { class: 'muted', text: signed ? '已啟用帳號保護與自動雲端同步' : '連線後登入可自動備份與同步進度' })
+            h('b', { text: signed ? (em || '已登入') : '尚未登入（僅本機保存）', style: 'display:block;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap' }),
+            h('span', { class: 'muted', text: signed ? '已啟用帳號保護與自動雲端同步' : '資料僅存在此瀏覽器易遺失，且無法即時雲端同步或使用線上好友大廳' })
           ]),
           signed
             ? h('button', { class: 'btn ghost', style: 'color:#c0392b;flex:none', text: '登出', onclick: function () {
-                ask('登出帳號？', '登出後本機資料不會刪除，但會暫停雲端同步與線上社交，下次進入寵物系統需重新登入。', '登出', true).then(function (ok) {
+                ask('登出帳號？', '登出後本機資料不會刪除，但會暫停雲端同步與線上社交。', '登出', true).then(function (ok) {
                   if (!ok) return;
-                  root.PetAuth.signOut().then(function () { toast('已登出'); close(); });
+                  root.PetAuth.signOut().then(function () { toast('已登出'); render(); });
                 });
               } })
-            : h('button', { class: 'btn', style: 'flex:none', text: '登入', onclick: function () { root.PetAuth.openModal({ onSuccess: function () { render(); } }); } })
+            : h('button', { class: 'btn', style: 'flex:none', text: '立即登入', onclick: function () { root.PetAuth.openModal({ onSuccess: function () { render(); } }); } })
         ])
       ]));
     }
@@ -1074,8 +1074,16 @@
         } })
       ])
     ]));
+    var needLogin = !!(root.PetAuth && root.PetAuth.available && root.PetAuth.available() && !root.PetAuth.isSignedIn());
     var st = SO ? SO.status() : 'off';
-    if (st !== 'ok') body.appendChild(h('div', { class: 'warn', text: st === 'denied' ? '線上功能目前無法連線（資料庫權限），大廳只能自己逛。' : (st === 'off' ? '目前離線，大廳只能自己逛。' : '連線中…') }));
+    if (needLogin) {
+      body.appendChild(h('div', { class: 'warn', style: 'display:flex;align-items:center;justify-content:space-between;gap:10px' }, [
+        h('span', { text: '目前為未登入本機模式，登入帳號後才能使用線上大廳、好友與私訊。' }),
+        h('button', { class: 'btn', style: 'padding:6px 12px;font-size:13px;flex:none', text: '登入', onclick: function () { root.PetAuth.openModal({ onSuccess: function () { render(); } }); } })
+      ]));
+    } else if (st !== 'ok') {
+      body.appendChild(h('div', { class: 'warn', text: st === 'denied' ? '線上功能目前無法連線（資料庫權限），大廳只能自己逛。' : (st === 'off' ? '目前離線，大廳只能自己逛。' : '連線中…') }));
+    }
     var rq = SO && SO.reqList ? SO.reqList() : [];
     if (rq.length) {
       body.appendChild(h('div', { class: 'sec', text: '好友邀請（' + rq.length + '）' }));
@@ -1263,8 +1271,8 @@
   }
   function open() {
     if (!panel) return;
-    if (root.PetAuth && root.PetAuth.available && root.PetAuth.available() && !root.PetAuth.isSignedIn() && (typeof navigator === 'undefined' || navigator.onLine !== false)) {
-      root.PetAuth.requireAuth(function () { open(); });
+    if (root.PetAuth && root.PetAuth.available && root.PetAuth.available() && !root.PetAuth.isSignedIn() && !(root.PetAuth.isGuest && root.PetAuth.isGuest()) && (typeof navigator === 'undefined' || navigator.onLine !== false)) {
+      root.PetAuth.requireAuth(function () { open(); }, { allowGuest: true });
       return;
     }
     closeEntry();
