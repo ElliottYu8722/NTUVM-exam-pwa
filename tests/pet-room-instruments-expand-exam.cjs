@@ -18,6 +18,10 @@ function loadCore() {
 (function testCore() {
   const C = loadCore();
   assert.strictEqual(C.ROOM_EXPAND_PRICE, 100, '擴增房間價格應為 100 金幣');
+  assert.strictEqual(C.ROOM_ITEMS.guitar.name, '吉他');
+  assert.strictEqual(C.ROOM_ITEMS.bass.name, '貝斯');
+  assert.strictEqual(C.ROOM_ITEMS.drums.name, '鼓');
+  assert.strictEqual(C.ROOM_ITEMS.piano.name, '鋼琴');
   assert.strictEqual(C.ROOM_ITEMS.guitar.price, 30, '吉他應為 30 金幣');
   assert.strictEqual(C.ROOM_ITEMS.bass.price, 30, '貝斯應為 30 金幣');
   assert.strictEqual(C.ROOM_ITEMS.drums.price, 30, '鼓應為 30 金幣');

@@ -28,11 +28,11 @@
   };
   var ROOM_EXPAND_PRICE = 100;
   var ROOM_ITEMS = {
-    guitar:  { name: '吉他（Music Man 款）', icon: '🎸', price: 30, desc: '雙雙線圈＋4+2 旋鈕琴頭的經典電吉他' },
-    bass:    { name: '貝斯（高級款）',       icon: '🎸', price: 30, desc: '漸層虎紋琴身＋金色五金的高級電貝斯' },
-    drums:   { name: '鼓（白色套裝）',       icon: '🥁', price: 30, desc: '珍珠白五件式爵士鼓與黃銅鈸套裝' },
-    piano:   { name: '鋼琴（三角鋼琴）',     icon: '🎹', price: 30, desc: '亮面黑漆三角演奏鋼琴與琴凳' },
-    beanbag: { name: '懶骨頭',               icon: '🛋️', price: 5,  desc: '柔軟包覆的療癒懶骨頭沙發' }
+    guitar:  { name: '吉他',   icon: '🎸', price: 30, desc: '雙雙線圈＋4+2 旋鈕琴頭的經典電吉他' },
+    bass:    { name: '貝斯',   icon: '🎸', price: 30, desc: '漸層虎紋琴身＋金色五金的高級電貝斯' },
+    drums:   { name: '鼓',     icon: '🥁', price: 30, desc: '珍珠白五件式爵士鼓與黃銅鈸套裝' },
+    piano:   { name: '鋼琴',   icon: '🎹', price: 30, desc: '亮面黑漆三角演奏鋼琴與琴凳' },
+    beanbag: { name: '懶骨頭', icon: '🛋️', price: 5,  desc: '柔軟包覆的療癒懶骨頭沙發' }
   };
   var SNACKS = {
     dog: [{ id: 'dbiscuit', name: '狗餅乾' }, { id: 'dental', name: '潔牙骨' }, { id: 'bone', name: '狗骨頭' }, { id: 'jerky', name: '肉乾' }],
