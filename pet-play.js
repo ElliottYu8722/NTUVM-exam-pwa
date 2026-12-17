@@ -1421,7 +1421,9 @@
     this._walkHb = setInterval(function () {
       if (self.state !== 'play') return;
       self.pruneWalkPeers();
-      self.pushWalkPresence(true);
+      if (self.hasWalkPeers() || Date.now() - (self._walkLastSent || 0) >= 60000) {
+        self.pushWalkPresence(true);
+      }
     }, 12000);
     this._onWalkUnload = function () { self.stopWalkPresence(); };
     if (typeof window !== 'undefined' && window.addEventListener) {
@@ -1429,11 +1431,15 @@
       window.addEventListener('beforeunload', this._onWalkUnload);
     }
   };
+  Game.prototype.hasWalkPeers = function () {
+    return !!(this.peers && Object.keys(this.peers).length > 0);
+  };
   Game.prototype.pushWalkPresence = function (force) {
     var self = this, d = walkDb();
     var S = root.PetUI && root.PetUI.state ? root.PetUI.state() : null;
     var o = S && S.owner, p = this.petData ? this.petData() : null;
     if (!d || !o || !o.friendCode || !this.sceneId || this.state === 'closed' || this.state === 'done' || !this.rig) return;
+    if (!force && !this.hasWalkPeers()) return;
     var now = Date.now();
     if (!force && now - this._walkLastSent < 700) {
       if (!this._walkTimer) {
@@ -1480,7 +1486,8 @@
     var members = {}; members[o.friendCode] = entry;
     var docRef = d.collection(WALK_COL).doc(walkDocId(this.sceneId));
     try {
-      docRef.set({ kind: 'walk_shared', sceneId: this.sceneId, ts: now, updatedAt: now, members: members }, { merge: true }).catch(function (err) {
+      // 頂層 ts 固定為 1（符合 Firestore petLobby 數值規則，同時避免觸發大廳 where('ts','>',now-45s) 串擾讀取）
+      docRef.set({ kind: 'walk_shared', sceneId: this.sceneId, ts: 1, updatedAt: now, members: members }, { merge: true }).catch(function (err) {
         if (typeof console !== 'undefined' && console.warn) console.warn('[walk] write error:', err && (err.code || err.message || err));
       });
     } catch (e) {}
@@ -1503,15 +1510,15 @@
     var now = Date.now(), sid = this.sceneId;
     try {
       if (delVal && typeof docRef.update === 'function') {
-        var patch = { ts: now, updatedAt: now };
+        var patch = { ts: 1, updatedAt: now };
         patch['members.' + o.friendCode] = delVal;
         docRef.update(patch).catch(function () {
           var m = {}; m[o.friendCode] = { code: o.friendCode, left: true, ts: 0 };
-          docRef.set({ kind: 'walk_shared', sceneId: sid, ts: now, updatedAt: now, members: m }, { merge: true }).catch(function () {});
+          docRef.set({ kind: 'walk_shared', sceneId: sid, ts: 1, updatedAt: now, members: m }, { merge: true }).catch(function () {});
         });
       } else {
         var m2 = {}; m2[o.friendCode] = { code: o.friendCode, left: true, ts: 0 };
-        docRef.set({ kind: 'walk_shared', sceneId: sid, ts: now, updatedAt: now, members: m2 }, { merge: true }).catch(function () {});
+        docRef.set({ kind: 'walk_shared', sceneId: sid, ts: 1, updatedAt: now, members: m2 }, { merge: true }).catch(function () {});
       }
     } catch (e) {}
   };
@@ -1557,6 +1564,7 @@
   };
   Game.prototype.syncWalkPeers = function (membersMap) {
     if (!this.scene || !root.PetAvatar || !I) return;
+    var hadPeers = this.hasWalkPeers();
     var self = this, S = root.PetUI && root.PetUI.state ? root.PetUI.state() : null;
     var myCode = S && S.owner ? S.owner.friendCode : '';
     var now = Date.now(), seen = {};
@@ -1717,6 +1725,7 @@
       delete self.peers[k];
     });
     this.updateWalkOnlineCount();
+    if (!hadPeers && this.hasWalkPeers()) this.pushWalkPresence(true);
   };
   Game.prototype.stepWalkPeers = function (dt, myAct) {
     this._lastWalkAct = myAct || 'idle';

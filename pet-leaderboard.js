@@ -428,7 +428,7 @@
     }
     var payload = {
       kind: 'battle_leaderboard',
-      ts: now,
+      ts: 1,
       updatedAt: now,
       entries: {}
     };
@@ -535,7 +535,7 @@
       weekKey: info.weekKey,
       weekLabel: info.weekLabel,
       fullLabel: info.fullLabel,
-      ts: now,
+      ts: 1,
       updatedAt: now,
       entries: {}
     };

@@ -496,7 +496,7 @@
       var now = Date.now();
       d.collection(BATTLE_COL).doc(roomDocId(this.id)).set({
         kind: 'battle_room',
-        ts: now,
+        ts: 1,
         updatedAt: now,
         players: players
       }, { merge: true }).catch(function () {});
@@ -1575,7 +1575,7 @@
     var d = db(), o = me();
     if (!d || !roomId) return;
     var now = Date.now();
-    var patch = { kind: 'battle_room', status: status, ts: now, updatedAt: now };
+    var patch = { kind: 'battle_room', status: status, ts: 1, updatedAt: now };
     if (o && o.friendCode) patch.statusBy = o.friendCode;
     try {
       d.collection(BATTLE_COL).doc(roomDocId(roomId)).set(patch, { merge: true }).catch(function () {});
@@ -1604,7 +1604,7 @@
       wager: normalizeWager(cfg.wager),
       questions: cfg.questions,
       players: players,
-      ts: now,
+      ts: 1,
       createdAt: now,
       updatedAt: now
     };
@@ -1822,7 +1822,7 @@
       var now = Date.now();
       var players = {};
       players[o.friendCode] = { code: o.friendCode, name: o.name || '玩家', score: 0, roundScores: [], done: false, updatedAt: now };
-      return ref.set({ kind: 'battle_room', status: 'playing', ts: now, updatedAt: now, players: players }, { merge: true }).then(function () {
+      return ref.set({ kind: 'battle_room', status: 'playing', ts: 1, updatedAt: now, players: players }, { merge: true }).then(function () {
         var sess = new BattleSession({
           id: code, isHost: false, isAi: false,
           oppCode: data.hostCode, oppName: data.hostName || '房主',

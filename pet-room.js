@@ -2591,12 +2591,18 @@
     this._presHb = setInterval(function () {
       if (self.state === 'closed') return;
       self.pruneRoomPeers();
-      self.pushRoomPresence(true);
+      if (self.hasLivePeers() || Date.now() - (self._presLast || 0) >= 35000) {
+        self.pushRoomPresence(true);
+      }
     }, 12000);
+  };
+  Room.prototype.hasLivePeers = function () {
+    return !!(this.hostOnline || (this.peers && Object.keys(this.peers).length > 0));
   };
   Room.prototype.pushRoomPresence = function (force) {
     var self = this, d = roomDb(), S = this.S && this.S(), o = S && S.owner;
     if (!d || !o || !o.friendCode || !this.roomHostCode || this.state === 'closed' || !this.me || !this.me.root) return;
+    if (!force && !this.hasLivePeers()) return;
     var now = Date.now();
     if (!force && now - this._presLast < 550) {
       if (!this._presTimer) {
@@ -2683,6 +2689,7 @@
   };
   Room.prototype.syncRoomPeers = function (membersMap) {
     if (!this.scene || !AV) return;
+    var hadPeers = this.hasLivePeers();
     var self = this, S = this.S && this.S(), myCode = S && S.owner ? S.owner.friendCode : '';
     var now = Date.now(), seen = {}, hostActive = false;
     Object.keys(membersMap || {}).forEach(function (k) {
@@ -2791,6 +2798,7 @@
     });
     this.updateRoomTitle();
     this.syncBtns();
+    if (!hadPeers && this.hasLivePeers()) this.pushRoomPresence(true);
   };
   Room.prototype.greetPeer = function (peer, kind) {
     if (!peer) return;

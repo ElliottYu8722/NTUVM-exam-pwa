@@ -645,7 +645,7 @@
     var postsPatch = {}; postsPatch[id] = post;
     return d.collection(STUDY_BOARD_COL).doc(STUDY_BOARD_DOC_ID).set({
       kind: 'study_board',
-      ts: now,
+      ts: 1,
       updatedAt: now,
       posts: postsPatch
     }, { merge: true }).then(function () {
@@ -671,7 +671,7 @@
     patch[postId] = updated;
     return d.collection(STUDY_BOARD_COL).doc(STUDY_BOARD_DOC_ID).set({
       kind: 'study_board',
-      ts: now,
+      ts: 1,
       updatedAt: now,
       posts: patch
     }, { merge: true }).then(function () { return true; }, function () { return true; });
@@ -685,7 +685,7 @@
     patch[postId] = { id: postId, deleted: true, ts: 0 };
     return d.collection(STUDY_BOARD_COL).doc(STUDY_BOARD_DOC_ID).set({
       kind: 'study_board',
-      ts: now,
+      ts: 1,
       updatedAt: now,
       posts: patch
     }, { merge: true }).then(function () { return true; }, function () { return true; });
@@ -2090,6 +2090,7 @@
   Lobby.prototype.sync = function (list) {
     var self = this, seen = {}, myCode = this.S().owner.friendCode;
     if (!this.scene) return;
+    var hadPeers = !!(this.players && Object.keys(this.players).length > 0);
     list.forEach(function (v) {
       seen[v.code] = 1;
       var pl = self.players[v.code];
@@ -2142,7 +2143,9 @@
       if (seen[k]) return;
       var pl = self.players[k]; self.scene.remove(pl.c.root); (pl.c.pets || []).forEach(function (mp) { if (mp.pet) self.scene.remove(mp.pet); }); delete self.players[k];
     });
-    this.onlineEl.textContent = '線上 ' + (Object.keys(this.players).length + 1) + ' 人';
+    var peerCount = Object.keys(this.players).length;
+    this.onlineEl.textContent = '線上 ' + (peerCount + 1) + ' 人';
+    if (!hadPeers && peerCount > 0) this.sendPresence(true);
   };
   Lobby.prototype.bubble = function (pl, text) {
     if (pl.bub) pl.c.root.remove(pl.bub);
@@ -2739,8 +2742,11 @@
       this.lookAt.x += (focus.x - this.lookAt.x) * a; this.lookAt.y += (fh - this.lookAt.y) * a; this.lookAt.z += (focus.z - this.lookAt.z) * a;
       this.cam.lookAt(this.lookAt);
     }
-    if (this.moving && root.PetSocial) this.sendPresence(false);
-    else if (this.wasMoving && root.PetSocial) this.sendPresence(true);
+    var hasLobbyPeers = !!(this.players && Object.keys(this.players).length > 0);
+    if (hasLobbyPeers) {
+      if (this.moving && root.PetSocial) this.sendPresence(false);
+      else if (this.wasMoving && root.PetSocial) this.sendPresence(true);
+    }
     this.wasMoving = this.moving;
     if (this.hint && this.tt > 7) { this.hint.remove(); this.hint = null; }
   };
