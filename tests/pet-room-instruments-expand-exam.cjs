@@ -148,7 +148,7 @@ function loadCore() {
     Group: Obj3D, Scene: Obj3D, Mesh, Vector3: Vec3, Vector2: Vec3,
     Color: class { constructor(v) { this.v = v; } set(v) { this.v = v; } setRGB() {} setHex() {} },
     BoxGeometry: class {}, PlaneGeometry: class {}, CylinderGeometry: class {}, SphereGeometry: class {}, CircleGeometry: class {}, ConeGeometry: class {},
-    MeshBasicMaterial: class { constructor(o) { Object.assign(this, o || {}); this.color = { set() {}, setHex() {} }; } },
+    MeshBasicMaterial: class { constructor(o) { Object.assign(this, o || {}); const init = o && o.color; this.color = { v: init, set(v) { this.v = v; }, setHex(v) { this.v = v; } }; } },
     PerspectiveCamera: class extends Obj3D { updateProjectionMatrix() {} lookAt() {} },
     HemisphereLight: class extends Obj3D { constructor(a, b, i) { super(); this.intensity = i; this.color = { setRGB() {} }; } },
     DirectionalLight: class extends Obj3D { constructor(a, i) { super(); this.intensity = i; this.color = { setRGB() {} }; } },
@@ -283,8 +283,61 @@ function loadCore() {
       assert.strictEqual(rm.world.roomItems[k].visible, true, '再點一次應重新擺出 ' + k);
     }
     assert.strictEqual(S.coins, 300 - 100 - 125, '總扣款應為 225 金幣');
+
+    // 驗證「去陽台」/「回房間」按鈕、3D 視角去遮擋與戶外日夜明暗同步
+    assert.ok(rm.balconyBtn, '擴增房間後應有「去陽台」按鈕');
+    assert.strictEqual(rm.balconyBtn.style.display, '', '擴增後自由模式應顯示「去陽台」按鈕');
+    assert.strictEqual(rm.balconyBtn.textContent, '去陽台', '在室內時按鈕文字應為「去陽台」');
+    rm.balconyBtn.click();
+    assert.strictEqual(rm.onBalcony(), true, '點擊「去陽台」後角色應移動到陽台');
+    assert.ok(rm.me.root.position.z < -6, '角色 z 座標應在陽台區域內');
+    assert.strictEqual(rm.balconyBtn.textContent, '回房間', '在陽台時按鈕文字應切換為「回房間」');
+    rm.firstPerson = false;
+    rm.camPos.set(0, 3.2, -2.5);
+    rm.updateWallCutaway();
+    assert.strictEqual(rm.world.walls.back.visible, false, '3D 第三人稱在陽台時背牆應自動隱藏避免遮擋');
+    assert.strictEqual(rm.world.balconyDoor.visible, false, '3D 第三人稱在陽台時落地玻璃門框應自動隱藏避免遮擋');
+    rm.firstPerson = true;
+    rm.updateWallCutaway();
+    assert.strictEqual(rm.world.walls.back.visible, true, '第一人稱時背牆應維持顯示');
+    assert.strictEqual(rm.world.balconyDoor.visible, true, '第一人稱時落地玻璃門框應維持顯示');
+    rm.firstPerson = false;
+
+    // 戶外沙灘/海洋/天空/光線與窗景日夜明暗同步
+    const getCol = (mat) => (mat && mat.color && typeof mat.color === 'object' ? (mat.color.v !== undefined ? mat.color.v : mat.color.value) : mat && mat.color);
+    const daySky = rm.updateWindowVista(12);
+    const bu = rm.world.beachScene.userData;
+    const dayHemi = rm.hemi.intensity;
+    const daySun = rm.sun.intensity;
+    const daySkyTop = getCol(bu.skyTopMat);
+    const daySea = getCol(bu.deepSeaMat);
+    const dayShallow = getCol(bu.shallowSeaMat);
+    const daySand = getCol(bu.sandMat);
+    const dayWetSand = getCol(bu.wetSandMat);
+    const dayCloudOp = bu.clouds[0].mat.opacity;
+    assert.strictEqual(daySky.phase, 'day', '12 點應為白天');
+    assert.strictEqual(bu.starGroup.visible, false, '白天不應顯示星星');
+    assert.ok(typeof daySkyTop === 'string' && daySkyTop.startsWith('#'), '天空顏色應為有效色碼而非 undefined');
+    assert.ok(typeof daySea === 'string' && daySea.startsWith('#'), '海面顏色應為有效色碼而非陣列');
+
+    const nightSky = rm.updateWindowVista(23);
+    assert.strictEqual(nightSky.phase, 'night', '23 點應為夜晚');
+    assert.strictEqual(bu.starGroup.visible, true, '夜晚應顯示星星');
+    assert.notStrictEqual(getCol(bu.skyTopMat), daySkyTop, '夜晚天空顏色應與白天不同');
+    assert.notStrictEqual(getCol(bu.deepSeaMat), daySea, '夜晚深海顏色應與白天不同');
+    assert.notStrictEqual(getCol(bu.shallowSeaMat), dayShallow, '夜晚淺海顏色應與白天不同');
+    assert.notStrictEqual(getCol(bu.sandMat), daySand, '夜晚沙灘顏色應與白天不同');
+    assert.notStrictEqual(getCol(bu.wetSandMat), dayWetSand, '夜晚潮濕沙灘顏色應與白天不同');
+    assert.ok(bu.clouds[0].mat.opacity < dayCloudOp, '夜晚雲朵透明度應降低變暗');
+    assert.ok(rm.hemi.intensity < dayHemi * 0.5, '夜晚陽台環境光應明顯比白天暗');
+    assert.ok(rm.sun.intensity < daySun * 0.5, '夜晚陽台直射光應明顯比白天暗');
+
+    rm.balconyBtn.click();
+    assert.strictEqual(rm.onBalcony(), false, '點擊「回房間」後應回到室內');
+    assert.strictEqual(rm.balconyBtn.textContent, '去陽台', '回到室內後按鈕應切回「去陽台」');
+
     rm.close(true);
-    console.log('✓ PetRoom 3D 擺設、兩倍空間＋陽台、3D 沙灘海景、靠牆傢俱同步與角落碰撞測試通過');
+    console.log('✓ PetRoom 3D 擺設、兩倍空間＋陽台、去陽台按鈕、3D 去遮擋與戶外日夜明暗同步測試通過');
   });
 })().catch((err) => {
   console.error(err);

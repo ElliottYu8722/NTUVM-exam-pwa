@@ -242,6 +242,8 @@
     ];
   }
   function rgbStr(c, a) { return a == null ? ('rgb(' + c[0] + ',' + c[1] + ',' + c[2] + ')') : ('rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + a + ')'); }
+  function rgbHex(c) { return '#' + ((1 << 24) + (c[0] << 16) + (c[1] << 8) + c[2]).toString(16).slice(1); }
+  function rgbObj(c) { return { r: c[0], g: c[1], b: c[2], hex: (c[0] << 16) | (c[1] << 8) | c[2], css: rgbStr(c) }; }
   function computeSkyState(hour) {
     var h = ((hour % 24) + 24) % 24;
     var isDay = h >= 6 && h < 18.5;
@@ -283,10 +285,24 @@
       celX = 0.16 + nu * 0.68;
       celY = 0.44 - Math.sin(nu * Math.PI) * 0.30;
     }
+    var shallowC = lerpC([18, 52, 84], [88, 216, 222], bright);
+    var wetSandC = lerpC([66, 62, 64], [207, 169, 110], bright);
+    var waveC = lerpC([92, 118, 152], [244, 252, 255], bright);
+    var horC = (phase === 'sunset' || phase === 'dawn') ? lerpC(botC, [255, 190, 122], Math.min(1, bright * 0.75)) : botC;
+    var cloudC = (phase === 'sunset' || phase === 'dawn') ? lerpC([74, 90, 120], [255, 216, 192], bright) : lerpC([62, 76, 104], [255, 255, 255], bright);
+    var outLightC = (phase === 'sunset' || phase === 'dawn') ? lerpC([148, 150, 196], [255, 206, 162], bright) : lerpC([132, 156, 206], [255, 252, 244], bright);
     return {
       hour: h, phase: phase, brightness: bright, celestial: isDay ? 'sun' : 'moon',
       topC: topC, botC: botC, seaTop: seaTop, seaBot: seaBot, sandC: sandC,
-      celX: celX, celY: celY
+      celX: celX, celY: celY,
+      skyTop: rgbHex(topC), skyBot: rgbHex(botC), skyHor: rgbHex(horC),
+      seaTopCss: rgbHex(seaTop), seaBotCss: rgbHex(seaBot), shallowSeaCss: rgbHex(shallowC),
+      sandCol: rgbHex(sandC), wetSandCol: rgbHex(wetSandC), waveCol: rgbHex(waveC),
+      cloudCol: rgbHex(cloudC), cloudOp: Number((0.28 + bright * 0.64).toFixed(2)),
+      sunCol: isDay ? (phase === 'sunset' ? '#ff9d47' : '#fff08a') : '#f8f6df',
+      sunX: celX, sunY: celY,
+      stars: bright < 0.42 ? Math.min(1, (0.42 - bright) / 0.28) : 0,
+      outLightRgb: rgbObj(outLightC)
     };
   }
   function drawWindowVista(canvas, hour, t) {
@@ -1108,13 +1124,15 @@
     var bFloor = new T.Mesh(new T.PlaneGeometry(10.8, 3.6), toon('#c2925e'));
     bFloor.rotation.x = -Math.PI / 2; bFloor.position.set(0, 0.01, -EXP_HD - 1.8); balcony.add(bFloor);
     balcony.add(M(B(10.9, 0.16, 3.7), '#a67b4d', 0, -0.07, -EXP_HD - 1.8)); // 陽台底板
-    // 落地玻璃門框（連接室內與陽台）
-    balcony.add(M(B(4.6, 0.12, 0.16), '#ffffff', 0, 2.55, -EXP_HD));
-    balcony.add(M(B(0.12, 2.55, 0.16), '#ffffff', -2.26, 1.28, -EXP_HD));
-    balcony.add(M(B(0.12, 2.55, 0.16), '#ffffff', 2.26, 1.28, -EXP_HD));
+    // 落地玻璃門框（連接室內與陽台；獨立群組供 3D 陽台視角自動隱藏避免遮擋）
+    var balconyDoor = new T.Group();
+    balconyDoor.add(M(B(4.6, 0.12, 0.16), '#ffffff', 0, 2.55, -EXP_HD));
+    balconyDoor.add(M(B(0.12, 2.55, 0.16), '#ffffff', -2.26, 1.28, -EXP_HD));
+    balconyDoor.add(M(B(0.12, 2.55, 0.16), '#ffffff', 2.26, 1.28, -EXP_HD));
     var doorGlassMat = new T.MeshBasicMaterial({ color: 0xdff5ff, transparent: true, opacity: 0.24, side: T.DoubleSide });
-    var slideL = new T.Mesh(new T.PlaneGeometry(0.92, 2.42), doorGlassMat); slideL.position.set(-1.76, 1.22, -EXP_HD - 0.04); balcony.add(slideL);
-    var slideR = new T.Mesh(new T.PlaneGeometry(0.92, 2.42), doorGlassMat); slideR.position.set(1.76, 1.22, -EXP_HD - 0.04); balcony.add(slideR);
+    var slideL = new T.Mesh(new T.PlaneGeometry(0.92, 2.42), doorGlassMat); slideL.position.set(-1.76, 1.22, -EXP_HD - 0.04); balconyDoor.add(slideL);
+    var slideR = new T.Mesh(new T.PlaneGeometry(0.92, 2.42), doorGlassMat); slideR.position.set(1.76, 1.22, -EXP_HD - 0.04); balconyDoor.add(slideR);
+    balcony.add(balconyDoor);
     // 陽台四周白色欄杆與垂直護欄
     balcony.add(M(B(10.8, 0.08, 0.08), '#f5f2eb', 0, 1.06, -EXP_HD - 3.55));
     balcony.add(M(B(0.08, 0.08, 3.6), '#f5f2eb', -5.36, 1.06, -EXP_HD - 1.8));
@@ -1154,7 +1172,7 @@
     // 1. 漸層天空背景幕（高空、中空、地平線暖光帶，隨 computeSkyState 同步日夜變化）
     var skyTopMat = new T.MeshBasicMaterial({ color: initSky.skyTop, side: T.DoubleSide });
     var skyMidMat = new T.MeshBasicMaterial({ color: initSky.skyBot, side: T.DoubleSide });
-    var skyHorMat = new T.MeshBasicMaterial({ color: initSky.skyBot, side: T.DoubleSide });
+    var skyHorMat = new T.MeshBasicMaterial({ color: initSky.skyHor || initSky.skyBot, side: T.DoubleSide });
     var skyTopP = new T.Mesh(new T.PlaneGeometry(240, 38), skyTopMat); skyTopP.position.set(0, 38, -112); beachScene.add(skyTopP);
     var skyMidP = new T.Mesh(new T.PlaneGeometry(240, 24), skyMidMat); skyMidP.position.set(0, 14, -111.5); beachScene.add(skyMidP);
     var skyHorP = new T.Mesh(new T.PlaneGeometry(240, 10), skyHorMat); skyHorP.position.set(0, 2.0, -111); beachScene.add(skyHorP);
@@ -1175,13 +1193,13 @@
     }
     beachScene.add(starGroup);
     // 2. 多層次 3D 海洋（深海、碧藍潟湖、透亮淺灘）
-    var deepSeaMat = new T.MeshBasicMaterial({ color: initSky.seaTop });
+    var deepSeaMat = new T.MeshBasicMaterial({ color: initSky.seaTopCss || '#1c86d0' });
     var deepSea = new T.Mesh(new T.PlaneGeometry(240, 88), deepSeaMat);
     deepSea.rotation.x = -Math.PI / 2; deepSea.position.set(0, -1.26, -68); beachScene.add(deepSea);
-    var midSeaMat = new T.MeshBasicMaterial({ color: initSky.seaBot });
+    var midSeaMat = new T.MeshBasicMaterial({ color: initSky.seaBotCss || '#56cee2' });
     var midSea = new T.Mesh(new T.PlaneGeometry(210, 18), midSeaMat);
     midSea.rotation.x = -Math.PI / 2; midSea.position.set(0, -1.21, -30.5); beachScene.add(midSea);
-    var shallowSeaMat = new T.MeshBasicMaterial({ color: '#58d8de', transparent: true, opacity: 0.82 });
+    var shallowSeaMat = new T.MeshBasicMaterial({ color: initSky.shallowSeaCss || '#58d8de', transparent: true, opacity: 0.82 });
     var shallowSea = new T.Mesh(new T.PlaneGeometry(190, 7.5), shallowSeaMat);
     shallowSea.rotation.x = -Math.PI / 2; shallowSea.position.set(0, -1.16, -23.0); beachScene.add(shallowSea);
     // 動態拍岸白浪與海沫帶
@@ -1189,7 +1207,7 @@
       var wvGrp = new T.Group();
       var wvZ = -20.6 - wvi * 1.9;
       wvGrp.position.set(0, -1.12 + wvi * 0.01, wvZ);
-      var wvMat = new T.MeshBasicMaterial({ color: 0xf4fcff, transparent: true, opacity: 0.78 - wvi * 0.16 });
+      var wvMat = new T.MeshBasicMaterial({ color: initSky.waveCol || '#f4fcff', transparent: true, opacity: 0.78 - wvi * 0.16 });
       var wvBand = new T.Mesh(new T.PlaneGeometry(160, 0.55 + wvi * 0.14), wvMat);
       wvBand.rotation.x = -Math.PI / 2; wvGrp.add(wvBand);
       for (var wfi = -14; wfi <= 14; wfi++) {
@@ -1214,7 +1232,7 @@
     var sandMat = toon(initSky.sandCol || '#f2d59b');
     var sandMain = new T.Mesh(new T.PlaneGeometry(180, 14.5), sandMat);
     sandMain.rotation.x = -Math.PI / 2 + 0.018; sandMain.position.set(0, -1.24, -14.8); beachScene.add(sandMain);
-    var wetSandMat = toon('#cfa96e');
+    var wetSandMat = toon(initSky.wetSandCol || '#cfa96e');
     var wetSand = new T.Mesh(new T.PlaneGeometry(180, 3.2), wetSandMat);
     wetSand.rotation.x = -Math.PI / 2; wetSand.position.set(0, -1.19, -21.2); beachScene.add(wetSand);
     // 左右自然起伏沙丘
@@ -1342,7 +1360,7 @@
     // 7. 蓬鬆立體白雲
     [[-28, 22, -74, 1.3], [-6, 25, -82, 1.5], [22, 20, -68, 1.2], [44, 24, -84, 1.4], [-48, 19, -76, 1.1]].forEach(function (cl, ci) {
       var cg = new T.Group(); cg.position.set(cl[0], cl[1], cl[2]); cg.scale.set(cl[3], cl[3], cl[3]);
-      var cMat = new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.92 });
+      var cMat = new T.MeshBasicMaterial({ color: initSky.cloudCol || '#ffffff', transparent: true, opacity: initSky.cloudOp != null ? initSky.cloudOp : 0.92 });
       cg.add(new T.Mesh(new T.SphereGeometry(2.2, 10, 8), cMat));
       var cL = new T.Mesh(new T.SphereGeometry(1.65, 10, 8), cMat); cL.position.set(-2.1, -0.35, 0.2); cg.add(cL);
       var cR = new T.Mesh(new T.SphereGeometry(1.75, 10, 8), cMat); cR.position.set(2.1, -0.25, -0.1); cg.add(cR);
@@ -1355,13 +1373,13 @@
       skyTopMat: skyTopMat, skyMidMat: skyMidMat, skyHorMat: skyHorMat,
       sunOrb: sunOrb, sunHalo: sunHalo, sunOrbMat: sunOrbMat, sunHaloMat: sunHaloMat,
       starGroup: starGroup, stars: beachStars,
-      deepSeaMat: deepSeaMat, midSeaMat: midSeaMat, shallowSeaMat: shallowSeaMat, sandMat: sandMat,
+      deepSeaMat: deepSeaMat, midSeaMat: midSeaMat, shallowSeaMat: shallowSeaMat, sandMat: sandMat, wetSandMat: wetSandMat,
       waves: beachWaves, shimmer: beachShimmer, boats: beachBoats, clouds: beachClouds, palms: beachPalms
     };
     g.add(beachScene);
 
     return {
-      group: g, floor: floor, backBaseboard: backBaseboard, balcony: balcony, beachScene: beachScene, roomItems: roomItems,
+      group: g, floor: floor, backBaseboard: backBaseboard, balcony: balcony, balconyDoor: balconyDoor, beachScene: beachScene, roomItems: roomItems,
       backWallMesh: backWallMesh, backWallExpGroup: backWallExpGroup, scaleMainWalls: scaleMainWalls,
       bedGroup: bed, deskGroup: desk, chairGroup: chair, shelf: shelf,
       walls: walls, boxes: boxes, tanks: tanks, petBeds: petBeds, quiltCover: quiltCover, win: win, frame: frame, lamp: lamp, stickyBoard: stickyBoard,
@@ -1478,7 +1496,7 @@
     }
     this.mode = 'free'; this.dim = 1; this.sess = null; this.want = ''; this.statusKey = '';
     this.feed = null; this.fx = null; this.dOpen = false; this.dTab = this.visit ? 'visit' : 'feed';
-    this.tk = null; this.near = null; this.isNearDesk = false; this.isNearBed = false; this.isNearWin = false; this.isNearSwitch = false;
+    this.tk = null; this.near = null; this.isNearDesk = false; this.isNearBed = false; this.isNearWin = false; this.isNearSwitch = false; this._onBalcony = false;
     this.winOpen = false; this.winOpenK = 0; this.winAnimT = 0; this._testHour = null; this.sleepCoverK = 0;
     var st0 = (!this.visit && root.PetUI && root.PetUI.state) ? root.PetUI.state() : null;
     this.roomLight = this.visit ? normalizeRoomLight(this.visit.roomLight) : loadRoomLight(st0);
@@ -1693,11 +1711,13 @@
       if (self.visit) root.PetSocial.openChat(self.visit.code, self.visit.name);
       else { var pr = self.primaryPeer(); if (pr) root.PetSocial.openChat(pr.code, pr.name); }
     });
+    this.balconyBtn = SH.mkBtn('去陽台', 'background:#1fa2b8;min-width:96px', function () { self.toggleBalcony(); });
+    if (this.balconyBtn.setAttribute) this.balconyBtn.setAttribute('data-balcony-btn', '1');
     this.tankBtn = SH.mkBtn('看魚缸', 'background:#2e8bb0;min-width:96px', function () { var t = self.nearestTank(); if (t) self.enterTank(t); });
     this.winBtn = SH.mkBtn('開窗', 'background:#2d9cdb;min-width:96px', function () { self.toggleWindow(); });
     this.lightBtn = SH.mkBtn('電燈', 'background:#e5a93c;min-width:96px', function () { self.openLightModal(); });
     this.backBtn = SH.mkBtn('返回', 'background:#6b6258;min-width:96px', function () { self.exitTank(); });
-    [this.tankBtn, this.winBtn, this.lightBtn, this.backBtn, this.greetBtn, this.byeBtn, this.chatBtn, this.notesBtn, this.statsBtn, this.sleepBtn, this.studyBtn, this.phoneBtn, this.examBtn, this.pauseBtn, this.endBtn].forEach(function (b) { self.side.appendChild(b); });
+    [this.balconyBtn, this.tankBtn, this.winBtn, this.lightBtn, this.backBtn, this.greetBtn, this.byeBtn, this.chatBtn, this.notesBtn, this.statsBtn, this.sleepBtn, this.studyBtn, this.phoneBtn, this.examBtn, this.pauseBtn, this.endBtn].forEach(function (b) { self.side.appendChild(b); });
     this.el.appendChild(this.side);
     this.viewBar = div('position:absolute;left:50%;transform:translateX(-50%);top:calc(max(10px,env(safe-area-inset-top)) + 108px);display:none;gap:6px;z-index:3;white-space:nowrap');
     this.viewBtns = {};
@@ -2153,6 +2173,67 @@
     var s = this.world.lightSwitch.position, fz = (this.world.walls && this.world.walls.front ? this.world.walls.front.position.z : 0), p = this.me.root.position;
     return Math.hypot(s.x - p.x, (s.z + fz) - p.z) <= SWITCH_NEAR;
   };
+  Room.prototype.onBalcony = function () {
+    return !!(this.isExpanded() && this.me && this.me.root && this.me.root.position.z < -EXP_HD + 0.15);
+  };
+  Room.prototype.goToBalcony = function () {
+    if (!this.isExpanded()) return false;
+    if (this.mode === 'desk' || this.mode === 'toDesk') {
+      this.toast('請先結束目前活動再前往陽台');
+      return false;
+    }
+    if (this.mode === 'tank') this.exitTank();
+    if (this.mode === 'sleep' || this.mode === 'toBed') this.wake();
+    this.toggleDrawer(false);
+    if (this.me && this.me.root) {
+      this.me.root.position.set(0, 0, -EXP_HD - 1.65);
+      this.me.root.rotation.y = Math.PI;
+    }
+    this.yaw = 0;
+    this.pitch = Math.min(this.pitch, 0.42);
+    this.fpPitch = 0;
+    var pi, idx = 0;
+    for (pi = 0; pi < this.pets.length; pi++) {
+      var pt = this.pets[pi];
+      if (pt && pt.kind === 'floor' && pt.rig && pt.rig.root && pt.rig.root.visible) {
+        var ox = (idx % 2 === 0 ? 1 : -1) * (0.9 + Math.floor(idx / 2) * 0.75);
+        pt.rig.root.position.set(Math.max(-4.5, Math.min(4.5, ox)), 0, -EXP_HD - 0.65);
+        idx++;
+      }
+    }
+    this.updateWindowVista();
+    this.updateWallCutaway();
+    this.applyRoomLight();
+    this.syncBtns();
+    if (this.pushRoomPresence) this.pushRoomPresence(true);
+    this.toast('來到戶外陽台，看看沙灘和大海吧！');
+    return true;
+  };
+  Room.prototype.returnFromBalcony = function () {
+    if (this.me && this.me.root) {
+      this.me.root.position.set(0, 0, -2.6);
+      this.me.root.rotation.y = 0;
+    }
+    this.yaw = 0;
+    var pi, idx = 0;
+    for (pi = 0; pi < this.pets.length; pi++) {
+      var pt = this.pets[pi];
+      if (pt && pt.kind === 'floor' && pt.rig && pt.rig.root && pt.rig.root.visible) {
+        var ox = (idx % 2 === 0 ? 1 : -1) * (0.95 + Math.floor(idx / 2) * 0.75);
+        pt.rig.root.position.set(Math.max(-4.5, Math.min(4.5, ox)), 0, -1.6);
+        idx++;
+      }
+    }
+    this.updateWallCutaway();
+    this.applyRoomLight();
+    this.syncBtns();
+    if (this.pushRoomPresence) this.pushRoomPresence(true);
+    this.toast('已回到室內房間');
+    return true;
+  };
+  Room.prototype.toggleBalcony = function () {
+    return this.onBalcony() ? this.returnFromBalcony() : this.goToBalcony();
+  };
   Room.prototype.syncBtns = function () {
     var m = this.mode, bed = m === 'toBed' || m === 'sleep', desk = m === 'desk', k = this.sess ? this.sess.kind : this.want;
     var tk = m === 'tank', v = !!this.visit;
@@ -2160,10 +2241,17 @@
     var nb = !v && (bed || (m === 'free' && this.nearBed()));
     var nw = m === 'free' && this.nearWindow();
     var ns = !v && m === 'free' && this.nearSwitch();
+    var onBalc = this.onBalcony();
+    this._onBalcony = onBalc;
     this.isNearDesk = !v && m === 'free' && this.nearDesk();
     this.isNearBed = !v && m === 'free' && this.nearBed();
     this.isNearWin = nw;
     this.isNearSwitch = ns;
+    if (this.balconyBtn) {
+      this.balconyBtn.style.display = (m === 'free' && this.isExpanded()) ? '' : 'none';
+      this.balconyBtn.textContent = onBalc ? '回房間' : '去陽台';
+      this.balconyBtn.style.background = onBalc ? '#c9833a' : '#1fa2b8';
+    }
     this.sleepBtn.textContent = bed ? '起床' : '睡覺';
     this.sleepBtn.style.display = (!v && (bed || (nb && this.isBtnShown('sleep')))) ? '' : 'none';
     this.studyBtn.style.display = (!v && !bed && !tk && (desk || m === 'toDesk' || (nd && this.isBtnShown('study')))) ? '' : 'none';
@@ -2318,17 +2406,20 @@
     var st = drawWindowVista(wu.canvas, hr, this.tt || 0);
     wu.sky = st;
     if (wu.texture) wu.texture.needsUpdate = true;
-    // 同步 3D 沙灘與海洋遠景的日夜天色、海色與太陽／月亮位置
+    // 同步 3D 沙灘與海洋遠景的日夜天色、海色、沙灘、雲浪與太陽／月亮位置
     var bu = this.world && this.world.beachScene && this.world.beachScene.userData;
     if (bu && st) {
       setHexColor(bu.skyTopMat, st.skyTop);
       setHexColor(bu.skyMidMat, st.skyBot);
-      setHexColor(bu.skyHorMat, st.phase === 'sunset' || st.phase === 'dawn' ? '#ffbe7a' : st.skyBot);
-      setHexColor(bu.deepSeaMat, st.seaTop);
-      setHexColor(bu.midSeaMat, st.seaBot);
+      setHexColor(bu.skyHorMat, st.skyHor || st.skyBot);
+      setHexColor(bu.deepSeaMat, st.seaTopCss || rgbHex(st.seaTop));
+      setHexColor(bu.midSeaMat, st.seaBotCss || rgbHex(st.seaBot));
+      if (bu.shallowSeaMat && st.shallowSeaCss) setHexColor(bu.shallowSeaMat, st.shallowSeaCss);
       if (bu.sandMat && st.sandCol) setHexColor(bu.sandMat, st.sandCol);
+      if (bu.wetSandMat && st.wetSandCol) setHexColor(bu.wetSandMat, st.wetSandCol);
       setHexColor(bu.sunOrbMat, st.sunCol);
       setHexColor(bu.sunHaloMat, st.sunCol);
+      if (bu.sunHaloMat) bu.sunHaloMat.opacity = Number((0.14 + st.brightness * 0.18).toFixed(2));
       var sxPos = ((typeof st.sunX === 'number' ? st.sunX : 0.65) - 0.5) * 90;
       var syPos = 8 + (1 - (typeof st.sunY === 'number' ? st.sunY : 0.28)) * 28;
       if (bu.sunOrb) bu.sunOrb.position.set(sxPos, syPos, -104);
@@ -2340,11 +2431,23 @@
           bu.shimmer[si].mesh.position.x = sxPos * (0.28 + si * 0.06);
         }
       }
+      if (bu.clouds) {
+        for (var ci = 0; ci < bu.clouds.length; ci++) {
+          setHexColor(bu.clouds[ci].mat, st.cloudCol);
+          bu.clouds[ci].mat.opacity = st.cloudOp;
+        }
+      }
+      if (bu.waves) {
+        for (var wi = 0; wi < bu.waves.length; wi++) {
+          setHexColor(bu.waves[wi].mat, st.waveCol);
+        }
+      }
       if (this.isExpanded() && this.scene && this.scene.background) {
         if (this.scene.background.set) this.scene.background.set(st.skyBot);
         else this.scene.background = new T.Color(st.skyBot);
       }
     }
+    if (this.onBalcony()) this.applyRoomLight();
     return st;
   };
   Room.prototype.toggleWindow = function () {
@@ -2432,18 +2535,26 @@
         for (var lOff = 0; lOff < pr.userData.lights.length; lOff++) pr.userData.lights[lOff].intensity = 0;
       }
     }
+    var sky = this.world && this.world.win && this.world.win.userData && this.world.win.userData.sky;
     if (this.scene && this.scene.background && typeof this.scene.background.set === 'function') {
-      this.scene.background.set(shadeHex((this.decor || DEFAULT_DECOR).wallColor, 0.96));
+      if (this.isExpanded() && sky && sky.skyBot) this.scene.background.set(sky.skyBot);
+      else this.scene.background.set(shadeHex((this.decor || DEFAULT_DECOR).wallColor, 0.96));
     }
     var rgb = tempToRgb(L.warmth);
     var mult = L.on ? L.brightness : 0.14;
+    var lightRgb = rgb;
+    var lightMult = mult;
+    if (this.onBalcony() && sky) {
+      lightMult = 0.22 + (typeof sky.brightness === 'number' ? sky.brightness : 1) * 0.96;
+      if (sky.outLightRgb) lightRgb = sky.outLightRgb;
+    }
     if (this.hemi) {
-      this.hemi.intensity = 1.15 * this.dim * mult;
-      setObjColor(this.hemi, rgb);
+      this.hemi.intensity = 1.15 * this.dim * lightMult;
+      setObjColor(this.hemi, lightRgb);
     }
     if (this.sun) {
-      this.sun.intensity = 1.3 * this.dim * mult;
-      setObjColor(this.sun, rgb);
+      this.sun.intensity = 1.3 * this.dim * lightMult;
+      setObjColor(this.sun, lightRgb);
     }
     var swu = this.world && this.world.lightSwitch && this.world.lightSwitch.userData;
     if (swu && swu.ledMat) {
@@ -2778,6 +2889,8 @@
         self.updCoins();
         self.applyRoomDecor();
         self.updateWallCutaway();
+        self.updateWindowVista();
+        self.syncBtns();
       }
       syncSwatches();
     });
@@ -3753,8 +3866,11 @@
     var nb = !this.visit && this.mode === 'free' ? this.nearBed() : false;
     var nw = this.mode === 'free' ? this.nearWindow() : false;
     var ns = !this.visit && this.mode === 'free' ? this.nearSwitch() : false;
-    if (nt !== this.near || nd !== this.isNearDesk || nb !== this.isNearBed || nw !== this.isNearWin || ns !== this.isNearSwitch) {
-      this.near = nt; this.isNearDesk = nd; this.isNearBed = nb; this.isNearWin = nw; this.isNearSwitch = ns; this.syncBtns();
+    var ob = this.onBalcony();
+    if (nt !== this.near || nd !== this.isNearDesk || nb !== this.isNearBed || nw !== this.isNearWin || ns !== this.isNearSwitch || ob !== this._onBalcony) {
+      var balcChanged = ob !== this._onBalcony;
+      this.near = nt; this.isNearDesk = nd; this.isNearBed = nb; this.isNearWin = nw; this.isNearSwitch = ns; this._onBalcony = ob; this.syncBtns();
+      if (balcChanged) { this.updateWallCutaway(); this.applyRoomLight(); }
     }
     if (this.mode === 'tank' && this.tk) {
       var tp0 = this.visit ? null : root.PetCore.findPet(this.S(), this.tk.t.pet.id);
@@ -4239,17 +4355,21 @@
   Room.prototype.updateWallCutaway = function () {
     var w = this.world && this.world.walls;
     if (!w || !this.camPos) return;
+    var bDoor = this.world && this.world.balconyDoor;
     if (this.firstPerson && this.mode !== 'tank') {
       if (w.front) w.front.visible = true;
       if (w.back) w.back.visible = true;
       if (w.left) w.left.visible = true;
       if (w.right) w.right.visible = true;
+      if (bDoor) bDoor.visible = true;
       return;
     }
     var B = this.roomBounds();
     var p = this.camPos, m = 0.72;
+    var onBalc = this.onBalcony();
     if (w.front) w.front.visible = p.z < B.hd - m;
-    if (w.back) w.back.visible = p.z > -B.hd + m;
+    if (w.back) w.back.visible = !onBalc && (p.z > -B.hd + m);
+    if (bDoor) bDoor.visible = !onBalc;
     if (w.left) w.left.visible = p.x > -B.hw + m;
     if (w.right) w.right.visible = p.x < B.hw - m;
   };
