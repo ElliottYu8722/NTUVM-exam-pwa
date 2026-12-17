@@ -1537,9 +1537,26 @@
     return bar;
   }
 
+  var lastLoadedUid = null;
+  function curAuthUid() {
+    try { return (root.PetAuth && typeof root.PetAuth.uid === 'function') ? String(root.PetAuth.uid() || '') : ''; }
+    catch (e) { return ''; }
+  }
   function reloadForAccount() {
+    var u = curAuthUid();
+    if (lastLoadedUid !== null && u === lastLoadedUid) return;
+    var prevS = S;
     var loaded = ST.load();
-    S = C.migrate(loaded || C.newState());
+    var nextS = C.migrate(loaded || C.newState());
+    // 若登入剛完成時，記憶體中已有同一飼主且更新時間較新的未切換進度，保留較新那份避免退回舊進度
+    if (prevS && prevS.owner && nextS && nextS.owner &&
+        prevS.owner.friendCode && prevS.owner.friendCode === nextS.owner.friendCode &&
+        Math.max(prevS.updatedTs || 0, prevS.lastTs || 0) > Math.max(nextS.updatedTs || 0, nextS.lastTs || 0)) {
+      nextS = prevS;
+      loaded = prevS;
+    }
+    S = nextS;
+    lastLoadedUid = u;
     if (ST.guard) ST.guard(S);
     selId = null; adoptOpen = false; adoptPick = null; shopPrev = null; restoring = false;
     C.tick(S, now());
@@ -1553,6 +1570,7 @@
     if (isOpen()) render();
   }
   function init() {
+    lastLoadedUid = curAuthUid();
     S = C.migrate(ST.load() || C.newState());
     if (ST.guard) ST.guard(S);
     css(); build(); C.tick(S, now());

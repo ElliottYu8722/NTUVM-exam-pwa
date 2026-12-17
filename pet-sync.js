@@ -3,8 +3,32 @@
   'use strict';
   var COL = 'petSave', UID_COL = 'petUserSaves', MKEY = 'vetpet_sync', UID_MKEY = 'vetpet_uid_sync', DKEY = 'vetpet_dev', BAK = 'vetpet_v1_pre_sync';
   var VOL = ['happy', 'happyTs'];
-  var busy = false, applying = false, pendingSync = false, pushT = 0, maxPushT = 0, retryT = 0, stMsg = '', lastOk = 0, chooser = null, modal = null;
+  var busy = false, busySince = 0, applying = false, pendingSync = false, pushT = 0, maxPushT = 0, retryT = 0, stMsg = '', lastOk = 0, chooser = null, modal = null;
   var memMeta = null, memUidMeta = {}, laterSkip = { ts: 0, until: 0 };
+  var SYNC_TIMEOUT_MS = 12000;
+  function withTimeout(p, ms) {
+    return new Promise(function (resolve, reject) {
+      var done = false, armed = false;
+      var t = setTimeout(function () {
+        if (done || !armed) return; done = true;
+        reject(new Error('sync-timeout'));
+      }, ms || SYNC_TIMEOUT_MS);
+      armed = true;
+      Promise.resolve(p).then(function (v) {
+        if (done) return; done = true; clearTimeout(t); resolve(v);
+      }, function (e) {
+        if (done) return; done = true; clearTimeout(t); reject(e);
+      });
+    });
+  }
+  function isBusy() {
+    if (!busy) return false;
+    if (busySince && Date.now() - busySince > SYNC_TIMEOUT_MS + 3000) {
+      busy = false; busySince = 0;
+      return false;
+    }
+    return true;
+  }
 
   function db() { return root.db && typeof root.db.collection === 'function' ? root.db : null; }
   function UI() { return root.PetUI; }
@@ -16,6 +40,11 @@
   function uidMetaKey(u) { return UID_MKEY + '_' + u; }
   function uidMeta() { var u = authUid(); if (!u) return null; var m = jget(uidMetaKey(u)); if (m && m.uid === u) { memUidMeta[u] = m; return m; } if (memUidMeta[u] && memUidMeta[u].uid === u) return memUidMeta[u]; var leg = jget(UID_MKEY); return (leg && leg.uid === u) ? leg : null; }
   function setUidMeta(m) { var u = (m && m.uid) || authUid(); if (!u) return; if (m) memUidMeta[u] = m; else delete memUidMeta[u]; try { if (m) localStorage.setItem(uidMetaKey(u), JSON.stringify(m)); else localStorage.removeItem(uidMetaKey(u)); } catch (e) {} }
+  var DIRTY_KEY = 'vetpet_dirty';
+  function dirtyKey(u) { return u ? (DIRTY_KEY + '_' + u) : (DIRTY_KEY + '_code'); }
+  function getDirtyTs(u) { try { return Number(localStorage.getItem(dirtyKey(u)) || 0) || 0; } catch (e) { return 0; } }
+  function markDirty(u) { try { localStorage.setItem(dirtyKey(u), String(Date.now())); } catch (e) {} }
+  function clearDirty(u) { try { localStorage.removeItem(dirtyKey(u)); } catch (e) {} }
   function dev() {
     var d = null; try { d = localStorage.getItem(DKEY); } catch (e) {}
     if (!d) { d = Math.random().toString(36).slice(2, 10) + Date.now().toString(36); try { localStorage.setItem(DKEY, d); } catch (e) {} }
@@ -108,7 +137,7 @@
     var c = JSON.parse(JSON.stringify(s));
     if (root.PetCore && root.PetCore.migrate) c = root.PetCore.migrate(c);
     c = hydrateRoomFields(c);
-    delete c.lastTs; delete c.createdTs; delete c.syncTs;
+    delete c.lastTs; delete c.updatedTs; delete c.createdTs; delete c.syncTs;
     (c.pets || []).forEach(function (p) { VOL.forEach(function (k) { delete p[k]; }); });
     return hashStr(stableStringify(c));
   }
@@ -131,20 +160,29 @@
   function fmt(ts) { if (!ts) return '-'; var d = new Date(ts), p = function (n) { return (n < 10 ? '0' : '') + n; }; return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()); }
 
   function doPush(code) {
-    var s = hydrateRoomFields(S()), ts = Date.now(), payload = JSON.stringify(s);
+    var s = hydrateRoomFields(S());
+    if (!s || !s.owner) return Promise.resolve(false);
+    var ts = Date.now(), pushedSig = sig(s), payload = JSON.stringify(s);
     if (payload.length > 850000) { stMsg = '存檔太大，無法上傳'; return Promise.resolve(false); }
-    return ref(code).set({ v: 1, ts: ts, payload: payload, dev: dev() }).then(function () {
-      setMeta({ code: code, baseTs: ts, lastSig: sig(s) }); lastOk = ts; stMsg = ''; return true;
+    return withTimeout(ref(code).set({ v: 1, ts: ts, payload: payload, dev: dev() })).then(function () {
+      setMeta({ code: code, baseTs: ts, lastSig: pushedSig }); lastOk = ts; stMsg = '';
+      var cur = S();
+      if (cur && sig(cur) !== pushedSig) { markDirty(''); pendingSync = true; }
+      else clearDirty('');
+      return true;
     });
   }
   function doPushUid(u, quietToast) {
     var s = hydrateRoomFields(S());
     if (!s || !s.owner) return Promise.resolve(false);
-    var ts = Date.now(), payload = JSON.stringify(s);
+    var ts = Date.now(), pushedSig = sig(s), payload = JSON.stringify(s);
     if (payload.length > 850000) { stMsg = '存檔太大，無法上傳'; return Promise.resolve(false); }
-    return uidRef(u).set({ v: 1, ts: ts, payload: payload, dev: dev(), friendCode: s.owner.friendCode || '' }).then(function () {
-      setUidMeta({ uid: u, baseTs: ts, lastSig: sig(s) }); lastOk = ts; stMsg = '';
+    return withTimeout(uidRef(u).set({ v: 1, ts: ts, payload: payload, dev: dev(), friendCode: s.owner.friendCode || '' })).then(function () {
+      setUidMeta({ uid: u, baseTs: ts, lastSig: pushedSig }); lastOk = ts; stMsg = '';
       if (quietToast) toast(quietToast);
+      var cur = S();
+      if (cur && sig(cur) !== pushedSig) { markDirty(u); pendingSync = true; }
+      else clearDirty(u);
       return true;
     });
   }
@@ -167,8 +205,8 @@
         if (curRoom && curRoom.refreshFromState) { try { curRoom.refreshFromState(); } catch (e) {} }
       }
       var curSig = sig(s);
-      if (asUid) setUidMeta({ uid: asUid, baseTs: v.ts || 0, lastSig: curSig });
-      else if (code) setMeta({ code: code, baseTs: v.ts || 0, lastSig: curSig });
+      if (asUid) { setUidMeta({ uid: asUid, baseTs: v.ts || 0, lastSig: curSig }); clearDirty(asUid); }
+      else if (code) { setMeta({ code: code, baseTs: v.ts || 0, lastSig: curSig }); clearDirty(''); }
       laterSkip = { ts: 0, until: 0 };
     } finally {
       applying = false;
@@ -197,7 +235,7 @@
     });
   }
   function finishBusy(r) {
-    busy = false;
+    busy = false; busySince = 0;
     if (pendingSync) {
       pendingSync = false;
       setTimeout(check, 50);
@@ -211,11 +249,13 @@
   function checkUid() {
     var d = db(), u = authUid(), s = S();
     if (!d || !u || !s) return Promise.resolve(false);
-    if (busy) { pendingSync = true; return Promise.resolve(false); }
-    busy = true;
+    if (isBusy()) { pendingSync = true; return Promise.resolve(false); }
+    busy = true; busySince = Date.now();
     clearTimeout(pushT); clearTimeout(maxPushT); maxPushT = 0;
     var m = uidMeta();
-    return uidRef(u).get().then(function (snap) {
+    var startSig = s.owner ? sig(s) : '';
+    var startUpdTs = Math.max(s.updatedTs || 0, s.lastTs || 0);
+    return withTimeout(uidRef(u).get()).then(function (snap) {
       if (authUid() !== u) return false;
       s = S();
       if (!s) return false;
@@ -241,23 +281,36 @@
         return doPushUid(u, m ? '' : '已將原有寵物進度自動備份到帳號雲端');
       }
       var v = snap.data();
+      // 避免刷新頁面後 PetUI 尚未重載帳號存檔時誤判 !s.owner 而覆蓋本機進度
+      if (!s.owner && root.PetStore && typeof root.PetStore.loadForUid === 'function') {
+        var savedU = root.PetStore.loadForUid(u);
+        if (savedU && savedU.owner && UI() && typeof UI().reload === 'function') {
+          UI().reload();
+          s = S();
+        }
+      }
       if (!s.owner) {
         return applyCloud(v, '', '已從帳號雲端載入你的寵物進度', u);
       }
       var localSig = sig(s);
       var remoteSig = cloudSig(v);
+      var localDirtyTs = getDirtyTs(u);
+      var localTs = Math.max(s.updatedTs || 0, s.lastTs || 0, localDirtyTs);
+      var mutatedDuringGet = !!(startSig && (localSig !== startSig || localTs > startUpdTs));
       if (remoteSig && localSig === remoteSig) {
         setUidMeta({ uid: u, baseTs: v.ts || 0, lastSig: localSig });
+        clearDirty(u);
         lastOk = Date.now(); stMsg = '';
         return false;
       }
       if (!m) {
         var sameFc = false;
         try { var cs = JSON.parse(v.payload); sameFc = !!(cs && cs.owner && cs.owner.friendCode === s.owner.friendCode); } catch (e) {}
-        if (sameFc && (v.ts || 0) >= (s.lastTs || 0)) return applyCloud(v, '', '已同步最新雲端進度', u);
+        if (sameFc && (mutatedDuringGet || localDirtyTs > 0 || localTs > (v.ts || 0) + 2000)) return doPushUid(u);
+        if (sameFc && (v.ts || 0) > localTs + 2000) return applyCloud(v, '', '已同步最新雲端進度', u);
         return askConflict(v, '', u);
       }
-      var dirty = localSig !== m.lastSig;
+      var dirty = mutatedDuringGet || (localDirtyTs > 0) || (localSig !== m.lastSig);
       if ((v.ts || 0) > (m.baseTs || 0) && v.dev !== dev()) {
         if (!dirty) return applyCloud(v, '', '已同步最新進度', u);
         return askConflict(v, '', u);
@@ -270,18 +323,22 @@
     if (authUid()) return checkUid();
     var d = db(), m = meta(), s = S();
     if (!d || !m || !s || !s.owner) return Promise.resolve(false);
-    if (busy) { pendingSync = true; return Promise.resolve(false); }
-    busy = true;
+    if (isBusy()) { pendingSync = true; return Promise.resolve(false); }
+    busy = true; busySince = Date.now();
     clearTimeout(pushT); clearTimeout(maxPushT); maxPushT = 0;
-    return ref(m.code).get().then(function (snap) {
+    var startSig = sig(s);
+    var startUpdTs = Math.max(s.updatedTs || 0, s.lastTs || 0);
+    return withTimeout(ref(m.code).get()).then(function (snap) {
       if (!snap.exists) return doPush(m.code);
       var v = snap.data(), localSig = sig(s), remoteSig = cloudSig(v);
+      var localTs = Math.max(s.updatedTs || 0, s.lastTs || 0);
+      var mutatedDuringGet = (localSig !== startSig || localTs > startUpdTs);
       if (remoteSig && localSig === remoteSig) {
         setMeta({ code: m.code, baseTs: v.ts || 0, lastSig: localSig });
         lastOk = Date.now(); stMsg = '';
         return false;
       }
-      var dirty = localSig !== m.lastSig;
+      var dirty = mutatedDuringGet || (localSig !== m.lastSig);
       if ((v.ts || 0) > (m.baseTs || 0) && v.dev !== dev()) {
         if (!dirty) return applyCloud(v, m.code, '已同步最新進度');
         return askConflict(v, m.code);
@@ -334,9 +391,9 @@
   function schedule() {
     if (applying || (!authUid() && !meta())) return;
     clearTimeout(pushT);
-    pushT = setTimeout(function () { clearTimeout(maxPushT); maxPushT = 0; check(); }, 1200);
+    pushT = setTimeout(function () { clearTimeout(maxPushT); maxPushT = 0; check(); }, 500);
     if (!maxPushT) {
-      maxPushT = setTimeout(function () { clearTimeout(pushT); maxPushT = 0; check(); }, 4000);
+      maxPushT = setTimeout(function () { clearTimeout(pushT); maxPushT = 0; check(); }, 2000);
     }
   }
   function flushNow() {
@@ -346,15 +403,15 @@
     clearTimeout(pushT); clearTimeout(maxPushT); maxPushT = 0;
     if (u) {
       var um = uidMeta();
-      if (um && sig(s) !== um.lastSig && !busy) {
-        busy = true;
+      if ((!um || sig(s) !== um.lastSig) && !isBusy()) {
+        busy = true; busySince = Date.now();
         return doPushUid(u).catch(function (e) { stMsg = errText(e); return false; }).then(finishBusy);
       }
       return checkUid();
     }
     var m = meta();
-    if (m && sig(s) !== m.lastSig && !busy) {
-      busy = true;
+    if (m && sig(s) !== m.lastSig && !isBusy()) {
+      busy = true; busySince = Date.now();
       return doPush(m.code).catch(function (e) { stMsg = errText(e); return false; }).then(finishBusy);
     }
     return check();
@@ -448,7 +505,16 @@
     var ST = root.PetStore;
     if (ST && ST.save && !ST.save.__sync) {
       var orig = ST.save;
-      ST.save = function (s) { var r = orig.apply(this, arguments); schedule(); return r; };
+      ST.save = function (s) {
+        var r = orig.apply(this, arguments);
+        if (!applying && s && s.owner) {
+          var u = authUid();
+          if (u) markDirty(u);
+          else if (meta()) markDirty('');
+        }
+        schedule();
+        return r;
+      };
       ST.save.__sync = 1;
     }
     root.addEventListener('petui:render', function () { setTimeout(ensureBtn, 0); });
@@ -459,6 +525,7 @@
     setInterval(function () { if (!document.hidden) check(); }, 120000);
     document.addEventListener('visibilitychange', function () { if (document.hidden) flushNow(); else check(); });
     root.addEventListener('pagehide', function () { flushNow(); });
+    root.addEventListener('beforeunload', function () { flushNow(); });
   }
   root.PetSync = { status: status, enable: enable, link: link, disable: disable, check: check, flush: flushNow, open: openModal, _sig: sig, _setChooser: function (f) { chooser = f; } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();

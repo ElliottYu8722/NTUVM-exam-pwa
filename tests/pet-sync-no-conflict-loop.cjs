@@ -138,7 +138,7 @@ function testPetStoreQuotaRecovery() {
     pets: [{ id: 'p1', breedId: 'ash', name: '美短' }]
   };
   const localDifferent = {
-    v: 1, coins: 120, lastTs: Date.now() + 5000,
+    v: 1, coins: 120, lastTs: 2000, updatedTs: 2000,
     owner: { name: '小明', friendCode: 'AAAA1111', recoveryCode: 'ABCD-1234-EFGH' },
     pets: [{ id: 'p1', breedId: 'ash', name: '美短' }]
   };
@@ -153,9 +153,9 @@ function testPetStoreQuotaRecovery() {
   env1.win.PetSync._setChooser(() => { conflictCalls1++; return 'cloud'; });
   env1.resetScheduled();
   await env1.win.PetSync.check();
-  assert.strictEqual(conflictCalls1, 1, 'First check with different cloud/local should ask once');
+  assert.strictEqual(conflictCalls1, 1, 'First check with different cloud/local at similar ts should ask once');
   assert.strictEqual(env1.state.coins, 350, 'Must apply cloud state');
-  assert.strictEqual(env1.getScheduledDelays().filter((d) => d === 1200 || d === 4000).length, 0, 'applyCloud must NOT schedule a follow-up sync check');
+  assert.strictEqual(env1.getScheduledDelays().filter((d) => d === 500 || d === 2000).length, 0, 'applyCloud must NOT schedule a follow-up sync check');
 
   // Subsequent checks MUST NOT pop up conflict again even though localStorage.setItem threw!
   await env1.win.PetSync.check();
@@ -184,7 +184,7 @@ function testPetStoreQuotaRecovery() {
   env2.state.roomExpanded = true;
   env2.win.PetStore.save(env2.state);
   const delays = env2.getScheduledDelays();
-  assert(delays.includes(1200) && delays.includes(4000), 'Saving must schedule fast 1200ms debounce AND 4000ms max-wait cap');
+  assert(delays.includes(500) && delays.includes(2000), 'Saving must schedule fast 500ms debounce AND 2000ms max-wait cap');
 
   // Simulate user swiping away PWA immediately before timers fire
   env2.document.hidden = true;
@@ -208,7 +208,64 @@ function testPetStoreQuotaRecovery() {
   await env3.win.PetSync.check();
   assert.strictEqual(conflictCalls3, 1, 'Choosing later must suppress repeat popups for the same cloud timestamp');
 
-  console.log('PASS: pet-sync no-conflict-loop, fast upload, swipe-away flush, quota recovery & later cooldown tests passed');
+  // Case 5: User plays locally WITHOUT clicking sync, then refreshes page (even if sync meta is missing!) -> MUST push local UP to cloud, NEVER roll back to old cloud!
+  const localNewerNoMeta = {
+    v: 1, coins: 777, lastTs: Date.now(), updatedTs: Date.now(),
+    owner: { name: '小明', friendCode: 'AAAA1111', recoveryCode: 'ABCD-1234-EFGH' },
+    pets: [{ id: 'p1', breedId: 'ash', name: '美短' }]
+  };
+  const env5 = makeEnv({
+    failMetaWrite: false,
+    cloudDoc: { v: 1, ts: 2000, dev: 'dev_other', payload: JSON.stringify(cloudState) },
+    localState: localNewerNoMeta
+  });
+  env5.lsData['vetpet_dirty_uid_test_1'] = String(Date.now());
+  let conflictCalls5 = 0;
+  env5.win.PetSync._setChooser(() => { conflictCalls5++; return 'cloud'; });
+  await env5.win.PetSync.check();
+  assert.strictEqual(conflictCalls5, 0, 'Newer/dirty local progress for same owner must push without rolling back');
+  assert.strictEqual(env5.state.coins, 777, 'Local coins must NOT be rolled back to older cloud on page refresh');
+  assert.strictEqual(JSON.parse(env5.getCloud().payload).coins, 777, 'Cloud must be updated with newer local progress');
+  assert.strictEqual(env5.lsData['vetpet_dirty_uid_test_1'], undefined, 'Dirty flag must clear after successful push');
+
+  // Case 6: In-flight mutation during doPushUid MUST NOT mark un-uploaded changes as synced!
+  let resolveSet = null;
+  const env6State = {
+    v: 1, coins: 200, lastTs: 5000, updatedTs: 5000,
+    owner: { name: '小華', friendCode: 'BBBB2222', recoveryCode: 'WXYZ-1234-EFGH' },
+    pets: [{ id: 'p1', breedId: 'ash', name: '美短' }]
+  };
+  const env6 = makeEnv({
+    failMetaWrite: false,
+    cloudDoc: { v: 1, ts: 1000, dev: 'dev_local', payload: JSON.stringify({ ...env6State, coins: 100 }) },
+    localState: env6State
+  });
+  env6.lsData['vetpet_uid_sync_uid_test_1'] = JSON.stringify({ uid: 'uid_test_1', baseTs: 1000, lastSig: 'old_sig' });
+  let setCalls6 = 0;
+  let lastCloud6 = null;
+  env6.win.db = {
+    collection: () => ({
+      doc: () => ({
+        get: () => Promise.resolve({ exists: true, data: () => lastCloud6 || { v: 1, ts: 1000, dev: 'dev_local', payload: JSON.stringify({ ...env6State, coins: 100 }) } }),
+        set: (v) => {
+          setCalls6++;
+          lastCloud6 = JSON.parse(JSON.stringify(v));
+          if (setCalls6 === 1) return new Promise((r) => { resolveSet = r; });
+          return Promise.resolve();
+        }
+      })
+    })
+  };
+  const pushP6 = env6.win.PetSync.flush();
+  env6.state.coins = 320;
+  resolveSet();
+  await pushP6;
+  const meta6 = JSON.parse(env6.lsData['vetpet_uid_sync_uid_test_1']);
+  assert.notStrictEqual(meta6.lastSig, env6.win.PetSync._sig(env6.state), 'lastSig MUST record pre-push sig, NOT the un-uploaded mutated state');
+  await env6.win.PetSync.check();
+  assert.strictEqual(JSON.parse(lastCloud6.payload).coins, 320, 'Follow-up check MUST upload the in-flight mutation to cloud');
+
+  console.log('PASS: pet-sync no-conflict-loop, fast upload, swipe-away flush, quota recovery, no-rollback & in-flight mutation tests passed');
   process.exit(0);
 })().catch((e) => {
   console.error('FAIL: pet-sync-no-conflict-loop.cjs', e);

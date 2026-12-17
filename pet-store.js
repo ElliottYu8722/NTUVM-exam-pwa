@@ -6,8 +6,9 @@
   var KEY_SIG = 'vetpet_sig';
   var BOUND_UID_KEY = 'vetpet_v1_bound_uid';
   var ADMIN_EMAIL = 'gene22.tw@gmail.com';
-  var TRUSTED_SCRIPT_RE = /pet-(?:core|ui|store|sync|room|battle|discuss|play|social)\.js/i;
+  var TRUSTED_SCRIPT_RE = /(?:pet-(?:core|ui|store|sync|room|battle|discuss|play|social|lobby|leaderboard|campus|auth)|app)\.js/i;
   var UNTRUSTED_FRAME_RE = /(?:^|[@(\s])(?:<anonymous>:\d+|VM\d+:\d+|debugger eval code|eval code)(?:$|[:)\s])/i;
+  var NATIVE_FRAME_RE = /\[native code\]/i;
   var BARE_GLOBAL_RE = /^\s*global code@?\s*$/i;
 
   function currentUid() {
@@ -55,6 +56,7 @@
       var line = lines[i];
       if (i === 0 && /^Error\b/i.test(line)) continue;
       if (/pet-store\.js/i.test(line) && !callerLines.length) continue;
+      if (NATIVE_FRAME_RE.test(line) && !callerLines.length) continue;
       callerLines.push(line);
     }
     if (!callerLines.length) return false;
@@ -133,6 +135,11 @@
   }
   function save(s) {
     try {
+      if (s && typeof s === 'object') {
+        var nowTs = Date.now();
+        s.updatedTs = nowTs;
+        if (!s.lastTs || nowTs > s.lastTs) s.lastTs = nowTs;
+      }
       var k = keysFor(currentUid());
       var raw = JSON.stringify(s);
       var prev = null;
