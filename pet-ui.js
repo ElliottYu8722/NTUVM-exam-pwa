@@ -897,6 +897,27 @@
   }
   function renderOwner() {
     var o = S.owner, lv = o.level, max = C.CFG.maxLevel;
+    if (root.PetAuth && root.PetAuth.available && root.PetAuth.available()) {
+      var signed = root.PetAuth.isSignedIn();
+      var em = root.PetAuth.email();
+      body.appendChild(h('div', { class: 'sec', text: '雲端帳號' }));
+      body.appendChild(h('div', { class: 'card' }, [
+        h('div', { class: 'row' }, [
+          h('div', { style: 'flex:1;min-width:0' }, [
+            h('b', { text: signed ? (em || '已登入') : '尚未登入（離線模式）', style: 'display:block;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap' }),
+            h('span', { class: 'muted', text: signed ? '已啟用帳號保護與自動雲端同步' : '連線後登入可自動備份與同步進度' })
+          ]),
+          signed
+            ? h('button', { class: 'btn ghost', style: 'color:#c0392b;flex:none', text: '登出', onclick: function () {
+                ask('登出帳號？', '登出後本機資料不會刪除，但會暫停雲端同步與線上社交，下次進入寵物系統需重新登入。', '登出', true).then(function (ok) {
+                  if (!ok) return;
+                  root.PetAuth.signOut().then(function () { toast('已登出'); close(); });
+                });
+              } })
+            : h('button', { class: 'btn', style: 'flex:none', text: '登入', onclick: function () { root.PetAuth.openModal({ onSuccess: function () { render(); } }); } })
+        ])
+      ]));
+    }
     var up = lv < max
       ? h('button', { class: 'btn block', style: 'margin-top:14px', onclick: function () { act(C.upgrade(S)); } }, ['升到等級 ' + (lv + 1), h('small', { text: C.CFG.levelCosts[lv - 1] + ' 金幣・可多養 1 隻' })])
       : h('div', { class: 'muted', style: 'margin-top:12px', text: '已達最高等級' });
@@ -1242,6 +1263,10 @@
   }
   function open() {
     if (!panel) return;
+    if (root.PetAuth && root.PetAuth.available && root.PetAuth.available() && !root.PetAuth.isSignedIn() && (typeof navigator === 'undefined' || navigator.onLine !== false)) {
+      root.PetAuth.requireAuth(function () { open(); });
+      return;
+    }
     closeEntry();
     lobbySec = '';
     C.tick(S, now()); ST.save(S);

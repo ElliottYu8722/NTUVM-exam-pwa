@@ -6,6 +6,7 @@
   function db() { return root.db && typeof root.db.collection === 'function' ? root.db : null; }
   function S() { return root.PetUI && root.PetUI.state && root.PetUI.state(); }
   function me() { var s = S(); return s && s.owner ? s.owner : null; }
+  function myUid() { return (root.PetAuth && typeof root.PetAuth.uid === 'function') ? root.PetAuth.uid() : ''; }
   function toast(t) { if (root.PetUI) root.PetUI.toast(t); }
   function fail(e) {
     var code = e && (e.code || e.name || '');
@@ -53,6 +54,8 @@
     if (rl && !Object.keys(rl).length) rl = null;
     var goldTitle = (root.PetLeaderboard && root.PetLeaderboard.getActiveTitle) ? root.PetLeaderboard.getActiveTitle() : '';
     var doc = { name: o.name, look: o.look || null, pet: petSummary(p), pets: pets, roomPhoto: rp, roomDecor: rd || null, roomLight: rl || null, goldTitle: goldTitle, ts: Date.now() };
+    var u = myUid();
+    if (u) doc.ownerUid = u;
     if (extra) for (var k in extra) doc[k] = extra[k];
     return d.collection('petUsers').doc(o.friendCode).set(doc, { merge: true }).then(function () { if (st !== 'ok') { st = 'ok'; rer(); } return true; }, function (e) { fail(e); return false; });
   }
@@ -98,7 +101,11 @@
   }
   function sendFriendDoc(code, kind) {
     var d = db(), o = me(); if (!d || !o) return Promise.reject(new Error('off'));
-    return d.collection('petFriend').doc(code + '_' + o.friendCode).set({ to: code, from: o.friendCode, name: o.name, kind: kind, ts: Date.now() });
+    var payload = { to: code, from: o.friendCode, name: o.name, kind: kind, ts: Date.now() };
+    var u = myUid();
+    if (u) payload.fromUid = u;
+    if (profiles[code] && profiles[code].ownerUid) payload.toUid = profiles[code].ownerUid;
+    return d.collection('petFriend').doc(code + '_' + o.friendCode).set(payload);
   }
   function addFriend(code, name) {
     var d = db(), o = me(); if (!o) return Promise.resolve({ ok: false, msg: '請先建立飼主' });
@@ -147,8 +154,10 @@
     var d = db(), o = me();
     if (!o) { st = d ? 'wait' : 'off'; return; }
     if (!d) { st = 'off'; return; }
-    if (started === o.friendCode) return;
-    stop(); started = o.friendCode; loadThreads();
+    if (root.PetAuth && root.PetAuth.available && root.PetAuth.available() && !myUid()) { st = 'wait'; return; }
+    var startKey = o.friendCode + ':' + myUid();
+    if (started === startKey) return;
+    stop(); started = startKey; loadThreads();
     publish();
     unsub.push(d.collection('petFriend').where('to', '==', o.friendCode).onSnapshot(function (qs) {
       qs.forEach(function (doc) {
@@ -168,7 +177,11 @@
         doc.ref.delete().catch(function () {});
       });
     }, fail));
-    unsub.push(d.collection('petThread').where('members', 'array-contains', o.friendCode).onSnapshot(function (qs) {
+    var u = myUid();
+    var thQuery = u
+      ? d.collection('petThread').where('memberUids', 'array-contains', u)
+      : d.collection('petThread').where('members', 'array-contains', o.friendCode);
+    unsub.push(thQuery.onSnapshot(function (qs) {
       var fresh = false;
       qs.docChanges().forEach(function (ch) {
         var v = ch.doc.data(), other = (v.members || []).filter(function (c) { return c !== o.friendCode; })[0];
@@ -308,25 +321,59 @@
     };
     chatEl._syncViewport = syncViewport;
     var empty = el('div', 'em', d ? '載入中…' : '目前離線，無法聊天'); ms.appendChild(empty);
-    function send(t) {
-      t = clean(t, 200); if (!t || !d) return;
-      inp.value = '';
-      var now = Date.now(), names = {}; names[o.friendCode] = o.name; names[code] = clean(name, 20);
-      d.collection('petMsg').add({ pair: pair, from: o.friendCode, name: o.name, text: t, ts: now }).catch(function (e) { fail(e); toast('送出失敗'); });
-      d.collection('petThread').doc(pair).set({ members: [o.friendCode, code], names: names, last: t, from: o.friendCode, ts: now }, { merge: true }).catch(fail);
-      threads[code] = { pair: pair, ts: now, from: o.friendCode, last: t, name: clean(name, 20) }; saveThreads();
+    var u = myUid();
+    function resolveOtherUid() {
+      if (!u || !d) return Promise.resolve('');
+      if (profiles[code] && profiles[code].ownerUid) return Promise.resolve(profiles[code].ownerUid);
+      return d.collection('petUsers').doc(code).get().then(function (snap) {
+        if (snap.exists) { var v = snap.data(); profiles[code] = v; profTs[code] = Date.now(); return v.ownerUid || ''; }
+        return '';
+      }).catch(function () { return ''; });
     }
-    sb.onclick = function () { send(inp.value); };
-    inp.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); send(inp.value); } });
-    markRead(pair);
-    if (d) chatUnsub = d.collection('petMsg').where('pair', '==', pair).onSnapshot(function (qs) {
-      var arr = [], cl = cleared()[pair] || 0; qs.forEach(function (doc) { var m = doc.data(); if ((m.ts || 0) > cl) arr.push(m); });
+    function renderMsgs(qs) {
+      var arr = [], cl = cleared()[pair] || 0;
+      qs.forEach(function (doc) { var m = doc.data(); if ((m.ts || 0) > cl) arr.push(m); });
       arr.sort(function (a, b) { return (a.ts || 0) - (b.ts || 0); }); arr = arr.slice(-100);
       ms.innerHTML = '';
       if (!arr.length) ms.appendChild(el('div', 'em', '還沒有訊息，打個招呼吧'));
       arr.forEach(function (m) { ms.appendChild(el('div', 'm ' + (m.from === o.friendCode ? 'me' : 'ot'), clean(m.text, 200))); });
       ms.scrollTop = ms.scrollHeight; markRead(pair);
-    }, function (e) { fail(e); empty.textContent = '無法載入訊息'; });
+    }
+    function subscribePrivateMsgs() {
+      if (!d || !chatEl || chatEl._code !== code) return;
+      if (chatUnsub) { try { chatUnsub(); } catch (e) {} chatUnsub = null; }
+      chatUnsub = d.collection('petThread').doc(pair).collection('messages').onSnapshot(renderMsgs, function (e) {
+        if (!chatEl || chatEl._code !== code) return;
+        ms.innerHTML = '';
+        ms.appendChild(el('div', 'em', '還沒有訊息，打個招呼吧'));
+      });
+    }
+    function send(t) {
+      t = clean(t, 200); if (!t || !d) return;
+      inp.value = '';
+      var now = Date.now(), names = {}; names[o.friendCode] = o.name; names[code] = clean(name, 20);
+      if (u) {
+        resolveOtherUid().then(function (otherUid) {
+          var mUids = otherUid && otherUid !== u ? [u, otherUid] : [u];
+          var threadDoc = { members: [o.friendCode, code], memberUids: mUids, names: names, last: t, from: o.friendCode, fromUid: u, ts: now };
+          return d.collection('petThread').doc(pair).set(threadDoc, { merge: true }).then(function () {
+            if (!chatUnsub) subscribePrivateMsgs();
+            return d.collection('petThread').doc(pair).collection('messages').add({ pair: pair, from: o.friendCode, fromUid: u, name: o.name, text: t, ts: now });
+          });
+        }).catch(function (e) { fail(e); toast('送出失敗'); });
+      } else {
+        d.collection('petMsg').add({ pair: pair, from: o.friendCode, name: o.name, text: t, ts: now }).catch(function (e) { fail(e); toast('送出失敗'); });
+        d.collection('petThread').doc(pair).set({ members: [o.friendCode, code], names: names, last: t, from: o.friendCode, ts: now }, { merge: true }).catch(fail);
+      }
+      threads[code] = { pair: pair, ts: now, from: o.friendCode, last: t, name: clean(name, 20) }; saveThreads();
+    }
+    sb.onclick = function () { send(inp.value); };
+    inp.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); send(inp.value); } });
+    markRead(pair);
+    if (d) {
+      if (u) subscribePrivateMsgs();
+      else chatUnsub = d.collection('petMsg').where('pair', '==', pair).onSnapshot(renderMsgs, function (e) { fail(e); empty.textContent = '無法載入訊息'; });
+    }
   }
 
   /* 大廳 */
@@ -376,7 +423,10 @@
       if (me()) start();
       if (n > 600) clearInterval(iv);
     }, 1000);
-    root.addEventListener('petui:render', function () { if (me() && started !== me().friendCode) start(); });
+    if (root.PetAuth && typeof root.PetAuth.onChange === 'function') {
+      root.PetAuth.onChange(function () { if (me() && myUid()) start(); else if (!myUid()) stop(); });
+    }
+    root.addEventListener('petui:render', function () { if (me() && started !== (me().friendCode + ':' + myUid())) start(); });
     var pubT = 0;
     var lastPub = 0;
     root.addEventListener('petui:render', function () { clearTimeout(pubT); pubT = setTimeout(function () { if (Date.now() - lastPub < 60000) return; if (me() && db()) { lastPub = Date.now(); publish(); } }, 4000); });

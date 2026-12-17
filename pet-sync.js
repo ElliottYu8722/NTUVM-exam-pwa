@@ -1,16 +1,19 @@
-/* pet-sync.js  還原碼雲端同步（Firestore: petSave/{還原碼}） */
+/* pet-sync.js  雲端同步（帳號登入 petUserSaves/{uid} + 舊版還原碼 petSave/{還原碼} 相容） */
 (function (root) {
   'use strict';
-  var COL = 'petSave', MKEY = 'vetpet_sync', DKEY = 'vetpet_dev', BAK = 'vetpet_v1_pre_sync';
+  var COL = 'petSave', UID_COL = 'petUserSaves', MKEY = 'vetpet_sync', UID_MKEY = 'vetpet_uid_sync', DKEY = 'vetpet_dev', BAK = 'vetpet_v1_pre_sync';
   var VOL = ['happy', 'happyTs', 'dayKey', 'fed', 'meals', 'snacks', 'playedToday', 'daily', 'tricksToday', 'bcs', 'excess', 'deficitDays'];
   var busy = false, pushT = 0, stMsg = '', lastOk = 0, chooser = null, modal = null;
 
   function db() { return root.db && typeof root.db.collection === 'function' ? root.db : null; }
   function UI() { return root.PetUI; }
   function S() { var u = UI(); return u && u.state ? u.state() : null; }
+  function authUid() { return (root.PetAuth && typeof root.PetAuth.uid === 'function') ? root.PetAuth.uid() : ''; }
   function jget(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
   function meta() { return jget(MKEY); }
   function setMeta(m) { try { if (m) localStorage.setItem(MKEY, JSON.stringify(m)); else localStorage.removeItem(MKEY); } catch (e) {} }
+  function uidMeta() { var u = authUid(); if (!u) return null; var m = jget(UID_MKEY); return (m && m.uid === u) ? m : null; }
+  function setUidMeta(m) { try { if (m) localStorage.setItem(UID_MKEY, JSON.stringify(m)); else localStorage.removeItem(UID_MKEY); } catch (e) {} }
   function dev() {
     var d = null; try { d = localStorage.getItem(DKEY); } catch (e) {}
     if (!d) { d = Math.random().toString(36).slice(2, 10) + Date.now().toString(36); try { localStorage.setItem(DKEY, d); } catch (e) {} }
@@ -87,9 +90,10 @@
   }
   function toast(t) { if (UI() && UI().toast) UI().toast(t); }
   function ref(code) { return db().collection(COL).doc(code); }
+  function uidRef(u) { return db().collection(UID_COL).doc(u); }
   function errText(e) {
     var c = String((e && (e.code || e.message)) || '');
-    if (/permission/i.test(c)) return '雲端沒有開放寫入，請先在 Firebase 加上 petSave 規則';
+    if (/permission/i.test(c)) return '雲端權限不足，請確認已登入帳號且 Firebase 規則已更新';
     return '連線失敗，稍後再試';
   }
   function summary(s) { return { coins: s.coins || 0, pets: (s.pets || []).length, name: s.owner ? s.owner.name : '' }; }
@@ -102,7 +106,18 @@
       setMeta({ code: code, baseTs: ts, lastSig: sig(s) }); lastOk = ts; stMsg = ''; return true;
     });
   }
-  function applyCloud(v, code, why) {
+  function doPushUid(u, quietToast) {
+    var s = hydrateRoomFields(S());
+    if (!s || !s.owner) return Promise.resolve(false);
+    var ts = Date.now(), payload = JSON.stringify(s);
+    if (payload.length > 850000) { stMsg = '存檔太大，無法上傳'; return Promise.resolve(false); }
+    return uidRef(u).set({ v: 1, ts: ts, payload: payload, dev: dev(), friendCode: s.owner.friendCode || '' }).then(function () {
+      setUidMeta({ uid: u, baseTs: ts, lastSig: sig(s) }); lastOk = ts; stMsg = '';
+      if (quietToast) toast(quietToast);
+      return true;
+    });
+  }
+  function applyCloud(v, code, why, asUid) {
     var s = S(), ns;
     try { ns = JSON.parse(v.payload); } catch (e) { stMsg = '雲端資料損毀'; return false; }
     if (!ns || ns.v !== 1 || !Array.isArray(ns.pets)) { stMsg = '雲端資料格式不對'; return false; }
@@ -117,22 +132,57 @@
       var curRoom = root.PetRoom.current();
       if (curRoom && curRoom.refreshFromState) { try { curRoom.refreshFromState(); } catch (e) {} }
     }
-    setMeta({ code: code, baseTs: v.ts || 0, lastSig: sig(s) }); lastOk = Date.now(); stMsg = '';
+    if (asUid) setUidMeta({ uid: asUid, baseTs: v.ts || 0, lastSig: sig(s) });
+    else if (code) setMeta({ code: code, baseTs: v.ts || 0, lastSig: sig(s) });
+    lastOk = Date.now(); stMsg = '';
     if (root.PetSocial && oldFc !== (s.owner && s.owner.friendCode)) { try { root.PetSocial.stop(); root.PetSocial.start(); } catch (e) {} }
     if (why) toast(why);
     return true;
   }
-  function askConflict(v, code) {
+  function askConflict(v, code, asUid) {
     var info = { cloud: { ts: v.ts, sum: null }, local: { sum: summary(S()) } };
     try { info.cloud.sum = summary(JSON.parse(v.payload)); } catch (e) { info.cloud.sum = { coins: '?', pets: '?', name: '' }; }
     var pick = chooser || showConflict;
     return Promise.resolve(pick(info)).then(function (r) {
-      if (r === 'cloud') return applyCloud(v, code, '已改用雲端進度');
-      if (r === 'local') return doPush(code).then(function (ok) { if (ok) toast('已用這台的進度覆蓋雲端'); return ok; });
+      if (r === 'cloud') return applyCloud(v, code, '已改用雲端進度', asUid);
+      if (r === 'local') {
+        var p = asUid ? doPushUid(asUid) : doPush(code);
+        return p.then(function (ok) { if (ok) toast('已用這台的進度覆蓋雲端'); return ok; });
+      }
       return false;
     });
   }
+  function checkUid() {
+    var d = db(), u = authUid(), s = S();
+    if (!d || !u || !s || busy) return Promise.resolve(false);
+    busy = true;
+    var m = uidMeta();
+    return uidRef(u).get().then(function (snap) {
+      if (!snap.exists) {
+        if (!s.owner) return false;
+        return doPushUid(u, m ? '' : '已將原有寵物進度自動備份到帳號雲端');
+      }
+      var v = snap.data();
+      if (!s.owner) {
+        return applyCloud(v, '', '已從帳號雲端載入你的寵物進度', u);
+      }
+      if (!m) {
+        var sameFc = false;
+        try { var cs = JSON.parse(v.payload); sameFc = !!(cs && cs.owner && cs.owner.friendCode === s.owner.friendCode); } catch (e) {}
+        if (sameFc && (v.ts || 0) >= (s.lastTs || 0)) return applyCloud(v, '', '已同步最新雲端進度', u);
+        return askConflict(v, '', u);
+      }
+      var dirty = sig(s) !== m.lastSig;
+      if ((v.ts || 0) > (m.baseTs || 0) && v.dev !== dev()) {
+        if (!dirty) return applyCloud(v, '', '已同步最新進度', u);
+        return askConflict(v, '', u);
+      }
+      if (dirty) return doPushUid(u);
+      return false;
+    }).catch(function (e) { stMsg = errText(e); return false; }).then(function (r) { busy = false; return r; });
+  }
   function check() {
+    if (authUid()) return checkUid();
     var d = db(), m = meta(), s = S();
     if (!d || !m || !s || !s.owner || busy) return Promise.resolve(false);
     busy = true;
@@ -168,15 +218,27 @@
     return ref(c).get().then(function (snap) {
       if (!snap.exists) return { ok: false, msg: '雲端找不到這組還原碼，請先在原本的裝置開啟同步' };
       var v = snap.data(), s = S(), has = s && s.owner && myCode() !== c;
-      var go = function () { return applyCloud(v, c, '連動完成') ? { ok: true, msg: '連動完成，這台已使用雲端進度' } : { ok: false, msg: stMsg || '連動失敗' }; };
+      var go = function () {
+        var u = authUid();
+        if (u) {
+          if (!applyCloud(v, '', '已匯入舊還原碼進度', u)) return { ok: false, msg: stMsg || '匯入失敗' };
+          doPushUid(u);
+          return { ok: true, msg: '已匯入舊還原碼並同步到你的帳號' };
+        }
+        return applyCloud(v, c, '連動完成') ? { ok: true, msg: '連動完成，這台已使用雲端進度' } : { ok: false, msg: stMsg || '連動失敗' };
+      };
       if (!has) return go();
       var ask = root.PetAsk ? root.PetAsk('覆蓋這台的寵物？', '這台現有的寵物和金幣會被雲端取代（會先自動備份一份在本機）。', '連動', true) : Promise.resolve(window.confirm('這台現有的寵物和金幣會被雲端取代，確定？'));
       return ask.then(function (yes) { return yes ? go() : { ok: false, msg: '已取消' }; });
     }).catch(function (e) { return { ok: false, msg: errText(e) }; });
   }
   function disable() { setMeta(null); stMsg = ''; }
-  function status() { var m = meta(); return { on: !!m, code: m ? m.code : '', last: lastOk, msg: stMsg }; }
-  function schedule() { if (!meta()) return; clearTimeout(pushT); pushT = setTimeout(check, 6000); }
+  function status() {
+    var u = authUid();
+    if (u) return { on: true, mode: 'uid', email: root.PetAuth && root.PetAuth.email ? root.PetAuth.email() : '', code: '', last: lastOk, msg: stMsg };
+    var m = meta(); return { on: !!m, mode: 'code', code: m ? m.code : '', last: lastOk, msg: stMsg };
+  }
+  function schedule() { if (!authUid() && !meta()) return; clearTimeout(pushT); pushT = setTimeout(check, 6000); }
 
   function el(tag, css, text) { var e = document.createElement(tag); if (css) e.style.cssText = css; if (text != null) e.textContent = text; return e; }
   var BTN = 'border:0;border-radius:12px;padding:10px 12px;font-size:15px;font-weight:600;cursor:pointer;font-family:inherit;';
@@ -205,14 +267,29 @@
   function closeModal() { if (modal) { modal.remove(); modal = null; } }
   function openModal() {
     closeModal();
-    var sh = shell('還原碼同步'); modal = sh.mk;
+    var u = authUid();
+    var sh = shell(u ? '帳號雲端同步' : '還原碼同步'); modal = sh.mk;
     var st = status(), c = myCode(), s = S(), card = sh.card;
     sh.mk.addEventListener('click', function (e) { if (e.target === sh.mk) closeModal(); });
     var info = el('div', 'font-size:14px;line-height:1.5;color:#6f655a');
-    info.textContent = !s || !s.owner ? '還沒有飼主資料。在新裝置可以直接輸入還原碼連動。' : (st.on ? '同步已開啟' + (st.last ? '（上次 ' + fmt(st.last) + '）' : '') : '同步未開啟。開啟後會把進度存到雲端，其他裝置輸入還原碼就能連動。');
+    if (u) {
+      info.textContent = '已登入：' + (st.email || '雲端帳號') + '。進度會自動加密綁定到你的帳號' + (st.last ? '（上次同步 ' + fmt(st.last) + '）' : '') + '，換手機或電腦登入就會自動帶過來。';
+    } else {
+      info.textContent = !s || !s.owner ? '還沒有飼主資料。在新裝置可以直接輸入還原碼連動。' : (st.on ? '同步已開啟' + (st.last ? '（上次 ' + fmt(st.last) + '）' : '') : '同步未開啟。開啟後會把進度存到雲端，其他裝置輸入還原碼就能連動。');
+    }
     card.appendChild(info);
     if (st.msg) card.appendChild(el('div', 'font-size:13px;color:#d9534f', st.msg));
-    if (c) {
+    if (u) {
+      var syncNow = el('button', BTN + 'background:#e8833a;color:#fff', '立即同步');
+      syncNow.onclick = function () {
+        syncNow.disabled = true;
+        checkUid().then(function () {
+          toast(status().msg || '已同步最新進度');
+          openModal();
+        });
+      };
+      card.appendChild(syncNow);
+    } else if (c) {
       var row = el('div', 'display:flex;gap:8px;align-items:center');
       row.appendChild(el('div', 'flex:1;font-family:ui-monospace,Menlo,monospace;font-size:16px;letter-spacing:1px;background:#f6f1ea;border-radius:10px;padding:8px 10px', pretty(c)));
       var cp = el('button', BTN + 'background:#f1ebe3;color:#2b2620;padding:8px 12px', '複製');
@@ -228,12 +305,12 @@
       if (st.on) { var off = el('button', BTN + 'background:#fff;color:#d9534f;border:1px solid #f1c9c7', '關閉同步'); off.onclick = function () { disable(); toast('已關閉同步（雲端副本保留）'); openModal(); }; card.appendChild(off); }
     }
     card.appendChild(el('div', 'height:1px;background:#ece4d8;margin:4px 0'));
-    card.appendChild(el('div', 'font-size:14px;font-weight:700', '用還原碼連動這台裝置'));
+    card.appendChild(el('div', 'font-size:14px;font-weight:700', u ? '匯入舊版 12 碼還原碼（舊玩家搬家用）' : '用還原碼連動這台裝置'));
     var inp = el('input', 'width:100%;box-sizing:border-box;font-size:16px;padding:11px 12px;border:1px solid #ece4d8;border-radius:12px;background:#fbf7f1;color:#2b2620;outline:none;font-family:ui-monospace,Menlo,monospace');
     inp.type = 'text'; inp.placeholder = 'XXXX-XXXX-XXXX'; inp.autocomplete = 'off'; inp.setAttribute('autocapitalize', 'characters');
     ['keydown', 'keyup', 'keypress'].forEach(function (t) { inp.addEventListener(t, function (e) { e.stopPropagation(); }); });
     card.appendChild(inp);
-    var lk = el('button', BTN + 'background:#8d6bd1;color:#fff', '連動');
+    var lk = el('button', BTN + 'background:#8d6bd1;color:#fff', u ? '匯入並綁定到此帳號' : '連動');
     lk.onclick = function () { lk.disabled = true; link(inp.value).then(function (r) { toast(r.msg); if (r.ok) closeModal(); else lk.disabled = false; }); };
     card.appendChild(lk);
     var cl = el('button', BTN + 'background:#f1ebe3;color:#2b2620', '關閉'); cl.onclick = closeModal; card.appendChild(cl);
@@ -255,7 +332,10 @@
       ST.save.__sync = 1;
     }
     root.addEventListener('petui:render', function () { setTimeout(ensureBtn, 0); });
-    var n = 0, iv = setInterval(function () { n++; ensureBtn(); if (S() && meta()) { clearInterval(iv); check(); } if (n > 60) clearInterval(iv); }, 1000);
+    if (root.PetAuth && typeof root.PetAuth.onChange === 'function') {
+      root.PetAuth.onChange(function () { if (authUid()) setTimeout(checkUid, 150); });
+    }
+    var n = 0, iv = setInterval(function () { n++; ensureBtn(); if (S() && (authUid() || meta())) { clearInterval(iv); check(); } if (n > 60) clearInterval(iv); }, 1000);
     setInterval(function () { if (!document.hidden) check(); }, 120000);
     document.addEventListener('visibilitychange', function () { if (!document.hidden) check(); });
   }

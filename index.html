@@ -1206,10 +1206,11 @@
     </aside>
   </div>
   <!-- Firebase（要在 app.js 之前載入） -->
-  <script src="https://www.gstatic.com/firebasejs/12.6.0/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/12.6.0/firebase-app-check-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/12.6.0/firebase-analytics-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-app-check-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-analytics-compat.js"></script>
 
   <script>
     const firebaseConfig = {
@@ -1235,6 +1236,9 @@
         } catch (acErr) {
           console.warn("[appCheck] init failed:", acErr);
         }
+        if (typeof firebase.auth === "function") {
+          window.firebaseAuth = firebase.auth();
+        }
         window.db = firebase.firestore();
       } catch (err) {
         console.warn("[firebase] init failed (offline?):", err);
@@ -1259,12 +1263,13 @@
   <script src="app.js?v=130"></script>
   <script src="pet-core.js?v=130"></script>
   <script src="pet-store.js?v=130"></script>
-  <script src="pet-ui.js?v=130"></script>
+  <script src="pet-ui.js?v=131"></script>
+  <script src="pet-auth.js?v=131"></script>
   <script src="pet-3d.js?v=130"></script>
   <script src="pet-play.js?v=130"></script>
   <script src="pet-avatar.js?v=130"></script>
-  <script src="pet-social.js?v=130"></script>
-  <script src="pet-sync.js?v=130"></script>
+  <script src="pet-social.js?v=131"></script>
+  <script src="pet-sync.js?v=131"></script>
   <script src="pet-leaderboard.js?v=130"></script>
   <script src="pet-battle.js?v=130"></script>
   <script src="pet-campus.js?v=130"></script>
