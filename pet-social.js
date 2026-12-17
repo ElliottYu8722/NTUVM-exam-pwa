@@ -25,8 +25,15 @@
   function mineKey(k) { var o = me(); return k + '_' + (o ? o.friendCode : ''); }
   function reqs() { return lsGet(mineKey('vetpet_reqs')); }
   function sent() { return lsGet(mineKey('vetpet_sent')); }
+  function isSystemCode(c) { return !c || c === 'BTLINV00' || String(c).indexOf('DISCUSS') === 0 || !/^[A-Z0-9]{8}$/.test(String(c)); }
+  function isSystemPair(p) { return !p || String(p).indexOf('BTLINV00_') === 0 || String(p).indexOf('DISCUSS_MSG_') === 0 || String(p).indexOf('BTLINV00') >= 0 || !/^[A-Z0-9]{8}_[A-Z0-9]{8}$/.test(String(p)); }
   function saveThreads() { lsSet(mineKey('vetpet_threads'), threads); }
-  function loadThreads() { threads = lsGet(mineKey('vetpet_threads')); }
+  function loadThreads() {
+    var raw = lsGet(mineKey('vetpet_threads')), dirty = false;
+    Object.keys(raw).forEach(function (k) { if (isSystemCode(k) || (raw[k] && raw[k].pair && isSystemPair(raw[k].pair))) { delete raw[k]; dirty = true; } });
+    threads = raw;
+    if (dirty) saveThreads();
+  }
   function cleared() { return lsGet(mineKey('vetpet_cleared')); }
   function clearThread(code) { var o = me(); if (!o) return; clearChat(code, pairOf(o.friendCode, code)); }
   function removed() { return lsGet(mineKey('vetpet_unfriend')); }
@@ -126,7 +133,7 @@
   function declineReq(code) { var r = reqs(); delete r[code]; lsSet(mineKey('vetpet_reqs'), r); rer(); }
   function reqList() { var r = reqs(); return Object.keys(r).map(function (k) { return { code: k, name: r[k].name, ts: r[k].ts }; }).sort(function (a, b) { return b.ts - a.ts; }); }
   function threadList() {
-    return Object.keys(threads).map(function (k) { var t = threads[k]; return { code: k, name: t.name || (profiles[k] && profiles[k].name) || k, last: t.last || '', ts: t.ts || 0, from: t.from, unread: unread(k) }; })
+    return Object.keys(threads).filter(function (k) { return !isSystemCode(k); }).map(function (k) { var t = threads[k]; return { code: k, name: t.name || (profiles[k] && profiles[k].name) || k, last: t.last || '', ts: t.ts || 0, from: t.from, unread: unread(k) }; })
       .sort(function (a, b) { return b.ts - a.ts; });
   }
   function addFriendByCode(code) {
@@ -171,7 +178,7 @@
     if (s && Array.isArray(s.friends)) s.friends.forEach(function (f) { if (f && f.code) codes[f.code] = 1; });
     Object.keys(threads).forEach(function (c) { if (c) codes[c] = 1; });
     Object.keys(codes).forEach(function (fc) {
-      if (fc !== o.friendCode) claimSingleThread(pairOf(o.friendCode, fc));
+      if (fc !== o.friendCode && !isSystemCode(fc)) claimSingleThread(pairOf(o.friendCode, fc));
     });
   }
   function start() {
@@ -211,8 +218,9 @@
     unsub.push(thQuery.onSnapshot(function (qs) {
       var fresh = false;
       qs.docChanges().forEach(function (ch) {
+        if (isSystemPair(ch.doc.id)) return;
         var v = ch.doc.data(), other = (v.members || []).filter(function (c) { return c !== o.friendCode; })[0];
-        if (!other) return;
+        if (!other || isSystemCode(other)) return;
         var old = threads[other], cl = cleared()[ch.doc.id] || 0;
         if ((v.ts || 0) <= cl) { if (old) { delete threads[other]; saveThreads(); } return; }
         threads[other] = { pair: ch.doc.id, ts: v.ts || 0, from: v.from, last: v.last, name: v.names && v.names[other] };
