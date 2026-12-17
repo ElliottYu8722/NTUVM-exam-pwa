@@ -95,6 +95,8 @@
     if (code === 'auth/user-not-found' || code === 'auth/wrong-password' || code === 'auth/invalid-credential') return 'Email 或密碼錯誤。';
     if (code === 'auth/email-already-in-use') return '這個 Email 已經註冊過了，請直接點「登入」。';
     if (code === 'auth/weak-password') return '密碼至少需要 6 個字元。';
+    if (code === 'auth/missing-password') return '請輸入密碼。';
+    if (code === 'auth/operation-not-allowed') return '尚未在 Firebase 後台開啟「電子郵件／密碼」登入方式，請先到 Firebase Console → Authentication → 登入方式開啟。';
     if (code === 'auth/network-request-failed') return '網路連線失敗，請檢查網路後重試。';
     if (code === 'auth/too-many-requests') return '嘗試次數過多，請稍後再試。';
     return (e && e.message) ? String(e.message) : '登入失敗，請稍後再試。';
@@ -307,29 +309,54 @@
     cancelBtn.className = 'lnk';
     cancelBtn.textContent = '先回歷屆考題';
 
-    function setBusy(b) {
-      gBtn.disabled = b;
-      loginBtn.disabled = b;
-      regBtn.disabled = b;
+    var gBusyTimer = null;
+    var emBusyTimer = null;
+    function setGoogleBusy(b) {
+      if (gBusyTimer) { clearTimeout(gBusyTimer); gBusyTimer = null; }
+      gBtn.disabled = !!b;
+      gBtn.textContent = b ? '正在開啟 Google 登入…' : '使用 Google 帳號登入';
+      if (b) {
+        gBusyTimer = setTimeout(function () { setGoogleBusy(false); }, 15000);
+      }
+    }
+    function setEmailBusy(b, activeLabel) {
+      if (emBusyTimer) { clearTimeout(emBusyTimer); emBusyTimer = null; }
+      loginBtn.disabled = !!b;
+      regBtn.disabled = !!b;
+      loginBtn.textContent = (b && activeLabel === 'login') ? '登入中…' : '登入';
+      regBtn.textContent = (b && activeLabel === 'reg') ? '註冊中…' : '註冊新帳號';
+      if (b) {
+        emBusyTimer = setTimeout(function () { setEmailBusy(false); }, 15000);
+      }
     }
 
     gBtn.onclick = function () {
       errEl.className = 'err';
       errEl.textContent = '';
-      setBusy(true);
+      setGoogleBusy(true);
       signInWithGoogle().then(function () {
-        setBusy(false);
+        setGoogleBusy(false);
       }).catch(function (e) {
-        setBusy(false);
+        setGoogleBusy(false);
         errEl.className = 'err';
         errEl.textContent = errMsg(e);
       });
     };
 
     toggleEmBtn.onclick = function () {
+      setEmailBusy(false);
       emBox.classList.toggle('open');
       if (emBox.classList.contains('open')) emInp.focus();
     };
+
+    emInp.addEventListener('input', function () { if (loginBtn.disabled) setEmailBusy(false); });
+    pwInp.addEventListener('input', function () { if (loginBtn.disabled) setEmailBusy(false); });
+    emInp.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); pwInp.focus(); }
+    });
+    pwInp.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); loginBtn.click(); }
+    });
 
     loginBtn.onclick = function () {
       errEl.className = 'err';
@@ -338,11 +365,11 @@
         errEl.textContent = '請輸入 Email 與密碼。';
         return;
       }
-      setBusy(true);
+      setEmailBusy(true, 'login');
       signInWithEmail(emInp.value, pwInp.value).then(function () {
-        setBusy(false);
+        setEmailBusy(false);
       }).catch(function (e) {
-        setBusy(false);
+        setEmailBusy(false);
         errEl.textContent = errMsg(e);
       });
     };
@@ -354,11 +381,11 @@
         errEl.textContent = '請輸入正確 Email，且密碼至少 6 個字元。';
         return;
       }
-      setBusy(true);
+      setEmailBusy(true, 'reg');
       signUpWithEmail(emInp.value, pwInp.value).then(function () {
-        setBusy(false);
+        setEmailBusy(false);
       }).catch(function (e) {
-        setBusy(false);
+        setEmailBusy(false);
         errEl.textContent = errMsg(e);
       });
     };
@@ -371,13 +398,13 @@
         emInp.focus();
         return;
       }
-      setBusy(true);
+      setEmailBusy(true);
       resetPassword(emInp.value).then(function () {
-        setBusy(false);
+        setEmailBusy(false);
         errEl.className = 'ok';
         errEl.textContent = '已寄出重設密碼信到 ' + emInp.value.trim() + '，請到信箱查看。';
       }).catch(function (e) {
-        setBusy(false);
+        setEmailBusy(false);
         errEl.textContent = errMsg(e);
       });
     };
