@@ -81,7 +81,7 @@ function findAll(root, pred, out = []) {
 
   // 3. Initially ALL 4 categories are collapsed, with 衣服 at the very top
   const toggles = findAll(doc.body, (n) => n.tagName === 'BUTTON' && n.getAttribute('data-shop-toggle'));
-  assert.strictEqual(toggles.length, 4, 'Dog shop should have 4 accordion sections (clothes, gear, toy, skill)');
+  assert.strictEqual(toggles.length, 5, 'Dog shop should have 5 accordion sections (clothes, gear, toy, skill, feeder)');
   assert.strictEqual(toggles[0].getAttribute('data-shop-toggle'), 'clothes', '衣服 must be placed at the top');
   assert.strictEqual(findAll(doc.body, (n) => n.getAttribute('data-shop-body')).length, 0, 'All categories must start collapsed');
 

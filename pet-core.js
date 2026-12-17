@@ -16,6 +16,16 @@
     { id: 'meal', name: '一餐', units: 3, price: 3 },
     { id: 'big', name: '大份', units: 5, price: 5 }
   ];
+  var AUTO_FEEDER = {
+    maxCount: 5,
+    price: 25,
+    capPerUnit: 15,
+    packs: [
+      { id: 'small', name: '小包飼料（+5 單位）', units: 5, price: 4 },
+      { id: 'medium', name: '中包飼料（+15 單位）', units: 15, price: 11 },
+      { id: 'large', name: '大包飼料（+30 單位）', units: 30, price: 20 }
+    ]
+  };
   var SNACKS = {
     dog: [{ id: 'dbiscuit', name: '狗餅乾' }, { id: 'dental', name: '潔牙骨' }, { id: 'bone', name: '狗骨頭' }, { id: 'jerky', name: '肉乾' }],
     cat: [{ id: 'cbiscuit', name: '貓餅乾' }, { id: 'catgrass', name: '貓草' }, { id: 'puree', name: '貓肉泥' }, { id: 'cdental', name: '貓潔牙骨' }],
@@ -148,7 +158,27 @@
     party: { name: 'Party裝', price: 50, bonus: 5, allSp: true },
     dino: { name: '連身恐龍裝', price: 50, bonus: 5, allSp: true },
     reindeer: { name: '麋鹿裝', price: 50, bonus: 5, allSp: true },
-    chucky: { name: '恰吉裝', price: 50, bonus: 5 }
+    chucky: { name: '恰吉裝', price: 50, bonus: 5 },
+    sushi: { name: '鮭魚握壽司裝（鮭魚片＋醋飯＋海苔腰帶）', price: 18, bonus: 3, allSp: true, anim: false },
+    boba: { name: '台灣珍奶裝（黑糖珍珠奶茶杯＋粗吸管）', price: 20, bonus: 3, allSp: true, anim: false },
+    hotdog: { name: '大亨堡熱狗裝（熱狗麵包＋黃芥末波浪醬）', price: 18, bonus: 3, allSp: true, anim: false },
+    cardboard: { name: '紙箱宅急便裝（瓦楞紙箱＋易碎貼紙）', price: 15, bonus: 2, allSp: true, anim: false },
+    ramen: { name: '拉麵碗裝（青花瓷碗＋溏心蛋＋鳴門卷＋筷子）', price: 24, bonus: 4, allSp: true, anim: false },
+    pineapple: { name: '金鑽鳳梨裝（格紋鳳梨身＋鳳梨葉皇冠）', price: 20, bonus: 3, allSp: true, anim: false },
+    toast: { name: '吐司麵包臉裝（厚片吐司頭套＋荷包蛋披風）', price: 16, bonus: 3, allSp: true, anim: false },
+    chef: { name: '五星大廚裝（雙排扣廚師服＋高聳廚師帽）', price: 26, bonus: 4, allSp: true, anim: false },
+    banana: { name: '剝皮香蕉裝（四瓣外翻香蕉皮＋黑梗頭飾）', price: 18, bonus: 3, allSp: true, anim: false },
+    cactus: { name: '沙漠仙人掌裝（仙人掌手臂＋頭頂小粉花）', price: 22, bonus: 3, allSp: true, anim: false },
+    ufo: { name: '幽浮外星綁架裝（旋轉飛碟＋脈衝光束）', price: 32, bonus: 5, allSp: true, anim: true },
+    jetpack: { name: '火箭噴射背包裝（雙噴嘴火焰脈衝＋火花）', price: 30, bonus: 5, allSp: true, anim: true },
+    propeller: { name: '竹蜻蜓飛行帽裝（高速旋轉螺旋槳＋護目鏡）', price: 24, bonus: 4, allSp: true, anim: true },
+    raincloud: { name: '專屬雷雨雲裝（飄浮烏雲＋落雨滴＋閃電）', price: 28, bonus: 4, allSp: true, anim: true },
+    planet: { name: '迷你太陽系星環裝（旋轉土星環＋公轉行星）', price: 34, bonus: 5, allSp: true, anim: true },
+    ghost: { name: '飄浮幽靈床單裝（波浪飄動鬼布＋發光南瓜燈）', price: 26, bonus: 4, allSp: true, anim: true },
+    samurai: { name: '烈焰武士鎧甲裝（飄揚戰旗＋跳動烈焰）', price: 36, bonus: 5, allSp: true, anim: true },
+    bubblesuit: { name: '夢幻泡泡機裝（背負泡泡機＋飄升彩色泡泡）', price: 26, bonus: 4, allSp: true, anim: true },
+    dj: { name: '霓虹 DJ 音浪裝（發光耳機＋跳動彩色音柱）', price: 32, bonus: 5, allSp: true, anim: true },
+    dragon: { name: '舞龍舞獅燈籠裝（擺動龍頭帽＋搖曳紅燈籠）', price: 38, bonus: 5, allSp: true, anim: true }
   };
   var BREEDS = [
     { id: 'akita', name: '大秋田', sp: 'dog', tier: 'hard' },
@@ -279,6 +309,9 @@
     if (!p.daily) p.daily = {};
     if (p.nailTs == null) p.nailTs = p.adoptTs || Date.now();
     if (p.tricksToday == null) p.tricksToday = 0;
+    if (!p.autoFeeder || typeof p.autoFeeder !== 'object') p.autoFeeder = { count: 0, food: 0 };
+    p.autoFeeder.count = clamp(Math.floor(Number(p.autoFeeder.count) || 0), 0, AUTO_FEEDER.maxCount);
+    p.autoFeeder.food = clamp(Math.floor(Number(p.autoFeeder.food) || 0), 0, p.autoFeeder.count * AUTO_FEEDER.capPerUnit);
     return p;
   }
   function migrate(s) {
@@ -349,6 +382,7 @@
       care: { deworm: mk, checkup: mk },
       items: { harness: false, stroller: false, toy: false, scratcher: false, clothes: cl0 },
       equip: { harness: false, stroller: false }, tricks: {}, daily: {}, nailTs: now, tricksToday: 0,
+      autoFeeder: { count: 0, food: 0 },
       wear: ''
     };
     s.pets.push(p);
@@ -365,6 +399,12 @@
 
   function closeDay(p) {
     var N = need(p);
+    if (p.autoFeeder && p.autoFeeder.count > 0 && p.autoFeeder.food > 0 && p.fed < N) {
+      var used = Math.min(N - p.fed, p.autoFeeder.food);
+      p.autoFeeder.food -= used;
+      p.fed += used;
+      p.happy = clamp(p.happy + Math.min(12, Math.round(used * 1.5)), 0, 100);
+    }
     if (p.fed <= 0) { p.bcs = clamp(p.bcs - 1, 1, 9); p.deficitDays = 0; p.excess = 0; }
     else if (p.fed < N) {
       p.deficitDays++; p.excess = 0;
@@ -689,14 +729,62 @@
     };
   }
 
+  function autoFeederCap(p) {
+    var c = (p && p.autoFeeder && p.autoFeeder.count) ? p.autoFeeder.count : 0;
+    return c * AUTO_FEEDER.capPerUnit;
+  }
+  function autoFeederInfo(p) {
+    var af = (p && p.autoFeeder) ? p.autoFeeder : { count: 0, food: 0 };
+    var count = clamp(Math.floor(Number(af.count) || 0), 0, AUTO_FEEDER.maxCount);
+    var cap = count * AUTO_FEEDER.capPerUnit;
+    var curFood = clamp(Math.floor(Number(af.food) || 0), 0, cap);
+    return { count: count, maxCount: AUTO_FEEDER.maxCount, food: curFood, cap: cap, price: AUTO_FEEDER.price, capPerUnit: AUTO_FEEDER.capPerUnit };
+  }
+  function buyAutoFeeder(s, id) {
+    var p = findPet(s, id); if (!p) return { ok: false, msg: '找不到寵物' };
+    migratePet(p);
+    if (p.autoFeeder.count >= AUTO_FEEDER.maxCount) return { ok: false, msg: '自動餵食器已達上限（最多 ' + AUTO_FEEDER.maxCount + ' 個）' };
+    if (!spend(s, AUTO_FEEDER.price)) return { ok: false, msg: '金幣不夠，需要 ' + AUTO_FEEDER.price + ' 金幣' };
+    p.autoFeeder.count++;
+    var cap = autoFeederCap(p);
+    return { ok: true, msg: '添購了第 ' + p.autoFeeder.count + ' 個自動餵食器（總容量 ' + cap + ' 單位）', count: p.autoFeeder.count, cap: cap };
+  }
+  function refillAutoFeeder(s, id, packId) {
+    var p = findPet(s, id); if (!p) return { ok: false, msg: '找不到寵物' };
+    migratePet(p);
+    if (p.autoFeeder.count <= 0) return { ok: false, msg: '請先購買自動餵食器' };
+    var pack = null;
+    for (var i = 0; i < AUTO_FEEDER.packs.length; i++) if (AUTO_FEEDER.packs[i].id === packId) { pack = AUTO_FEEDER.packs[i]; break; }
+    if (!pack) return { ok: false, msg: '未知飼料包' };
+    var cap = autoFeederCap(p), space = cap - p.autoFeeder.food;
+    if (space <= 0) return { ok: false, msg: '自動餵食器已經裝滿了' };
+    if (!spend(s, pack.price)) return { ok: false, msg: '金幣不夠，需要 ' + pack.price + ' 金幣' };
+    var added = Math.min(pack.units, space);
+    p.autoFeeder.food += added;
+    return { ok: true, msg: '已放入 ' + added + ' 單位' + food(p).meal + '進自動餵食器（目前 ' + p.autoFeeder.food + ' / ' + cap + ' 單位）', added: added, food: p.autoFeeder.food, cap: cap };
+  }
+  function dispenseAutoFeeder(s, id, now) {
+    var p = findPet(s, id); if (!p) return { ok: false, msg: '找不到寵物' };
+    migratePet(p);
+    if (p.autoFeeder.count <= 0) return { ok: false, msg: '還沒有自動餵食器' };
+    if (p.autoFeeder.food <= 0) return { ok: false, msg: '自動餵食器裡沒有飼料了，請到商店補充' };
+    var units = Math.min(3, p.autoFeeder.food);
+    p.autoFeeder.food -= units;
+    p.meals++; p.fed += units;
+    gain(p, CFG.mealGain, now);
+    var extra = bump(s, 'meals');
+    return { ok: true, msg: '自動餵食器出糧 ' + units + ' 單位，開心 +' + CFG.mealGain + extra, food: 'kibble', style: feedStyle(p), units: units, remaining: p.autoFeeder.food };
+  }
+
   root.PetCore = {
-    CFG: CFG, CLOTHES: CLOTHES, BREEDS: BREEDS, MUSCLE: MUSCLE, MEALS: MEALS, SNACKS: SNACKS, TOYS: TOYS,
+    CFG: CFG, CLOTHES: CLOTHES, BREEDS: BREEDS, MUSCLE: MUSCLE, MEALS: MEALS, AUTO_FEEDER: AUTO_FEEDER, SNACKS: SNACKS, TOYS: TOYS,
     TRICKS: TRICKS, ACH: ACH, renamePet: renamePet, renameOwner: renameOwner, FOOD: FOOD, GEAR: GEAR, SPECIES: SPECIES, EXOTIC_SP: EXOTIC_SP, adoptGroupOf: adoptGroupOf, spOf: spOf, food: food, gearSet: gearSet, gearOf: gearOf,
     goText: goText, trickOk: trickOk, feedStyle: feedStyle, FEED_STYLE: FEED_STYLE, mammal: mammal, clothOk: clothOk, LOOK: LOOK, defaultLook: defaultLook, normalizeLook: normalizeLook, migrate: migrate, snackList: snackList,
     equip: equip, useToy: useToy, learn: learn, perform: perform, trimNails: trimNails, nailDue: nailDue, rid: rid,
     breed: breed, dayKey: dayKey, monthKey: monthKey, newState: newState, createOwner: createOwner,
     need: need, ageText: ageText, ageDays: ageDays, bcsLabel: bcsLabel, adopt: adopt, removePet: removePet, tick: tick,
     feed: feed, snack: snack, canPlay: canPlay, playFinish: playFinish, buyItem: buyItem, wear: wear,
+    autoFeederCap: autoFeederCap, autoFeederInfo: autoFeederInfo, buyAutoFeeder: buyAutoFeeder, refillAutoFeeder: refillAutoFeeder, dispenseAutoFeeder: dispenseAutoFeeder,
     care: care, upgrade: upgrade, awardQuiz: awardQuiz, recordStudy: recordStudy, studyStats: studyStats,
     getStudyGoals: getStudyGoals, addStudyGoal: addStudyGoal, removeStudyGoal: removeStudyGoal, toggleStudyGoal: toggleStudyGoal, studyDaySummary: studyDaySummary,
     findPet: findPet, overdueCare: overdueCare,

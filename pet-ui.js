@@ -528,6 +528,19 @@
     if (full) cn.disabled = true; g.appendChild(cn);
     body.appendChild(g);
 
+    var afInfo = C.autoFeederInfo ? C.autoFeederInfo(p) : null;
+    if (afInfo && afInfo.count > 0) {
+      body.appendChild(h('div', { class: 'card', 'data-pet-feeder-card': '1', style: 'margin:8px 0 2px;padding:10px 12px;display:flex;align-items:center;justify-content:space-between;gap:10px' }, [
+        h('div', { style: 'min-width:0' }, [
+          h('b', { text: '自動餵食器（' + afInfo.count + ' / ' + afInfo.maxCount + ' 台）', style: 'display:block;font-size:14px' }),
+          h('span', { class: 'muted', style: 'font-size:12px', text: '剩餘飼料 ' + afInfo.food + ' / ' + afInfo.cap + ' 單位・忘記餵時自動補餐' })
+        ]),
+        afInfo.food > 0
+          ? h('button', { class: 'btn soft', style: 'padding:7px 12px;font-size:13px;flex:none', text: '立即出糧', onclick: function () { var r = C.dispenseAutoFeeder(S, p.id, now()); act(r, { type: 'feed', petId: p.id, food: 'kibble' }); } })
+          : h('button', { class: 'btn ghost', style: 'padding:7px 12px;font-size:13px;flex:none', text: '去補飼料', onclick: function () { tab = 'shop'; shopSec = 'feeder'; shopPrev = null; render(); } })
+      ]));
+    }
+
     var snFull = false;
     body.appendChild(h('div', { class: 'sec', text: '零食・每個 ' + C.CFG.snackPrice + ' 金幣・今天 ' + p.snacks + ' 個' }));
     var sg = h('div', { class: 'snk' });
@@ -637,6 +650,9 @@
       cl.items[shopPrev.key] = true;
     } else if (shopPrev.kind === 'skill') {
       cl.tricks[shopPrev.key] = 1;
+    } else if (shopPrev.kind === 'feeder') {
+      var curAf = (p.autoFeeder && p.autoFeeder.count) || 0;
+      cl.autoFeeder = { count: Math.min(5, Math.max(1, curAf + (curAf < 5 ? 1 : 0))), food: Math.max(12, (p.autoFeeder && p.autoFeeder.food) || 0) };
     }
     return cl;
   }
@@ -710,7 +726,12 @@
     }
 
     addAccordion('clothes', '衣服', function (cl) {
-      var icons = { normal: '衣', trend: '潮', gold: '金', xmas: '聖', butterfly: '蝶', angel: '翼', sales: '衫', sailor: '水', rocker: '搖', vet: '醫', wizard: '魔', varsity: '棒', police: '警', party: '派', dino: '龍', reindeer: '鹿', chucky: '恰' };
+      var icons = {
+        normal: '衣', trend: '潮', gold: '金', xmas: '聖', butterfly: '蝶', angel: '翼', sales: '衫', sailor: '水',
+        rocker: '搖', vet: '醫', wizard: '魔', varsity: '棒', police: '警', party: '派', dino: '龍', reindeer: '鹿', chucky: '恰',
+        sushi: '壽', boba: '奶', hotdog: '堡', cardboard: '箱', ramen: '麵', pineapple: '梨', toast: '吐', chef: '廚', banana: '蕉', cactus: '仙',
+        ufo: '碟', jetpack: '火', propeller: '蜓', raincloud: '雲', planet: '星', ghost: '幽', samurai: '武', bubblesuit: '泡', dj: '音', dragon: '獅'
+      };
       var icStyles = {
         gold: 'background:#fff3c4;color:#a87b00',
         xmas: 'background:#fde4e4;color:#c0392b',
@@ -726,7 +747,27 @@
         party: 'background:#ffe4f2;color:#c2185b',
         dino: 'background:#dff5e1;color:#247a34',
         reindeer: 'background:#f5e6d6;color:#7a431d',
-        chucky: 'background:#fde4e0;color:#b82525'
+        chucky: 'background:#fde4e0;color:#b82525',
+        sushi: 'background:#ffe7dc;color:#d14b24',
+        boba: 'background:#f5e6d3;color:#6e3d1a',
+        hotdog: 'background:#fff0d4;color:#b85214',
+        cardboard: 'background:#f2e4d0;color:#8a5a2b',
+        ramen: 'background:#fde8e4;color:#b82c24',
+        pineapple: 'background:#fff4cc;color:#9e6a00',
+        toast: 'background:#f9ead2;color:#995c1e',
+        chef: 'background:#eef2f7;color:#2c3e50',
+        banana: 'background:#fff8cc;color:#a37b00',
+        cactus: 'background:#dff4e4;color:#267336',
+        ufo: 'background:#dffbf2;color:#0e7a5f',
+        jetpack: 'background:#ffe8dd;color:#c93d18',
+        propeller: 'background:#e4f3ff;color:#1d6fb8',
+        raincloud: 'background:#e6ecf5;color:#3c5478',
+        planet: 'background:#ebe5fb;color:#4a2fa6',
+        ghost: 'background:#eef0f7;color:#4e5273',
+        samurai: 'background:#fde3e3;color:#a81f1f',
+        bubblesuit: 'background:#e3f6ff;color:#2779a8',
+        dj: 'background:#f3e3ff;color:#8e1bb8',
+        dragon: 'background:#ffe4dc;color:#c4241a'
       };
       Object.keys(C.CLOTHES).forEach(function (k) {
         var c = C.CLOTHES[k], on = p.wear === k, owned = p.items.clothes[k];
@@ -735,7 +776,8 @@
         var main = owned
           ? h('button', { class: 'btn ' + (on ? 'ghost' : 'soft'), text: on ? '脫下' : '穿上', onclick: function () { shopPrev = null; act(C.wear(S, p.id, on ? '' : k)); } })
           : buyBtn(c.price, function () { shopPrev = null; act(C.buyItem(S, p.id, k)); });
-        row(cl, icons[k] || '衣', c.name, '穿著時每天開心少掉 ' + c.bonus, withPrev('clothes', k, c.name, main), icStyles[k] || '');
+        var desc = (c.anim === true ? '動態特效・' : (c.anim === false ? '靜態造型・' : '')) + '穿著時每天開心少掉 ' + c.bonus;
+        row(cl, icons[k] || '衣', c.name, desc, withPrev('clothes', k, c.name, main), icStyles[k] || '');
       });
     });
 
@@ -767,6 +809,53 @@
         var main = p.tricks[k] ? h('span', { class: 'done', text: '已學會' }) : buyBtn(it.price, function () { shopPrev = null; act(C.learn(S, p.id, k)); });
         row(sk, it.name.slice(-2, -1) === '指' ? '剪' : it.name.charAt(0), it.name, skDesc[k], withPrev('skill', k, it.name, main), 'background:#f3e8fb;color:#8a4bb8');
       });
+    });
+
+    addAccordion('feeder', '自動餵食器', function (fdBox) {
+      var af = C.autoFeederInfo ? C.autoFeederInfo(p) : { count: 0, maxCount: 5, food: 0, cap: 0, price: 25, capPerUnit: 15 };
+      var mealName = C.food(p).meal;
+      var buyMain = af.count >= af.maxCount
+        ? h('span', { class: 'done', 'data-feeder-max': '1', text: '已達上限' })
+        : h('button', { class: 'btn', 'data-feeder-buy': '1', text: af.price + ' 金幣', onclick: function () { shopPrev = null; act(C.buyAutoFeeder(S, p.id)); } });
+      row(
+        fdBox,
+        '餵',
+        '添購自動餵食器（' + af.count + ' / ' + af.maxCount + ' 個）',
+        '每台可裝 ' + af.capPerUnit + ' 單位，最多 ' + af.maxCount + ' 個；跨日忘記餵會自動出糧（儲糧 ' + af.food + ' / ' + af.cap + ' 單位）',
+        withPrev('feeder', 'unit', '自動餵食器', buyMain),
+        'background:#e6f6ee;color:#1e7a4c'
+      );
+      var packs = (C.AUTO_FEEDER && C.AUTO_FEEDER.packs) || [];
+      packs.forEach(function (pk) {
+        var locked = af.count <= 0;
+        var full = !locked && af.food >= af.cap;
+        var btn;
+        if (locked) {
+          btn = h('button', { class: 'btn ghost', 'data-feeder-pack': pk.id, disabled: 'disabled', text: '先買餵食器' });
+        } else if (full) {
+          btn = h('span', { class: 'done', 'data-feeder-pack-full': pk.id, text: '已裝滿' });
+        } else {
+          btn = h('button', { class: 'btn soft', 'data-feeder-pack': pk.id, text: pk.price + ' 金幣', onclick: function () { shopPrev = null; act(C.refillAutoFeeder(S, p.id, pk.id)); } });
+        }
+        row(
+          fdBox,
+          '糧',
+          pk.name + '（' + mealName + '）',
+          locked ? '購買自動餵食器後即可添購飼料放入' : ('放入自動餵食器，目前 ' + af.food + ' / ' + af.cap + ' 單位'),
+          btn,
+          'background:#fff2d9;color:#a8640c'
+        );
+      });
+      if (af.count > 0 && af.food > 0) {
+        row(
+          fdBox,
+          '出',
+          '測試立即出糧（3 單位）',
+          '從自動餵食器直接出糧給 ' + p.name + ' 吃，開心 +' + C.CFG.mealGain,
+          h('button', { class: 'btn', 'data-feeder-dispense': '1', style: 'background:#3f8f63', text: '立即出糧', onclick: function () { shopPrev = null; var r = C.dispenseAutoFeeder(S, p.id, now()); act(r, { type: 'feed', petId: p.id, food: 'kibble' }); } }),
+          'background:#e3f5ea;color:#247a45'
+        );
+      }
     });
   }
   function petSwitch(label) {
