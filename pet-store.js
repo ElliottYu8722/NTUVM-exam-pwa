@@ -1,14 +1,39 @@
-/* pet-store.js  本機存檔、備份匯出入與金幣保護 */
+/* pet-store.js  本機存檔（依帳號隔離）、備份匯出入與金幣保護 */
 (function (root) {
   'use strict';
   var KEY = 'vetpet_v1';
   var KEY_BAK = 'vetpet_v1_bak';
   var KEY_SIG = 'vetpet_sig';
+  var BOUND_UID_KEY = 'vetpet_v1_bound_uid';
   var ADMIN_EMAIL = 'gene22.tw@gmail.com';
   var TRUSTED_SCRIPT_RE = /pet-(?:core|ui|store|sync|room|battle|discuss|play|social)\.js/i;
   var UNTRUSTED_FRAME_RE = /(?:^|[@(\s])(?:<anonymous>:\d+|VM\d+:\d+|debugger eval code|eval code)(?:$|[:)\s])/i;
   var BARE_GLOBAL_RE = /^\s*global code@?\s*$/i;
 
+  function currentUid() {
+    try {
+      return (root.PetAuth && typeof root.PetAuth.uid === 'function') ? String(root.PetAuth.uid() || '') : '';
+    } catch (e) { return ''; }
+  }
+  function keysFor(u) {
+    if (u) {
+      return {
+        main: 'vetpet_u_' + u,
+        bak: 'vetpet_u_' + u + '_bak',
+        sig: 'vetpet_sig_' + u
+      };
+    }
+    return { main: KEY, bak: KEY_BAK, sig: KEY_SIG };
+  }
+  function getBoundUid() {
+    try { return String(localStorage.getItem(BOUND_UID_KEY) || ''); } catch (e) { return ''; }
+  }
+  function setBoundUid(u) {
+    try {
+      if (u) localStorage.setItem(BOUND_UID_KEY, String(u));
+      else localStorage.removeItem(BOUND_UID_KEY);
+    } catch (e) {}
+  }
   function isAdmin() {
     try {
       return !!(root.PetAuth && root.PetAuth.isSignedIn && root.PetAuth.isSignedIn() &&
@@ -76,15 +101,15 @@
     } catch (e) {}
     return s;
   }
-  function load() {
+  function loadFromKeys(k) {
     try {
-      var raw = localStorage.getItem(KEY);
+      var raw = localStorage.getItem(k.main);
       if (!raw) return null;
       var s = JSON.parse(raw);
       if (!s || s.v !== 1 || !Array.isArray(s.pets)) return null;
       if (!isAdmin()) {
         try {
-          var sigRaw = localStorage.getItem(KEY_SIG);
+          var sigRaw = localStorage.getItem(k.sig);
           if (sigRaw) {
             var sig = JSON.parse(sigRaw);
             var fc = s.owner ? (s.owner.friendCode || '') : '';
@@ -97,15 +122,25 @@
       return s;
     } catch (e) { return null; }
   }
+  function load() {
+    return loadFromKeys(keysFor(currentUid()));
+  }
+  function loadGuest() {
+    return loadFromKeys(keysFor(''));
+  }
+  function loadForUid(u) {
+    return u ? loadFromKeys(keysFor(u)) : loadGuest();
+  }
   function save(s) {
     try {
-      var prev = localStorage.getItem(KEY);
-      if (prev) localStorage.setItem(KEY_BAK, prev);
-      localStorage.setItem(KEY, JSON.stringify(s));
+      var k = keysFor(currentUid());
+      var prev = localStorage.getItem(k.main);
+      if (prev) localStorage.setItem(k.bak, prev);
+      localStorage.setItem(k.main, JSON.stringify(s));
       try {
         var fc = s && s.owner ? (s.owner.friendCode || '') : '';
         var c = Math.max(0, Math.floor(Number(s && s.coins) || 0));
-        localStorage.setItem(KEY_SIG, JSON.stringify({ c: c, h: coinHash(fc, c) }));
+        localStorage.setItem(k.sig, JSON.stringify({ c: c, h: coinHash(fc, c) }));
       } catch (e2) {}
       return true;
     } catch (e) { return false; }
@@ -145,6 +180,10 @@
   }
   root.PetStore = {
     load: load,
+    loadGuest: loadGuest,
+    loadForUid: loadForUid,
+    getBoundUid: getBoundUid,
+    setBoundUid: setBoundUid,
     save: save,
     exportJson: exportJson,
     parseBackup: parseBackup,

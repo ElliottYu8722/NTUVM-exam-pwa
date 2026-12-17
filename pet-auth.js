@@ -55,12 +55,12 @@
   }
 
   function emitChange(u) {
-    listeners.forEach(function (fn) {
-      try { fn(u); } catch (e) { console.warn('[PetAuth] listener error:', e); }
-    });
     try {
       root.dispatchEvent(new CustomEvent('petauth:change', { detail: { user: u, uid: uid() } }));
     } catch (e) {}
+    listeners.forEach(function (fn) {
+      try { fn(u); } catch (e) { console.warn('[PetAuth] listener error:', e); }
+    });
   }
 
   function onChange(fn) {

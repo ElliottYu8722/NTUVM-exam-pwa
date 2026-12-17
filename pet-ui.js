@@ -1390,11 +1390,28 @@
     return bar;
   }
 
+  function reloadForAccount() {
+    var loaded = ST.load();
+    S = C.migrate(loaded || C.newState());
+    if (ST.guard) ST.guard(S);
+    selId = null; adoptOpen = false; adoptPick = null; shopPrev = null; restoring = false;
+    C.tick(S, now());
+    if (loaded) ST.save(S);
+    if (root.PetSocial) {
+      try {
+        if (root.PetSocial.stop) root.PetSocial.stop();
+        if (S.owner && root.PetSocial.start) root.PetSocial.start();
+      } catch (e) {}
+    }
+    if (isOpen()) render();
+  }
   function init() {
     S = C.migrate(ST.load() || C.newState());
     if (ST.guard) ST.guard(S);
-    css(); build(); C.tick(S, now()); ST.save(S);
+    css(); build(); C.tick(S, now());
+    if (S.owner) ST.save(S);
     placeEntry(); bindQuickPet(); ST.requestPersist();
+    root.addEventListener('petauth:change', reloadForAccount);
     if (root.__openPetOnReady) { root.__openPetOnReady = false; open(); }
   }
   root.AppEntry = { open: openEntry, close: closeEntry, isOpen: isEntryOpen, choose: chooseEntry };
@@ -1408,6 +1425,7 @@
   root.PetUI = {
     init: init, open: open, close: close, onCorrect: onCorrect, goQuiz: goQuiz, skip: skip, toast: toast,
     state: function () { return S; }, current: curPet, isOpen: isOpen, refresh: commit, save: function () { ST.save(S); },
+    reload: reloadForAccount,
     tab: function () { return tab; }, rerender: function () { if (isOpen()) render(); }
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();

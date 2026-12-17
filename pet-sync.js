@@ -12,8 +12,9 @@
   function jget(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
   function meta() { return jget(MKEY); }
   function setMeta(m) { try { if (m) localStorage.setItem(MKEY, JSON.stringify(m)); else localStorage.removeItem(MKEY); } catch (e) {} }
-  function uidMeta() { var u = authUid(); if (!u) return null; var m = jget(UID_MKEY); return (m && m.uid === u) ? m : null; }
-  function setUidMeta(m) { try { if (m) localStorage.setItem(UID_MKEY, JSON.stringify(m)); else localStorage.removeItem(UID_MKEY); } catch (e) {} }
+  function uidMetaKey(u) { return UID_MKEY + '_' + u; }
+  function uidMeta() { var u = authUid(); if (!u) return null; var m = jget(uidMetaKey(u)); if (m && m.uid === u) return m; var leg = jget(UID_MKEY); return (leg && leg.uid === u) ? leg : null; }
+  function setUidMeta(m) { try { var u = (m && m.uid) || authUid(); if (!u) return; if (m) localStorage.setItem(uidMetaKey(u), JSON.stringify(m)); else localStorage.removeItem(uidMetaKey(u)); } catch (e) {} }
   function dev() {
     var d = null; try { d = localStorage.getItem(DKEY); } catch (e) {}
     if (!d) { d = Math.random().toString(36).slice(2, 10) + Date.now().toString(36); try { localStorage.setItem(DKEY, d); } catch (e) {} }
@@ -96,7 +97,7 @@
     if (/permission/i.test(c)) return '雲端權限不足，請確認已登入帳號且 Firebase 規則已更新';
     return '連線失敗，稍後再試';
   }
-  function summary(s) { return { coins: s.coins || 0, pets: (s.pets || []).length, name: s.owner ? s.owner.name : '' }; }
+  function summary(s) { return { coins: s.coins || 0, pets: (s.pets || []).length, name: s.owner ? s.owner.name : '', fc: s.owner ? (s.owner.friendCode || '') : '' }; }
   function fmt(ts) { if (!ts) return '-'; var d = new Date(ts), p = function (n) { return (n < 10 ? '0' : '') + n; }; return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()); }
 
   function doPush(code) {
@@ -158,8 +159,28 @@
     busy = true;
     var m = uidMeta();
     return uidRef(u).get().then(function (snap) {
+      if (authUid() !== u) return false;
+      s = S();
+      if (!s) return false;
       if (!snap.exists) {
-        if (!s.owner) return false;
+        if (!s.owner) {
+          var ST = root.PetStore;
+          if (ST && typeof ST.loadGuest === 'function' && typeof ST.getBoundUid === 'function' && !ST.getBoundUid()) {
+            var g = ST.loadGuest();
+            if (g && g.owner) {
+              var mig = root.PetCore && root.PetCore.migrate ? root.PetCore.migrate(g) : g;
+              Object.keys(s).forEach(function (k) { if (k !== 'coins') delete s[k]; });
+              Object.keys(mig).forEach(function (k) { s[k] = mig[k]; });
+              ST.setBoundUid(u);
+              if (UI().refresh) UI().refresh(); else if (UI().save) UI().save();
+              return doPushUid(u, '已將原有本機寵物進度自動備份到帳號雲端');
+            }
+          }
+          return false;
+        }
+        if (root.PetStore && typeof root.PetStore.getBoundUid === 'function' && !root.PetStore.getBoundUid()) {
+          root.PetStore.setBoundUid(u);
+        }
         return doPushUid(u, m ? '' : '已將原有寵物進度自動備份到帳號雲端');
       }
       var v = snap.data();
@@ -252,7 +273,7 @@
   function showConflict(info) {
     return new Promise(function (res) {
       var sh = shell('兩邊都有新進度', 100180);
-      function line(tag, o, extra) { return el('div', 'font-size:14px;line-height:1.5;background:#fbf7f1;border-radius:10px;padding:8px 10px', tag + '：金幣 ' + o.sum.coins + '・寵物 ' + o.sum.pets + ' 隻' + (extra || '')); }
+      function line(tag, o, extra) { var who = o.sum.name ? ('飼主 ' + o.sum.name + (o.sum.fc ? '（' + o.sum.fc + '）' : '') + '・') : ''; return el('div', 'font-size:14px;line-height:1.5;background:#fbf7f1;border-radius:10px;padding:8px 10px', tag + '：' + who + '金幣 ' + o.sum.coins + '・寵物 ' + o.sum.pets + ' 隻' + (extra || '')); }
       sh.card.appendChild(el('div', 'font-size:14px;color:#6f655a;line-height:1.5', '這台和雲端都有上次同步後的新變化，要用哪一份？另一份會被取代。'));
       sh.card.appendChild(line('雲端', info.cloud, '（' + fmt(info.cloud.ts) + '）'));
       sh.card.appendChild(line('這台', info.local));
@@ -333,7 +354,7 @@
     }
     root.addEventListener('petui:render', function () { setTimeout(ensureBtn, 0); });
     if (root.PetAuth && typeof root.PetAuth.onChange === 'function') {
-      root.PetAuth.onChange(function () { if (authUid()) setTimeout(checkUid, 150); });
+      root.PetAuth.onChange(function () { clearTimeout(pushT); lastOk = 0; stMsg = ''; if (authUid()) setTimeout(checkUid, 150); });
     }
     var n = 0, iv = setInterval(function () { n++; ensureBtn(); if (S() && (authUid() || meta())) { clearInterval(iv); check(); } if (n > 60) clearInterval(iv); }, 1000);
     setInterval(function () { if (!document.hidden) check(); }, 120000);
