@@ -50,7 +50,7 @@
     chiBW: D({ s: 0.45, l: 0.8, leg: 0.8, head: 1.35, snout: 0.1, es: 1.6, tail: 'fluffy', col: '#f7f7fa', col2: '#fbfbfd', earCol: '#8d96a8', fluffy: true, patches: ['#5b6270', '#8d96a8'], mask: '#4a5060' }),
     orange: D({ sp: 'cat', s: 1.1, w: 1.2, h: 1.1, leg: 0.8, snout: 0.03, ear: 'cat', col: '#f0922b', col2: '#ffd9a8', col3: '#d9741a', stripes: true }),
     bsh: D({ sp: 'cat', s: 0.95, w: 1.1, leg: 0.8, head: 1.1, snout: 0.02, ear: 'cat', col: '#8c9bab', col2: '#a9b6c4' }),
-    ash: D({ sp: 'cat', s: 0.95, w: 0.95, leg: 0.8, snout: 0.03, ear: 'cat', col: '#b9b9bd', col2: '#e8e8ea', col3: '#6f6f75', stripes: true }),
+    ash: D({ sp: 'cat', s: 0.95, w: 1.02, h: 1.0, l: 1.02, leg: 0.8, head: 1.06, snout: 0.03, ear: 'cat', earCol: '#b8bcc4', col: '#c8ccd2', col2: '#eef0f3', col3: '#1e2128', eyeCol: '#48a858', noseCol: '#d4827d', stripes: false, ashClassic: true }),
     tabby: D({ sp: 'cat', s: 0.9, w: 0.9, leg: 0.8, snout: 0.03, ear: 'cat', col: '#a08560', col2: '#e0cfae', col3: '#6a5238', stripes: true }),
     persian: D({ sp: 'cat', s: 0.95, w: 1.1, leg: 0.7, head: 1.15, snout: 0, ear: 'cat', col: '#f5efe6', col2: '#f5efe6', fluffy: true }),
     calico: D({ sp: 'cat', s: 0.9, w: 0.9, leg: 0.8, snout: 0.03, ear: 'cat', col: '#ffffff', col2: '#ffffff', patches: ['#f0922b', '#2a2a2e', '#f0922b'] }),
@@ -3372,6 +3372,311 @@
         pv.add(mit); rgDetails.push(mit);
       });
       U.ragdollDetails = rgDetails;
+    }
+    if (pr.ashClassic) {
+      var ashDetails = [];
+      var ashBullseyeRings = [];
+      var ashBlackMat = toon('#1a1d24');
+      var ashCharcoalMat = toon('#2c303a');
+      var ashSilverMat = toon('#d8dce2');
+      var ashCreamMat = toon('#f2f4f7');
+      var ashPinkMat = toon('#e8a8a4');
+      var ashWhiskerMat = toon('#f7f8fa');
+
+      // Procedural 512x256 Classic Silver Tabby coat texture (safe in headless Node)
+      var makeAshCoatTex = function () {
+        if (typeof document === 'undefined' || !document.createElement || !T.CanvasTexture) return null;
+        var c = document.createElement('canvas');
+        if (!c || !c.getContext) return null;
+        c.width = 512;
+        c.height = 256;
+        var ctx = c.getContext('2d');
+        if (!ctx || !ctx.fillRect || !ctx.beginPath || !ctx.arc || !ctx.stroke || !ctx.ellipse) return null;
+        // Silver-gray coat base
+        ctx.fillStyle = '#c8ccd2';
+        ctx.fillRect(0, 0, 512, 256);
+        // Subtle silver sheen band along mid-flanks
+        ctx.fillStyle = '#d4d8de';
+        ctx.fillRect(0, 74, 512, 92);
+        // Soft silver-white belly (bottom pole v -> 0 => y -> 256)
+        ctx.fillStyle = '#eef0f3';
+        ctx.fillRect(0, 186, 512, 70);
+        // Soft silver-white chest bib (u = 0.25 => x = 128)
+        ctx.beginPath();
+        ctx.ellipse(128, 152, 52, 68, 0, 0, Math.PI * 2);
+        ctx.fill();
+        // 3 parallel black dorsal spine stripes near top pole
+        ctx.fillStyle = '#1a1d24';
+        ctx.fillRect(0, 12, 512, 14);
+        ctx.fillRect(0, 32, 512, 8);
+        ctx.fillRect(0, 46, 512, 7);
+        // Classic butterfly shoulder markings near u=0.14..0.36
+        ctx.strokeStyle = '#1e2128';
+        ctx.lineWidth = 7;
+        ctx.beginPath();
+        ctx.ellipse(92, 76, 22, 14, -0.35, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.ellipse(164, 76, 22, 14, 0.35, 0, Math.PI * 2);
+        ctx.stroke();
+        // Double broken black chest necklace arcs
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.arc(128, 108, 42, 0.25, Math.PI - 0.25);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(128, 126, 48, 0.35, Math.PI - 0.35);
+        ctx.stroke();
+        // Concentric black bullseye rings on BOTH flanks (left wraps at x=0/512, right at x=256)
+        var centers = [0, 256, 512];
+        var radii = [62, 42, 24];
+        var widths = [9, 8, 7];
+        for (var ci = 0; ci < centers.length; ci++) {
+          var cx = centers[ci];
+          var cy = 132;
+          for (var ri = 0; ri < radii.length; ri++) {
+            ctx.strokeStyle = '#1a1d24';
+            ctx.lineWidth = widths[ri];
+            ctx.beginPath();
+            ctx.arc(cx, cy, radii[ri], 0, Math.PI * 2);
+            ctx.stroke();
+          }
+          ctx.fillStyle = '#1a1d24';
+          ctx.beginPath();
+          ctx.arc(cx, cy, 10, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        var tex = new T.CanvasTexture(c);
+        tex.needsUpdate = true;
+        return tex;
+      };
+      var ashTex = makeAshCoatTex();
+      if (ashTex && torso && torso.material) {
+        var ashTorsoMat = typeof torso.material.clone === 'function' ? torso.material.clone() : torso.material;
+        ashTorsoMat.map = ashTex;
+        if (ashTorsoMat.color && typeof ashTorsoMat.color.set === 'function') ashTorsoMat.color.set('#ffffff');
+        ashTorsoMat.needsUpdate = true;
+        torso.material = ashTorsoMat;
+      }
+
+      // 1. Surface-hugging 3D concentric black bullseye rings on BOTH flanks (torso unit-sphere space)
+      var R = 1.012;
+      var ringSpecs = [
+        { phi: 0.72, tube: 0.046 },
+        { phi: 0.48, tube: 0.042 },
+        { phi: 0.26, tube: 0.036 }
+      ];
+      [-1, 1].forEach(function (sd) {
+        var flankG = new T.Group();
+        flankG.rotation.y = sd * 0.08;
+        flankG.rotation.z = -sd * 0.04;
+        ringSpecs.forEach(function (rs, idx) {
+          var ringR = Math.sin(rs.phi) * R;
+          var ringX = sd * Math.cos(rs.phi) * R;
+          var ring = mesh(new T.TorusGeometry(ringR, rs.tube, 10, 32), ashBlackMat);
+          ring.rotation.y = Math.PI / 2;
+          ring.position.set(ringX, 0, 0);
+          ring.userData = { ashSide: sd, ashRingIndex: idx };
+          flankG.add(ring);
+          ashBullseyeRings.push(ring);
+          ashDetails.push(ring);
+        });
+        // Center black bullseye core dot
+        var core = mesh(sph(0.115, 12, 10), ashBlackMat);
+        core.position.set(sd * 0.996, 0, 0);
+        core.scale.set(0.22, 1.0, 1.0);
+        core.userData = { ashSide: sd, ashCore: true };
+        flankG.add(core);
+        ashBullseyeRings.push(core);
+        ashDetails.push(core);
+        torso.add(flankG);
+        ashDetails.push(flankG);
+      });
+
+      // 2. 3 parallel black dorsal spine stripes on torso (unit-sphere space)
+      [-1, 0, 1].forEach(function (ds) {
+        var spineR = Math.cos(Math.abs(ds) * 0.19) * R;
+        var spineX = ds * Math.sin(0.19) * R;
+        var spineTube = ds === 0 ? 0.048 : 0.032;
+        var spineArc = mesh(new T.TorusGeometry(spineR, spineTube, 8, 24, Math.PI * 0.68), ashBlackMat);
+        spineArc.rotation.y = Math.PI / 2;
+        spineArc.rotation.z = Math.PI * 0.16;
+        spineArc.position.set(spineX, 0, 0);
+        torso.add(spineArc);
+        ashDetails.push(spineArc);
+      });
+
+      // 3. Butterfly shoulder arches + double broken chest necklace arcs on torso
+      [-1, 1].forEach(function (sd) {
+        var shWing = mesh(new T.TorusGeometry(0.32, 0.036, 8, 20, Math.PI * 0.85), ashBlackMat);
+        shWing.position.set(sd * 0.44, 0.56, 0.68);
+        shWing.rotation.set(0.55, sd * 0.65, sd * 0.4);
+        torso.add(shWing);
+        ashDetails.push(shWing);
+      });
+      [0, 1].forEach(function (ni) {
+        var neckArc = mesh(new T.TorusGeometry(0.46 + ni * 0.14, 0.032, 8, 24, Math.PI * 0.68), ashBlackMat);
+        neckArc.position.set(0, 0.18 - ni * 0.22, 0.86 - ni * 0.06);
+        neckArc.rotation.set(0.32, 0, Math.PI + Math.PI * 0.16);
+        torso.add(neckArc);
+        ashDetails.push(neckArc);
+      });
+
+      // 4. Plush silver-white chest bib & soft belly fluff on upper
+      var chestBib = mesh(sph(tw * 0.52, 14, 12), ashCreamMat);
+      chestBib.position.set(0, leg + th * 0.58, tl * 0.64);
+      chestBib.scale.set(0.95, 0.92, 0.52);
+      upper.add(chestBib);
+      ashDetails.push(chestBib);
+      var bellyFluff = mesh(sph(tw * 0.58, 14, 10), ashCreamMat);
+      bellyFluff.position.set(0, leg + th * 0.16, tl * 0.05);
+      bellyFluff.scale.set(0.88, 0.42, 1.15);
+      upper.add(bellyFluff);
+      ashDetails.push(bellyFluff);
+
+      // 5. Head & Face: plump round cheeks, forehead 'M' tabby mark, crown stripes, eyeliner, whisker pads & whiskers
+      [-1, 1].forEach(function (sd) {
+        // Plump round American Shorthair jowl/cheek
+        var cheek = mesh(sph(hr * 0.42, 14, 10), ashSilverMat);
+        cheek.position.set(sd * hr * 0.56, -hr * 0.16, hr * 0.34);
+        cheek.scale.set(0.92, 0.84, 0.82);
+        head.add(cheek);
+        ashDetails.push(cheek);
+        // Plump silver-white whisker pad
+        var wPad = mesh(sph(hr * 0.22, 12, 10), ashCreamMat);
+        wPad.position.set(sd * hr * 0.18, snY - hr * 0.08, snZ + hr * 0.10);
+        wPad.scale.set(1.08, 0.88, 0.84);
+        head.add(wPad);
+        ashDetails.push(wPad);
+        // 3 charcoal whisker dots + 3 tapered white whiskers per side
+        for (var wi = 0; wi < 3; wi++) {
+          var wDot = mesh(sph(hr * 0.024, 6, 6), ashCharcoalMat);
+          wDot.position.set(sd * (hr * 0.22 + wi * hr * 0.055), snY - hr * 0.05 - (wi === 1 ? hr * 0.035 : 0), snZ + hr * 0.26 - wi * hr * 0.02);
+          head.add(wDot);
+          ashDetails.push(wDot);
+          var wLen = hr * (0.64 + (wi === 1 ? 0.10 : 0));
+          var whisker = mesh(new T.CylinderGeometry(hr * 0.006, hr * 0.015, wLen, 5), ashWhiskerMat);
+          whisker.position.set(sd * (hr * 0.48 + wi * hr * 0.03), snY - hr * 0.06 - (wi - 1) * hr * 0.05, snZ + hr * 0.12 - wi * hr * 0.02);
+          whisker.rotation.z = sd * (Math.PI / 2 - 0.10 + (wi - 1) * 0.14);
+          whisker.rotation.y = -sd * 0.18;
+          head.add(whisker);
+          ashDetails.push(whisker);
+        }
+        // Black eyeliner rim framing each emerald eye
+        var liner = mesh(new T.TorusGeometry(hr * 0.175, hr * 0.024, 8, 20), ashBlackMat);
+        liner.position.set(sd * hr * 0.36, hr * 0.09, hr * 0.80);
+        liner.rotation.y = sd * 0.26;
+        head.add(liner);
+        ashDetails.push(liner);
+        // 2 curved cheek mascara bars sweeping back from outer eye corner
+        for (var mi = 0; mi < 2; mi++) {
+          var masc = mesh(new T.CylinderGeometry(hr * 0.016, hr * 0.024, hr * 0.34, 6), ashBlackMat);
+          masc.position.set(sd * hr * 0.64, hr * (0.04 - mi * 0.13), hr * (0.58 - mi * 0.04));
+          masc.rotation.z = sd * (Math.PI / 2 + 0.18 + mi * 0.12);
+          masc.rotation.y = sd * 0.58;
+          head.add(masc);
+          ashDetails.push(masc);
+        }
+      });
+      // Rounded silver-white chin + charcoal nose rim
+      var chin = mesh(sph(hr * 0.18, 10, 8), ashCreamMat);
+      chin.position.set(0, snY - hr * 0.22, snZ + hr * 0.08);
+      chin.scale.set(1.15, 0.72, 0.86);
+      head.add(chin);
+      ashDetails.push(chin);
+      var noseRim = mesh(new T.TorusGeometry(hr * 0.095, hr * 0.018, 6, 16), ashCharcoalMat);
+      noseRim.position.set(0, snY + hr * 0.02, snZ + hr * 0.20);
+      head.add(noseRim);
+      ashDetails.push(noseRim);
+
+      // Forehead classic 'M' tabby mark (5 crisp black strokes)
+      var mStrokes = [
+        { x: -0.22, y: 0.44, z: 0.78, h: 0.26, rz: 0.22, rx: -0.35 },
+        { x: -0.10, y: 0.46, z: 0.82, h: 0.22, rz: -0.34, rx: -0.32 },
+        { x: 0.0,   y: 0.40, z: 0.85, h: 0.18, rz: 0.0,   rx: -0.28 },
+        { x: 0.10,  y: 0.46, z: 0.82, h: 0.22, rz: 0.34,  rx: -0.32 },
+        { x: 0.22,  y: 0.44, z: 0.78, h: 0.26, rz: -0.22, rx: -0.35 }
+      ];
+      mStrokes.forEach(function (ms) {
+        var st = mesh(new T.CylinderGeometry(hr * 0.018, hr * 0.024, hr * ms.h, 6), ashBlackMat);
+        st.position.set(hr * ms.x, hr * ms.y, hr * ms.z);
+        st.rotation.set(ms.rx, 0, ms.rz);
+        head.add(st);
+        ashDetails.push(st);
+      });
+      // 3 crown-to-nape black stripes over top of head
+      [-1, 0, 1].forEach(function (cs) {
+        var crownStripe = mesh(new T.TorusGeometry(hr * 0.99, hr * (cs === 0 ? 0.036 : 0.026), 8, 20, Math.PI * 0.56), ashBlackMat);
+        crownStripe.rotation.y = Math.PI / 2;
+        crownStripe.rotation.z = Math.PI * 0.22;
+        crownStripe.position.set(cs * hr * 0.18, 0, 0);
+        head.add(crownStripe);
+        ashDetails.push(crownStripe);
+      });
+
+      // 6. Ears: charcoal outer tip/rim, warm dusty-pink inner ear, fluffy silver-white ear-base tufts
+      if (U.ears && U.ears.length) {
+        U.ears.forEach(function (ear, ei) {
+          var sd = ei === 0 ? -1 : 1;
+          var earTip = mesh(new T.ConeGeometry(hr * 0.13, hr * 0.18, 8), ashCharcoalMat);
+          earTip.position.set(0, hr * 0.28, -hr * 0.01);
+          ear.add(earTip);
+          ashDetails.push(earTip);
+          var innerEar = mesh(new T.ConeGeometry(hr * 0.18, hr * 0.36, 8), ashPinkMat);
+          innerEar.position.set(0, hr * 0.08, hr * 0.07);
+          innerEar.scale.set(0.85, 0.88, 0.35);
+          ear.add(innerEar);
+          ashDetails.push(innerEar);
+          var earTuft = mesh(sph(hr * 0.13, 8, 6), ashCreamMat);
+          earTuft.position.set(-sd * hr * 0.05, -hr * 0.08, hr * 0.10);
+          earTuft.scale.set(1.1, 0.72, 0.55);
+          ear.add(earTuft);
+          ashDetails.push(earTuft);
+        });
+      }
+
+      // 7. Legs: 3 charcoal tabby bracelet rings per leg + silver-white mittens with toe dividers
+      if (U.legs && U.legs.length) {
+        U.legs.forEach(function (lg) {
+          [0.26, 0.48, 0.70].forEach(function (frac) {
+            var br = mesh(new T.TorusGeometry(legR * 1.04, legR * 0.16, 6, 16), ashCharcoalMat);
+            br.rotation.x = Math.PI / 2;
+            br.position.set(0, -leg * frac, 0);
+            lg.add(br);
+            ashDetails.push(br);
+          });
+          var pawMitten = mesh(sph(legR * 1.18, 10, 8), ashCreamMat);
+          pawMitten.position.set(0, -leg * 0.92, legR * 0.26);
+          pawMitten.scale.set(1.02, 0.56, 1.18);
+          lg.add(pawMitten);
+          ashDetails.push(pawMitten);
+          [-1, 1].forEach(function (td) {
+            var toeLine = mesh(new T.BoxGeometry(legR * 0.08, legR * 0.26, legR * 0.42), ashCharcoalMat);
+            toeLine.position.set(td * legR * 0.34, -leg * 0.94, legR * 0.92);
+            lg.add(toeLine);
+            ashDetails.push(toeLine);
+          });
+        });
+      }
+
+      // 8. Tail: 6 alternating charcoal tabby rings + solid black rounded tip
+      if (tail) {
+        for (var ti = 0; ti < 6; ti++) {
+          var tFrac = (ti + 1) / 7.2;
+          var tRing = mesh(new T.TorusGeometry(sc * (0.058 - ti * 0.004), sc * 0.015, 6, 14), ashBlackMat);
+          tRing.position.set(0, sc * (0.04 + tFrac * 0.22), tipZ * tFrac);
+          tRing.rotation.x = -0.35;
+          tail.add(tRing);
+          ashDetails.push(tRing);
+        }
+        var tailTip = mesh(sph(sc * 0.052, 10, 8), ashBlackMat);
+        tailTip.position.set(0, sc * 0.27, tipZ * 0.96);
+        tail.add(tailTip);
+        ashDetails.push(tailTip);
+      }
+
+      U.ashBullseyeRings = ashBullseyeRings;
+      U.ashDetails = ashDetails;
     }
     if (pr.curly) {
       var CS = 0.25, CN = 18;
