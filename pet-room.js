@@ -244,6 +244,30 @@
   function rgbStr(c, a) { return a == null ? ('rgb(' + c[0] + ',' + c[1] + ',' + c[2] + ')') : ('rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + a + ')'); }
   function rgbHex(c) { return '#' + ((1 << 24) + (c[0] << 16) + (c[1] << 8) + c[2]).toString(16).slice(1); }
   function rgbObj(c) { return { r: c[0], g: c[1], b: c[2], hex: (c[0] << 16) | (c[1] << 8) | c[2], css: rgbStr(c) }; }
+  function parseHexRgb(hex) {
+    var m = /^#?([0-9a-f]{6})$/i.exec(String(hex || ''));
+    if (!m) return null;
+    var n = parseInt(m[1], 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  }
+  function extractMatRgb(mat) {
+    if (!mat || !mat.color) return null;
+    var c = mat.color;
+    if (typeof c === 'string') return parseHexRgb(c);
+    if (typeof c.value === 'string') return parseHexRgb(c.value);
+    if (typeof c.v === 'string') return parseHexRgb(c.v);
+    if (typeof c.r === 'number' && typeof c.g === 'number' && typeof c.b === 'number') {
+      return [Math.round(c.r * 255), Math.round(c.g * 255), Math.round(c.b * 255)];
+    }
+    return null;
+  }
+  function tintRgbHex(baseRgb, tint) {
+    return rgbHex([
+      Math.max(0, Math.min(255, Math.round(baseRgb[0] * tint[0]))),
+      Math.max(0, Math.min(255, Math.round(baseRgb[1] * tint[1]))),
+      Math.max(0, Math.min(255, Math.round(baseRgb[2] * tint[2])))
+    ]);
+  }
   function computeSkyState(hour) {
     var h = ((hour % 24) + 24) % 24;
     var isDay = h >= 6 && h < 18.5;
@@ -273,7 +297,7 @@
       phase = 'night'; bright = 0.14;
       topC = [10, 18, 44]; botC = [28, 46, 86];
       seaTop = [14, 28, 60]; seaBot = [24, 52, 92];
-      sandC = [102, 98, 96];
+      sandC = [54, 58, 74];
     }
     if (isDay) {
       var du = (h - 6) / 12.5;
@@ -286,11 +310,14 @@
       celY = 0.44 - Math.sin(nu * Math.PI) * 0.30;
     }
     var shallowC = lerpC([18, 52, 84], [88, 216, 222], bright);
-    var wetSandC = lerpC([66, 62, 64], [207, 169, 110], bright);
-    var waveC = lerpC([92, 118, 152], [244, 252, 255], bright);
+    var wetSandC = lerpC([42, 46, 60], [207, 169, 110], bright);
+    var waveC = lerpC([78, 102, 138], [244, 252, 255], bright);
     var horC = (phase === 'sunset' || phase === 'dawn') ? lerpC(botC, [255, 190, 122], Math.min(1, bright * 0.75)) : botC;
-    var cloudC = (phase === 'sunset' || phase === 'dawn') ? lerpC([74, 90, 120], [255, 216, 192], bright) : lerpC([62, 76, 104], [255, 255, 255], bright);
+    var cloudC = (phase === 'sunset' || phase === 'dawn') ? lerpC([58, 72, 102], [255, 216, 192], bright) : lerpC([44, 56, 84], [255, 255, 255], bright);
     var outLightC = (phase === 'sunset' || phase === 'dawn') ? lerpC([148, 150, 196], [255, 206, 162], bright) : lerpC([132, 156, 206], [255, 252, 244], bright);
+    var outdoorTint = phase === 'day' ? [1, 1, 1] : (phase === 'sunset' || phase === 'dawn'
+      ? [0.28 + bright * 0.78, 0.28 + bright * 0.62, 0.40 + bright * 0.44]
+      : [0.22 + bright * 0.78, 0.26 + bright * 0.74, 0.38 + bright * 0.62]);
     return {
       hour: h, phase: phase, brightness: bright, celestial: isDay ? 'sun' : 'moon',
       topC: topC, botC: botC, seaTop: seaTop, seaBot: seaBot, sandC: sandC,
@@ -298,11 +325,12 @@
       skyTop: rgbHex(topC), skyBot: rgbHex(botC), skyHor: rgbHex(horC),
       seaTopCss: rgbHex(seaTop), seaBotCss: rgbHex(seaBot), shallowSeaCss: rgbHex(shallowC),
       sandCol: rgbHex(sandC), wetSandCol: rgbHex(wetSandC), waveCol: rgbHex(waveC),
-      cloudCol: rgbHex(cloudC), cloudOp: Number((0.28 + bright * 0.64).toFixed(2)),
+      cloudCol: rgbHex(cloudC), cloudOp: Number((0.24 + bright * 0.68).toFixed(2)),
       sunCol: isDay ? (phase === 'sunset' ? '#ff9d47' : '#fff08a') : '#f8f6df',
       sunX: celX, sunY: celY,
       stars: bright < 0.42 ? Math.min(1, (0.42 - bright) / 0.28) : 0,
-      outLightRgb: rgbObj(outLightC)
+      outLightRgb: rgbObj(outLightC),
+      outdoorTint: outdoorTint
     };
   }
   function drawWindowVista(canvas, hour, t) {
@@ -1368,13 +1396,37 @@
       beachScene.add(cg);
       beachClouds.push({ grp: cg, mat: cMat, baseX: cl[0], speed: 0.32 + ci * 0.06 });
     });
+    // 收集陽台與沙灘所有 3D 物件材質（椰子樹、陽傘、躺椅、帆船、木棧道、陽台地板與欄杆等），讓戶外整體隨日夜同步變亮變暗
+    var outdoorMats = [], seenOutMats = [];
+    var skipOutMats = [skyTopMat, skyMidMat, skyHorMat, sunOrbMat, sunHaloMat, deepSeaMat, midSeaMat, shallowSeaMat, sandMat, wetSandMat, doorGlassMat];
+    beachWaves.forEach(function (x) { skipOutMats.push(x.mat); });
+    beachShimmer.forEach(function (x) { skipOutMats.push(x.mat); });
+    beachClouds.forEach(function (x) { skipOutMats.push(x.mat); });
+    function collectOutMats(node, skipNode) {
+      if (!node || node === skipNode) return;
+      if (node.material && skipOutMats.indexOf(node.material) < 0 && seenOutMats.indexOf(node.material) < 0) {
+        var brgb = extractMatRgb(node.material);
+        if (brgb) {
+          seenOutMats.push(node.material);
+          outdoorMats.push({ mat: node.material, baseRgb: brgb });
+        }
+      }
+      var ch = node.children || [];
+      for (var ci2 = 0; ci2 < ch.length; ci2++) collectOutMats(ch[ci2], skipNode);
+    }
+    collectOutMats(beachScene, starGroup);
+    collectOutMats(balcony, balconyDoor);
+    for (var omi = 0; omi < outdoorMats.length; omi++) {
+      setHexColor(outdoorMats[omi].mat, tintRgbHex(outdoorMats[omi].baseRgb, initSky.outdoorTint));
+    }
     beachScene.userData = {
       type: 'beach_scene',
       skyTopMat: skyTopMat, skyMidMat: skyMidMat, skyHorMat: skyHorMat,
       sunOrb: sunOrb, sunHalo: sunHalo, sunOrbMat: sunOrbMat, sunHaloMat: sunHaloMat,
       starGroup: starGroup, stars: beachStars,
       deepSeaMat: deepSeaMat, midSeaMat: midSeaMat, shallowSeaMat: shallowSeaMat, sandMat: sandMat, wetSandMat: wetSandMat,
-      waves: beachWaves, shimmer: beachShimmer, boats: beachBoats, clouds: beachClouds, palms: beachPalms
+      waves: beachWaves, shimmer: beachShimmer, boats: beachBoats, clouds: beachClouds, palms: beachPalms,
+      outdoorMats: outdoorMats
     };
     g.add(beachScene);
 
@@ -1588,6 +1640,7 @@
     this.scene.add(this.world.group);
     this.applyRoomLight();
     this.applyRoomDecor();
+    this.updateWindowVista();
     if (this.visit) {
       if (this.visit.roomPhoto) {
         this.applyFramePhoto(this.visit.roomPhoto);
@@ -2186,18 +2239,20 @@
     if (this.mode === 'sleep' || this.mode === 'toBed') this.wake();
     this.toggleDrawer(false);
     if (this.me && this.me.root) {
-      this.me.root.position.set(0, 0, -EXP_HD - 1.65);
+      this.me.root.position.set(0, 0, -EXP_HD - 2.15);
       this.me.root.rotation.y = Math.PI;
     }
     this.yaw = 0;
-    this.pitch = Math.min(this.pitch, 0.42);
+    this.pitch = 0.24;
     this.fpPitch = 0;
+    if (this.camPos && !this.firstPerson) this.camPos.set(0, 1.95, -EXP_HD + 0.05);
+    if (this.lookAt && !this.firstPerson) this.lookAt.set(0, 1.1, -EXP_HD - 2.15);
     var pi, idx = 0;
     for (pi = 0; pi < this.pets.length; pi++) {
       var pt = this.pets[pi];
-      if (pt && pt.kind === 'floor' && pt.rig && pt.rig.root && pt.rig.root.visible) {
+      if (pt && pt.g && !pt.hidden && pt.g.visible !== false && pt.bedState === 'floor') {
         var ox = (idx % 2 === 0 ? 1 : -1) * (0.9 + Math.floor(idx / 2) * 0.75);
-        pt.rig.root.position.set(Math.max(-4.5, Math.min(4.5, ox)), 0, -EXP_HD - 0.65);
+        pt.g.position.set(Math.max(-4.5, Math.min(4.5, ox)), 0, -EXP_HD - 1.15);
         idx++;
       }
     }
@@ -2215,12 +2270,15 @@
       this.me.root.rotation.y = 0;
     }
     this.yaw = 0;
+    this.pitch = Math.max(this.pitch, 0.55);
+    if (this.camPos && !this.firstPerson) this.camPos.set(0, 3.8, 2.2);
+    if (this.lookAt && !this.firstPerson) this.lookAt.set(0, 1.0, -2.6);
     var pi, idx = 0;
     for (pi = 0; pi < this.pets.length; pi++) {
       var pt = this.pets[pi];
-      if (pt && pt.kind === 'floor' && pt.rig && pt.rig.root && pt.rig.root.visible) {
+      if (pt && pt.g && !pt.hidden && pt.g.visible !== false && pt.bedState === 'floor') {
         var ox = (idx % 2 === 0 ? 1 : -1) * (0.95 + Math.floor(idx / 2) * 0.75);
-        pt.rig.root.position.set(Math.max(-4.5, Math.min(4.5, ox)), 0, -1.6);
+        pt.g.position.set(Math.max(-4.5, Math.min(4.5, ox)), 0, -1.6);
         idx++;
       }
     }
@@ -2440,6 +2498,11 @@
       if (bu.waves) {
         for (var wi = 0; wi < bu.waves.length; wi++) {
           setHexColor(bu.waves[wi].mat, st.waveCol);
+        }
+      }
+      if (bu.outdoorMats && st.outdoorTint) {
+        for (var omi2 = 0; omi2 < bu.outdoorMats.length; omi2++) {
+          setHexColor(bu.outdoorMats[omi2].mat, tintRgbHex(bu.outdoorMats[omi2].baseRgb, st.outdoorTint));
         }
       }
       if (this.isExpanded() && this.scene && this.scene.background) {
@@ -4279,6 +4342,16 @@
         focus = { x: tkv.t.x, z: tkv.t.z }; fh = tkv.t.cy; yw = tkv.yaw; ph = tkv.pitch; dist = tkv.dist * (this.cam.aspect < 1 ? 1.3 : 1);
       }
       var cx = focus.x + Math.sin(yw) * Math.cos(ph) * dist, cz = focus.z + Math.cos(yw) * Math.cos(ph) * dist, cy = fh + Math.sin(ph) * dist;
+      // 在陽台第三人稱看海時，限制攝影機停在陽台邊緣而不退回室內傢俱後面造成遮擋
+      if (!tkv && this.onBalcony()) {
+        var maxCamZ = -EXP_HD + 0.15;
+        if (cz > maxCamZ && cz > focus.z + 0.05) {
+          var frac = Math.max(0.25, (maxCamZ - focus.z) / (cz - focus.z));
+          cx = focus.x + (cx - focus.x) * frac;
+          cz = maxCamZ;
+          cy = Math.max(1.65, fh + (cy - fh) * frac);
+        }
+      }
       var a = 1 - Math.exp(-dt * 5);
       this.camPos.x += (cx - this.camPos.x) * a; this.camPos.y += (cy - this.camPos.y) * a; this.camPos.z += (cz - this.camPos.z) * a;
       this.lookAt.x += (focus.x - this.lookAt.x) * a; this.lookAt.y += (fh - this.lookAt.y) * a; this.lookAt.z += (focus.z - this.lookAt.z) * a;

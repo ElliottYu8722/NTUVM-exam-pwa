@@ -291,10 +291,13 @@ function loadCore() {
     rm.balconyBtn.click();
     assert.strictEqual(rm.onBalcony(), true, '點擊「去陽台」後角色應移動到陽台');
     assert.ok(rm.me.root.position.z < -6, '角色 z 座標應在陽台區域內');
+    assert.ok(rm.pets[0].g.position.z < -6, '點擊「去陽台」後地面寵物應跟著移到陽台');
     assert.strictEqual(rm.balconyBtn.textContent, '回房間', '在陽台時按鈕文字應切換為「回房間」');
     rm.firstPerson = false;
-    rm.camPos.set(0, 3.2, -2.5);
-    rm.updateWallCutaway();
+    rm.yaw = 0;
+    rm.camDist = 6.5;
+    for (let stp = 0; stp < 20; stp++) rm.step(0.1);
+    assert.ok(rm.camPos.z <= -6 + 0.25, '陽台第三人稱看海時攝影機應停在陽台邊緣而非退回室內被傢俱遮擋');
     assert.strictEqual(rm.world.walls.back.visible, false, '3D 第三人稱在陽台時背牆應自動隱藏避免遮擋');
     assert.strictEqual(rm.world.balconyDoor.visible, false, '3D 第三人稱在陽台時落地玻璃門框應自動隱藏避免遮擋');
     rm.firstPerson = true;
@@ -303,10 +306,11 @@ function loadCore() {
     assert.strictEqual(rm.world.balconyDoor.visible, true, '第一人稱時落地玻璃門框應維持顯示');
     rm.firstPerson = false;
 
-    // 戶外沙灘/海洋/天空/光線與窗景日夜明暗同步
+    // 戶外沙灘/海洋/天空/陽台與椰子樹等 3D 物件與窗景日夜明暗同步（即使人在室內開燈也要同步變暗）
     const getCol = (mat) => (mat && mat.color && typeof mat.color === 'object' ? (mat.color.v !== undefined ? mat.color.v : mat.color.value) : mat && mat.color);
     const daySky = rm.updateWindowVista(12);
     const bu = rm.world.beachScene.userData;
+    assert.ok(Array.isArray(bu.outdoorMats) && bu.outdoorMats.length >= 10, '應收集陽台與沙灘所有 3D 戶外材質以同步日夜明暗');
     const dayHemi = rm.hemi.intensity;
     const daySun = rm.sun.intensity;
     const daySkyTop = getCol(bu.skyTopMat);
@@ -314,6 +318,7 @@ function loadCore() {
     const dayShallow = getCol(bu.shallowSeaMat);
     const daySand = getCol(bu.sandMat);
     const dayWetSand = getCol(bu.wetSandMat);
+    const dayPropCol = getCol(bu.outdoorMats[0].mat);
     const dayCloudOp = bu.clouds[0].mat.opacity;
     assert.strictEqual(daySky.phase, 'day', '12 點應為白天');
     assert.strictEqual(bu.starGroup.visible, false, '白天不應顯示星星');
@@ -328,12 +333,14 @@ function loadCore() {
     assert.notStrictEqual(getCol(bu.shallowSeaMat), dayShallow, '夜晚淺海顏色應與白天不同');
     assert.notStrictEqual(getCol(bu.sandMat), daySand, '夜晚沙灘顏色應與白天不同');
     assert.notStrictEqual(getCol(bu.wetSandMat), dayWetSand, '夜晚潮濕沙灘顏色應與白天不同');
+    assert.notStrictEqual(getCol(bu.outdoorMats[0].mat), dayPropCol, '夜晚陽台／沙灘 3D 物件材質應同步變暗');
     assert.ok(bu.clouds[0].mat.opacity < dayCloudOp, '夜晚雲朵透明度應降低變暗');
     assert.ok(rm.hemi.intensity < dayHemi * 0.5, '夜晚陽台環境光應明顯比白天暗');
     assert.ok(rm.sun.intensity < daySun * 0.5, '夜晚陽台直射光應明顯比白天暗');
 
     rm.balconyBtn.click();
     assert.strictEqual(rm.onBalcony(), false, '點擊「回房間」後應回到室內');
+    assert.ok(rm.pets[0].g.position.z > -6, '點擊「回房間」後地面寵物應跟著回到室內');
     assert.strictEqual(rm.balconyBtn.textContent, '去陽台', '回到室內後按鈕應切回「去陽台」');
 
     rm.close(true);
