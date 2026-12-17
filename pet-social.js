@@ -150,6 +150,30 @@
     })).then(function () { if (cb) cb(); });
   }
 
+  function claimSingleThread(pair) {
+    var d = db(), u = myUid();
+    if (!d || !u || !pair) return Promise.resolve(false);
+    var ref = d.collection('petThread').doc(pair);
+    return ref.get().then(function (snap) {
+      if (!snap.exists) return false;
+      var v = snap.data() || {};
+      var uids = Array.isArray(v.memberUids) ? v.memberUids : [];
+      if (uids.indexOf(u) >= 0) return true;
+      var fv = root.firebase && root.firebase.firestore && root.firebase.firestore.FieldValue;
+      var nextVal = (fv && typeof fv.arrayUnion === 'function') ? fv.arrayUnion(u) : uids.concat([u]);
+      return ref.set({ memberUids: nextVal }, { merge: true }).then(function () { return true; }, function () { return false; });
+    }, function () { return false; });
+  }
+  function claimLegacyThreads() {
+    var d = db(), o = me(), s = S(), u = myUid();
+    if (!d || !o || !u) return;
+    var codes = {};
+    if (s && Array.isArray(s.friends)) s.friends.forEach(function (f) { if (f && f.code) codes[f.code] = 1; });
+    Object.keys(threads).forEach(function (c) { if (c) codes[c] = 1; });
+    Object.keys(codes).forEach(function (fc) {
+      if (fc !== o.friendCode) claimSingleThread(pairOf(o.friendCode, fc));
+    });
+  }
   function start() {
     var d = db(), o = me();
     if (!o) { st = d ? 'wait' : 'off'; return; }
@@ -158,7 +182,10 @@
     var startKey = o.friendCode + ':' + myUid();
     if (started === startKey) return;
     stop(); started = startKey; loadThreads();
-    publish();
+    var pubP = publish();
+    if (myUid() && pubP && typeof pubP.then === 'function') {
+      pubP.then(function (ok) { if (ok) claimLegacyThreads(); });
+    }
     unsub.push(d.collection('petFriend').where('to', '==', o.friendCode).onSnapshot(function (qs) {
       qs.forEach(function (doc) {
         var v = doc.data(), nm = clean(v.name, 20) || v.from;
@@ -339,11 +366,21 @@
       arr.forEach(function (m) { ms.appendChild(el('div', 'm ' + (m.from === o.friendCode ? 'me' : 'ot'), clean(m.text, 200))); });
       ms.scrollTop = ms.scrollHeight; markRead(pair);
     }
-    function subscribePrivateMsgs() {
+    function subscribePrivateMsgs(retried) {
       if (!d || !chatEl || chatEl._code !== code) return;
       if (chatUnsub) { try { chatUnsub(); } catch (e) {} chatUnsub = null; }
       chatUnsub = d.collection('petThread').doc(pair).collection('messages').onSnapshot(renderMsgs, function (e) {
         if (!chatEl || chatEl._code !== code) return;
+        if (!retried && u) {
+          claimSingleThread(pair).then(function (ok) {
+            if (ok && chatEl && chatEl._code === code) subscribePrivateMsgs(true);
+            else if (chatEl && chatEl._code === code) {
+              ms.innerHTML = '';
+              ms.appendChild(el('div', 'em', '還沒有訊息，打個招呼吧'));
+            }
+          });
+          return;
+        }
         ms.innerHTML = '';
         ms.appendChild(el('div', 'em', '還沒有訊息，打個招呼吧'));
       });
