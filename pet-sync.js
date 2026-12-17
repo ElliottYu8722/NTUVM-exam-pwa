@@ -3,18 +3,19 @@
   'use strict';
   var COL = 'petSave', UID_COL = 'petUserSaves', MKEY = 'vetpet_sync', UID_MKEY = 'vetpet_uid_sync', DKEY = 'vetpet_dev', BAK = 'vetpet_v1_pre_sync';
   var VOL = ['happy', 'happyTs', 'dayKey', 'fed', 'meals', 'snacks', 'playedToday', 'daily', 'tricksToday', 'bcs', 'excess', 'deficitDays'];
-  var busy = false, pushT = 0, stMsg = '', lastOk = 0, chooser = null, modal = null;
+  var busy = false, applying = false, pushT = 0, stMsg = '', lastOk = 0, chooser = null, modal = null;
+  var memMeta = null, memUidMeta = {}, laterSkip = { ts: 0, until: 0 };
 
   function db() { return root.db && typeof root.db.collection === 'function' ? root.db : null; }
   function UI() { return root.PetUI; }
   function S() { var u = UI(); return u && u.state ? u.state() : null; }
   function authUid() { return (root.PetAuth && typeof root.PetAuth.uid === 'function') ? root.PetAuth.uid() : ''; }
   function jget(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
-  function meta() { return jget(MKEY); }
-  function setMeta(m) { try { if (m) localStorage.setItem(MKEY, JSON.stringify(m)); else localStorage.removeItem(MKEY); } catch (e) {} }
+  function meta() { return jget(MKEY) || memMeta; }
+  function setMeta(m) { memMeta = m || null; try { if (m) localStorage.setItem(MKEY, JSON.stringify(m)); else localStorage.removeItem(MKEY); } catch (e) {} }
   function uidMetaKey(u) { return UID_MKEY + '_' + u; }
-  function uidMeta() { var u = authUid(); if (!u) return null; var m = jget(uidMetaKey(u)); if (m && m.uid === u) return m; var leg = jget(UID_MKEY); return (leg && leg.uid === u) ? leg : null; }
-  function setUidMeta(m) { try { var u = (m && m.uid) || authUid(); if (!u) return; if (m) localStorage.setItem(uidMetaKey(u), JSON.stringify(m)); else localStorage.removeItem(uidMetaKey(u)); } catch (e) {} }
+  function uidMeta() { var u = authUid(); if (!u) return null; var m = jget(uidMetaKey(u)); if (m && m.uid === u) { memUidMeta[u] = m; return m; } if (memUidMeta[u] && memUidMeta[u].uid === u) return memUidMeta[u]; var leg = jget(UID_MKEY); return (leg && leg.uid === u) ? leg : null; }
+  function setUidMeta(m) { var u = (m && m.uid) || authUid(); if (!u) return; if (m) memUidMeta[u] = m; else delete memUidMeta[u]; try { if (m) localStorage.setItem(uidMetaKey(u), JSON.stringify(m)); else localStorage.removeItem(uidMetaKey(u)); } catch (e) {} }
   function dev() {
     var d = null; try { d = localStorage.getItem(DKEY); } catch (e) {}
     if (!d) { d = Math.random().toString(36).slice(2, 10) + Date.now().toString(36); try { localStorage.setItem(DKEY, d); } catch (e) {} }
@@ -83,11 +84,40 @@
       if (s && Array.isArray(s.deskNotes)) localStorage.setItem(DESK_NOTES_KEY, JSON.stringify(s.deskNotes));
     } catch (e) {}
   }
+  function stableStringify(v) {
+    if (v === null || typeof v !== 'object') return JSON.stringify(v);
+    if (Array.isArray(v)) return '[' + v.map(stableStringify).join(',') + ']';
+    var ks = Object.keys(v).sort(), parts = [];
+    for (var i = 0; i < ks.length; i++) {
+      var k = ks[i];
+      if (v[k] === undefined) continue;
+      parts.push(JSON.stringify(k) + ':' + stableStringify(v[k]));
+    }
+    return '{' + parts.join(',') + '}';
+  }
+  function hashStr(str) {
+    var h1 = 2166136261, h2 = 33554467;
+    for (var i = 0; i < str.length; i++) {
+      var ch = str.charCodeAt(i);
+      h1 ^= ch; h1 = Math.imul ? Math.imul(h1, 16777619) : ((h1 * 16777619) >>> 0);
+      h2 ^= ch; h2 = Math.imul ? Math.imul(h2, 16777213) : ((h2 * 16777213) >>> 0);
+    }
+    return 'h1:' + str.length + ':' + (h1 >>> 0).toString(36) + ':' + (h2 >>> 0).toString(36);
+  }
   function sig(s) {
-    var c = hydrateRoomFields(JSON.parse(JSON.stringify(s)));
+    var c = JSON.parse(JSON.stringify(s));
+    if (root.PetCore && root.PetCore.migrate) c = root.PetCore.migrate(c);
+    c = hydrateRoomFields(c);
     delete c.lastTs; delete c.createdTs; delete c.syncTs;
     (c.pets || []).forEach(function (p) { VOL.forEach(function (k) { delete p[k]; }); });
-    return JSON.stringify(c);
+    return hashStr(stableStringify(c));
+  }
+  function cloudSig(v) {
+    try {
+      var ns = JSON.parse(v && v.payload);
+      if (!ns || ns.v !== 1 || !Array.isArray(ns.pets)) return '';
+      return sig(ns);
+    } catch (e) { return ''; }
   }
   function toast(t) { if (UI() && UI().toast) UI().toast(t); }
   function ref(code) { return db().collection(COL).doc(code); }
@@ -124,32 +154,45 @@
     if (!ns || ns.v !== 1 || !Array.isArray(ns.pets)) { stMsg = '雲端資料格式不對'; return false; }
     try { localStorage.setItem(BAK, JSON.stringify(s)); } catch (e) {}
     var oldFc = s.owner ? s.owner.friendCode : '';
-    Object.keys(s).forEach(function (k) { if (k !== 'coins') delete s[k]; });
-    var mig = root.PetCore && root.PetCore.migrate ? root.PetCore.migrate(ns) : ns;
-    Object.keys(mig).forEach(function (k) { s[k] = mig[k]; });
-    mirrorRoomFieldsToLocal(s);
-    if (UI().refresh) UI().refresh(); else if (UI().save) UI().save();
-    if (root.PetRoom && root.PetRoom.current) {
-      var curRoom = root.PetRoom.current();
-      if (curRoom && curRoom.refreshFromState) { try { curRoom.refreshFromState(); } catch (e) {} }
+    clearTimeout(pushT);
+    applying = true;
+    try {
+      Object.keys(s).forEach(function (k) { if (k !== 'coins') delete s[k]; });
+      var mig = root.PetCore && root.PetCore.migrate ? root.PetCore.migrate(ns) : ns;
+      Object.keys(mig).forEach(function (k) { s[k] = mig[k]; });
+      mirrorRoomFieldsToLocal(s);
+      if (UI().refresh) UI().refresh(); else if (UI().save) UI().save();
+      if (root.PetRoom && root.PetRoom.current) {
+        var curRoom = root.PetRoom.current();
+        if (curRoom && curRoom.refreshFromState) { try { curRoom.refreshFromState(); } catch (e) {} }
+      }
+      var curSig = sig(s);
+      if (asUid) setUidMeta({ uid: asUid, baseTs: v.ts || 0, lastSig: curSig });
+      else if (code) setMeta({ code: code, baseTs: v.ts || 0, lastSig: curSig });
+      laterSkip = { ts: 0, until: 0 };
+    } finally {
+      applying = false;
+      clearTimeout(pushT);
     }
-    if (asUid) setUidMeta({ uid: asUid, baseTs: v.ts || 0, lastSig: sig(s) });
-    else if (code) setMeta({ code: code, baseTs: v.ts || 0, lastSig: sig(s) });
     lastOk = Date.now(); stMsg = '';
     if (root.PetSocial && oldFc !== (s.owner && s.owner.friendCode)) { try { root.PetSocial.stop(); root.PetSocial.start(); } catch (e) {} }
     if (why) toast(why);
     return true;
   }
   function askConflict(v, code, asUid) {
+    var vts = Number(v && v.ts) || 0;
+    if (laterSkip.ts === vts && Date.now() < laterSkip.until) return Promise.resolve(false);
     var info = { cloud: { ts: v.ts, sum: null }, local: { sum: summary(S()) } };
     try { info.cloud.sum = summary(JSON.parse(v.payload)); } catch (e) { info.cloud.sum = { coins: '?', pets: '?', name: '' }; }
     var pick = chooser || showConflict;
     return Promise.resolve(pick(info)).then(function (r) {
       if (r === 'cloud') return applyCloud(v, code, '已改用雲端進度', asUid);
       if (r === 'local') {
+        laterSkip = { ts: 0, until: 0 };
         var p = asUid ? doPushUid(asUid) : doPush(code);
         return p.then(function (ok) { if (ok) toast('已用這台的進度覆蓋雲端'); return ok; });
       }
+      if (r === 'later') laterSkip = { ts: vts, until: Date.now() + 600000 };
       return false;
     });
   }
@@ -187,13 +230,20 @@
       if (!s.owner) {
         return applyCloud(v, '', '已從帳號雲端載入你的寵物進度', u);
       }
+      var localSig = sig(s);
+      var remoteSig = cloudSig(v);
+      if (remoteSig && localSig === remoteSig) {
+        setUidMeta({ uid: u, baseTs: v.ts || 0, lastSig: localSig });
+        lastOk = Date.now(); stMsg = '';
+        return false;
+      }
       if (!m) {
         var sameFc = false;
         try { var cs = JSON.parse(v.payload); sameFc = !!(cs && cs.owner && cs.owner.friendCode === s.owner.friendCode); } catch (e) {}
         if (sameFc && (v.ts || 0) >= (s.lastTs || 0)) return applyCloud(v, '', '已同步最新雲端進度', u);
         return askConflict(v, '', u);
       }
-      var dirty = sig(s) !== m.lastSig;
+      var dirty = localSig !== m.lastSig;
       if ((v.ts || 0) > (m.baseTs || 0) && v.dev !== dev()) {
         if (!dirty) return applyCloud(v, '', '已同步最新進度', u);
         return askConflict(v, '', u);
@@ -209,7 +259,13 @@
     busy = true;
     return ref(m.code).get().then(function (snap) {
       if (!snap.exists) return doPush(m.code);
-      var v = snap.data(), dirty = sig(s) !== m.lastSig;
+      var v = snap.data(), localSig = sig(s), remoteSig = cloudSig(v);
+      if (remoteSig && localSig === remoteSig) {
+        setMeta({ code: m.code, baseTs: v.ts || 0, lastSig: localSig });
+        lastOk = Date.now(); stMsg = '';
+        return false;
+      }
+      var dirty = localSig !== m.lastSig;
       if ((v.ts || 0) > (m.baseTs || 0) && v.dev !== dev()) {
         if (!dirty) return applyCloud(v, m.code, '已同步最新進度');
         return askConflict(v, m.code);
@@ -259,7 +315,7 @@
     if (u) return { on: true, mode: 'uid', email: root.PetAuth && root.PetAuth.email ? root.PetAuth.email() : '', code: '', last: lastOk, msg: stMsg };
     var m = meta(); return { on: !!m, mode: 'code', code: m ? m.code : '', last: lastOk, msg: stMsg };
   }
-  function schedule() { if (!authUid() && !meta()) return; clearTimeout(pushT); pushT = setTimeout(check, 6000); }
+  function schedule() { if (applying || (!authUid() && !meta())) return; clearTimeout(pushT); pushT = setTimeout(check, 6000); }
 
   function el(tag, css, text) { var e = document.createElement(tag); if (css) e.style.cssText = css; if (text != null) e.textContent = text; return e; }
   var BTN = 'border:0;border-radius:12px;padding:10px 12px;font-size:15px;font-weight:600;cursor:pointer;font-family:inherit;';
