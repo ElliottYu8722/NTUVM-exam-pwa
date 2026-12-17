@@ -10759,8 +10759,8 @@ if (document.readyState === 'loading') {
 
 const themeSel = document.getElementById('themeSel');
 
-// custom-bg 主題
-const THEMES = ['dark', 'light', 'sky', 'ocean', 'forest', 'yolk', 'cosmos', 'custom-bg'];
+// custom-bg 與全新主題清單
+const THEMES = ['dark', 'light', 'sky', 'ocean', 'forest', 'yolk', 'cosmos', 'sage', 'rose', 'matcha', 'obsidian', 'custom-bg'];
 
 // 自訂背景圖的 localStorage key
 const CUSTOM_BG_STORAGE_KEY = 'ntuvm-custom-bg-image';
@@ -10771,18 +10771,25 @@ function ensureCustomBgStyle() {
   const style = document.createElement('style');
   style.id = 'custom-bg-style';
   style.textContent = `
-    /* 自訂背景：卡片改成毛玻璃，背景圖保持清楚 */
+    /* 自訂背景：極致毛玻璃質感，兼顧背景美感與閱讀清晰度 */
     body.theme-has-custom-bg {
-      /* 字色稍微調亮 */
-      --fg: #f9fafb;
-      --muted: #9ca3af;
+      --fg: #f8fafc;
+      --muted: #cbd5e1;
+      --accent: #7dd3fc;
+      --accent-soft: rgba(125, 211, 252, 0.18);
+      --accent-fg: #081220;
 
-      /* 半透明黑玻璃 */
-      --card: rgba(8, 8, 8, 0.36);   /* 大卡片、留言區、題號區底色 */
-      --pill: rgba(8, 8, 8, 0.30);   /* 小膠囊、badge、按鈕底色 */
+      /* 精緻深霧毛玻璃 */
+      --card: rgba(10, 14, 24, 0.46);
+      --pill: rgba(10, 14, 24, 0.38);
       --border: rgba(255, 255, 255, 0.22);
-      --btn: rgba(8, 8, 8, 0.30);
-      --btn-fg: #f9fafb;
+      --btn: rgba(10, 14, 24, 0.38);
+      --btn-fg: #f8fafc;
+      --card-blur: 22px;
+      --surface-subtle: rgba(255, 255, 255, 0.06);
+      --opt-bg: rgba(10, 14, 24, 0.34);
+      --opt-hover: rgba(125, 211, 252, 0.14);
+      --shadow-card: 0 20px 48px rgba(0, 0, 0, 0.48), 0 1px 0 rgba(255, 255, 255, 0.24) inset;
 
       background-size: cover;
       background-position: center center;
@@ -10790,37 +10797,49 @@ function ensureCustomBgStyle() {
       background-attachment: fixed;
     }
     body.theme-has-custom-bg .pet-quiz-card {
-      background: rgba(8, 8, 8, 0.60);
+      background: rgba(10, 14, 24, 0.72);
+      backdrop-filter: blur(22px) saturate(150%);
+      -webkit-backdrop-filter: blur(22px) saturate(150%);
     }
 
-    /* 主要區塊用 var(--card) + 毛玻璃 */
+    /* 主要區塊用 var(--card) + 飽和毛玻璃 + 頂部微高光 */
     body.theme-has-custom-bg .panel,
     body.theme-has-custom-bg .question-card,
     body.theme-has-custom-bg #comments-section,
     body.theme-has-custom-bg .notes,
-    body.theme-has-custom-bg .editor,
     body.theme-has-custom-bg .right .q-list {
       background: var(--card);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      border-radius: 16px;
+      backdrop-filter: blur(22px) saturate(155%);
+      -webkit-backdrop-filter: blur(22px) saturate(155%);
+      border-radius: 20px;
       border: 1px solid var(--border);
-      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+      box-shadow: var(--shadow-card);
     }
 
-    /* 題號清單：淺黑玻璃 */
+    body.theme-has-custom-bg .editor {
+      background: rgba(10, 14, 24, 0.34);
+      border: 1px solid rgba(255, 255, 255, 0.20);
+      border-radius: 14px;
+    }
+
+    /* 題號清單：精緻玻璃項目 */
     body.theme-has-custom-bg .right .q-item {
-      background: var(--card);
-      border-radius: 10px;
-      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(10, 14, 24, 0.32);
+      border-radius: 11px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+    body.theme-has-custom-bg .right .q-item.active {
+      background: var(--accent);
+      color: var(--accent-fg);
+      border-color: var(--accent);
     }
 
-    /* topbar：玻璃效果 */
+    /* topbar：通透玻璃列 */
     body.theme-has-custom-bg .center .topbar {
-      background: transparent;
-      backdrop-filter: none;
-      -webkit-backdrop-filter: none;
-      border: none;
+      background: rgba(10, 14, 24, 0.36);
+      backdrop-filter: blur(18px) saturate(150%);
+      -webkit-backdrop-filter: blur(18px) saturate(150%);
+      border: 1px solid rgba(255, 255, 255, 0.20);
     }
 
     /* topbar 的 badge 和搜尋框用 pill 色 */
@@ -10859,6 +10878,10 @@ function applyTheme(name, opts = {}) {
     'theme-forest',
     'theme-yolk',
     'theme-cosmos',
+    'theme-sage',
+    'theme-rose',
+    'theme-matcha',
+    'theme-obsidian',
     'theme-has-custom-bg'
   );
 
@@ -10884,6 +10907,18 @@ function applyTheme(name, opts = {}) {
       break;
     case 'cosmos':
       document.body.classList.add('theme-cosmos');
+      break;
+    case 'sage':
+      document.body.classList.add('theme-sage');
+      break;
+    case 'rose':
+      document.body.classList.add('theme-rose');
+      break;
+    case 'matcha':
+      document.body.classList.add('theme-matcha');
+      break;
+    case 'obsidian':
+      document.body.classList.add('theme-obsidian');
       break;
     case 'custom-bg': {
       const img = localStorage.getItem(CUSTOM_BG_STORAGE_KEY);
