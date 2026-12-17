@@ -416,12 +416,31 @@
     var floor = new T.Mesh(new T.PlaneGeometry(RW, RD), toon('#d9b88a')); floor.rotation.x = -Math.PI / 2; g.add(floor);
     var walls = { back: new T.Group(), front: new T.Group(), left: new T.Group(), right: new T.Group() };
     g.add(walls.back); g.add(walls.front); g.add(walls.left); g.add(walls.right);
-    var wallMain = [], wallSide = [];
+    var wallMain = [], wallSide = [], scaleMainWalls = [];
     function wall(parent, w, x, z, ry, col, arr) { var m = new T.Mesh(new T.PlaneGeometry(w, 3.6), toon(col)); m.position.set(x, 1.8, z); m.rotation.y = ry; parent.add(m); if (arr) arr.push(m); return m; }
-    wall(walls.back, RW, 0, -HD, 0, '#f6e7cf', wallMain); wall(walls.front, RW, 0, HD, Math.PI, '#f6e7cf', wallMain);
+    var backWallMesh = wall(walls.back, RW, 0, -HD, 0, '#f6e7cf', wallMain);
+    var frontWallMesh = wall(walls.front, RW, 0, HD, Math.PI, '#f6e7cf', wallMain);
+    scaleMainWalls.push(backWallMesh, frontWallMesh);
     wall(walls.left, RD, -HW, 0, Math.PI / 2, '#f1dfc4', wallSide); wall(walls.right, RD, HW, 0, -Math.PI / 2, '#f1dfc4', wallSide);
     var backBaseboard = M(B(RW, 0.2, 0.1), '#c9a27a', 0, 0.1, -HD + 0.05);
     walls.back.add(backBaseboard);
+    // 擴增房間時改用中間開落地門洞的背牆（x = -2.26..2.26, y = 0..2.55 透視陽台與海景）
+    var backWallExpGroup = new T.Group(); backWallExpGroup.visible = false;
+    var expSideW = EXP_HW - 2.26, expSideX = 2.26 + expSideW / 2;
+    wall(backWallExpGroup, expSideW, -expSideX, -HD, 0, '#f6e7cf', wallMain);
+    wall(backWallExpGroup, expSideW, expSideX, -HD, 0, '#f6e7cf', wallMain);
+    var topWallM = new T.Mesh(new T.PlaneGeometry(4.52, 1.05), toon('#f6e7cf'));
+    topWallM.position.set(0, 3.075, -HD); backWallExpGroup.add(topWallM); wallMain.push(topWallM);
+    // 陽台外側背牆立面（走到陽台回頭看室內外牆）
+    var extL = new T.Mesh(new T.PlaneGeometry(expSideW, 3.6), toon('#f2e8d5'));
+    extL.position.set(-expSideX, 1.8, -HD - 0.08); extL.rotation.y = Math.PI; backWallExpGroup.add(extL);
+    var extR = new T.Mesh(new T.PlaneGeometry(expSideW, 3.6), toon('#f2e8d5'));
+    extR.position.set(expSideX, 1.8, -HD - 0.08); extR.rotation.y = Math.PI; backWallExpGroup.add(extR);
+    var extTop = new T.Mesh(new T.PlaneGeometry(4.52, 1.05), toon('#f2e8d5'));
+    extTop.position.set(0, 3.075, -HD - 0.08); extTop.rotation.y = Math.PI; backWallExpGroup.add(extTop);
+    backWallExpGroup.add(M(B(expSideW, 0.2, 0.1), '#c9a27a', -expSideX, 0.1, -HD + 0.05));
+    backWallExpGroup.add(M(B(expSideW, 0.2, 0.1), '#c9a27a', expSideX, 0.1, -HD + 0.05));
+    walls.back.add(backWallExpGroup);
 
     // 互動窗戶（靠近打開可看到沙灘、大海、太陽／月亮與隨時間變化的天空）
     var win = new T.Group(); win.position.set(-1.75, 2.2, -HD + 0.04); walls.back.add(win);
@@ -522,7 +541,7 @@
       // 小枕頭與折疊小被子
       pb.add(M(B(0.32, 0.07, 0.15), '#ffffff', 0, 0.20, -0.15, 1, 1, 1, 0.04));
       pb.add(M(B(0.54, 0.05, 0.26), rimC, 0, 0.195, 0.12, 1, 1, 1, 0.04));
-      pb.userData = { petId: lp.id, petName: lp.name || '', index: idx };
+      pb.userData = { petId: lp.id, petName: lp.name || '', index: idx, baseX: bx, baseZ: bz };
       g.add(pb);
       petBeds.push(pb);
       boxes.push({ x0: bx - 0.36, x1: bx + 0.36, z0: bz - 0.36, z1: bz + 0.34 });
@@ -632,6 +651,7 @@
           pl.add(M(new T.SphereGeometry(q[3], 10, 8), '#4caf50', q[0], q[1], q[2]));
         });
       }
+      pl.userData = { baseX: sp.x, baseZ: sp.z, box: !!sp.box, idx: idx };
       pl.visible = idx < 1;
       g.add(pl);
       if (sp.box) boxes.push({ x0: -5.65, x1: -4.85, z0: 3.15, z1: 3.95 });
@@ -1093,8 +1113,8 @@
     balcony.add(M(B(0.12, 2.55, 0.16), '#ffffff', -2.26, 1.28, -EXP_HD));
     balcony.add(M(B(0.12, 2.55, 0.16), '#ffffff', 2.26, 1.28, -EXP_HD));
     var doorGlassMat = new T.MeshBasicMaterial({ color: 0xdff5ff, transparent: true, opacity: 0.24, side: T.DoubleSide });
-    var slideL = new T.Mesh(new T.PlaneGeometry(1.1, 2.42), doorGlassMat); slideL.position.set(-1.65, 1.22, -EXP_HD - 0.04); balcony.add(slideL);
-    var slideR = new T.Mesh(new T.PlaneGeometry(1.1, 2.42), doorGlassMat); slideR.position.set(1.65, 1.22, -EXP_HD - 0.04); balcony.add(slideR);
+    var slideL = new T.Mesh(new T.PlaneGeometry(0.92, 2.42), doorGlassMat); slideL.position.set(-1.76, 1.22, -EXP_HD - 0.04); balcony.add(slideL);
+    var slideR = new T.Mesh(new T.PlaneGeometry(0.92, 2.42), doorGlassMat); slideR.position.set(1.76, 1.22, -EXP_HD - 0.04); balcony.add(slideR);
     // 陽台四周白色欄杆與垂直護欄
     balcony.add(M(B(10.8, 0.08, 0.08), '#f5f2eb', 0, 1.06, -EXP_HD - 3.55));
     balcony.add(M(B(0.08, 0.08, 3.6), '#f5f2eb', -5.36, 1.06, -EXP_HD - 1.8));
@@ -1128,12 +1148,226 @@
     balcony.userData = { type: 'balcony', zMin: -EXP_HD - 3.6, zMax: -EXP_HD, halfWidth: 5.4 };
     g.add(balcony);
 
+    // 精緻 3D 沙灘與海洋遠景（擴增房間後從陽台望出去可見：多層次海面、浪花、沙灘、椰子樹、陽傘躺椅、衝浪板、帆船、遠島、雲朵與日夜天空）
+    var beachScene = new T.Group(); beachScene.visible = false;
+    var beachWaves = [], beachShimmer = [], beachBoats = [], beachClouds = [], beachPalms = [], beachStars = [];
+    // 1. 漸層天空背景幕（高空、中空、地平線暖光帶，隨 computeSkyState 同步日夜變化）
+    var skyTopMat = new T.MeshBasicMaterial({ color: initSky.skyTop, side: T.DoubleSide });
+    var skyMidMat = new T.MeshBasicMaterial({ color: initSky.skyBot, side: T.DoubleSide });
+    var skyHorMat = new T.MeshBasicMaterial({ color: initSky.skyBot, side: T.DoubleSide });
+    var skyTopP = new T.Mesh(new T.PlaneGeometry(240, 38), skyTopMat); skyTopP.position.set(0, 38, -112); beachScene.add(skyTopP);
+    var skyMidP = new T.Mesh(new T.PlaneGeometry(240, 24), skyMidMat); skyMidP.position.set(0, 14, -111.5); beachScene.add(skyMidP);
+    var skyHorP = new T.Mesh(new T.PlaneGeometry(240, 10), skyHorMat); skyHorP.position.set(0, 2.0, -111); beachScene.add(skyHorP);
+    // 太陽／月亮與光暈
+    var sunOrbMat = new T.MeshBasicMaterial({ color: initSky.sunCol });
+    var sunHaloMat = new T.MeshBasicMaterial({ color: initSky.sunCol, transparent: true, opacity: 0.28, side: T.DoubleSide });
+    var sunOrb = new T.Mesh(new T.SphereGeometry(3.2, 18, 14), sunOrbMat);
+    var sunHalo = new T.Mesh(new T.CircleGeometry(6.2, 24), sunHaloMat);
+    sunOrb.position.set(16, 22, -104); sunHalo.position.set(16, 22, -104.5);
+    beachScene.add(sunOrb); beachScene.add(sunHalo);
+    // 夜晚星光
+    var starGroup = new T.Group(); starGroup.visible = initSky.stars > 0.08;
+    for (var sti = 0; sti < 28; sti++) {
+      var stMat = new T.MeshBasicMaterial({ color: 0xfffdf0, transparent: true, opacity: 0.85 });
+      var stM = new T.Mesh(new T.SphereGeometry(0.16 + (sti % 3) * 0.06, 6, 6), stMat);
+      stM.position.set(((sti * 37) % 140) - 70, 16 + ((sti * 19) % 24), -106);
+      starGroup.add(stM); beachStars.push(stM);
+    }
+    beachScene.add(starGroup);
+    // 2. 多層次 3D 海洋（深海、碧藍潟湖、透亮淺灘）
+    var deepSeaMat = new T.MeshBasicMaterial({ color: initSky.seaTop });
+    var deepSea = new T.Mesh(new T.PlaneGeometry(240, 88), deepSeaMat);
+    deepSea.rotation.x = -Math.PI / 2; deepSea.position.set(0, -1.26, -68); beachScene.add(deepSea);
+    var midSeaMat = new T.MeshBasicMaterial({ color: initSky.seaBot });
+    var midSea = new T.Mesh(new T.PlaneGeometry(210, 18), midSeaMat);
+    midSea.rotation.x = -Math.PI / 2; midSea.position.set(0, -1.21, -30.5); beachScene.add(midSea);
+    var shallowSeaMat = new T.MeshBasicMaterial({ color: '#58d8de', transparent: true, opacity: 0.82 });
+    var shallowSea = new T.Mesh(new T.PlaneGeometry(190, 7.5), shallowSeaMat);
+    shallowSea.rotation.x = -Math.PI / 2; shallowSea.position.set(0, -1.16, -23.0); beachScene.add(shallowSea);
+    // 動態拍岸白浪與海沫帶
+    for (var wvi = 0; wvi < 3; wvi++) {
+      var wvGrp = new T.Group();
+      var wvZ = -20.6 - wvi * 1.9;
+      wvGrp.position.set(0, -1.12 + wvi * 0.01, wvZ);
+      var wvMat = new T.MeshBasicMaterial({ color: 0xf4fcff, transparent: true, opacity: 0.78 - wvi * 0.16 });
+      var wvBand = new T.Mesh(new T.PlaneGeometry(160, 0.55 + wvi * 0.14), wvMat);
+      wvBand.rotation.x = -Math.PI / 2; wvGrp.add(wvBand);
+      for (var wfi = -14; wfi <= 14; wfi++) {
+        var puff = new T.Mesh(new T.SphereGeometry(0.28 + ((Math.abs(wfi) + wvi) % 3) * 0.10, 8, 6), wvMat);
+        puff.scale.set(2.4, 0.22, 0.85);
+        puff.position.set(wfi * 2.8 + (wvi % 2) * 1.1, 0.04, Math.sin(wfi * 0.9 + wvi) * 0.22);
+        wvGrp.add(puff);
+      }
+      beachScene.add(wvGrp);
+      beachWaves.push({ grp: wvGrp, mat: wvMat, baseZ: wvZ, phase: wvi * 2.1, baseOp: 0.78 - wvi * 0.16 });
+    }
+    // 海面陽光／月光波光粼粼反射帶
+    for (var shi = 0; shi < 7; shi++) {
+      var shMat = new T.MeshBasicMaterial({ color: initSky.sunCol, transparent: true, opacity: 0.34 - shi * 0.03 });
+      var shBar = new T.Mesh(new T.PlaneGeometry(4.2 - shi * 0.36, 0.42), shMat);
+      shBar.rotation.x = -Math.PI / 2;
+      shBar.position.set(10, -1.11, -27 - shi * 7.2);
+      beachScene.add(shBar);
+      beachShimmer.push({ mesh: shBar, mat: shMat, baseZ: -27 - shi * 7.2, phase: shi * 0.85 });
+    }
+    // 3. 金色沙灘、潮濕海岸線、沙丘與木棧道
+    var sandMat = toon(initSky.sandCol || '#f2d59b');
+    var sandMain = new T.Mesh(new T.PlaneGeometry(180, 14.5), sandMat);
+    sandMain.rotation.x = -Math.PI / 2 + 0.018; sandMain.position.set(0, -1.24, -14.8); beachScene.add(sandMain);
+    var wetSandMat = toon('#cfa96e');
+    var wetSand = new T.Mesh(new T.PlaneGeometry(180, 3.2), wetSandMat);
+    wetSand.rotation.x = -Math.PI / 2; wetSand.position.set(0, -1.19, -21.2); beachScene.add(wetSand);
+    // 左右自然起伏沙丘
+    [[-16, -15.5, 6.5, 1.1, 4.2], [-25, -18.0, 8.5, 1.5, 5.2], [17, -16.0, 7.0, 1.2, 4.5], [27, -18.5, 9.0, 1.6, 5.5]].forEach(function (dn) {
+      var dune = M(new T.SphereGeometry(1, 14, 10), sandMat, dn[0], -1.35, dn[1], dn[2], dn[3], dn[4]);
+      beachScene.add(dune);
+    });
+    // 陽台下方延伸至沙灘的木棧道與階梯
+    for (var bwi = 0; bwi < 8; bwi++) {
+      var bwZ = -10.1 - bwi * 0.56;
+      var bwY = -0.32 - bwi * 0.11;
+      beachScene.add(M(B(2.6, 0.08, 0.42), '#b88652', 0, bwY, bwZ));
+    }
+    [-1.32, 1.32].forEach(function (px) {
+      beachScene.add(M(new T.CylinderGeometry(0.06, 0.07, 1.35, 8), '#8a5d32', px, -0.78, -10.4));
+      beachScene.add(M(new T.CylinderGeometry(0.06, 0.07, 1.1, 8), '#8a5d32', px, -0.98, -14.2));
+    });
+    // 4. 精緻熱帶椰子樹（分節彎曲樹幹、椰子果實、層疊羽狀葉冠，左右框景不遮擋正中海景）
+    function makePalmTree(px, pz, sc, leanX, leanZ) {
+      var pt = new T.Group(); pt.position.set(px, -1.25, pz); pt.scale.set(sc, sc, sc);
+      var segs = 7, cx = 0, cy = 0, cz = 0;
+      for (var si = 0; si < segs; si++) {
+        var rBot = 0.24 - si * 0.018, rTop = 0.22 - si * 0.018, segH = 0.85;
+        var nx = cx + leanX * (si + 1) * 0.055, nz = cz + leanZ * (si + 1) * 0.055;
+        var seg = M(new T.CylinderGeometry(rTop, rBot, segH, 9), si % 2 === 0 ? '#8d623b' : '#7a5230', (cx + nx) * 0.5, cy + segH * 0.5, (cz + nz) * 0.5);
+        seg.rotation.z = -leanX * 0.04 * (si + 1); seg.rotation.x = leanZ * 0.04 * (si + 1);
+        pt.add(seg); cx = nx; cy += segH * 0.94; cz = nz;
+      }
+      var crown = new T.Group(); crown.position.set(cx, cy, cz); pt.add(crown);
+      // 椰子果實
+      for (var ci = 0; ci < 3; ci++) {
+        var cAng = ci * 2.1;
+        crown.add(M(new T.SphereGeometry(0.18, 9, 8), '#5a3a1e', Math.cos(cAng) * 0.24, -0.14, Math.sin(cAng) * 0.24));
+      }
+      // 8 片層疊下垂棕櫚葉
+      var frondCols = ['#2b8744', '#389e52', '#49b562'];
+      for (var fi = 0; fi < 8; fi++) {
+        var fAng = fi * (Math.PI * 2 / 8) + (px > 0 ? 0.3 : 0);
+        var fGrp = new T.Group(); fGrp.rotation.y = fAng;
+        var fCol = frondCols[fi % frondCols.length];
+        var blade1 = M(new T.SphereGeometry(0.45, 8, 6), fCol, 0, 0.16, 0.95, 0.58, 0.14, 2.35);
+        blade1.rotation.x = 0.18; fGrp.add(blade1);
+        var blade2 = M(new T.SphereGeometry(0.38, 8, 6), fCol, 0, -0.14, 2.05, 0.44, 0.12, 2.05);
+        blade2.rotation.x = 0.56; fGrp.add(blade2);
+        crown.add(fGrp);
+      }
+      beachScene.add(pt);
+      beachPalms.push({ crown: crown, phase: px * 0.3 + pz * 0.1 });
+    }
+    makePalmTree(-8.6, -13.6, 1.08, 1.2, -0.4);
+    makePalmTree(-12.4, -16.8, 1.22, 1.5, 0.3);
+    makePalmTree(-17.5, -18.5, 0.96, 0.9, -0.5);
+    makePalmTree(8.8, -13.9, 1.12, -1.3, -0.3);
+    makePalmTree(13.2, -17.2, 1.25, -1.4, 0.4);
+    makePalmTree(18.0, -18.2, 0.95, -0.8, -0.4);
+    // 5. 海灘度假擺設：條紋陽傘、木質躺椅、海灘巾、衝浪板、海灘球、礁岩、海星與貝殼
+    function makeUmbrella(ux, uz, colA, colB, tilt) {
+      var um = new T.Group(); um.position.set(ux, -1.24, uz); um.rotation.z = tilt || 0.08;
+      um.add(M(new T.CylinderGeometry(0.05, 0.055, 2.65, 8), '#e8dcc8', 0, 1.32, 0));
+      um.add(M(T.ConeGeometry ? new T.ConeGeometry(1.65, 0.62, 12) : new T.CylinderGeometry(0.01, 1.65, 0.62, 12), colA, 0, 2.52, 0));
+      um.add(M(T.ConeGeometry ? new T.ConeGeometry(1.67, 0.58, 6) : new T.CylinderGeometry(0.01, 1.67, 0.58, 6), colB, 0, 2.51, 0));
+      um.add(M(new T.SphereGeometry(0.10, 8, 6), '#f5e6c8', 0, 2.84, 0));
+      beachScene.add(um);
+    }
+    function makeLounger(lx, lz, ry, padCol) {
+      var lg = new T.Group(); lg.position.set(lx, -1.22, lz); lg.rotation.y = ry;
+      lg.add(M(B(0.86, 0.08, 1.85), '#c2925e', 0, 0.28, 0));
+      lg.add(M(B(0.76, 0.07, 1.22), padCol, 0, 0.35, -0.26));
+      var back = M(B(0.78, 0.08, 0.72), padCol, 0, 0.56, 0.56); back.rotation.x = -0.58; lg.add(back);
+      [[-0.36, -0.78], [0.36, -0.78], [-0.36, 0.78], [0.36, 0.78]].forEach(function (q) {
+        lg.add(M(B(0.07, 0.28, 0.07), '#8c6034', q[0], 0.14, q[1]));
+      });
+      beachScene.add(lg);
+    }
+    makeUmbrella(-6.2, -15.4, '#ef5b5b', '#fff7eb', 0.10);
+    makeLounger(-5.2, -15.9, 0.28, '#ffeed4');
+    makeLounger(-7.1, -16.1, 0.18, '#bfe8f2');
+    makeUmbrella(6.5, -15.8, '#29a8b8', '#fff8ee', -0.09);
+    makeLounger(5.4, -16.2, -0.25, '#ffd4c2');
+    makeLounger(7.4, -16.5, -0.18, '#fff4d6');
+    // 沙灘巾
+    beachScene.add(M(B(1.15, 0.03, 1.85), '#ff9a76', 2.6, -1.22, -15.4));
+    beachScene.add(M(B(1.15, 0.035, 0.26), '#fff6e8', 2.6, -1.21, -14.9));
+    beachScene.add(M(B(1.15, 0.035, 0.26), '#fff6e8', 2.6, -1.21, -15.9));
+    // 斜插在沙灘上的衝浪板
+    var surf = new T.Group(); surf.position.set(-3.4, -0.42, -17.2); surf.rotation.set(0.14, 0.35, -0.16);
+    surf.add(M(new T.SphereGeometry(0.36, 12, 10), '#ff6f61', 0, 0, 0, 0.85, 3.2, 0.18));
+    surf.add(M(B(0.08, 2.05, 0.14), '#fff9ec', 0, 0, 0));
+    beachScene.add(surf);
+    // 彩色沙灘球
+    var bBall = new T.Group(); bBall.position.set(1.9, -0.96, -16.5);
+    bBall.add(M(new T.SphereGeometry(0.28, 12, 10), '#ffd43b', 0, 0, 0));
+    bBall.add(M(new T.SphereGeometry(0.285, 10, 8), '#ff5c77', 0, 0, 0, 0.45, 1.0, 1.0));
+    bBall.add(M(new T.SphereGeometry(0.285, 10, 8), '#34b3f1', 0, 0, 0, 1.0, 1.0, 0.45));
+    beachScene.add(bBall);
+    // 海岸礁岩群、海星與貝殼
+    [[-15.5, -20.8, 1.6, 0.9, 1.3], [-13.8, -21.4, 1.1, 0.6, 0.9], [16.2, -21.0, 1.8, 1.0, 1.4], [14.4, -21.6, 1.0, 0.55, 0.85]].forEach(function (rk) {
+      beachScene.add(M(new T.SphereGeometry(1, 9, 7), '#6e737c', rk[0], -1.18, rk[1], rk[2], rk[3], rk[4]));
+    });
+    [[-2.2, -18.4, '#ff7657'], [3.8, -18.8, '#ff9466'], [-0.6, -19.2, '#f7e7ce'], [1.1, -18.2, '#f5dec2']].forEach(function (sf) {
+      beachScene.add(M(new T.SphereGeometry(0.14, 7, 5), sf[2], sf[0], -1.21, sf[1], 1.2, 0.25, 1.2));
+    });
+    // 6. 遠方熱帶海島與海面帆船
+    var island1 = new T.Group(); island1.position.set(26, -1.3, -66);
+    island1.add(M(new T.CylinderGeometry(7.2, 9.5, 0.7, 16), '#ebd09a', 0, 0.25, 0));
+    island1.add(M(T.ConeGeometry ? new T.ConeGeometry(6.4, 5.2, 14) : new T.CylinderGeometry(0.01, 6.4, 5.2, 14), '#3d8f52', -0.6, 2.9, 0));
+    island1.add(M(new T.SphereGeometry(3.4, 12, 9), '#4ba35e', 2.2, 1.6, 0.6, 1.1, 0.72, 0.95));
+    beachScene.add(island1);
+    var island2 = new T.Group(); island2.position.set(-34, -1.3, -78);
+    island2.add(M(new T.CylinderGeometry(6.0, 8.2, 0.6, 14), '#e6ca94', 0, 0.2, 0));
+    island2.add(M(T.ConeGeometry ? new T.ConeGeometry(5.2, 3.8, 12) : new T.CylinderGeometry(0.01, 5.2, 3.8, 12), '#3c8556', 0.4, 2.1, 0));
+    beachScene.add(island2);
+    function makeSailboat(bx, bz, sc, hullCol, sailCol) {
+      var bt = new T.Group(); bt.position.set(bx, -1.08, bz); bt.scale.set(sc, sc, sc);
+      bt.add(M(B(2.4, 0.42, 0.82), hullCol, 0, 0.16, 0));
+      bt.add(M(B(2.5, 0.10, 0.86), '#d9534f', 0, 0.36, 0));
+      bt.add(M(new T.CylinderGeometry(0.04, 0.05, 3.2, 8), '#e6dcc8', 0, 1.85, 0));
+      var sail1 = M(T.ConeGeometry ? new T.ConeGeometry(1.15, 2.55, 3) : new T.CylinderGeometry(0.01, 1.15, 2.55, 3), sailCol, 0.42, 1.95, 0, 0.9, 1, 0.12); bt.add(sail1);
+      var sail2 = M(T.ConeGeometry ? new T.ConeGeometry(0.75, 1.95, 3) : new T.CylinderGeometry(0.01, 0.75, 1.95, 3), '#fff5e4', -0.55, 1.65, 0, 0.85, 1, 0.12); bt.add(sail2);
+      beachScene.add(bt);
+      beachBoats.push({ grp: bt, baseX: bx, baseY: -1.08, baseZ: bz, phase: bx * 0.2 });
+    }
+    makeSailboat(-14, -46, 1.0, '#ffffff', '#ffffff');
+    makeSailboat(15, -54, 0.85, '#f5efe6', '#fff2d9');
+    // 7. 蓬鬆立體白雲
+    [[-28, 22, -74, 1.3], [-6, 25, -82, 1.5], [22, 20, -68, 1.2], [44, 24, -84, 1.4], [-48, 19, -76, 1.1]].forEach(function (cl, ci) {
+      var cg = new T.Group(); cg.position.set(cl[0], cl[1], cl[2]); cg.scale.set(cl[3], cl[3], cl[3]);
+      var cMat = new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.92 });
+      cg.add(new T.Mesh(new T.SphereGeometry(2.2, 10, 8), cMat));
+      var cL = new T.Mesh(new T.SphereGeometry(1.65, 10, 8), cMat); cL.position.set(-2.1, -0.35, 0.2); cg.add(cL);
+      var cR = new T.Mesh(new T.SphereGeometry(1.75, 10, 8), cMat); cR.position.set(2.1, -0.25, -0.1); cg.add(cR);
+      var cT = new T.Mesh(new T.SphereGeometry(1.5, 10, 8), cMat); cT.position.set(0.4, 1.1, 0); cg.add(cT);
+      beachScene.add(cg);
+      beachClouds.push({ grp: cg, mat: cMat, baseX: cl[0], speed: 0.32 + ci * 0.06 });
+    });
+    beachScene.userData = {
+      type: 'beach_scene',
+      skyTopMat: skyTopMat, skyMidMat: skyMidMat, skyHorMat: skyHorMat,
+      sunOrb: sunOrb, sunHalo: sunHalo, sunOrbMat: sunOrbMat, sunHaloMat: sunHaloMat,
+      starGroup: starGroup, stars: beachStars,
+      deepSeaMat: deepSeaMat, midSeaMat: midSeaMat, shallowSeaMat: shallowSeaMat, sandMat: sandMat,
+      waves: beachWaves, shimmer: beachShimmer, boats: beachBoats, clouds: beachClouds, palms: beachPalms
+    };
+    g.add(beachScene);
+
     return {
-      group: g, floor: floor, backBaseboard: backBaseboard, balcony: balcony, roomItems: roomItems,
+      group: g, floor: floor, backBaseboard: backBaseboard, balcony: balcony, beachScene: beachScene, roomItems: roomItems,
+      backWallMesh: backWallMesh, backWallExpGroup: backWallExpGroup, scaleMainWalls: scaleMainWalls,
+      bedGroup: bed, deskGroup: desk, chairGroup: chair, shelf: shelf,
       walls: walls, boxes: boxes, tanks: tanks, petBeds: petBeds, quiltCover: quiltCover, win: win, frame: frame, lamp: lamp, stickyBoard: stickyBoard,
       laptop: laptop, wardrobe: wardrobe, petShelf: petShelf, ac: ac, airPurifier: airPurifier, door: door, lightSwitch: lightSwitch,
       leftSpeaker: leftSpeaker, rightSpeaker: rightSpeaker, speakers: speakers, partyRig: partyRig, xmasTree: xmasTree,
-      decorRefs: { wallMain: wallMain, wallSide: wallSide, rugMesh: rugMesh, quiltMeshes: quiltMeshes, plants: plants, xmasTree: xmasTree, floor: floor, backBaseboard: backBaseboard, balcony: balcony, roomItems: roomItems },
+      decorRefs: { wallMain: wallMain, wallSide: wallSide, scaleMainWalls: scaleMainWalls, backWallMesh: backWallMesh, backWallExpGroup: backWallExpGroup, rugMesh: rugMesh, quiltMeshes: quiltMeshes, plants: plants, xmasTree: xmasTree, floor: floor, backBaseboard: backBaseboard, balcony: balcony, beachScene: beachScene, roomItems: roomItems },
       bed: { side: { x: -2.45, z: -2.4 }, lie: { x: -4.8, y: 0.71, z: -2.78 }, pet: { x: -3.95, y: 0.73, z: -2.2 }, edge: { x: -2.45, z: -2.2 } },
       desk: { seat: { x: 3.4, z: -2.8, ry: Math.PI }, out: { x: 3.4, z: -1.7 }, pet: { x: 2.3, z: -2.5 } }
     };
@@ -1328,7 +1562,7 @@
     this.ren.domElement.style.cssText = 'position:absolute;inset:0;display:block;width:100%;height:100%';
     this.el.appendChild(this.ren.domElement);
     this.scene = new T.Scene(); this.scene.background = new T.Color('#f1dfc4');
-    this.cam = new T.PerspectiveCamera(50, 1.6, 0.1, 80);
+    this.cam = new T.PerspectiveCamera(50, 1.6, 0.1, 220);
     this.hemi = new T.HemisphereLight(0xffffff, 0xd9c2a0, 1.15); this.scene.add(this.hemi);
     this.sun = new T.DirectionalLight(0xffffff, 1.3); this.sun.position.set(4, 9, 6); this.scene.add(this.sun);
     var land = allPets.filter(function (x) { return C.spOf(x) !== 'fish'; });
@@ -1911,13 +2145,13 @@
   };
   Room.prototype.nearWindow = function () {
     if (!this.world || !this.world.win || !this.me) return false;
-    var w = this.world.win.position, p = this.me.root.position;
-    return Math.hypot(w.x - p.x, (w.z + 0.9) - p.z) <= WIN_NEAR;
+    var w = this.world.win.position, wz = (this.world.walls && this.world.walls.back ? this.world.walls.back.position.z : 0), p = this.me.root.position;
+    return Math.hypot(w.x - p.x, (w.z + wz + 0.9) - p.z) <= WIN_NEAR;
   };
   Room.prototype.nearSwitch = function () {
     if (!this.world || !this.world.lightSwitch || !this.me) return false;
-    var s = this.world.lightSwitch.position, p = this.me.root.position;
-    return Math.hypot(s.x - p.x, s.z - p.z) <= SWITCH_NEAR;
+    var s = this.world.lightSwitch.position, fz = (this.world.walls && this.world.walls.front ? this.world.walls.front.position.z : 0), p = this.me.root.position;
+    return Math.hypot(s.x - p.x, (s.z + fz) - p.z) <= SWITCH_NEAR;
   };
   Room.prototype.syncBtns = function () {
     var m = this.mode, bed = m === 'toBed' || m === 'sleep', desk = m === 'desk', k = this.sess ? this.sess.kind : this.want;
@@ -2084,6 +2318,33 @@
     var st = drawWindowVista(wu.canvas, hr, this.tt || 0);
     wu.sky = st;
     if (wu.texture) wu.texture.needsUpdate = true;
+    // 同步 3D 沙灘與海洋遠景的日夜天色、海色與太陽／月亮位置
+    var bu = this.world && this.world.beachScene && this.world.beachScene.userData;
+    if (bu && st) {
+      setHexColor(bu.skyTopMat, st.skyTop);
+      setHexColor(bu.skyMidMat, st.skyBot);
+      setHexColor(bu.skyHorMat, st.phase === 'sunset' || st.phase === 'dawn' ? '#ffbe7a' : st.skyBot);
+      setHexColor(bu.deepSeaMat, st.seaTop);
+      setHexColor(bu.midSeaMat, st.seaBot);
+      if (bu.sandMat && st.sandCol) setHexColor(bu.sandMat, st.sandCol);
+      setHexColor(bu.sunOrbMat, st.sunCol);
+      setHexColor(bu.sunHaloMat, st.sunCol);
+      var sxPos = ((typeof st.sunX === 'number' ? st.sunX : 0.65) - 0.5) * 90;
+      var syPos = 8 + (1 - (typeof st.sunY === 'number' ? st.sunY : 0.28)) * 28;
+      if (bu.sunOrb) bu.sunOrb.position.set(sxPos, syPos, -104);
+      if (bu.sunHalo) bu.sunHalo.position.set(sxPos, syPos, -104.5);
+      if (bu.starGroup) bu.starGroup.visible = st.stars > 0.08;
+      if (bu.shimmer) {
+        for (var si = 0; si < bu.shimmer.length; si++) {
+          setHexColor(bu.shimmer[si].mat, st.sunCol);
+          bu.shimmer[si].mesh.position.x = sxPos * (0.28 + si * 0.06);
+        }
+      }
+      if (this.isExpanded() && this.scene && this.scene.background) {
+        if (this.scene.background.set) this.scene.background.set(st.skyBot);
+        else this.scene.background = new T.Color(st.skyBot);
+      }
+    }
     return st;
   };
   Room.prototype.toggleWindow = function () {
@@ -2223,44 +2484,149 @@
     var D = this.decor || DEFAULT_DECOR;
     var refs = this.world && this.world.decorRefs;
     if (!refs) return;
+    var W = this.world;
+    var exp = this.isExpanded();
+    var ox = exp ? (EXP_HW - HW) : 0, oz = exp ? (EXP_HD - HD) : 0;
+    var curHW = exp ? EXP_HW : HW, curHD = exp ? EXP_HD : HD;
     var sideHex = shadeHex(D.wallColor, 0.96);
     if (refs.wallMain) refs.wallMain.forEach(function (w) { setHexColor(w.material, D.wallColor); });
     if (refs.wallSide) refs.wallSide.forEach(function (w) { setHexColor(w.material, sideHex); });
     if (this.scene && this.scene.background) {
-      if (this.scene.background.set) this.scene.background.set(sideHex);
-      else this.scene.background = new T.Color(sideHex);
+      var bgCol = sideHex;
+      if (exp && W.win && W.win.userData && W.win.userData.sky && W.win.userData.sky.skyBot) bgCol = W.win.userData.sky.skyBot;
+      if (this.scene.background.set) this.scene.background.set(bgCol);
+      else this.scene.background = new T.Color(bgCol);
     }
     if (refs.rugMesh) setHexColor(refs.rugMesh.material, D.rugColor);
     if (refs.quiltMeshes) refs.quiltMeshes.forEach(function (q) { setHexColor(q.material, D.quiltColor); });
     if (refs.plants) {
       var cnt = Math.max(0, Math.min(refs.plants.length, Math.round(D.plantCount)));
-      for (var i = 0; i < refs.plants.length; i++) refs.plants[i].visible = i < cnt;
+      for (var i = 0; i < refs.plants.length; i++) {
+        var pl = refs.plants[i];
+        pl.visible = i < cnt;
+        if (pl.userData && typeof pl.userData.baseX === 'number') {
+          var bx = pl.userData.baseX, bz = pl.userData.baseZ;
+          var px = bx, pz = bz;
+          if (i === 0) { px = bx - ox; pz = bz + oz; }
+          else if (i === 1 || i === 2) { px = bx - ox; }
+          else if (i === 3) { px = bx + ox; pz = bz + oz; }
+          else if (i === 4 || i === 5) { pz = bz + oz; }
+          else if (i === 6) { px = bx + ox; }
+          else if (i === 7) { px = exp ? 3.55 : bx; pz = bz - oz; }
+          pl.position.set(px, 0, pz);
+        }
+      }
     }
     if (refs.xmasTree) {
       var showTree = !!D.xmasTree;
       refs.xmasTree.visible = showTree;
-      if (refs.xmasTree.userData && refs.xmasTree.userData.light) {
-        refs.xmasTree.userData.light.intensity = showTree ? 0.75 : 0;
+      refs.xmasTree.position.set(-3.85 - ox, 0, -0.35);
+      if (refs.xmasTree.userData) {
+        refs.xmasTree.userData.box = { x0: -4.45 - ox, x1: -3.25 - ox, z0: -0.95, z1: 0.25 };
+        if (refs.xmasTree.userData.light) refs.xmasTree.userData.light.intensity = showTree ? 0.75 : 0;
       }
     }
-    var exp = this.isExpanded();
     var sx = exp ? EXP_RW / RW : 1, sz = exp ? EXP_RD / RD : 1;
     if (refs.floor && refs.floor.scale) refs.floor.scale.set(sx, sz, 1);
-    if (refs.wallMain) refs.wallMain.forEach(function (w) { if (w.scale) w.scale.x = sx; });
+    var scaleMains = refs.scaleMainWalls || refs.wallMain;
+    if (scaleMains) scaleMains.forEach(function (w) { if (w.scale) w.scale.x = sx; });
     if (refs.wallSide) refs.wallSide.forEach(function (w) { if (w.scale) w.scale.x = sz; });
-    if (refs.backBaseboard && refs.backBaseboard.scale) refs.backBaseboard.scale.x = sx;
-    if (this.world && this.world.walls) {
-      var wl = this.world.walls;
-      if (wl.back) wl.back.position.z = exp ? -(EXP_HD - HD) : 0;
-      if (wl.front) wl.front.position.z = exp ? (EXP_HD - HD) : 0;
-      if (wl.left) wl.left.position.x = exp ? -(EXP_HW - HW) : 0;
-      if (wl.right) wl.right.position.x = exp ? (EXP_HW - HW) : 0;
+    if (refs.backWallMesh) refs.backWallMesh.visible = !exp;
+    if (refs.backBaseboard) {
+      refs.backBaseboard.visible = !exp;
+      if (refs.backBaseboard.scale) refs.backBaseboard.scale.x = sx;
+    }
+    if (refs.backWallExpGroup) refs.backWallExpGroup.visible = exp;
+    if (W && W.walls) {
+      var wl = W.walls;
+      if (wl.back) wl.back.position.z = -oz;
+      if (wl.front) wl.front.position.z = oz;
+      if (wl.left) wl.left.position.x = -ox;
+      if (wl.right) wl.right.position.x = ox;
+    }
+    // 牆面掛件與靠牆傢俱跟隨擴增後的牆壁一起外推，並避開陽台落地門
+    if (W.win) W.win.position.x = exp ? -4.35 : -1.75;
+    if (W.frame) W.frame.position.x = exp ? 3.55 : 0.85;
+    if (W.shelf) W.shelf.position.x = 3.4 + ox;
+    if (W.stickyBoard) W.stickyBoard.position.x = 3.4 + ox;
+    if (W.wardrobe) W.wardrobe.position.x = -3.75 - ox;
+    if (W.petShelf) W.petShelf.position.x = -2.16 - ox;
+    if (W.door) W.door.position.x = 3.4 + ox;
+    if (W.lightSwitch) W.lightSwitch.position.x = 2.46 + ox;
+    if (W.bedGroup) W.bedGroup.position.set(-4.3 - ox, 0, -2.95 - oz);
+    if (W.bed) {
+      W.bed.side.x = -2.45 - ox; W.bed.side.z = -2.4 - oz;
+      W.bed.lie.x = -4.8 - ox; W.bed.lie.z = -2.78 - oz;
+      W.bed.pet.x = -3.95 - ox; W.bed.pet.z = -2.2 - oz;
+      W.bed.edge.x = -2.45 - ox; W.bed.edge.z = -2.2 - oz;
+    }
+    if (W.petBeds) {
+      for (var pbi = 0; pbi < W.petBeds.length; pbi++) {
+        var pb = W.petBeds[pbi];
+        if (pb && pb.userData && typeof pb.userData.baseX === 'number') {
+          pb.position.set(pb.userData.baseX - ox, 0, pb.userData.baseZ - oz);
+        }
+      }
+    }
+    if (W.deskGroup) W.deskGroup.position.set(3.4 + ox, 0, -3.55 - oz);
+    if (W.chairGroup) W.chairGroup.position.set(3.4 + ox, 0, -2.8 - oz);
+    if (W.desk) {
+      W.desk.seat.x = 3.4 + ox; W.desk.seat.z = -2.8 - oz;
+      W.desk.out.x = 3.4 + ox; W.desk.out.z = -1.7 - oz;
+      W.desk.pet.x = 2.3 + ox; W.desk.pet.z = -2.5 - oz;
+    }
+    if (W.tanks) {
+      for (var ti = 0; ti < W.tanks.length; ti++) {
+        var tk = W.tanks[ti];
+        tk.x = 5.0 + ox;
+        if (tk.tb) tk.tb.position.x = tk.x;
+      }
+    }
+    // 同步重建所有靠牆傢俱的碰撞盒，避免擴增後殘留舊碰撞盒卡住角落
+    if (W.boxes) {
+      var nb = [];
+      nb.push({ x0: -5.65 - ox, x1: -2.95 - ox, z0: -4.45 - oz, z1: -1.45 - oz }); // 床
+      if (W.petBeds) {
+        for (var pbi2 = 0; pbi2 < W.petBeds.length; pbi2++) {
+          var pbp = W.petBeds[pbi2].position;
+          nb.push({ x0: pbp.x - 0.36, x1: pbp.x + 0.36, z0: pbp.z - 0.36, z1: pbp.z + 0.34 });
+        }
+      }
+      nb.push({ x0: 2.1 + ox, x1: 4.7 + ox, z0: -4.45 - oz, z1: -3.0 - oz }); // 書桌
+      nb.push({ x0: -5.65 - ox, x1: -4.85 - ox, z0: 3.15 + oz, z1: 3.95 + oz }); // 前左角盆栽
+      nb.push({ x0: 3.1 + ox, x1: 3.7 + ox, z0: -3.1 - oz, z1: -2.5 - oz }); // 書桌椅
+      if (W.tanks) {
+        for (var ti2 = 0; ti2 < W.tanks.length; ti2++) {
+          var tk2 = W.tanks[ti2];
+          nb.push({ x0: tk2.x - 0.6, x1: tk2.x + 0.6, z0: tk2.z - 0.6, z1: tk2.z + 0.6 });
+        }
+      }
+      nb.push({ x0: -4.62 - ox, x1: -2.88 - ox, z0: curHD - 0.88, z1: curHD + 1 }); // 衣櫃
+      nb.push({ x0: -2.84 - ox, x1: -1.48 - ox, z0: curHD - 0.68, z1: curHD + 1 }); // 寵物置物櫃
+      nb.push({ x0: curHW - 0.52, x1: curHW + 1, z0: 2.18, z1: 2.72 }); // 除濕機
+      nb.push({ x0: -curHW - 1, x1: -curHW + 0.72, z0: 0.08, z1: 0.82 }); // 左喇叭
+      nb.push({ x0: curHW - 0.72, x1: curHW + 1, z0: 0.08, z1: 0.82 }); // 右喇叭
+      W.boxes.length = 0;
+      for (var bi3 = 0; bi3 < nb.length; bi3++) W.boxes.push(nb[bi3]);
     }
     if (refs.balcony) refs.balcony.visible = exp;
+    if (refs.beachScene) refs.beachScene.visible = exp;
     var S = this.S && this.S();
     var ownedMap = this.visit ? (this.visit.roomItems || {}) : ((S && S.roomItems) || {});
     var shownMap = (D && D.shownItems) || {};
     if (refs.roomItems) {
+      if (refs.roomItems.guitar) {
+        refs.roomItems.guitar.position.set(-4.8 - ox, 0, 1.35);
+        refs.roomItems.guitar.userData.box = { x0: -5.25 - ox, x1: -4.35 - ox, z0: 0.9, z1: 1.8 };
+      }
+      if (refs.roomItems.bass) {
+        refs.roomItems.bass.position.set(-4.8 - ox, 0, 2.55);
+        refs.roomItems.bass.userData.box = { x0: -5.25 - ox, x1: -4.35 - ox, z0: 2.1, z1: 3.0 };
+      }
+      if (refs.roomItems.piano) {
+        refs.roomItems.piano.position.set(3.55 + ox, 0, 1.55);
+        refs.roomItems.piano.userData.box = { x0: 2.35 + ox, x1: 4.85 + ox, z0: 0.45, z1: 2.75 };
+      }
       Object.keys(refs.roomItems).forEach(function (k) {
         var obj = refs.roomItems[k];
         if (!obj) return;
@@ -3291,9 +3657,21 @@
       }, this);
     }
     var B = this.roomBounds();
-    p.x = SH.clamp(p.x, -B.hw + 0.4, B.hw - 0.4);
-    var minZ = (B.expanded && Math.abs(p.x) <= 4.95) ? (-EXP_HD - 3.15) : (-B.hd + 0.4);
-    p.z = SH.clamp(p.z, minZ, B.hd - 0.4);
+    if (!B.expanded) {
+      p.x = SH.clamp(p.x, -B.hw + 0.4, B.hw - 0.4);
+      p.z = SH.clamp(p.z, -B.hd + 0.4, B.hd - 0.4);
+      return;
+    }
+    // 擴增房間＋陽台採 T 字形碰撞：背牆落地門左右實體牆以平滑 pushOut 阻擋，避免角落瞬移或穿牆
+    pushOut(p, rad, { x0: -EXP_HW - 1, x1: -1.95, z0: -EXP_HD - 0.18, z1: -EXP_HD + 0.18 });
+    pushOut(p, rad, { x0: 1.95, x1: EXP_HW + 1, z0: -EXP_HD - 0.18, z1: -EXP_HD + 0.18 });
+    if (p.z < -EXP_HD) {
+      p.x = SH.clamp(p.x, -4.95, 4.95);
+      p.z = SH.clamp(p.z, -EXP_HD - 3.15, B.hd - 0.4);
+    } else {
+      p.x = SH.clamp(p.x, -B.hw + 0.4, B.hw - 0.4);
+      p.z = SH.clamp(p.z, -EXP_HD - 3.15, B.hd - 0.4);
+    }
   };
   Room.prototype.enterExamMode = function () {
     if (this.visit || this.state === 'closed') return false;
@@ -3678,6 +4056,46 @@
       if (wu.rightSash) wu.rightSash.rotation.y = -this.winOpenK * 1.15;
       this.winAnimT = (this.winAnimT || 0) + dt;
       if (this.winAnimT >= 0.25) { this.winAnimT = 0; this.updateWindowVista(); }
+    }
+    // 3D 沙灘與海洋遠景動態效果（浪花拍岸、海面波光、帆船起伏、雲朵飄移、椰子樹搖曳）
+    if (this.world && this.world.beachScene && this.world.beachScene.visible && this.world.beachScene.userData) {
+      var bu2 = this.world.beachScene.userData, bt = this.tt || 0;
+      if (bu2.waves) {
+        for (var wvi2 = 0; wvi2 < bu2.waves.length; wvi2++) {
+          var wv2 = bu2.waves[wvi2];
+          var s2 = Math.sin(bt * 1.35 + wv2.phase);
+          wv2.grp.position.z = wv2.baseZ + s2 * 0.72;
+          if (wv2.mat) wv2.mat.opacity = Math.max(0.18, wv2.baseOp * (0.68 + 0.32 * s2));
+        }
+      }
+      if (bu2.shimmer) {
+        for (var shi2 = 0; shi2 < bu2.shimmer.length; shi2++) {
+          var sh2 = bu2.shimmer[shi2];
+          sh2.mesh.scale.x = 0.85 + 0.25 * Math.sin(bt * 2.4 + sh2.phase);
+        }
+      }
+      if (bu2.boats) {
+        for (var bti = 0; bti < bu2.boats.length; bti++) {
+          var bo = bu2.boats[bti];
+          bo.grp.position.y = bo.baseY + Math.sin(bt * 1.4 + bo.phase) * 0.14;
+          bo.grp.rotation.z = Math.sin(bt * 1.1 + bo.phase) * 0.055;
+          bo.grp.position.x = bo.baseX + Math.sin(bt * 0.12 + bo.phase) * 2.4;
+        }
+      }
+      if (bu2.clouds) {
+        for (var cli = 0; cli < bu2.clouds.length; cli++) {
+          var cl2 = bu2.clouds[cli];
+          var cx2 = ((cl2.baseX + bt * cl2.speed + 75) % 150) - 75;
+          cl2.grp.position.x = cx2;
+        }
+      }
+      if (bu2.palms) {
+        for (var pli2 = 0; pli2 < bu2.palms.length; pli2++) {
+          var pm2 = bu2.palms[pli2];
+          pm2.crown.rotation.z = Math.sin(bt * 1.2 + pm2.phase) * 0.045;
+          pm2.crown.rotation.x = Math.cos(bt * 0.9 + pm2.phase) * 0.03;
+        }
+      }
     }
 
     this.dim += ((sleeping ? 0.55 : 1) - this.dim) * Math.min(1, dt * 3);

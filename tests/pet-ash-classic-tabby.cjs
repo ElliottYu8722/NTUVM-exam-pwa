@@ -97,7 +97,8 @@ function makeNode3D(kind, geo, mat) {
   assert(pr && pr.sp === 'cat' && pr.ashClassic === true && pr.stripes === false, 'ash must enable ashClassic and disable generic stripes');
   assert.strictEqual(pr.col, '#c8ccd2');
   assert.strictEqual(pr.col3, '#1e2128');
-  assert.strictEqual(pr.eyeCol, '#48a858');
+  assert(!pr.eyeCol, 'ash must not have green eyeCol ring');
+  assert(!pet3dSrc.includes('chestBib') && !pet3dSrc.includes('bellyFluff'), 'ash must not have floating chestBib/bellyFluff clouds');
   assert(!win.Pet3D.PARAMS.bsh.ashClassic, 'bsh must not have ashClassic');
   assert(!win.Pet3D.PARAMS.tabby.ashClassic, 'tabby must not have ashClassic');
   assert(!win.Pet3D.PARAMS.ragdoll.ashClassic, 'ragdoll must not have ashClassic');

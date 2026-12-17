@@ -238,10 +238,37 @@ function loadCore() {
     assert.strictEqual(rm.world.floor.scale.x, 1.5, '擴增後地板寬度應放大 1.5 倍（面積 2 倍）');
     assert.strictEqual(Math.round(rm.world.floor.scale.y * 100) / 100, 1.33, '擴增後地板深度應放大 4/3 倍（面積 2 倍）');
 
-    // 測試可走到陽台（z = -8.5）
+    // 測試可走到陽台（z = -8.5）與 3D 沙灘海洋遠景
     const pos = new Vec3(0, 0, -8.5);
     rm.collide(pos, 0.35);
     assert.strictEqual(pos.z, -8.5, '擴增後應可走到戶外陽台');
+    assert.ok(rm.world.beachScene && rm.world.beachScene.visible === true, '擴增後應顯示精緻 3D 沙灘與海洋遠景');
+    assert.ok(rm.world.beachScene.userData.waves.length >= 3, '3D 沙灘應包含多層海浪');
+    assert.ok(rm.world.beachScene.userData.palms.length >= 4, '3D 沙灘應包含椰子樹群');
+    assert.ok(rm.world.beachScene.userData.boats.length >= 2, '3D 海洋應包含帆船');
+    assert.strictEqual(rm.world.backWallExpGroup.visible, true, '擴增後背牆應開啟落地門洞以望見陽台與海灘');
+
+    // 測試靠牆傢俱是否跟隨牆壁擴增外推（dx = 3, dz = 1.5）
+    assert.strictEqual(rm.world.bedGroup.position.x, -7.3, '擴增後床應跟著左牆外推');
+    assert.strictEqual(rm.world.bedGroup.position.z, -4.45, '擴增後床應跟著背牆外推');
+    assert.strictEqual(rm.world.deskGroup.position.x, 6.4, '擴增後書桌應跟著右牆外推');
+    assert.strictEqual(rm.world.deskGroup.position.z, -5.05, '擴增後書桌應跟著背牆外推');
+    assert.strictEqual(rm.world.wardrobe.position.x, -6.75, '擴增後衣櫃應跟著前左角外推');
+    assert.strictEqual(rm.world.roomItems.guitar.position.x, -7.8, '擴增後吉他應跟著左牆外推');
+    assert.strictEqual(rm.world.roomItems.piano.position.x, 6.55, '擴增後鋼琴應跟著右牆外推');
+
+    // 測試陽台角落與擴增後房間角落碰撞不瞬移、不卡死於舊碰撞盒
+    const balcCorner = new Vec3(5.6, 0, -8.5);
+    rm.collide(balcCorner, 0.35);
+    assert.strictEqual(balcCorner.x, 4.95, '陽台右側角落應平滑限制在欄杆內');
+    assert.strictEqual(balcCorner.z, -8.5, '陽台角落碰撞不應將角色瞬移回室內');
+    const oldBoxSpot = new Vec3(-5.2, 0, 0.45);
+    rm.collide(oldBoxSpot, 0.35);
+    assert.strictEqual(oldBoxSpot.x, -5.2, '原本左喇叭舊位置不應殘留隱形碰撞盒');
+    const roomCorner = new Vec3(8.2, 0, 5.1);
+    rm.collide(roomCorner, 0.35);
+    assert.strictEqual(roomCorner.x, 8.2, '擴增後房間右下角應可自由走動');
+    assert.strictEqual(roomCorner.z, 5.1, '擴增後房間右下角不應被舊邊界卡住');
 
     // 點擊購買 5 項擺設並驗證顯示與收起切換
     for (const k of ['guitar', 'bass', 'drums', 'piano', 'beanbag']) {
@@ -257,7 +284,7 @@ function loadCore() {
     }
     assert.strictEqual(S.coins, 300 - 100 - 125, '總扣款應為 225 金幣');
     rm.close(true);
-    console.log('✓ PetRoom 3D 擺設、兩倍空間＋陽台與編輯按鈕整合測試通過');
+    console.log('✓ PetRoom 3D 擺設、兩倍空間＋陽台、3D 沙灘海景、靠牆傢俱同步與角落碰撞測試通過');
   });
 })().catch((err) => {
   console.error(err);

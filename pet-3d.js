@@ -50,7 +50,7 @@
     chiBW: D({ s: 0.45, l: 0.8, leg: 0.8, head: 1.35, snout: 0.1, es: 1.6, tail: 'fluffy', col: '#f7f7fa', col2: '#fbfbfd', earCol: '#8d96a8', fluffy: true, patches: ['#5b6270', '#8d96a8'], mask: '#4a5060' }),
     orange: D({ sp: 'cat', s: 1.1, w: 1.2, h: 1.1, leg: 0.8, snout: 0.03, ear: 'cat', col: '#f0922b', col2: '#ffd9a8', col3: '#d9741a', stripes: true }),
     bsh: D({ sp: 'cat', s: 0.95, w: 1.1, leg: 0.8, head: 1.1, snout: 0.02, ear: 'cat', col: '#8c9bab', col2: '#a9b6c4' }),
-    ash: D({ sp: 'cat', s: 0.95, w: 1.02, h: 1.0, l: 1.02, leg: 0.8, head: 1.06, snout: 0.03, ear: 'cat', earCol: '#b8bcc4', col: '#c8ccd2', col2: '#eef0f3', col3: '#1e2128', eyeCol: '#48a858', noseCol: '#d4827d', stripes: false, ashClassic: true }),
+    ash: D({ sp: 'cat', s: 0.95, w: 1.02, h: 1.0, l: 1.02, leg: 0.8, head: 1.06, snout: 0.03, ear: 'cat', earCol: '#b8bcc4', col: '#c8ccd2', col2: '#eef0f3', col3: '#1e2128', noseCol: '#d4827d', stripes: false, ashClassic: true }),
     tabby: D({ sp: 'cat', s: 0.9, w: 0.9, leg: 0.8, snout: 0.03, ear: 'cat', col: '#a08560', col2: '#e0cfae', col3: '#6a5238', stripes: true }),
     persian: D({ sp: 'cat', s: 0.95, w: 1.1, leg: 0.7, head: 1.15, snout: 0, ear: 'cat', col: '#f5efe6', col2: '#f5efe6', fluffy: true }),
     calico: D({ sp: 'cat', s: 0.9, w: 0.9, leg: 0.8, snout: 0.03, ear: 'cat', col: '#ffffff', col2: '#ffffff', patches: ['#f0922b', '#2a2a2e', '#f0922b'] }),
@@ -3522,17 +3522,6 @@
         ashDetails.push(neckArc);
       });
 
-      // 4. Plush silver-white chest bib & soft belly fluff on upper
-      var chestBib = mesh(sph(tw * 0.52, 14, 12), ashCreamMat);
-      chestBib.position.set(0, leg + th * 0.58, tl * 0.64);
-      chestBib.scale.set(0.95, 0.92, 0.52);
-      upper.add(chestBib);
-      ashDetails.push(chestBib);
-      var bellyFluff = mesh(sph(tw * 0.58, 14, 10), ashCreamMat);
-      bellyFluff.position.set(0, leg + th * 0.16, tl * 0.05);
-      bellyFluff.scale.set(0.88, 0.42, 1.15);
-      upper.add(bellyFluff);
-      ashDetails.push(bellyFluff);
 
       // 5. Head & Face: plump round cheeks, forehead 'M' tabby mark, crown stripes, eyeliner, whisker pads & whiskers
       [-1, 1].forEach(function (sd) {
