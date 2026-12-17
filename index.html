@@ -1260,16 +1260,16 @@
     }
   </script>
 
-  <script src="app.js?v=130"></script>
+  <script src="app.js?v=136"></script>
   <script src="pet-core.js?v=130"></script>
-  <script src="pet-store.js?v=132"></script>
-  <script src="pet-ui.js?v=134"></script>
-  <script src="pet-auth.js?v=135"></script>
+  <script src="pet-auth.js?v=136"></script>
+  <script src="pet-store.js?v=136"></script>
+  <script src="pet-ui.js?v=136"></script>
   <script src="pet-3d.js?v=130"></script>
   <script src="pet-play.js?v=130"></script>
   <script src="pet-avatar.js?v=130"></script>
   <script src="pet-social.js?v=133"></script>
-  <script src="pet-sync.js?v=133"></script>
+  <script src="pet-sync.js?v=136"></script>
   <script src="pet-leaderboard.js?v=130"></script>
   <script src="pet-battle.js?v=130"></script>
   <script src="pet-campus.js?v=130"></script>
@@ -1308,17 +1308,56 @@
   </script>
   <script>
     if ("serviceWorker" in navigator) {
+      const hadController = !!navigator.serviceWorker.controller;
       // 不用 HTTP cache，每次都檢查新的 service-worker.js
       navigator.serviceWorker.register("./service-worker.js", {
         updateViaCache: "none"
       });
 
-      // 新的 SW 接手後重新整理一次
-      let refreshing = false;
+      // 新 SW 接手時絕不自動強制 reload（避免打斷測驗、讀書計時或造成存檔／雲端同步競態覆蓋）
+      let swNoticeShown = false;
       navigator.serviceWorker.addEventListener("controllerchange", () => {
-        if (refreshing) return;
-        refreshing = true;
-        window.location.reload();
+        if (!hadController || swNoticeShown) return;
+        swNoticeShown = true;
+        try {
+          if (window.PetSync && typeof window.PetSync.flush === "function") {
+            window.PetSync.flush();
+          }
+        } catch (e) {}
+        const bar = document.createElement("div");
+        bar.id = "swUpdateNotice";
+        bar.style.cssText = "position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:100300;box-sizing:border-box;max-width:calc(100vw - 24px);background:rgba(20,26,38,.95);color:#f8fafc;border:1px solid rgba(255,255,255,.16);border-radius:14px;padding:10px 12px;display:flex;align-items:center;gap:8px;box-shadow:0 12px 30px rgba(0,0,0,.38);font-size:13px;line-height:1.4;";
+        const txt = document.createElement("span");
+        txt.textContent = "已下載新版更新（本機進度已自動保護）";
+        const reloadBtn = document.createElement("button");
+        reloadBtn.type = "button";
+        reloadBtn.textContent = "儲存並重整";
+        reloadBtn.style.cssText = "box-sizing:border-box;border:0;border-radius:999px;padding:6px 11px;background:#e8833a;color:#fff;font-size:12.5px;font-weight:700;cursor:pointer;white-space:nowrap;font-family:inherit;";
+        reloadBtn.onclick = async () => {
+          reloadBtn.disabled = true;
+          reloadBtn.textContent = "儲存中…";
+          try {
+            if (window.PetUI && typeof window.PetUI.save === "function" && window.PetUI.state && window.PetUI.state() && window.PetUI.state().owner) {
+              window.PetUI.save({ passive: true });
+            }
+            if (window.PetSync && typeof window.PetSync.flush === "function") {
+              await Promise.race([
+                Promise.resolve(window.PetSync.flush()),
+                new Promise((r) => setTimeout(r, 2500))
+              ]);
+            }
+          } catch (e) {}
+          window.location.reload();
+        };
+        const closeBtn = document.createElement("button");
+        closeBtn.type = "button";
+        closeBtn.textContent = "稍後";
+        closeBtn.style.cssText = "box-sizing:border-box;border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:5px 9px;background:transparent;color:#cbd5e1;font-size:12px;cursor:pointer;white-space:nowrap;font-family:inherit;";
+        closeBtn.onclick = () => bar.remove();
+        bar.appendChild(txt);
+        bar.appendChild(reloadBtn);
+        bar.appendChild(closeBtn);
+        document.body.appendChild(bar);
       });
     }
   </script>

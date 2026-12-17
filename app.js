@@ -6709,8 +6709,115 @@ function renderList(list, options = {}) {
 }
 
 
-// 從 Firestore 載入目前題目的留言
-async function loadCommentsForCurrentQuestion() {
+// 從 Firestore 載入目前題目的留言（含記憶體快取、快速切題防抖與配額保護，大幅降低 Firestore 讀取消耗）
+const __commentsMemCache = new Map();
+const __COMMENTS_CACHE_TTL = 10 * 60 * 1000;
+let __commentsQuotaCooldownUntil = 0;
+let __commentsReqSeq = 0;
+
+function __renderCommentItems(key, items) {
+  if (!commentsList) return;
+  commentsList.innerHTML = '';
+  if (commentsCountEl) {
+    commentsCountEl.textContent = `共 ${items.length} 則留言`;
+  }
+  if (!items.length) {
+    commentsList.textContent = '目前還沒有留言，成為第一個留言的人吧！';
+    return;
+  }
+  items.forEach(item => {
+    const c = item.data;
+    const docId = item.id;
+    const row = document.createElement('div');
+    row.style.marginBottom = '6px';
+    row.style.fontSize = '14px';
+
+    const header = document.createElement('div');
+    header.style.display = 'flex';
+    header.style.alignItems = 'center';
+    header.style.gap = '8px';
+
+    const nameSpan = document.createElement('span');
+    nameSpan.style.fontWeight = '600';
+    nameSpan.textContent = c.nickname || '匿名';
+
+    const timeSpan = document.createElement('span');
+    timeSpan.style.fontSize = '11px';
+    timeSpan.style.color = 'var(--muted)';
+    timeSpan.textContent = c.createdAt && c.createdAt.toDate
+      ? c.createdAt.toDate().toLocaleString()
+      : '';
+
+    header.appendChild(nameSpan);
+    header.appendChild(timeSpan);
+    if (c.pinned) {
+      const pinnedBadge = document.createElement('span');
+      pinnedBadge.textContent = '置頂留言';
+      pinnedBadge.style.fontSize = '11px';
+      pinnedBadge.style.marginLeft = '6px';
+      pinnedBadge.style.padding = '2px 6px';
+      pinnedBadge.style.borderRadius = '9999px';
+      pinnedBadge.style.border = '1px solid var(--accent)';
+      pinnedBadge.style.color = 'var(--accent)';
+      header.appendChild(pinnedBadge);
+    }
+    if (COMMENT_ADMIN_MODE) {
+      const pinBtn = document.createElement('button');
+      pinBtn.textContent = c.pinned ? '取消置頂' : '置頂';
+      pinBtn.style.marginLeft = 'auto';
+      pinBtn.style.fontSize = '11px';
+      pinBtn.style.borderRadius = '9999px';
+      pinBtn.style.border = '1px solid var(--border)';
+      pinBtn.style.background = c.pinned ? 'var(--accent)' : 'transparent';
+      pinBtn.style.color = c.pinned ? '#fff' : 'var(--fg)';
+      pinBtn.style.cursor = 'pointer';
+      pinBtn.onclick = async () => {
+        try {
+          await window.db.collection('comments').doc(docId).update({
+            pinned: !c.pinned,
+            pinnedAt: firebase.firestore.FieldValue.serverTimestamp(),
+          });
+          __commentsMemCache.delete(key);
+          loadCommentsForCurrentQuestion(true);
+        } catch (e) {
+          console.error('toggle pin error', e);
+          alert('更新置頂狀態失敗');
+        }
+      };
+      header.appendChild(pinBtn);
+      const delBtn = document.createElement('button');
+      delBtn.textContent = '刪除';
+      delBtn.style.marginLeft = '6px';
+      delBtn.style.fontSize = '11px';
+      delBtn.style.borderRadius = '9999px';
+      delBtn.style.border = '1px solid var(--border)';
+      delBtn.style.background = 'transparent';
+      delBtn.style.color = 'var(--muted)';
+      delBtn.style.cursor = 'pointer';
+      delBtn.onclick = async () => {
+        if (!confirm('確定要刪除這則留言嗎？')) return;
+        try {
+          await window.db.collection('comments').doc(docId).delete();
+          __commentsMemCache.delete(key);
+          await loadCommentsForCurrentQuestion(true);
+        } catch (e) {
+          console.error('delete comment error', e);
+          alert('刪除失敗，請稍後再試');
+        }
+      };
+      header.appendChild(delBtn);
+    }
+
+    const body = document.createElement('div');
+    body.innerHTML = escapeHTML(c.text || '').replace(/\n/g, '<br>');
+
+    row.appendChild(header);
+    row.appendChild(body);
+    commentsList.appendChild(row);
+  });
+}
+
+async function loadCommentsForCurrentQuestion(forceNow) {
   if (!window.db || !commentsList) return;
 
   const key = getCurrentCommentKey();
@@ -6720,119 +6827,49 @@ async function loadCommentsForCurrentQuestion() {
     return;
   }
 
+  const cached = !forceNow ? __commentsMemCache.get(key) : null;
+  if (cached && (Date.now() - cached.at < __COMMENTS_CACHE_TTL)) {
+    __renderCommentItems(key, cached.items);
+    return;
+  }
+
+  if (!forceNow && __commentsQuotaCooldownUntil && Date.now() < __commentsQuotaCooldownUntil) {
+    commentsList.textContent = '雲端留言今日免費額度已滿（作答與本機進度皆不受影響）。';
+    if (commentsCountEl) commentsCountEl.textContent = '';
+    return;
+  }
+
+  const mySeq = ++__commentsReqSeq;
   commentsList.textContent = '載入中…';
+
+  if (!forceNow) {
+    await new Promise(r => setTimeout(r, 260));
+    if (mySeq !== __commentsReqSeq || getCurrentCommentKey() !== key) return;
+  }
 
   try {
     const snap = await window.db.collection('comments')
       .where('key', '==', key)
-      .orderBy('pinned', 'desc')        // 先看 pinned，true 會排最上面
-      .orderBy('createdAt', 'desc')     // 同一群再依時間新到舊
+      .orderBy('pinned', 'desc')
+      .orderBy('createdAt', 'desc')
       .limit(50)
       .get();
 
-    commentsList.innerHTML = '';
-    if (commentsCountEl) {
-      commentsCountEl.textContent = `共 ${snap.size} 則留言`;
-    }
+    const items = [];
+    snap.forEach(doc => items.push({ id: doc.id, data: doc.data() }));
+    __commentsMemCache.set(key, { at: Date.now(), items });
 
-    if (!snap.size) {
-      commentsList.textContent = '目前還沒有留言，成為第一個留言的人吧！';
-      return;
-    }
-    snap.forEach(doc => {
-      const c = doc.data();
-      const row = document.createElement('div');
-      row.style.marginBottom = '6px';
-      row.style.fontSize = '14px';
-    
-      const header = document.createElement('div');
-      header.style.display = 'flex';
-      header.style.alignItems = 'center';
-      header.style.gap = '8px';
-    
-      const nameSpan = document.createElement('span');
-      nameSpan.style.fontWeight = '600';
-      nameSpan.textContent = c.nickname || '匿名';
-    
-      const timeSpan = document.createElement('span');
-      timeSpan.style.fontSize = '11px';
-      timeSpan.style.color = 'var(--muted)';
-      timeSpan.textContent = c.createdAt && c.createdAt.toDate
-        ? c.createdAt.toDate().toLocaleString()
-        : '';
-    
-      header.appendChild(nameSpan);
-      header.appendChild(timeSpan);
-      // 如果這則留言有被置頂，就顯示一個小 badge
-      if (c.pinned) {
-        const pinnedBadge = document.createElement('span');
-        pinnedBadge.textContent = '置頂留言';
-        pinnedBadge.style.fontSize = '11px';
-        pinnedBadge.style.marginLeft = '6px';
-        pinnedBadge.style.padding = '2px 6px';
-        pinnedBadge.style.borderRadius = '9999px';
-        pinnedBadge.style.border = '1px solid var(--accent)';
-        pinnedBadge.style.color = 'var(--accent)';
-        header.appendChild(pinnedBadge);
-      }
-      // 只有作者模式才看到置頂按鈕
-      if (COMMENT_ADMIN_MODE) {
-        const pinBtn = document.createElement('button');
-        pinBtn.textContent = c.pinned ? '取消置頂' : '置頂';
-        pinBtn.style.marginLeft = 'auto';
-        pinBtn.style.fontSize = '11px';
-        pinBtn.style.borderRadius = '9999px';
-        pinBtn.style.border = '1px solid var(--border)';
-        pinBtn.style.background = c.pinned ? 'var(--accent)' : 'transparent';
-        pinBtn.style.color = c.pinned ? '#fff' : 'var(--fg)';
-        pinBtn.style.cursor = 'pointer';
-        pinBtn.onclick = async () => {
-          try {
-            await window.db.collection('comments').doc(doc.id).update({
-              pinned: !c.pinned,
-              pinnedAt: firebase.firestore.FieldValue.serverTimestamp(),
-            });
-            loadCommentsForCurrentQuestion(); // 重新載入，讓排序更新
-          } catch (e) {
-            console.error('toggle pin error', e);
-            alert('更新置頂狀態失敗');
-          }
-        };
-        header.appendChild(pinBtn);
-        // 刪除留言按鈕（作者模式才看得到）
-        const delBtn = document.createElement('button');
-        delBtn.textContent = '刪除';
-        delBtn.style.marginLeft = '6px';
-        delBtn.style.fontSize = '11px';
-        delBtn.style.borderRadius = '9999px';
-        delBtn.style.border = '1px solid var(--border)';
-        delBtn.style.background = 'transparent';
-        delBtn.style.color = 'var(--muted)';
-        delBtn.style.cursor = 'pointer';
-        delBtn.onclick = async () => {
-          if (!confirm('確定要刪除這則留言嗎？')) return;
-          try {
-            await window.db.collection('comments').doc(doc.id).delete();
-            await loadCommentsForCurrentQuestion();
-          } catch (e) {
-            console.error('delete comment error', e);
-            alert('刪除失敗，請稍後再試');
-          }
-        };
-        header.appendChild(delBtn);
-      }
-    
-      const body = document.createElement('div');
-      body.innerHTML = escapeHTML(c.text || '').replace(/\n/g, '<br>');
-    
-      row.appendChild(header);
-      row.appendChild(body);
-      commentsList.appendChild(row);
-    });
-    
+    if (getCurrentCommentKey() !== key) return;
+    __renderCommentItems(key, items);
   } catch (err) {
-    console.error('loadCommentsForCurrentQuestion error', err);
-    commentsList.textContent = '載入留言失敗，稍後再試。';
+    const codeStr = String((err && (err.code || err.message)) || '');
+    if (/resource-exhausted|quota/i.test(codeStr)) {
+      __commentsQuotaCooldownUntil = Date.now() + 15 * 60 * 1000;
+      commentsList.textContent = '雲端留言今日免費額度已滿（作答與本機進度皆不受影響）。';
+    } else {
+      console.error('loadCommentsForCurrentQuestion error', err);
+      commentsList.textContent = '載入留言失敗，稍後再試。';
+    }
     if (commentsCountEl) commentsCountEl.textContent = '';
   }
 }
@@ -6878,8 +6915,9 @@ if (commentForm) {
 
       // 清空內容，保留暱稱
       commentTextInput.value = '';
+      __commentsMemCache.delete(key);
 
-      await loadCommentsForCurrentQuestion();
+      await loadCommentsForCurrentQuestion(true);
     } catch (err) {
       console.error('submit comment error', err);
       alert('送出留言失敗，請稍後再試');

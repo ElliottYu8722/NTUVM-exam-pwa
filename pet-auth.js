@@ -29,9 +29,25 @@
   function isSignedIn() { return !!(currentUser && !currentUser.isAnonymous); }
   function isReady() { return authReady; }
   var GUEST_KEY = 'pet_auth_guest_mode';
+  var LAST_UID_KEY = 'pet_auth_last_uid';
+  function getLastUid() {
+    try { return String(localStorage.getItem(LAST_UID_KEY) || ''); } catch (e) { return ''; }
+  }
+  function setLastUid(u) {
+    try {
+      if (u) localStorage.setItem(LAST_UID_KEY, String(u));
+      else localStorage.removeItem(LAST_UID_KEY);
+    } catch (e) {}
+  }
   function isGuest() {
     if (isSignedIn()) return false;
     try { return sessionStorage.getItem(GUEST_KEY) === '1'; } catch (e) { return false; }
+  }
+  function expectedUid() {
+    var live = uid();
+    if (live) return live;
+    if (!authReady && !isGuest()) return getLastUid();
+    return '';
   }
   function setGuest(on) {
     try {
@@ -105,13 +121,14 @@
   function finishSignIn(cred) {
     var u = (cred && cred.user) || (auth() && auth().currentUser) || null;
     if (!u || u.isAnonymous) return cred;
-    var prevUid = uid();
+    var prevUid = expectedUid();
     currentUser = u;
     authReady = true;
     setGuest(false);
+    setLastUid(u.uid || '');
     var okCb = pendingOnSuccess;
     if (modalEl) closeModal(false);
-    if (prevUid !== uid()) emitChange(currentUser);
+    if (prevUid !== expectedUid()) emitChange(currentUser);
     if (okCb) {
       try { okCb(currentUser); } catch (e) {}
     }
@@ -150,6 +167,7 @@
 
   function signOut() {
     var a = auth();
+    setLastUid('');
     if (!a) return Promise.resolve();
     return a.signOut();
   }
@@ -476,9 +494,14 @@
       });
     }
     a.onAuthStateChanged(function (u) {
-      var prevUid = uid();
+      var prevEffective = expectedUid();
       currentUser = u || null;
       authReady = true;
+      if (isSignedIn()) {
+        setLastUid(currentUser.uid || '');
+      } else {
+        setLastUid('');
+      }
       while (readyResolvers.length) {
         var r = readyResolvers.shift();
         try { r(); } catch (e) {}
@@ -497,7 +520,7 @@
           }
         } catch (e) {}
       }
-      if (prevUid !== uid()) {
+      if (prevEffective !== expectedUid()) {
         emitChange(currentUser);
       }
     });
@@ -509,6 +532,7 @@
     waitReady: waitReady,
     user: user,
     uid: uid,
+    expectedUid: expectedUid,
     email: email,
     displayName: displayName,
     isSignedIn: isSignedIn,

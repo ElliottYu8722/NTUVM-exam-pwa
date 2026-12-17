@@ -4,7 +4,7 @@
   var COL = 'petSave', UID_COL = 'petUserSaves', MKEY = 'vetpet_sync', UID_MKEY = 'vetpet_uid_sync', DKEY = 'vetpet_dev', BAK = 'vetpet_v1_pre_sync';
   var VOL = ['happy', 'happyTs'];
   var busy = false, busySince = 0, applying = false, pendingSync = false, pushT = 0, maxPushT = 0, retryT = 0, stMsg = '', lastOk = 0, chooser = null, modal = null;
-  var memMeta = null, memUidMeta = {}, laterSkip = { ts: 0, until: 0 };
+  var memMeta = null, memUidMeta = {}, laterSkip = { ts: 0, until: 0 }, quotaBackoffUntil = 0;
   var SYNC_TIMEOUT_MS = 12000;
   function withTimeout(p, ms) {
     return new Promise(function (resolve, reject) {
@@ -135,34 +135,76 @@
   }
   function sig(s) {
     var c = JSON.parse(JSON.stringify(s));
+    delete c.__fromUnboundGuest;
     if (root.PetCore && root.PetCore.migrate) c = root.PetCore.migrate(c);
     c = hydrateRoomFields(c);
-    delete c.lastTs; delete c.updatedTs; delete c.createdTs; delete c.syncTs;
+    delete c.lastTs; delete c.updatedTs; delete c.createdTs; delete c.syncTs; delete c.explicitResetTs; delete c.__fromUnboundGuest;
     (c.pets || []).forEach(function (p) { VOL.forEach(function (k) { delete p[k]; }); });
     return hashStr(stableStringify(c));
   }
-  function cloudSig(v) {
+  function parseCloudState(v) {
     try {
       var ns = JSON.parse(v && v.payload);
-      if (!ns || ns.v !== 1 || !Array.isArray(ns.pets)) return '';
-      return sig(ns);
-    } catch (e) { return ''; }
+      if (!ns || ns.v !== 1 || !Array.isArray(ns.pets)) return null;
+      return (root.PetCore && root.PetCore.migrate) ? root.PetCore.migrate(ns) : ns;
+    } catch (e) { return null; }
+  }
+  function cloudSig(v) {
+    var ns = parseCloudState(v);
+    return ns ? sig(ns) : '';
+  }
+  function isAdminCloudWrite(v) {
+    return !!(v && typeof v.dev === 'string' && v.dev.indexOf('admin_local_') === 0);
+  }
+  function wouldRegressLocal(localS, v) {
+    if (!localS || !localS.owner) return false;
+    if (isAdminCloudWrite(v)) return false;
+    var cs = parseCloudState(v);
+    if (!cs || !cs.owner) return true;
+    var ST = root.PetStore;
+    if (ST && typeof ST.isRegression === 'function') {
+      return ST.isRegression(localS, cs);
+    }
+    if (((cs.owner && cs.owner.level) || 1) < ((localS.owner && localS.owner.level) || 1)) return true;
+    if ((cs.pets || []).length < (localS.pets || []).length) return true;
+    return false;
   }
   function toast(t) { if (UI() && UI().toast) UI().toast(t); }
   function ref(code) { return db().collection(COL).doc(code); }
   function uidRef(u) { return db().collection(UID_COL).doc(u); }
+  function isQuotaErr(e) {
+    var c = String((e && (e.code || e.message)) || '');
+    return /resource-exhausted|quota/i.test(c);
+  }
   function errText(e) {
     var c = String((e && (e.code || e.message)) || '');
-    if (/permission/i.test(c)) return '雲端權限不足，請確認已登入帳號且 Firebase 規則已更新';
-    return '連線失敗，稍後再試';
+    if (isQuotaErr(e)) return '雲端今日免費額度已滿，進度已完整保存在本機（額度重置後自動同步）';
+    if (/permission/i.test(c)) return '雲端權限不足，請確認已登入帳號且 Firebase 規則已更新（本機已保存）';
+    return '雲端連線失敗，已先保存在本機';
   }
-  function summary(s) { return { coins: s.coins || 0, pets: (s.pets || []).length, name: s.owner ? s.owner.name : '', fc: s.owner ? (s.owner.friendCode || '') : '' }; }
+  function summary(s) {
+    var petNames = (s && Array.isArray(s.pets)) ? s.pets.slice(0, 4).map(function (p) { return p && p.name ? p.name : ''; }).filter(Boolean) : [];
+    return {
+      coins: (s && s.coins) || 0,
+      pets: (s && Array.isArray(s.pets)) ? s.pets.length : 0,
+      petNames: petNames,
+      level: (s && s.owner && s.owner.level) || 1,
+      name: (s && s.owner) ? s.owner.name : '',
+      fc: (s && s.owner) ? (s.owner.friendCode || '') : ''
+    };
+  }
   function fmt(ts) { if (!ts) return '-'; var d = new Date(ts), p = function (n) { return (n < 10 ? '0' : '') + n; }; return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()); }
 
+  function cleanPayloadJson(s) {
+    var clone = JSON.parse(JSON.stringify(s));
+    delete clone.__fromUnboundGuest;
+    return JSON.stringify(clone);
+  }
   function doPush(code) {
     var s = hydrateRoomFields(S());
     if (!s || !s.owner) return Promise.resolve(false);
-    var ts = Date.now(), pushedSig = sig(s), payload = JSON.stringify(s);
+    delete s.__fromUnboundGuest;
+    var ts = Date.now(), pushedSig = sig(s), payload = cleanPayloadJson(s);
     if (payload.length > 850000) { stMsg = '存檔太大，無法上傳'; return Promise.resolve(false); }
     return withTimeout(ref(code).set({ v: 1, ts: ts, payload: payload, dev: dev() })).then(function () {
       setMeta({ code: code, baseTs: ts, lastSig: pushedSig }); lastOk = ts; stMsg = '';
@@ -175,7 +217,8 @@
   function doPushUid(u, quietToast) {
     var s = hydrateRoomFields(S());
     if (!s || !s.owner) return Promise.resolve(false);
-    var ts = Date.now(), pushedSig = sig(s), payload = JSON.stringify(s);
+    delete s.__fromUnboundGuest;
+    var ts = Date.now(), pushedSig = sig(s), payload = cleanPayloadJson(s);
     if (payload.length > 850000) { stMsg = '存檔太大，無法上傳'; return Promise.resolve(false); }
     return withTimeout(uidRef(u).set({ v: 1, ts: ts, payload: payload, dev: dev(), friendCode: s.owner.friendCode || '' })).then(function () {
       setUidMeta({ uid: u, baseTs: ts, lastSig: pushedSig }); lastOk = ts; stMsg = '';
@@ -186,20 +229,32 @@
       return true;
     });
   }
-  function applyCloud(v, code, why, asUid) {
+  function applyCloud(v, code, why, asUid, allowShrink) {
     var s = S(), ns;
     try { ns = JSON.parse(v.payload); } catch (e) { stMsg = '雲端資料損毀'; return false; }
     if (!ns || ns.v !== 1 || !Array.isArray(ns.pets)) { stMsg = '雲端資料格式不對'; return false; }
-    try { localStorage.setItem(BAK, JSON.stringify(s)); } catch (e) {}
+    // 僅在目前本機確實有飼主資料時才寫入 pre_sync 備份，避免空狀態洗掉珍貴備份
+    if (s && s.owner) {
+      try { localStorage.setItem(BAK, cleanPayloadJson(s)); } catch (e) {}
+    }
     var oldFc = s.owner ? s.owner.friendCode : '';
     clearTimeout(pushT); clearTimeout(maxPushT); maxPushT = 0; clearTimeout(retryT); retryT = 0;
     applying = true;
     try {
-      Object.keys(s).forEach(function (k) { if (k !== 'coins') delete s[k]; });
-      var mig = root.PetCore && root.PetCore.migrate ? root.PetCore.migrate(ns) : ns;
-      Object.keys(mig).forEach(function (k) { s[k] = mig[k]; });
+      var applyFn = function () {
+        Object.keys(s).forEach(function (k) { if (k !== 'coins') delete s[k]; });
+        var mig = root.PetCore && root.PetCore.migrate ? root.PetCore.migrate(ns) : ns;
+        delete mig.__fromUnboundGuest;
+        Object.keys(mig).forEach(function (k) { s[k] = mig[k]; });
+      };
+      if (root.PetStore && typeof root.PetStore.withTrustedCoins === 'function') {
+        root.PetStore.withTrustedCoins(applyFn);
+      } else {
+        applyFn();
+      }
       mirrorRoomFieldsToLocal(s);
-      if (UI().refresh) UI().refresh(); else if (UI().save) UI().save();
+      var saveOpts = (allowShrink || isAdminCloudWrite(v)) ? { allowShrink: true } : undefined;
+      if (UI().refresh) UI().refresh(saveOpts); else if (UI().save) UI().save(saveOpts);
       if (root.PetRoom && root.PetRoom.current) {
         var curRoom = root.PetRoom.current();
         if (curRoom && curRoom.refreshFromState) { try { curRoom.refreshFromState(); } catch (e) {} }
@@ -221,12 +276,18 @@
     var vts = Number(v && v.ts) || 0;
     if (laterSkip.ts === vts && Date.now() < laterSkip.until) return Promise.resolve(false);
     var info = { cloud: { ts: v.ts, sum: null }, local: { sum: summary(S()) } };
-    try { info.cloud.sum = summary(JSON.parse(v.payload)); } catch (e) { info.cloud.sum = { coins: '?', pets: '?', name: '' }; }
+    try { info.cloud.sum = summary(JSON.parse(v.payload)); } catch (e) { info.cloud.sum = { coins: '?', pets: '?', name: '', level: '?' }; }
     var pick = chooser || showConflict;
     return Promise.resolve(pick(info)).then(function (r) {
-      if (r === 'cloud') return applyCloud(v, code, '已改用雲端進度', asUid);
+      if (r === 'cloud') return applyCloud(v, code, '已改用雲端進度', asUid, true);
       if (r === 'local') {
         laterSkip = { ts: 0, until: 0 };
+        var curS = S();
+        if (curS && curS.__fromUnboundGuest) {
+          delete curS.__fromUnboundGuest;
+          if (asUid && root.PetStore && typeof root.PetStore.setBoundUid === 'function') root.PetStore.setBoundUid(asUid);
+          if (UI() && UI().save) UI().save();
+        }
         var p = asUid ? doPushUid(asUid) : doPush(code);
         return p.then(function (ok) { if (ok) toast('已用這台的進度覆蓋雲端'); return ok; });
       }
@@ -242,13 +303,18 @@
     }
     return r;
   }
-  function scheduleRetry() {
+  function scheduleRetry(err) {
     clearTimeout(retryT);
-    retryT = setTimeout(function () { retryT = 0; check(); }, 10000);
+    var delay = isQuotaErr(err) ? 900000 : 30000;
+    if (isQuotaErr(err)) quotaBackoffUntil = Date.now() + delay;
+    var armed = false;
+    retryT = setTimeout(function () { if (!armed) return; retryT = 0; check(); }, delay);
+    armed = true;
   }
-  function checkUid() {
+  function checkUid(manual) {
     var d = db(), u = authUid(), s = S();
     if (!d || !u || !s) return Promise.resolve(false);
+    if (!manual && quotaBackoffUntil && Date.now() < quotaBackoffUntil) return Promise.resolve(false);
     if (isBusy()) { pendingSync = true; return Promise.resolve(false); }
     busy = true; busySince = Date.now();
     clearTimeout(pushT); clearTimeout(maxPushT); maxPushT = 0;
@@ -260,15 +326,25 @@
       s = S();
       if (!s) return false;
       if (!snap.exists) {
+        if (s.__fromUnboundGuest && s.owner) {
+          delete s.__fromUnboundGuest;
+          if (root.PetStore && typeof root.PetStore.setBoundUid === 'function') root.PetStore.setBoundUid(u);
+          if (UI().refresh) UI().refresh(); else if (UI().save) UI().save();
+          return doPushUid(u, '已將原有本機寵物進度自動備份到帳號雲端');
+        }
         if (!s.owner) {
           var ST = root.PetStore;
-          if (ST && typeof ST.loadGuest === 'function' && typeof ST.getBoundUid === 'function' && !ST.getBoundUid()) {
+          var bound0 = (ST && typeof ST.getBoundUid === 'function') ? ST.getBoundUid() : '';
+          if (ST && typeof ST.loadGuest === 'function' && (!bound0 || bound0 === u)) {
             var g = ST.loadGuest();
             if (g && g.owner) {
-              var mig = root.PetCore && root.PetCore.migrate ? root.PetCore.migrate(g) : g;
-              Object.keys(s).forEach(function (k) { if (k !== 'coins') delete s[k]; });
-              Object.keys(mig).forEach(function (k) { s[k] = mig[k]; });
-              ST.setBoundUid(u);
+              var adoptGuestFn = function () {
+                var mig = root.PetCore && root.PetCore.migrate ? root.PetCore.migrate(g) : g;
+                Object.keys(s).forEach(function (k) { if (k !== 'coins') delete s[k]; });
+                Object.keys(mig).forEach(function (k) { s[k] = mig[k]; });
+              };
+              if (ST.withTrustedCoins) ST.withTrustedCoins(adoptGuestFn); else adoptGuestFn();
+              if (ST.setBoundUid) ST.setBoundUid(u);
               if (UI().refresh) UI().refresh(); else if (UI().save) UI().save();
               return doPushUid(u, '已將原有本機寵物進度自動備份到帳號雲端');
             }
@@ -289,40 +365,69 @@
           s = S();
         }
       }
+      // 若帳號槽尚無本機存檔，但未登入槽有未綁定進度，必須先與雲端比對/詢問，絕不靜默被舊雲端覆蓋
+      if (!s.owner && root.PetStore && typeof root.PetStore.loadGuest === 'function') {
+        var boundG = (typeof root.PetStore.getBoundUid === 'function') ? root.PetStore.getBoundUid() : '';
+        if (!boundG || boundG === u) {
+          var guestS = root.PetStore.loadGuest();
+          if (guestS && guestS.owner) {
+            var loadGuestIntoMem = function () {
+              var migG = root.PetCore && root.PetCore.migrate ? root.PetCore.migrate(JSON.parse(JSON.stringify(guestS))) : JSON.parse(JSON.stringify(guestS));
+              Object.keys(s).forEach(function (k) { if (k !== 'coins') delete s[k]; });
+              Object.keys(migG).forEach(function (k) { s[k] = migG[k]; });
+              s.__fromUnboundGuest = true;
+            };
+            if (root.PetStore.withTrustedCoins) root.PetStore.withTrustedCoins(loadGuestIntoMem); else loadGuestIntoMem();
+          }
+        }
+      }
       if (!s.owner) {
         return applyCloud(v, '', '已從帳號雲端載入你的寵物進度', u);
       }
       var localSig = sig(s);
       var remoteSig = cloudSig(v);
+      if (s.__fromUnboundGuest) {
+        if (remoteSig && localSig === remoteSig) {
+          delete s.__fromUnboundGuest;
+          if (root.PetStore && typeof root.PetStore.setBoundUid === 'function') root.PetStore.setBoundUid(u);
+          return applyCloud(v, '', '', u);
+        }
+        return askConflict(v, '', u);
+      }
       var localDirtyTs = getDirtyTs(u);
-      var localTs = Math.max(s.updatedTs || 0, s.lastTs || 0, localDirtyTs);
-      var mutatedDuringGet = !!(startSig && (localSig !== startSig || localTs > startUpdTs));
+      var localTs = Math.max(s.updatedTs || 0, localDirtyTs);
+      var mutatedDuringGet = !!(startSig && (localSig !== startSig || Math.max(s.updatedTs || 0, s.lastTs || 0) > startUpdTs));
       if (remoteSig && localSig === remoteSig) {
         setUidMeta({ uid: u, baseTs: v.ts || 0, lastSig: localSig });
         clearDirty(u);
         lastOk = Date.now(); stMsg = '';
         return false;
       }
+      var regressesLocal = wouldRegressLocal(s, v);
       if (!m) {
-        var sameFc = false;
-        try { var cs = JSON.parse(v.payload); sameFc = !!(cs && cs.owner && cs.owner.friendCode === s.owner.friendCode); } catch (e) {}
-        if (sameFc && (mutatedDuringGet || localDirtyTs > 0 || localTs > (v.ts || 0) + 2000)) return doPushUid(u);
-        if (sameFc && (v.ts || 0) > localTs + 2000) return applyCloud(v, '', '已同步最新雲端進度', u);
+        var cs = parseCloudState(v);
+        var sameFc = !!(cs && cs.owner && cs.owner.friendCode === s.owner.friendCode);
+        var regressesCloud = !!(sameFc && cs && root.PetStore && root.PetStore.isRegression && root.PetStore.isRegression(cs, s));
+        if (sameFc && !regressesCloud && (mutatedDuringGet || localDirtyTs > 0 || localTs > (v.ts || 0) + 2000)) return doPushUid(u);
+        if (sameFc && !regressesLocal && !mutatedDuringGet && !localDirtyTs && (v.ts || 0) > Math.max(localTs, s.lastTs || 0) + 2000) {
+          return applyCloud(v, '', '已同步最新雲端進度', u);
+        }
         return askConflict(v, '', u);
       }
       var dirty = mutatedDuringGet || (localDirtyTs > 0) || (localSig !== m.lastSig);
       if ((v.ts || 0) > (m.baseTs || 0) && v.dev !== dev()) {
-        if (!dirty) return applyCloud(v, '', '已同步最新進度', u);
+        if (!dirty && !regressesLocal) return applyCloud(v, '', '已同步最新進度', u);
         return askConflict(v, '', u);
       }
       if (dirty) return doPushUid(u);
       return false;
-    }).catch(function (e) { stMsg = errText(e); scheduleRetry(); return false; }).then(finishBusy);
+    }).catch(function (e) { stMsg = errText(e); scheduleRetry(e); return false; }).then(finishBusy);
   }
-  function check() {
-    if (authUid()) return checkUid();
+  function check(manual) {
+    if (authUid()) return checkUid(manual);
     var d = db(), m = meta(), s = S();
     if (!d || !m || !s || !s.owner) return Promise.resolve(false);
+    if (!manual && quotaBackoffUntil && Date.now() < quotaBackoffUntil) return Promise.resolve(false);
     if (isBusy()) { pendingSync = true; return Promise.resolve(false); }
     busy = true; busySince = Date.now();
     clearTimeout(pushT); clearTimeout(maxPushT); maxPushT = 0;
@@ -338,14 +443,14 @@
         lastOk = Date.now(); stMsg = '';
         return false;
       }
-      var dirty = mutatedDuringGet || (localSig !== m.lastSig);
+      var dirty = mutatedDuringGet || (getDirtyTs('') > 0) || (localSig !== m.lastSig);
       if ((v.ts || 0) > (m.baseTs || 0) && v.dev !== dev()) {
-        if (!dirty) return applyCloud(v, m.code, '已同步最新進度');
+        if (!dirty && !wouldRegressLocal(s, v)) return applyCloud(v, m.code, '已同步最新進度');
         return askConflict(v, m.code);
       }
       if (dirty) return doPush(m.code);
       return false;
-    }).catch(function (e) { stMsg = errText(e); scheduleRetry(); return false; }).then(finishBusy);
+    }).catch(function (e) { stMsg = errText(e); scheduleRetry(e); return false; }).then(finishBusy);
   }
   function enable() {
     var s = S(), c = myCode();
@@ -368,14 +473,14 @@
     return ref(c).get().then(function (snap) {
       if (!snap.exists) return { ok: false, msg: '雲端找不到這組還原碼，請先在原本的裝置開啟同步' };
       var v = snap.data(), s = S(), has = s && s.owner && myCode() !== c;
-      var go = function () {
+        var go = function () {
         var u = authUid();
         if (u) {
-          if (!applyCloud(v, '', '已匯入舊還原碼進度', u)) return { ok: false, msg: stMsg || '匯入失敗' };
+          if (!applyCloud(v, '', '已匯入舊還原碼進度', u, true)) return { ok: false, msg: stMsg || '匯入失敗' };
           doPushUid(u);
           return { ok: true, msg: '已匯入舊還原碼並同步到你的帳號' };
         }
-        return applyCloud(v, c, '連動完成') ? { ok: true, msg: '連動完成，這台已使用雲端進度' } : { ok: false, msg: stMsg || '連動失敗' };
+        return applyCloud(v, c, '連動完成', '', true) ? { ok: true, msg: '連動完成，這台已使用雲端進度' } : { ok: false, msg: stMsg || '連動失敗' };
       };
       if (!has) return go();
       var ask = root.PetAsk ? root.PetAsk('覆蓋這台的寵物？', '這台現有的寵物和金幣會被雲端取代（會先自動備份一份在本機）。', '連動', true) : Promise.resolve(window.confirm('這台現有的寵物和金幣會被雲端取代，確定？'));
@@ -390,6 +495,7 @@
   }
   function schedule() {
     if (applying || (!authUid() && !meta())) return;
+    if (quotaBackoffUntil && Date.now() < quotaBackoffUntil) return;
     clearTimeout(pushT);
     pushT = setTimeout(function () { clearTimeout(maxPushT); maxPushT = 0; check(); }, 500);
     if (!maxPushT) {
@@ -398,6 +504,7 @@
   }
   function flushNow() {
     if (applying || !db()) return Promise.resolve(false);
+    if (quotaBackoffUntil && Date.now() < quotaBackoffUntil) return Promise.resolve(false);
     var u = authUid(), s = S();
     if (!s || !s.owner) return Promise.resolve(false);
     clearTimeout(pushT); clearTimeout(maxPushT); maxPushT = 0;
@@ -429,8 +536,12 @@
   function showConflict(info) {
     return new Promise(function (res) {
       var sh = shell('兩邊都有新進度', 100180);
-      function line(tag, o, extra) { var who = o.sum.name ? ('飼主 ' + o.sum.name + (o.sum.fc ? '（' + o.sum.fc + '）' : '') + '・') : ''; return el('div', 'font-size:14px;line-height:1.5;background:#fbf7f1;border-radius:10px;padding:8px 10px', tag + '：' + who + '金幣 ' + o.sum.coins + '・寵物 ' + o.sum.pets + ' 隻' + (extra || '')); }
-      sh.card.appendChild(el('div', 'font-size:14px;color:#6f655a;line-height:1.5', '這台和雲端都有上次同步後的新變化，要用哪一份？另一份會被取代。'));
+      function line(tag, o, extra) {
+        var who = o.sum.name ? ('飼主 ' + o.sum.name + '（LV ' + (o.sum.level || 1) + (o.sum.fc ? '・' + o.sum.fc : '') + '）・') : '';
+        var pnames = (o.sum.petNames && o.sum.petNames.length) ? '（' + o.sum.petNames.join('、') + (o.sum.pets > o.sum.petNames.length ? '…' : '') + '）' : '';
+        return el('div', 'font-size:14px;line-height:1.5;background:#fbf7f1;border-radius:10px;padding:8px 10px', tag + '：' + who + '金幣 ' + o.sum.coins + '・寵物 ' + o.sum.pets + ' 隻' + pnames + (extra || ''));
+      }
+      sh.card.appendChild(el('div', 'font-size:14px;color:#6f655a;line-height:1.5', '系統已攔截自動覆蓋以保護你的資料。請選擇要保留哪一份進度（取代前會自動備份一份在本機救援槽）：'));
       sh.card.appendChild(line('雲端', info.cloud, '（' + fmt(info.cloud.ts) + '）'));
       sh.card.appendChild(line('這台', info.local));
       function done(v) { sh.mk.remove(); res(v); }
@@ -460,7 +571,8 @@
       var syncNow = el('button', BTN + 'background:#e8833a;color:#fff', '立即同步');
       syncNow.onclick = function () {
         syncNow.disabled = true;
-        checkUid().then(function () {
+        quotaBackoffUntil = 0;
+        checkUid(true).then(function () {
           toast(status().msg || '已同步最新進度');
           openModal();
         });
@@ -476,7 +588,8 @@
       var act = el('button', BTN + 'background:#e8833a;color:#fff', st.on ? '立即同步' : '開啟同步並上傳');
       act.onclick = function () {
         act.disabled = true;
-        (st.on ? check().then(function () { return { ok: !status().msg, msg: status().msg || '已同步' }; }) : enable()).then(function (r) { toast(r.msg); openModal(); });
+        quotaBackoffUntil = 0;
+        (st.on ? check(true).then(function () { return { ok: !status().msg, msg: status().msg || '已同步' }; }) : enable()).then(function (r) { toast(r.msg); openModal(); });
       };
       card.appendChild(act);
       if (st.on) { var off = el('button', BTN + 'background:#fff;color:#d9534f;border:1px solid #f1c9c7', '關閉同步'); off.onclick = function () { disable(); toast('已關閉同步（雲端副本保留）'); openModal(); }; card.appendChild(off); }
@@ -490,6 +603,11 @@
     var lk = el('button', BTN + 'background:#8d6bd1;color:#fff', u ? '匯入並綁定到此帳號' : '連動');
     lk.onclick = function () { lk.disabled = true; link(inp.value).then(function (r) { toast(r.msg); if (r.ok) closeModal(); else lk.disabled = false; }); };
     card.appendChild(lk);
+    if (UI() && typeof UI().openRecovery === 'function') {
+      var recBtn = el('button', BTN + 'background:#fff4e5;color:#b85814;border:1px solid #f3d2a8', '搜尋本機歷史備份救援');
+      recBtn.onclick = function () { closeModal(); UI().openRecovery(); };
+      card.appendChild(recBtn);
+    }
     var cl = el('button', BTN + 'background:#f1ebe3;color:#2b2620', '關閉'); cl.onclick = closeModal; card.appendChild(cl);
     document.body.appendChild(sh.mk);
   }
@@ -505,14 +623,15 @@
     var ST = root.PetStore;
     if (ST && ST.save && !ST.save.__sync) {
       var orig = ST.save;
-      ST.save = function (s) {
+      ST.save = function (s, opts) {
         var r = orig.apply(this, arguments);
-        if (!applying && s && s.owner) {
+        var passive = !!(opts && opts.passive);
+        if (!applying && !passive && s && s.owner && !s.__fromUnboundGuest) {
           var u = authUid();
           if (u) markDirty(u);
           else if (meta()) markDirty('');
+          schedule();
         }
-        schedule();
         return r;
       };
       ST.save.__sync = 1;
@@ -522,7 +641,7 @@
       root.PetAuth.onChange(function () { clearTimeout(pushT); lastOk = 0; stMsg = ''; if (authUid()) setTimeout(checkUid, 150); });
     }
     var n = 0, iv = setInterval(function () { n++; ensureBtn(); if (S() && (authUid() || meta())) { clearInterval(iv); check(); } if (n > 60) clearInterval(iv); }, 1000);
-    setInterval(function () { if (!document.hidden) check(); }, 120000);
+    setInterval(function () { if (!document.hidden) check(); }, 600000);
     document.addEventListener('visibilitychange', function () { if (document.hidden) flushNow(); else check(); });
     root.addEventListener('pagehide', function () { flushNow(); });
     root.addEventListener('beforeunload', function () { flushNow(); });
