@@ -134,14 +134,24 @@
   function save(s) {
     try {
       var k = keysFor(currentUid());
-      var prev = localStorage.getItem(k.main);
-      if (prev) localStorage.setItem(k.bak, prev);
-      localStorage.setItem(k.main, JSON.stringify(s));
+      var raw = JSON.stringify(s);
+      var prev = null;
+      try { prev = localStorage.getItem(k.main); } catch (e0) {}
+      try {
+        localStorage.setItem(k.main, raw);
+      } catch (eMain) {
+        try { localStorage.removeItem(k.bak); } catch (e1) {}
+        try { localStorage.removeItem('vetpet_v1_pre_sync'); } catch (e2) {}
+        localStorage.setItem(k.main, raw);
+      }
+      if (prev && prev !== raw) {
+        try { localStorage.setItem(k.bak, prev); } catch (eBak) {}
+      }
       try {
         var fc = s && s.owner ? (s.owner.friendCode || '') : '';
         var c = Math.max(0, Math.floor(Number(s && s.coins) || 0));
         localStorage.setItem(k.sig, JSON.stringify({ c: c, h: coinHash(fc, c) }));
-      } catch (e2) {}
+      } catch (e3) {}
       return true;
     } catch (e) { return false; }
   }

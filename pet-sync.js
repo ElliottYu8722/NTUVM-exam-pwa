@@ -2,8 +2,8 @@
 (function (root) {
   'use strict';
   var COL = 'petSave', UID_COL = 'petUserSaves', MKEY = 'vetpet_sync', UID_MKEY = 'vetpet_uid_sync', DKEY = 'vetpet_dev', BAK = 'vetpet_v1_pre_sync';
-  var VOL = ['happy', 'happyTs', 'dayKey', 'fed', 'meals', 'snacks', 'playedToday', 'daily', 'tricksToday', 'bcs', 'excess', 'deficitDays'];
-  var busy = false, applying = false, pushT = 0, stMsg = '', lastOk = 0, chooser = null, modal = null;
+  var VOL = ['happy', 'happyTs'];
+  var busy = false, applying = false, pendingSync = false, pushT = 0, maxPushT = 0, retryT = 0, stMsg = '', lastOk = 0, chooser = null, modal = null;
   var memMeta = null, memUidMeta = {}, laterSkip = { ts: 0, until: 0 };
 
   function db() { return root.db && typeof root.db.collection === 'function' ? root.db : null; }
@@ -154,7 +154,7 @@
     if (!ns || ns.v !== 1 || !Array.isArray(ns.pets)) { stMsg = '雲端資料格式不對'; return false; }
     try { localStorage.setItem(BAK, JSON.stringify(s)); } catch (e) {}
     var oldFc = s.owner ? s.owner.friendCode : '';
-    clearTimeout(pushT);
+    clearTimeout(pushT); clearTimeout(maxPushT); maxPushT = 0; clearTimeout(retryT); retryT = 0;
     applying = true;
     try {
       Object.keys(s).forEach(function (k) { if (k !== 'coins') delete s[k]; });
@@ -172,7 +172,7 @@
       laterSkip = { ts: 0, until: 0 };
     } finally {
       applying = false;
-      clearTimeout(pushT);
+      clearTimeout(pushT); clearTimeout(maxPushT); maxPushT = 0;
     }
     lastOk = Date.now(); stMsg = '';
     if (root.PetSocial && oldFc !== (s.owner && s.owner.friendCode)) { try { root.PetSocial.stop(); root.PetSocial.start(); } catch (e) {} }
@@ -196,10 +196,24 @@
       return false;
     });
   }
+  function finishBusy(r) {
+    busy = false;
+    if (pendingSync) {
+      pendingSync = false;
+      setTimeout(check, 50);
+    }
+    return r;
+  }
+  function scheduleRetry() {
+    clearTimeout(retryT);
+    retryT = setTimeout(function () { retryT = 0; check(); }, 10000);
+  }
   function checkUid() {
     var d = db(), u = authUid(), s = S();
-    if (!d || !u || !s || busy) return Promise.resolve(false);
+    if (!d || !u || !s) return Promise.resolve(false);
+    if (busy) { pendingSync = true; return Promise.resolve(false); }
     busy = true;
+    clearTimeout(pushT); clearTimeout(maxPushT); maxPushT = 0;
     var m = uidMeta();
     return uidRef(u).get().then(function (snap) {
       if (authUid() !== u) return false;
@@ -250,13 +264,15 @@
       }
       if (dirty) return doPushUid(u);
       return false;
-    }).catch(function (e) { stMsg = errText(e); return false; }).then(function (r) { busy = false; return r; });
+    }).catch(function (e) { stMsg = errText(e); scheduleRetry(); return false; }).then(finishBusy);
   }
   function check() {
     if (authUid()) return checkUid();
     var d = db(), m = meta(), s = S();
-    if (!d || !m || !s || !s.owner || busy) return Promise.resolve(false);
+    if (!d || !m || !s || !s.owner) return Promise.resolve(false);
+    if (busy) { pendingSync = true; return Promise.resolve(false); }
     busy = true;
+    clearTimeout(pushT); clearTimeout(maxPushT); maxPushT = 0;
     return ref(m.code).get().then(function (snap) {
       if (!snap.exists) return doPush(m.code);
       var v = snap.data(), localSig = sig(s), remoteSig = cloudSig(v);
@@ -272,7 +288,7 @@
       }
       if (dirty) return doPush(m.code);
       return false;
-    }).catch(function (e) { stMsg = errText(e); return false; }).then(function (r) { busy = false; return r; });
+    }).catch(function (e) { stMsg = errText(e); scheduleRetry(); return false; }).then(finishBusy);
   }
   function enable() {
     var s = S(), c = myCode();
@@ -315,7 +331,34 @@
     if (u) return { on: true, mode: 'uid', email: root.PetAuth && root.PetAuth.email ? root.PetAuth.email() : '', code: '', last: lastOk, msg: stMsg };
     var m = meta(); return { on: !!m, mode: 'code', code: m ? m.code : '', last: lastOk, msg: stMsg };
   }
-  function schedule() { if (applying || (!authUid() && !meta())) return; clearTimeout(pushT); pushT = setTimeout(check, 6000); }
+  function schedule() {
+    if (applying || (!authUid() && !meta())) return;
+    clearTimeout(pushT);
+    pushT = setTimeout(function () { clearTimeout(maxPushT); maxPushT = 0; check(); }, 1200);
+    if (!maxPushT) {
+      maxPushT = setTimeout(function () { clearTimeout(pushT); maxPushT = 0; check(); }, 4000);
+    }
+  }
+  function flushNow() {
+    if (applying || !db()) return Promise.resolve(false);
+    var u = authUid(), s = S();
+    if (!s || !s.owner) return Promise.resolve(false);
+    clearTimeout(pushT); clearTimeout(maxPushT); maxPushT = 0;
+    if (u) {
+      var um = uidMeta();
+      if (um && sig(s) !== um.lastSig && !busy) {
+        busy = true;
+        return doPushUid(u).catch(function (e) { stMsg = errText(e); return false; }).then(finishBusy);
+      }
+      return checkUid();
+    }
+    var m = meta();
+    if (m && sig(s) !== m.lastSig && !busy) {
+      busy = true;
+      return doPush(m.code).catch(function (e) { stMsg = errText(e); return false; }).then(finishBusy);
+    }
+    return check();
+  }
 
   function el(tag, css, text) { var e = document.createElement(tag); if (css) e.style.cssText = css; if (text != null) e.textContent = text; return e; }
   var BTN = 'border:0;border-radius:12px;padding:10px 12px;font-size:15px;font-weight:600;cursor:pointer;font-family:inherit;';
@@ -414,8 +457,9 @@
     }
     var n = 0, iv = setInterval(function () { n++; ensureBtn(); if (S() && (authUid() || meta())) { clearInterval(iv); check(); } if (n > 60) clearInterval(iv); }, 1000);
     setInterval(function () { if (!document.hidden) check(); }, 120000);
-    document.addEventListener('visibilitychange', function () { if (!document.hidden) check(); });
+    document.addEventListener('visibilitychange', function () { if (document.hidden) flushNow(); else check(); });
+    root.addEventListener('pagehide', function () { flushNow(); });
   }
-  root.PetSync = { status: status, enable: enable, link: link, disable: disable, check: check, open: openModal, _sig: sig, _setChooser: function (f) { chooser = f; } };
+  root.PetSync = { status: status, enable: enable, link: link, disable: disable, check: check, flush: flushNow, open: openModal, _sig: sig, _setChooser: function (f) { chooser = f; } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })(window);
