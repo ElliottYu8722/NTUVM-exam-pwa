@@ -2,7 +2,7 @@
 (function (root) {
   'use strict';
   var T = null, I = null, AV = null, SH = null;
-  var WALK = 2.2, RUN = 4.2, RW = 12, RD = 9, HW = RW / 2, HD = RD / 2, NEAR = 3.2, DESK_NEAR = 4.0, BED_NEAR = 3.5, WIN_NEAR = 3.2, SWITCH_NEAR = 2.6, STUDY_COINS = 2;
+  var WALK = 2.2, RUN = 4.2, RW = 12, RD = 9, HW = RW / 2, HD = RD / 2, EXP_RW = 18, EXP_RD = 12, EXP_HW = EXP_RW / 2, EXP_HD = EXP_RD / 2, NEAR = 3.2, DESK_NEAR = 4.0, BED_NEAR = 3.5, WIN_NEAR = 3.2, SWITCH_NEAR = 2.6, STUDY_COINS = 2;
   var ROOM_LIVE_COL = 'petLobby', ROOM_LIVE_PREFIX = 'ROOM_', ROOM_PEER_TTL = 45000;
   function roomDb() { return root.db && typeof root.db.collection === 'function' ? root.db : null; }
   function roomFieldDelete() {
@@ -77,12 +77,17 @@
   ];
   var MAX_PLANTS = 8;
   function normalizeRoomDecor(v) {
+    var shown = {};
+    if (v && v.shownItems && typeof v.shownItems === 'object') {
+      Object.keys(v.shownItems).forEach(function (k) { shown[k] = !!v.shownItems[k]; });
+    }
     return {
       quiltColor: (v && typeof v.quiltColor === 'string') ? v.quiltColor : DEFAULT_DECOR.quiltColor,
       wallColor: (v && typeof v.wallColor === 'string') ? v.wallColor : DEFAULT_DECOR.wallColor,
       rugColor: (v && typeof v.rugColor === 'string') ? v.rugColor : DEFAULT_DECOR.rugColor,
       plantCount: (v && typeof v.plantCount === 'number') ? Math.max(0, Math.min(MAX_PLANTS, Math.round(v.plantCount))) : DEFAULT_DECOR.plantCount,
-      xmasTree: !!(v && v.xmasTree)
+      xmasTree: !!(v && v.xmasTree),
+      shownItems: shown
     };
   }
   function loadRoomDecor(state) {
@@ -415,7 +420,8 @@
     function wall(parent, w, x, z, ry, col, arr) { var m = new T.Mesh(new T.PlaneGeometry(w, 3.6), toon(col)); m.position.set(x, 1.8, z); m.rotation.y = ry; parent.add(m); if (arr) arr.push(m); return m; }
     wall(walls.back, RW, 0, -HD, 0, '#f6e7cf', wallMain); wall(walls.front, RW, 0, HD, Math.PI, '#f6e7cf', wallMain);
     wall(walls.left, RD, -HW, 0, Math.PI / 2, '#f1dfc4', wallSide); wall(walls.right, RD, HW, 0, -Math.PI / 2, '#f1dfc4', wallSide);
-    walls.back.add(M(B(RW, 0.2, 0.1), '#c9a27a', 0, 0.1, -HD + 0.05));
+    var backBaseboard = M(B(RW, 0.2, 0.1), '#c9a27a', 0, 0.1, -HD + 0.05);
+    walls.back.add(backBaseboard);
 
     // 互動窗戶（靠近打開可看到沙灘、大海、太陽／月亮與隨時間變化的天空）
     var win = new T.Group(); win.position.set(-1.75, 2.2, -HD + 0.04); walls.back.add(win);
@@ -983,11 +989,151 @@
     };
     g.add(partyRig);
 
+    // 5 項可於「編輯」購買擺放的特色擺設與樂器
+    var roomItems = {};
+
+    // 1. 吉他（模仿 Music Man：雙雙線圈＋標誌性 4+2 旋鈕琴頭＋立式琴架）
+    var guitar = new T.Group(); guitar.position.set(-4.8, 0, 1.35); guitar.rotation.y = 0.65; guitar.visible = false;
+    guitar.add(M(B(0.46, 0.04, 0.42), '#262b33', 0, 0.02, 0));
+    guitar.add(M(new T.CylinderGeometry(0.018, 0.022, 0.72, 8), '#262b33', 0, 0.36, -0.14));
+    var gBody = new T.Group(); gBody.position.set(0, 0.48, 0.03); gBody.rotation.x = -0.14; guitar.add(gBody);
+    gBody.add(M(new T.CylinderGeometry(0.19, 0.20, 0.055, 18), '#1c7c8c', 0, -0.08, 0, 1.05, 1, 0.92));
+    gBody.add(M(new T.CylinderGeometry(0.145, 0.155, 0.055, 16), '#1c7c8c', 0, 0.14, 0, 1.0, 1, 0.85));
+    gBody.add(M(B(0.24, 0.24, 0.056), '#208fa1', 0, 0.03, 0));
+    gBody.add(M(B(0.16, 0.22, 0.014), '#f4f0e6', 0.04, 0.01, 0.032)); // 護板
+    gBody.add(M(B(0.12, 0.042, 0.016), '#181a1f', 0, -0.05, 0.036)); // 雙線圈橋段拾音器
+    gBody.add(M(B(0.12, 0.042, 0.016), '#181a1f', 0, 0.08, 0.036)); // 雙線圈琴頸拾音器
+    gBody.add(M(B(0.11, 0.045, 0.016), '#d8dfe8', 0, -0.13, 0.036)); // 鍍鉻琴橋
+    gBody.add(M(B(0.068, 0.56, 0.028), '#e6c894', 0, 0.52, -0.004)); // 烤楓木琴頸
+    gBody.add(M(B(0.062, 0.56, 0.010), '#d8b478', 0, 0.52, 0.013)); // 楓木指板
+    gBody.add(M(B(0.105, 0.16, 0.024), '#e6c894', 0.01, 0.87, -0.004)); // Music Man 精巧琴頭
+    for (var gi4 = 0; gi4 < 4; gi4++) gBody.add(M(new T.CylinderGeometry(0.012, 0.012, 0.035, 8), '#e6edf5', -0.058, 0.81 + gi4 * 0.036, -0.004)); // 左 4 旋鈕
+    for (var gi2 = 0; gi2 < 2; gi2++) gBody.add(M(new T.CylinderGeometry(0.012, 0.012, 0.035, 8), '#e6edf5', 0.072, 0.82 + gi2 * 0.042, -0.004)); // 右 2 旋鈕
+    guitar.userData = { key: 'guitar', style: 'music_man', box: { x0: -5.25, x1: -4.35, z0: 0.9, z1: 1.8 } };
+    g.add(guitar); roomItems.guitar = guitar;
+
+    // 2. 貝斯（模仿高級款：虎紋漸層胡桃木琴身＋金色五金＋3+2 旋鈕長琴頸）
+    var bass = new T.Group(); bass.position.set(-4.8, 0, 2.55); bass.rotation.y = 0.82; bass.visible = false;
+    bass.add(M(B(0.48, 0.04, 0.44), '#242220', 0, 0.02, 0));
+    bass.add(M(new T.CylinderGeometry(0.018, 0.022, 0.80, 8), '#242220', 0, 0.40, -0.14));
+    var bBody = new T.Group(); bBody.position.set(0, 0.52, 0.03); bBody.rotation.x = -0.14; bass.add(bBody);
+    bBody.add(M(new T.CylinderGeometry(0.21, 0.22, 0.06, 18), '#6b2c1a', 0, -0.09, 0, 1.04, 1, 0.9));
+    bBody.add(M(new T.CylinderGeometry(0.155, 0.165, 0.06, 16), '#8f3f1e', 0, 0.15, 0, 0.98, 1, 0.86));
+    bBody.add(M(B(0.25, 0.26, 0.062), '#b86a28', 0, 0.03, 0.002)); // 高級漸層面板
+    bBody.add(M(B(0.14, 0.048, 0.018), '#1c1b1e', 0, -0.04, 0.038)); // 雙肥皂盒拾音器
+    bBody.add(M(B(0.14, 0.048, 0.018), '#1c1b1e', 0, 0.09, 0.038));
+    bBody.add(M(B(0.13, 0.055, 0.018), '#e6be53', 0, -0.14, 0.038)); // 金色高級琴橋
+    for (var bkn = 0; bkn < 3; bkn++) bBody.add(M(new T.CylinderGeometry(0.014, 0.014, 0.022, 8), '#e6be53', 0.09 + bkn * 0.028, -0.12 + bkn * 0.035, 0.038));
+    bBody.add(M(B(0.078, 0.72, 0.030), '#d8b078', 0, 0.62, -0.004)); // 長琴頸
+    bBody.add(M(B(0.070, 0.72, 0.012), '#2b201c', 0, 0.62, 0.014)); // 黑檀木指板
+    bBody.add(M(B(0.12, 0.19, 0.026), '#6b2c1a', 0, 1.06, -0.004)); // 高級配木琴頭
+    for (var bi3 = 0; bi3 < 3; bi3++) bBody.add(M(new T.CylinderGeometry(0.015, 0.015, 0.04, 8), '#e6be53', -0.068, 1.00 + bi3 * 0.048, -0.004));
+    for (var bi2 = 0; bi2 < 2; bi2++) bBody.add(M(new T.CylinderGeometry(0.015, 0.015, 0.04, 8), '#e6be53', 0.068, 1.02 + bi2 * 0.052, -0.004));
+    bass.userData = { key: 'bass', style: 'boutique_high_end', box: { x0: -5.25, x1: -4.35, z0: 2.1, z1: 3.0 } };
+    g.add(bass); roomItems.bass = bass;
+
+    // 3. 鼓（白色套裝：珍珠白五件式爵士鼓＋黃銅鈸＋鼓椅）
+    var drums = new T.Group(); drums.position.set(0.0, 0, -2.55); drums.visible = false;
+    var kick = M(new T.CylinderGeometry(0.42, 0.42, 0.56, 22), '#f8f8fa', 0, 0.44, 0); kick.rotation.x = Math.PI / 2; drums.add(kick);
+    var kickFront = M(new T.CylinderGeometry(0.39, 0.39, 0.02, 22), '#eef0f4', 0, 0.44, 0.285); kickFront.rotation.x = Math.PI / 2; drums.add(kickFront);
+    var kickHoop = M(new T.CylinderGeometry(0.435, 0.435, 0.04, 22), '#cfd6df', 0, 0.44, 0.27); kickHoop.rotation.x = Math.PI / 2; drums.add(kickHoop);
+    drums.add(M(new T.CylinderGeometry(0.20, 0.20, 0.16, 18), '#ffffff', -0.52, 0.68, -0.05)); // 白色小鼓
+    drums.add(M(new T.CylinderGeometry(0.02, 0.025, 0.62, 8), '#c5cdd8', -0.52, 0.31, -0.05));
+    var tomL = M(new T.CylinderGeometry(0.17, 0.17, 0.22, 16), '#ffffff', -0.22, 0.98, 0.06); tomL.rotation.x = 0.35; drums.add(tomL);
+    var tomR = M(new T.CylinderGeometry(0.19, 0.19, 0.24, 16), '#ffffff', 0.22, 0.96, 0.06); tomR.rotation.x = 0.35; drums.add(tomR);
+    drums.add(M(new T.CylinderGeometry(0.25, 0.25, 0.46, 18), '#ffffff', 0.62, 0.48, -0.12)); // 落地鼓
+    drums.add(M(new T.CylinderGeometry(0.016, 0.02, 1.24, 8), '#cfd6df', -0.82, 0.62, 0.14)); // Hi-hat 架
+    drums.add(M(new T.CylinderGeometry(0.22, 0.22, 0.018, 18), '#e6c252', -0.82, 1.12, 0.14));
+    drums.add(M(new T.CylinderGeometry(0.016, 0.02, 1.42, 8), '#cfd6df', -0.62, 0.71, 0.34)); // Crash 鈸架
+    drums.add(M(new T.CylinderGeometry(0.27, 0.27, 0.016, 20), '#ecc85c', -0.62, 1.42, 0.34));
+    drums.add(M(new T.CylinderGeometry(0.016, 0.02, 1.38, 8), '#cfd6df', 0.78, 0.69, 0.26)); // Ride 鈸架
+    drums.add(M(new T.CylinderGeometry(0.32, 0.32, 0.016, 20), '#e5be48', 0.78, 1.38, 0.26));
+    drums.add(M(new T.CylinderGeometry(0.21, 0.21, 0.09, 16), '#262930', 0, 0.54, -0.66)); // 鼓椅
+    drums.add(M(new T.CylinderGeometry(0.025, 0.03, 0.50, 8), '#cfd6df', 0, 0.25, -0.66));
+    drums.userData = { key: 'drums', color: 'white', box: { x0: -1.05, x1: 1.05, z0: -3.45, z1: -1.75 } };
+    g.add(drums); roomItems.drums = drums;
+
+    // 4. 鋼琴（三角鋼琴：亮面黑漆三角琴身＋撐開琴蓋＋金色琴弦＋黑白鍵＋琴凳）
+    var piano = new T.Group(); piano.position.set(3.55, 0, 1.55); piano.rotation.y = -Math.PI / 2; piano.visible = false;
+    piano.add(M(B(1.52, 0.32, 1.15), '#17191f', 0, 0.84, -0.10, 1, 1, 1, 0.02));
+    piano.add(M(new T.CylinderGeometry(0.56, 0.56, 0.32, 22), '#17191f', 0.22, 0.84, -0.78)); // 三角弧尾
+    piano.add(M(B(1.36, 0.03, 1.02), '#c99f3c', 0.02, 1.01, -0.24)); // 金色響板
+    var pLid = new T.Group(); pLid.position.set(-0.74, 1.02, -0.25); pLid.rotation.z = 0.52; piano.add(pLid);
+    pLid.add(M(B(1.54, 0.04, 1.48), '#1c1f26', 0.77, 0.02, -0.14)); // 掀開琴蓋
+    var pStick = M(new T.CylinderGeometry(0.014, 0.014, 0.76, 8), '#d4af4a', 0.54, 1.36, -0.18); pStick.rotation.z = -0.18; piano.add(pStick);
+    piano.add(M(B(1.42, 0.06, 0.24), '#ffffff', 0, 0.76, 0.52)); // 白鍵
+    for (var pk = 0; pk < 10; pk++) piano.add(M(B(0.065, 0.04, 0.14), '#16181d', -0.58 + pk * 0.13, 0.80, 0.46)); // 黑鍵
+    [[-0.64, 0.46], [0.64, 0.46], [0.22, -1.12]].forEach(function (plg) {
+      piano.add(M(new T.CylinderGeometry(0.048, 0.036, 0.72, 10), '#17191f', plg[0], 0.36, plg[1]));
+    });
+    piano.add(M(B(0.18, 0.46, 0.06), '#17191f', 0, 0.32, 0.12)); // 踏板架
+    piano.add(M(B(0.24, 0.03, 0.12), '#e0ba4c', 0, 0.10, 0.18)); // 三踏板
+    piano.add(M(B(0.76, 0.10, 0.38), '#23262e', 0, 0.50, 1.02)); // 琴凳
+    [[-0.32, 0.88], [0.32, 0.88], [-0.32, 1.16], [0.32, 1.16]].forEach(function (blg) {
+      piano.add(M(B(0.05, 0.46, 0.05), '#17191f', blg[0], 0.23, blg[1]));
+    });
+    piano.userData = { key: 'piano', style: 'grand_piano', box: { x0: 2.35, x1: 4.85, z0: 0.45, z1: 2.75 } };
+    g.add(piano); roomItems.piano = piano;
+
+    // 5. 懶骨頭（柔軟療癒大型懶骨頭沙發）
+    var beanbag = new T.Group(); beanbag.position.set(-1.65, 0, 1.55); beanbag.visible = false;
+    beanbag.add(M(new T.SphereGeometry(0.58, 18, 14), '#e88b6d', 0, 0.34, 0, 1.15, 0.74, 1.12));
+    beanbag.add(M(new T.SphereGeometry(0.42, 16, 12), '#f09e82', 0, 0.58, -0.18, 1.08, 0.88, 0.86));
+    beanbag.add(M(new T.SphereGeometry(0.20, 12, 10), '#f7b9a3', 0, 0.82, -0.24, 0.95, 0.72, 0.95));
+    beanbag.userData = { key: 'beanbag', box: { x0: -2.35, x1: -0.95, z0: 0.85, z1: 2.25 } };
+    g.add(beanbag); roomItems.beanbag = beanbag;
+
+    // 擴增房間後解鎖的戶外陽台（位於擴增後背牆 z = -EXP_HD 外側，z = -6 到 -9.6）
+    var balcony = new T.Group(); balcony.visible = false;
+    var bFloor = new T.Mesh(new T.PlaneGeometry(10.8, 3.6), toon('#c2925e'));
+    bFloor.rotation.x = -Math.PI / 2; bFloor.position.set(0, 0.01, -EXP_HD - 1.8); balcony.add(bFloor);
+    balcony.add(M(B(10.9, 0.16, 3.7), '#a67b4d', 0, -0.07, -EXP_HD - 1.8)); // 陽台底板
+    // 落地玻璃門框（連接室內與陽台）
+    balcony.add(M(B(4.6, 0.12, 0.16), '#ffffff', 0, 2.55, -EXP_HD));
+    balcony.add(M(B(0.12, 2.55, 0.16), '#ffffff', -2.26, 1.28, -EXP_HD));
+    balcony.add(M(B(0.12, 2.55, 0.16), '#ffffff', 2.26, 1.28, -EXP_HD));
+    var doorGlassMat = new T.MeshBasicMaterial({ color: 0xdff5ff, transparent: true, opacity: 0.24, side: T.DoubleSide });
+    var slideL = new T.Mesh(new T.PlaneGeometry(1.1, 2.42), doorGlassMat); slideL.position.set(-1.65, 1.22, -EXP_HD - 0.04); balcony.add(slideL);
+    var slideR = new T.Mesh(new T.PlaneGeometry(1.1, 2.42), doorGlassMat); slideR.position.set(1.65, 1.22, -EXP_HD - 0.04); balcony.add(slideR);
+    // 陽台四周白色欄杆與垂直護欄
+    balcony.add(M(B(10.8, 0.08, 0.08), '#f5f2eb', 0, 1.06, -EXP_HD - 3.55));
+    balcony.add(M(B(0.08, 0.08, 3.6), '#f5f2eb', -5.36, 1.06, -EXP_HD - 1.8));
+    balcony.add(M(B(0.08, 0.08, 3.6), '#f5f2eb', 5.36, 1.06, -EXP_HD - 1.8));
+    for (var bi = -5; bi <= 5; bi++) {
+      balcony.add(M(B(0.05, 1.05, 0.05), '#e8e3d8', bi * 1.04, 0.53, -EXP_HD - 3.55));
+    }
+    for (var bsi = 0; bsi < 4; bsi++) {
+      balcony.add(M(B(0.05, 1.05, 0.05), '#e8e3d8', -5.36, 0.53, -EXP_HD - 0.5 - bsi * 0.95));
+      balcony.add(M(B(0.05, 1.05, 0.05), '#e8e3d8', 5.36, 0.53, -EXP_HD - 0.5 - bsi * 0.95));
+    }
+    // 陽台戶外咖啡桌與兩張椅子、兩盆綠植
+    var bTable = new T.Group(); bTable.position.set(2.4, 0, -EXP_HD - 1.85); balcony.add(bTable);
+    bTable.add(M(new T.CylinderGeometry(0.55, 0.55, 0.06, 20), '#f7f3ea', 0, 0.72, 0));
+    bTable.add(M(new T.CylinderGeometry(0.05, 0.06, 0.70, 10), '#545c66', 0, 0.35, 0));
+    bTable.add(M(new T.CylinderGeometry(0.28, 0.30, 0.04, 14), '#545c66', 0, 0.02, 0));
+    [1.4, 3.4].forEach(function (cx) {
+      var bc = new T.Group(); bc.position.set(cx, 0, -EXP_HD - 1.85); balcony.add(bc);
+      bc.add(M(B(0.46, 0.06, 0.46), '#e3b26f', 0, 0.44, 0));
+      bc.add(M(B(0.05, 0.44, 0.05), '#545c66', -0.18, 0.22, -0.18));
+      bc.add(M(B(0.05, 0.44, 0.05), '#545c66', 0.18, 0.22, -0.18));
+      bc.add(M(B(0.05, 0.44, 0.05), '#545c66', -0.18, 0.22, 0.18));
+      bc.add(M(B(0.05, 0.44, 0.05), '#545c66', 0.18, 0.22, 0.18));
+    });
+    [-4.3, 4.3].forEach(function (px) {
+      var bp = new T.Group(); bp.position.set(px, 0, -EXP_HD - 2.95); balcony.add(bp);
+      bp.add(M(new T.CylinderGeometry(0.28, 0.22, 0.38, 12), '#c46c44', 0, 0.19, 0));
+      bp.add(M(new T.SphereGeometry(0.32, 10, 8), '#3f9950', 0, 0.56, 0));
+      bp.add(M(new T.SphereGeometry(0.22, 10, 8), '#58b864', 0.16, 0.72, 0.08));
+    });
+    balcony.userData = { type: 'balcony', zMin: -EXP_HD - 3.6, zMax: -EXP_HD, halfWidth: 5.4 };
+    g.add(balcony);
+
     return {
-      group: g, walls: walls, boxes: boxes, tanks: tanks, petBeds: petBeds, quiltCover: quiltCover, win: win, frame: frame, lamp: lamp, stickyBoard: stickyBoard,
+      group: g, floor: floor, backBaseboard: backBaseboard, balcony: balcony, roomItems: roomItems,
+      walls: walls, boxes: boxes, tanks: tanks, petBeds: petBeds, quiltCover: quiltCover, win: win, frame: frame, lamp: lamp, stickyBoard: stickyBoard,
       laptop: laptop, wardrobe: wardrobe, petShelf: petShelf, ac: ac, airPurifier: airPurifier, door: door, lightSwitch: lightSwitch,
       leftSpeaker: leftSpeaker, rightSpeaker: rightSpeaker, speakers: speakers, partyRig: partyRig, xmasTree: xmasTree,
-      decorRefs: { wallMain: wallMain, wallSide: wallSide, rugMesh: rugMesh, quiltMeshes: quiltMeshes, plants: plants, xmasTree: xmasTree },
+      decorRefs: { wallMain: wallMain, wallSide: wallSide, rugMesh: rugMesh, quiltMeshes: quiltMeshes, plants: plants, xmasTree: xmasTree, floor: floor, backBaseboard: backBaseboard, balcony: balcony, roomItems: roomItems },
       bed: { side: { x: -2.45, z: -2.4 }, lie: { x: -4.8, y: 0.71, z: -2.78 }, pet: { x: -3.95, y: 0.73, z: -2.2 }, edge: { x: -2.45, z: -2.2 } },
       desk: { seat: { x: 3.4, z: -2.8, ry: Math.PI }, out: { x: 3.4, z: -1.7 }, pet: { x: 2.3, z: -2.5 } }
     };
@@ -2064,6 +2210,15 @@
   Room.prototype.closeLightModal = function () {
     if (this.lightModal) { this.lightModal.remove(); this.lightModal = null; }
   };
+  Room.prototype.isExpanded = function () {
+    if (this.visit) return !!this.visit.roomExpanded;
+    var S = this.S && this.S();
+    return !!(S && S.roomExpanded);
+  };
+  Room.prototype.roomBounds = function () {
+    var exp = this.isExpanded();
+    return { hw: exp ? EXP_HW : HW, hd: exp ? EXP_HD : HD, expanded: exp };
+  };
   Room.prototype.applyRoomDecor = function () {
     var D = this.decor || DEFAULT_DECOR;
     var refs = this.world && this.world.decorRefs;
@@ -2088,6 +2243,30 @@
         refs.xmasTree.userData.light.intensity = showTree ? 0.75 : 0;
       }
     }
+    var exp = this.isExpanded();
+    var sx = exp ? EXP_RW / RW : 1, sz = exp ? EXP_RD / RD : 1;
+    if (refs.floor && refs.floor.scale) refs.floor.scale.set(sx, sz, 1);
+    if (refs.wallMain) refs.wallMain.forEach(function (w) { if (w.scale) w.scale.x = sx; });
+    if (refs.wallSide) refs.wallSide.forEach(function (w) { if (w.scale) w.scale.x = sz; });
+    if (refs.backBaseboard && refs.backBaseboard.scale) refs.backBaseboard.scale.x = sx;
+    if (this.world && this.world.walls) {
+      var wl = this.world.walls;
+      if (wl.back) wl.back.position.z = exp ? -(EXP_HD - HD) : 0;
+      if (wl.front) wl.front.position.z = exp ? (EXP_HD - HD) : 0;
+      if (wl.left) wl.left.position.x = exp ? -(EXP_HW - HW) : 0;
+      if (wl.right) wl.right.position.x = exp ? (EXP_HW - HW) : 0;
+    }
+    if (refs.balcony) refs.balcony.visible = exp;
+    var S = this.S && this.S();
+    var ownedMap = this.visit ? (this.visit.roomItems || {}) : ((S && S.roomItems) || {});
+    var shownMap = (D && D.shownItems) || {};
+    if (refs.roomItems) {
+      Object.keys(refs.roomItems).forEach(function (k) {
+        var obj = refs.roomItems[k];
+        if (!obj) return;
+        obj.visible = !!(ownedMap[k] && shownMap[k] !== false);
+      });
+    }
   };
   Room.prototype.setRoomDecor = function (patch) {
     var S = this.S && this.S();
@@ -2098,6 +2277,11 @@
       if (typeof patch.rugColor === 'string') this.decor.rugColor = patch.rugColor;
       if (typeof patch.plantCount === 'number') this.decor.plantCount = Math.max(0, Math.min(MAX_PLANTS, Math.round(patch.plantCount)));
       if (typeof patch.xmasTree === 'boolean') this.decor.xmasTree = patch.xmasTree;
+      if (patch.shownItems && typeof patch.shownItems === 'object') {
+        if (!this.decor.shownItems || typeof this.decor.shownItems !== 'object') this.decor.shownItems = {};
+        var self = this;
+        Object.keys(patch.shownItems).forEach(function (k) { self.decor.shownItems[k] = !!patch.shownItems[k]; });
+      }
     }
     if (!this.visit) {
       saveRoomDecor(this.decor);
@@ -2209,8 +2393,76 @@
     });
     xSec.appendChild(xInfo); xSec.appendChild(xBtn); card.appendChild(xSec);
 
+    // 房間擴增升級（100 金幣 → 兩倍大空間＋戶外陽台）
+    var expSec = div('display:flex;align-items:center;justify-content:space-between;background:#eef7f2;border:1px solid #cce6d8;padding:10px 12px;border-radius:12px;gap:10px');
+    var expInfo = div('display:flex;flex-direction:column;gap:2px');
+    expInfo.appendChild(div('font-size:14px;font-weight:800;color:#1f6b45', '🏡 房間擴增升級'));
+    var expSub = div('font-size:12px;color:#4a6b59', '');
+    expInfo.appendChild(expSub);
+    var expBtn = document.createElement('button');
+    if (expBtn.setAttribute) expBtn.setAttribute('data-edit-expand-room', '1');
+    expBtn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      var C = root.PetCore, S = self.S && self.S();
+      if (!C || !C.expandRoom || !S) return;
+      var r = C.expandRoom(S);
+      self.toast(r.msg);
+      if (r.ok) {
+        if (root.PetStore && root.PetStore.save) root.PetStore.save(S);
+        self.updCoins();
+        self.applyRoomDecor();
+        self.updateWallCutaway();
+      }
+      syncSwatches();
+    });
+    expSec.appendChild(expInfo); expSec.appendChild(expBtn); card.appendChild(expSec);
+
+    // 樂器與特色擺設購買／顯示切換
+    var itemDefs = (root.PetCore && root.PetCore.ROOM_ITEMS) || {};
+    var itemRows = [];
+    if (Object.keys(itemDefs).length) {
+      var itWrap = div('display:flex;flex-direction:column;gap:8px');
+      itWrap.appendChild(div('font-size:13px;font-weight:700;color:#5a5046', '🎸 樂器與特色擺設'));
+      Object.keys(itemDefs).forEach(function (key) {
+        var it = itemDefs[key];
+        var row = div('display:flex;align-items:center;justify-content:space-between;background:#fbf7f1;padding:9px 11px;border-radius:12px;gap:10px');
+        var info = div('display:flex;flex-direction:column;gap:2px;min-width:0');
+        info.appendChild(div('font-size:13px;font-weight:700', (it.icon || '✨') + ' ' + it.name));
+        var sub = div('font-size:11px;color:#7a6f62', it.desc || '');
+        info.appendChild(sub);
+        var btn = document.createElement('button');
+        if (btn.setAttribute) btn.setAttribute('data-edit-item', key);
+        btn.addEventListener('click', function (e) {
+          e.stopPropagation();
+          var C = root.PetCore, S = self.S && self.S();
+          if (!C || !S) return;
+          var owned = !!(S.roomItems && S.roomItems[key]);
+          if (!owned) {
+            var r = C.buyRoomItem(S, key);
+            self.toast(r.msg);
+            if (r.ok) {
+              if (root.PetStore && root.PetStore.save) root.PetStore.save(S);
+              self.updCoins();
+              var p = { shownItems: {} }; p.shownItems[key] = true;
+              self.setRoomDecor(p);
+            }
+          } else {
+            var curShown = !(self.decor && self.decor.shownItems && self.decor.shownItems[key] === false);
+            var p2 = { shownItems: {} }; p2.shownItems[key] = !curShown;
+            self.setRoomDecor(p2);
+            self.toast(!curShown ? ('已將「' + it.name + '」擺進房間') : ('已暫時收起「' + it.name + '」'));
+          }
+          syncSwatches();
+        });
+        row.appendChild(info); row.appendChild(btn); itWrap.appendChild(row);
+        itemRows.push({ key: key, it: it, btn: btn });
+      });
+      card.appendChild(itWrap);
+    }
+
     function syncSwatches() {
       var cur = self.decor || DEFAULT_DECOR;
+      var S = self.S && self.S();
       swatchSets.forEach(function (s) {
         s.btns.forEach(function (it) {
           var on = cur[s.key] === it.hex;
@@ -2224,6 +2476,23 @@
       xSub.textContent = hasTree ? '已擺放在房間內（彩燈閃爍中）' : '點右側按鈕把聖誕樹放進房間';
       xBtn.textContent = hasTree ? '移除聖誕樹' : '＋ 新增聖誕樹';
       xBtn.style.cssText = 'border:0;border-radius:10px;padding:8px 12px;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap;font-family:inherit;background:' + (hasTree ? '#fbe4e3;color:#c0392b' : '#257a43;color:#fff');
+      var isExp = self.isExpanded();
+      var expPrice = (root.PetCore && root.PetCore.ROOM_EXPAND_PRICE) || 100;
+      expSub.textContent = isExp ? '已擴增為兩倍大空間＋戶外陽台（可自由走到陽台）' : ('升級成兩倍大空間並解鎖戶外陽台（' + expPrice + ' 金幣）');
+      expBtn.textContent = isExp ? '已擴增 ✓' : ('升級 ' + expPrice + ' 金幣');
+      expBtn.disabled = isExp;
+      expBtn.style.cssText = 'border:0;border-radius:10px;padding:8px 12px;font-size:13px;font-weight:700;cursor:' + (isExp ? 'default' : 'pointer') + ';white-space:nowrap;font-family:inherit;background:' + (isExp ? '#d4eee0;color:#1f6b45' : '#1f8a52;color:#fff');
+      itemRows.forEach(function (ir) {
+        var owned = !!(S && S.roomItems && S.roomItems[ir.key]);
+        var shown = owned && !(cur.shownItems && cur.shownItems[ir.key] === false);
+        if (!owned) {
+          ir.btn.textContent = ir.it.price + ' 金幣';
+          ir.btn.style.cssText = 'border:0;border-radius:10px;padding:7px 11px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;font-family:inherit;background:#e8833a;color:#fff';
+        } else {
+          ir.btn.textContent = shown ? '擺放中' : '已收起';
+          ir.btn.style.cssText = 'border:0;border-radius:10px;padding:7px 11px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;font-family:inherit;background:' + (shown ? '#257a43;color:#fff' : '#ece4d8;color:#6b5f52');
+        }
+      });
     }
     syncSwatches();
 
@@ -3015,7 +3284,16 @@
     if (this.world.xmasTree && this.world.xmasTree.visible && this.world.xmasTree.userData && this.world.xmasTree.userData.box) {
       pushOut(p, rad, this.world.xmasTree.userData.box);
     }
-    p.x = SH.clamp(p.x, -HW + 0.4, HW - 0.4); p.z = SH.clamp(p.z, -HD + 0.4, HD - 0.4);
+    if (this.world.roomItems) {
+      Object.keys(this.world.roomItems).forEach(function (k) {
+        var it = this.world.roomItems[k];
+        if (it && it.visible && it.userData && it.userData.box) pushOut(p, rad, it.userData.box);
+      }, this);
+    }
+    var B = this.roomBounds();
+    p.x = SH.clamp(p.x, -B.hw + 0.4, B.hw - 0.4);
+    var minZ = (B.expanded && Math.abs(p.x) <= 4.95) ? (-EXP_HD - 3.15) : (-B.hd + 0.4);
+    p.z = SH.clamp(p.z, minZ, B.hd - 0.4);
   };
   Room.prototype.enterExamMode = function () {
     if (this.visit || this.state === 'closed') return false;
@@ -3505,12 +3783,13 @@
   };
   Room.prototype.pickRoamTarget = function (entry, pfd) {
     var boxes = (this.world && this.world.boxes) || [];
+    var B = this.roomBounds();
     var x = 0, z = 0.5, tries, ok, candX, candZ, bi, b;
     var px = entry && entry.g ? entry.g.position.x : 0;
     var pz = entry && entry.g ? entry.g.position.z : 0;
     for (tries = 0; tries < 16; tries++) {
-      candX = (Math.random() * 2 - 1) * (HW - 0.9);
-      candZ = (Math.random() * 2 - 1) * (HD - 0.9);
+      candX = (Math.random() * 2 - 1) * (B.hw - 0.9);
+      candZ = (Math.random() * 2 - 1) * (B.hd - 0.9);
       if (Math.hypot(candX - px, candZ - pz) < 1.1 && tries < 10) continue;
       ok = true;
       for (bi = 0; bi < boxes.length; bi++) {
@@ -3549,11 +3828,12 @@
       if (w.right) w.right.visible = true;
       return;
     }
+    var B = this.roomBounds();
     var p = this.camPos, m = 0.72;
-    if (w.front) w.front.visible = p.z < HD - m;
-    if (w.back) w.back.visible = p.z > -HD + m;
-    if (w.left) w.left.visible = p.x > -HW + m;
-    if (w.right) w.right.visible = p.x < HW - m;
+    if (w.front) w.front.visible = p.z < B.hd - m;
+    if (w.back) w.back.visible = p.z > -B.hd + m;
+    if (w.left) w.left.visible = p.x > -B.hw + m;
+    if (w.right) w.right.visible = p.x < B.hw - m;
   };
   Room.prototype.close = function (silent) {
     if (this.state === 'closed') return;

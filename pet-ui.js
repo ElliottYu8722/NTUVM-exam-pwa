@@ -1048,6 +1048,26 @@
     })();
     body.appendChild(h('div', { class: 'sec', text: '飼主形象' }));
     body.appendChild(avatarEditor());
+    body.appendChild(h('div', { class: 'sec', text: '外部作答紀錄連動' }));
+    (function () {
+      var recs = readExternalExamRecords();
+      var seenKeys = Object.keys((S && S.examRecSeen) || {});
+      body.appendChild(h('div', { class: 'card', 'data-owner-exam-sync-card': '1' }, [
+        h('b', { text: '作答紀錄自動換金幣（1 題答對 = 1 金幣）', style: 'display:block;font-size:15px' }),
+        h('p', { class: 'muted', style: 'margin:4px 0 10px', text: '已連動 ' + seenKeys.length + ' 筆外部作答紀錄（目前本機共有 ' + recs.length + ' 筆作答紀錄）。在外面交卷答對會自動增加寵物金幣。' }),
+        h('div', { class: 'grid2' }, [
+          h('button', { class: 'btn', 'data-sync-exam-records': '1', text: '立即同步紀錄', onclick: function () {
+            var r = syncExternalRecords(false);
+            if (r && r.addedCoins <= 0) toast('目前所有外部作答紀錄都已同步完成');
+            render();
+          } }),
+          h('button', { class: 'btn ghost', 'data-open-exam-records': '1', text: '查看外部作答紀錄', onclick: function () {
+            if (typeof root.showExamRecords === 'function') { close(); root.showExamRecords(); }
+            else toast('請先回到外部頁面點選「作答紀錄」');
+          } })
+        ])
+      ]));
+    })();
     body.appendChild(h('div', { class: 'sec', text: '成就' }));
     body.appendChild(achCard());
     var hidden = '••••-••••-••••', rc = h('div', { class: 'code', text: hidden });
@@ -1366,7 +1386,9 @@
     }
     closeEntry();
     lobbySec = '';
-    C.tick(S, now()); ST.save(S);
+    C.tick(S, now());
+    syncExternalRecords(true);
+    ST.save(S);
     panel.style.display = 'flex'; document.body.style.overflow = 'hidden';
     render();
     if (studyActive) updateStudyBar();
@@ -1376,6 +1398,42 @@
     panel.style.display = 'none'; document.body.style.overflow = '';
     emit('petui:render', { tab: null, petId: null, slot: null });
     if (studyActive) updateStudyBar();
+  }
+
+  function readExternalExamRecords() {
+    try {
+      var raw = root.localStorage && root.localStorage.getItem('examRecords');
+      if (!raw) return [];
+      var arr = JSON.parse(raw);
+      return Array.isArray(arr) ? arr : [];
+    } catch (e) { return []; }
+  }
+  function notifyCoinDelta(delta, quiet, msg) {
+    if (!delta) return;
+    ST.save(S);
+    if (!quiet) toast(msg || ('+' + delta + ' 金幣'));
+    emit('petui:coins', { coins: S.coins, delta: delta });
+    if (root.PetRoom && root.PetRoom.current && root.PetRoom.current() && root.PetRoom.current().updCoins) root.PetRoom.current().updCoins();
+    if (root.PetLobby && root.PetLobby.current && root.PetLobby.current() && root.PetLobby.current().updCoins) root.PetLobby.current().updCoins();
+    if (isOpen()) render();
+  }
+  function syncExternalRecords(quiet) {
+    if (!S || !C || !C.syncExamRecords) return { ok: false, addedCoins: 0, syncedCount: 0, totalCorrect: 0 };
+    var r = C.syncExamRecords(S, readExternalExamRecords());
+    if (r.syncedCount > 0) ST.save(S);
+    if (r.addedCoins > 0) {
+      notifyCoinDelta(r.addedCoins, quiet, '已同步 ' + r.syncedCount + ' 筆作答紀錄，獲得 +' + r.addedCoins + ' 金幣！');
+    }
+    return r;
+  }
+  function onExamRecord(row, quiet) {
+    if (!S || !C || !C.syncExamRecords || !row) return { ok: false, addedCoins: 0, syncedCount: 0, totalCorrect: 0 };
+    var r = C.syncExamRecords(S, [row]);
+    if (r.syncedCount > 0) ST.save(S);
+    if (r.addedCoins > 0) {
+      notifyCoinDelta(r.addedCoins, quiet, '外部作答紀錄連動：答對 ' + r.totalCorrect + ' 題，+' + r.addedCoins + ' 金幣！');
+    }
+    return r;
   }
 
   function onCorrect(qid, quiet, sid) {
@@ -1498,6 +1556,7 @@
     S = C.migrate(ST.load() || C.newState());
     if (ST.guard) ST.guard(S);
     css(); build(); C.tick(S, now());
+    syncExternalRecords(true);
     if (S.owner) ST.save(S);
     placeEntry(); bindQuickPet(); ST.requestPersist();
     root.addEventListener('petauth:change', reloadForAccount);
@@ -1512,7 +1571,7 @@
     bar: function () { return studyBar; }
   };
   root.PetUI = {
-    init: init, open: open, close: close, onCorrect: onCorrect, goQuiz: goQuiz, skip: skip, toast: toast,
+    init: init, open: open, close: close, onCorrect: onCorrect, onExamRecord: onExamRecord, syncExamRecords: syncExternalRecords, goQuiz: goQuiz, skip: skip, toast: toast,
     state: function () { return S; }, current: curPet, isOpen: isOpen, refresh: commit, save: function () { ST.save(S); },
     reload: reloadForAccount,
     tab: function () { return tab; }, rerender: function () { if (isOpen()) render(); }

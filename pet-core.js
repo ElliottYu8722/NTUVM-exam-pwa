@@ -26,6 +26,14 @@
       { id: 'large', name: '大包飼料（+30 單位）', units: 30, price: 20 }
     ]
   };
+  var ROOM_EXPAND_PRICE = 100;
+  var ROOM_ITEMS = {
+    guitar:  { name: '吉他（Music Man 款）', icon: '🎸', price: 30, desc: '雙雙線圈＋4+2 旋鈕琴頭的經典電吉他' },
+    bass:    { name: '貝斯（高級款）',       icon: '🎸', price: 30, desc: '漸層虎紋琴身＋金色五金的高級電貝斯' },
+    drums:   { name: '鼓（白色套裝）',       icon: '🥁', price: 30, desc: '珍珠白五件式爵士鼓與黃銅鈸套裝' },
+    piano:   { name: '鋼琴（三角鋼琴）',     icon: '🎹', price: 30, desc: '亮面黑漆三角演奏鋼琴與琴凳' },
+    beanbag: { name: '懶骨頭',               icon: '🛋️', price: 5,  desc: '柔軟包覆的療癒懶骨頭沙發' }
+  };
   var SNACKS = {
     dog: [{ id: 'dbiscuit', name: '狗餅乾' }, { id: 'dental', name: '潔牙骨' }, { id: 'bone', name: '狗骨頭' }, { id: 'jerky', name: '肉乾' }],
     cat: [{ id: 'cbiscuit', name: '貓餅乾' }, { id: 'catgrass', name: '貓草' }, { id: 'puree', name: '貓肉泥' }, { id: 'cdental', name: '貓潔牙骨' }],
@@ -293,7 +301,7 @@
   var ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
   function newState() {
-    return { v: 1, owner: null, coins: 100, gift100: 1, pets: [], quizSeen: {}, stats: newStats(), ach: {}, friends: [], studyLog: [], studyGoals: {}, createdTs: Date.now() };
+    return { v: 1, owner: null, coins: 100, gift100: 1, pets: [], quizSeen: {}, examRecSeen: {}, roomItems: {}, roomExpanded: false, stats: newStats(), ach: {}, friends: [], studyLog: [], studyGoals: {}, createdTs: Date.now() };
   }
   function newStats() { return { quizCorrect: 0, meals: 0, canned: 0, snacks: 0, walks: 0 }; }
   function migratePet(p) {
@@ -321,6 +329,9 @@
     if (!s.ach) s.ach = {};
     if (!Array.isArray(s.friends)) s.friends = [];
     if (!s.quizSeen) s.quizSeen = {};
+    if (!s.examRecSeen || typeof s.examRecSeen !== 'object') s.examRecSeen = {};
+    if (!s.roomItems || typeof s.roomItems !== 'object') s.roomItems = {};
+    if (typeof s.roomExpanded !== 'boolean') s.roomExpanded = false;
     if (!Array.isArray(s.studyLog)) s.studyLog = [];
     if (!s.studyGoals || typeof s.studyGoals !== 'object' || Array.isArray(s.studyGoals)) s.studyGoals = {};
     if (!s.gift100) { s.gift100 = 1; s.coins = (s.coins || 0) + 100; }
@@ -776,8 +787,64 @@
     return { ok: true, msg: '自動餵食器出糧 ' + units + ' 單位，開心 +' + CFG.mealGain + extra, food: 'kibble', style: feedStyle(p), units: units, remaining: p.autoFeeder.food };
   }
 
+  function buyRoomItem(s, itemId) {
+    var item = ROOM_ITEMS[itemId];
+    if (!item) return { ok: false, msg: '找不到這項房間擺設' };
+    if (!s.roomItems || typeof s.roomItems !== 'object') s.roomItems = {};
+    if (s.roomItems[itemId]) return { ok: false, msg: '你已經擁有「' + item.name + '」了' };
+    if (!spend(s, item.price)) return { ok: false, msg: '金幣不足，需要 ' + item.price + ' 金幣' };
+    s.roomItems[itemId] = 1;
+    return { ok: true, itemId: itemId, price: item.price, msg: '已購買「' + item.name + '」並擺進房間！（-' + item.price + ' 金幣）' };
+  }
+
+  function expandRoom(s) {
+    if (s.roomExpanded) return { ok: false, msg: '房間已經擴增為兩倍大並附帶陽台了' };
+    if (!spend(s, ROOM_EXPAND_PRICE)) return { ok: false, msg: '金幣不足，擴增房間需要 ' + ROOM_EXPAND_PRICE + ' 金幣' };
+    s.roomExpanded = true;
+    return { ok: true, price: ROOM_EXPAND_PRICE, msg: '房間已擴增為兩倍大，並解鎖戶外陽台！（-' + ROOM_EXPAND_PRICE + ' 金幣）' };
+  }
+
+  function examRecordKey(row) {
+    if (!row || typeof row !== 'object') return '';
+    var ts = row.ts != null ? String(row.ts) : '';
+    var subj = row.subj != null ? String(row.subj) : '';
+    var year = row.year != null ? String(row.year) : '';
+    var round = row.round != null ? String(row.round) : '';
+    var total = row.total != null ? String(row.total) : '';
+    var correct = row.correct != null ? String(row.correct) : '';
+    if (!ts && !subj && !total) return '';
+    return [ts, subj, year, round, total, correct].join('|');
+  }
+
+  function syncExamRecords(s, records) {
+    if (!s) return { ok: false, addedCoins: 0, syncedCount: 0, totalCorrect: 0 };
+    if (!s.examRecSeen || typeof s.examRecSeen !== 'object') s.examRecSeen = {};
+    if (!Array.isArray(records) || !records.length) {
+      return { ok: true, addedCoins: 0, syncedCount: 0, totalCorrect: 0 };
+    }
+    var addedCoins = 0, syncedCount = 0, totalCorrect = 0;
+    for (var i = 0; i < records.length; i++) {
+      var row = records[i];
+      var key = examRecordKey(row);
+      if (!key || s.examRecSeen[key]) continue;
+      var correct = Math.max(0, Math.floor(Number(row.correct) || 0));
+      s.examRecSeen[key] = correct || 1;
+      syncedCount += 1;
+      totalCorrect += correct;
+      if (correct > 0) {
+        s.coins += correct;
+        addedCoins += correct;
+      }
+    }
+    if (totalCorrect > 0) {
+      if (!s.stats) s.stats = newStats();
+      s.stats.quizCorrect = (s.stats.quizCorrect || 0) + totalCorrect;
+    }
+    return { ok: true, addedCoins: addedCoins, syncedCount: syncedCount, totalCorrect: totalCorrect };
+  }
+
   root.PetCore = {
-    CFG: CFG, CLOTHES: CLOTHES, BREEDS: BREEDS, MUSCLE: MUSCLE, MEALS: MEALS, AUTO_FEEDER: AUTO_FEEDER, SNACKS: SNACKS, TOYS: TOYS,
+    CFG: CFG, CLOTHES: CLOTHES, BREEDS: BREEDS, MUSCLE: MUSCLE, MEALS: MEALS, AUTO_FEEDER: AUTO_FEEDER, ROOM_ITEMS: ROOM_ITEMS, ROOM_EXPAND_PRICE: ROOM_EXPAND_PRICE, SNACKS: SNACKS, TOYS: TOYS,
     TRICKS: TRICKS, ACH: ACH, renamePet: renamePet, renameOwner: renameOwner, FOOD: FOOD, GEAR: GEAR, SPECIES: SPECIES, EXOTIC_SP: EXOTIC_SP, adoptGroupOf: adoptGroupOf, spOf: spOf, food: food, gearSet: gearSet, gearOf: gearOf,
     goText: goText, trickOk: trickOk, feedStyle: feedStyle, FEED_STYLE: FEED_STYLE, mammal: mammal, clothOk: clothOk, LOOK: LOOK, defaultLook: defaultLook, normalizeLook: normalizeLook, migrate: migrate, snackList: snackList,
     equip: equip, useToy: useToy, learn: learn, perform: perform, trimNails: trimNails, nailDue: nailDue, rid: rid,
@@ -785,6 +852,7 @@
     need: need, ageText: ageText, ageDays: ageDays, bcsLabel: bcsLabel, adopt: adopt, removePet: removePet, tick: tick,
     feed: feed, snack: snack, canPlay: canPlay, playFinish: playFinish, buyItem: buyItem, wear: wear,
     autoFeederCap: autoFeederCap, autoFeederInfo: autoFeederInfo, buyAutoFeeder: buyAutoFeeder, refillAutoFeeder: refillAutoFeeder, dispenseAutoFeeder: dispenseAutoFeeder,
+    buyRoomItem: buyRoomItem, expandRoom: expandRoom, examRecordKey: examRecordKey, syncExamRecords: syncExamRecords,
     care: care, upgrade: upgrade, awardQuiz: awardQuiz, recordStudy: recordStudy, studyStats: studyStats,
     getStudyGoals: getStudyGoals, addStudyGoal: addStudyGoal, removeStudyGoal: removeStudyGoal, toggleStudyGoal: toggleStudyGoal, studyDaySummary: studyDaySummary,
     findPet: findPet, overdueCare: overdueCare,

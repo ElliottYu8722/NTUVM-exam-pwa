@@ -10008,7 +10008,15 @@ function appendRecord(row){
   try { arr = JSON.parse(localStorage.getItem("examRecords") || "[]"); } catch { arr = []; }
   arr.unshift(row); // 最新放前面
   localStorage.setItem("examRecords", JSON.stringify(arr));
+  try {
+    if (window.PetUI && typeof window.PetUI.onExamRecord === 'function') {
+      window.PetUI.onExamRecord(row);
+    }
+  } catch (e) {
+    console.error('同步作答紀錄至寵物金幣失敗：', e);
+  }
 }
+window.showExamRecords = showRecords;
 
 
 function showRecords(){
