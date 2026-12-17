@@ -78,7 +78,8 @@
     var code = (e && e.code) || '';
     if (code === 'auth/popup-closed-by-user') return '你關閉了登入視窗，請再試一次。';
     if (code === 'auth/cancelled-popup-request') return '登入視窗已取消，請再試一次。';
-    if (code === 'auth/popup-blocked') return '瀏覽器擋住了彈出視窗，正在改用跳轉登入…';
+    if (code === 'auth/popup-blocked') return '瀏覽器擋住了 Google 登入視窗，請在瀏覽器設定「允許彈出式視窗」後再試一次，或改用下方 Email／密碼登入。';
+    if (code === 'auth/unauthorized-domain') return '此網域尚未加入 Firebase 授權網域。';
     if (code === 'auth/invalid-email') return 'Email 格式不正確。';
     if (code === 'auth/user-not-found' || code === 'auth/wrong-password' || code === 'auth/invalid-credential') return 'Email 或密碼錯誤。';
     if (code === 'auth/email-already-in-use') return '這個 Email 已經註冊過了，請直接點「登入」。';
@@ -88,6 +89,21 @@
     return (e && e.message) ? String(e.message) : '登入失敗，請稍後再試。';
   }
 
+  function finishSignIn(cred) {
+    var u = (cred && cred.user) || (auth() && auth().currentUser) || null;
+    if (!u || u.isAnonymous) return cred;
+    var prevUid = uid();
+    currentUser = u;
+    authReady = true;
+    var okCb = pendingOnSuccess;
+    if (modalEl) closeModal(false);
+    if (prevUid !== uid()) emitChange(currentUser);
+    if (okCb) {
+      try { okCb(currentUser); } catch (e) {}
+    }
+    return cred;
+  }
+
   function signInWithGoogle() {
     var a = auth();
     if (!a || !root.firebase || !root.firebase.auth) {
@@ -95,31 +111,21 @@
     }
     var provider = new root.firebase.auth.GoogleAuthProvider();
     provider.setCustomParameters({ prompt: 'select_account' });
-    // iOS 加入主畫面的獨立 PWA 容易擋 popup，直接走 redirect 較穩定
-    if (isIOS() && isStandalonePWA()) {
-      try { sessionStorage.setItem('pet_auth_pending_open', '1'); } catch (e) {}
-      return a.signInWithRedirect(provider);
-    }
-    return a.signInWithPopup(provider).catch(function (e) {
-      var code = e && e.code;
-      if (code === 'auth/popup-blocked' || code === 'auth/operation-not-supported-in-this-environment') {
-        try { sessionStorage.setItem('pet_auth_pending_open', '1'); } catch (err) {}
-        return a.signInWithRedirect(provider);
-      }
-      throw e;
-    });
+    // GitHub Pages 與 firebaseapp.com 跨網域下 signInWithRedirect 會被瀏覽器隱私隔離擋掉導致無限跳轉，
+    // 統一在點擊事件內直接呼叫 signInWithPopup（支援桌面、手機瀏覽器與 iOS 16.4+ PWA）
+    return a.signInWithPopup(provider).then(finishSignIn);
   }
 
   function signInWithEmail(em, pw) {
     var a = auth();
     if (!a) return Promise.reject(new Error('Firebase Auth 未載入'));
-    return a.signInWithEmailAndPassword(String(em || '').trim(), String(pw || ''));
+    return a.signInWithEmailAndPassword(String(em || '').trim(), String(pw || '')).then(finishSignIn);
   }
 
   function signUpWithEmail(em, pw) {
     var a = auth();
     if (!a) return Promise.reject(new Error('Firebase Auth 未載入'));
-    return a.createUserWithEmailAndPassword(String(em || '').trim(), String(pw || ''));
+    return a.createUserWithEmailAndPassword(String(em || '').trim(), String(pw || '')).then(finishSignIn);
   }
 
   function resetPassword(em) {
