@@ -60,7 +60,7 @@
     var rl = s.roomLight || lsGet('vetpet_room_light');
     if (rl && !Object.keys(rl).length) rl = null;
     var goldTitle = (root.PetLeaderboard && root.PetLeaderboard.getActiveTitle) ? root.PetLeaderboard.getActiveTitle() : '';
-    var doc = { name: o.name, look: o.look || null, pet: petSummary(p), pets: pets, roomPhoto: rp, roomDecor: rd || null, roomLight: rl || null, goldTitle: goldTitle, ts: Date.now() };
+    var doc = { name: o.name, look: o.look || null, pet: petSummary(p), pets: pets, roomPhoto: rp, roomDecor: rd || null, roomLight: rl || null, roomExpanded: !!s.roomExpanded, roomItems: (s.roomItems && typeof s.roomItems === 'object') ? s.roomItems : {}, goldTitle: goldTitle, ts: Date.now() };
     var u = myUid();
     if (u) doc.ownerUid = u;
     if (extra) for (var k in extra) doc[k] = extra[k];
@@ -69,7 +69,7 @@
   function buildRoomInfo(code, v, fallbackName) {
     v = v || {};
     var list = Array.isArray(v.pets) && v.pets.length ? v.pets : (v.pet ? [v.pet] : []);
-    return { code: code, name: clean(v.name, 20) || clean(fallbackName, 20) || code, look: v.look || null, pets: list, roomPhoto: v.roomPhoto || '', roomDecor: v.roomDecor || null, roomLight: v.roomLight || null, goldTitle: clean(v.goldTitle, 30) || '' };
+    return { code: code, name: clean(v.name, 20) || clean(fallbackName, 20) || code, look: v.look || null, pets: list, roomPhoto: v.roomPhoto || '', roomDecor: v.roomDecor || null, roomLight: v.roomLight || null, roomExpanded: !!v.roomExpanded, roomItems: (v.roomItems && typeof v.roomItems === 'object') ? v.roomItems : {}, goldTitle: clean(v.goldTitle, 30) || '' };
   }
   function fetchFriendRoom(code, fallbackName) {
     var d = db(), cached = profiles[code];

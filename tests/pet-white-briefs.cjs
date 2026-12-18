@@ -262,8 +262,9 @@ assert.ok(/briefs:\s*'褲'/.test(uiSrc), 'pet-ui.js must define icon for briefs'
 assert.ok(/briefs:\s*'background:#f5f7fa/.test(uiSrc), 'pet-ui.js must define style for briefs');
 assert.ok(/picks\('下身',\s*'bottom',\s*LK\.bottom,\s*function\s*\(i\)\s*\{\s*return i === 11 && look\.g !== 'm';\s*\}\)/.test(uiSrc), 'pet-ui.js must gate bottom index 11 to male avatars (look.g === "m")');
 
-// 5. Check service-worker.js cache bump
+// 5. Check service-worker.js cache bump (>= v173)
 const swSrc = fs.readFileSync(path.join(root, 'service-worker.js'), 'utf8');
-assert.ok(/ntuvm-core-v173/.test(swSrc), 'service-worker.js CACHE_CORE should be bumped to v173');
+const swMatch = swSrc.match(/ntuvm-core-v(\d+)/);
+assert.ok(swMatch && Number(swMatch[1]) >= 173, 'service-worker.js CACHE_CORE should be >= v173');
 
 console.log('PASS: pet-white-briefs (all 11 species + male triangular briefs + male-only UI + naming)');

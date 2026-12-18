@@ -872,22 +872,25 @@
     top.appendChild(this.timeEl); top.appendChild(this.onlineEl); top.appendChild(bar);
     var eb = btn('結束', 'rgba(255,255,255,.18)', function () { self.endEarly(); }); eb.style.margin = '0'; eb.style.padding = '8px 14px'; top.appendChild(eb);
     el.appendChild(top);
-    var trBar = document.createElement('div');
-    trBar.style.cssText = 'position:absolute;right:10px;top:calc(max(10px,env(safe-area-inset-top)) + 64px);display:flex;gap:6px;align-items:center;z-index:2';
+    var tlBar = document.createElement('div');
+    tlBar.style.cssText = 'position:absolute;left:12px;top:calc(max(10px,env(safe-area-inset-top)) + 68px);display:flex;gap:6px;align-items:center;z-index:2';
+    var cb = btn('第一人稱', 'rgba(30,26,22,.58)', function () { self.toggleFirstPerson(); });
+    cb.title = '切換第一人稱 / 第三人稱視角 (V)';
+    cb.style.cssText += ';margin:0;padding:8px 12px;font-size:14px;white-space:nowrap;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)';
+    if (cb.setAttribute) { cb.setAttribute('data-cam-mode-btn', '1'); cb.setAttribute('data-cam-mode', '3p'); }
+    cb.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+    tlBar.appendChild(cb); this.camModeBtn = cb;
     if (this.world && this.world.hasBirdNpcs) {
       var hbb = btn('隱藏鳥類', 'rgba(30,26,22,.58)', function () { self.toggleBirdsHidden(); });
       hbb.title = '隱藏或顯示場景中的鳥類 NPC';
       hbb.style.cssText += ';margin:0;padding:8px 12px;font-size:14px;white-space:nowrap;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)';
       if (hbb.setAttribute) { hbb.setAttribute('data-bird-toggle-btn', '1'); hbb.setAttribute('data-birds-hidden', '0'); }
       hbb.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
-      trBar.appendChild(hbb); this.birdToggleBtn = hbb;
+      tlBar.appendChild(hbb); this.birdToggleBtn = hbb;
     }
-    var cb = btn('第一人稱', 'rgba(30,26,22,.58)', function () { self.toggleFirstPerson(); });
-    cb.title = '切換第一人稱 / 第三人稱視角 (V)';
-    cb.style.cssText += ';margin:0;padding:8px 12px;font-size:14px;white-space:nowrap;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)';
-    if (cb.setAttribute) { cb.setAttribute('data-cam-mode-btn', '1'); cb.setAttribute('data-cam-mode', '3p'); }
-    cb.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
-    trBar.appendChild(cb); this.camModeBtn = cb;
+    el.appendChild(tlBar);
+    var trBar = document.createElement('div');
+    trBar.style.cssText = 'position:absolute;right:10px;top:calc(max(10px,env(safe-area-inset-top)) + 64px);display:flex;gap:6px;align-items:center;z-index:2';
     var mb = btn('地圖', 'rgba(30,26,22,.55)', function () { self.mapToggle(); });
     mb.style.cssText += ';margin:0;padding:8px 14px;font-size:14px;white-space:nowrap;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)';
     mb.addEventListener('pointerdown', function (e) { e.stopPropagation(); });

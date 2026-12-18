@@ -1253,16 +1253,19 @@
       if (this.skyBtn.setAttribute) this.skyBtn.setAttribute('data-sky-mode-btn', '1');
       trBar.appendChild(this.skyBtn);
     }
+    var tlBar = document.createElement('div');
+    tlBar.style.cssText = 'position:absolute;left:12px;top:calc(max(10px,env(safe-area-inset-top)) + 68px);display:flex;gap:6px;align-items:center;z-index:3';
+    this.camModeBtn = mkBtn('第一人稱', 'padding:8px 12px;font-size:13px;border-radius:12px;background:rgba(30,26,22,.58);box-shadow:none;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);white-space:nowrap', function () { self.toggleFirstPerson(); });
+    this.camModeBtn.title = '切換第一人稱 / 第三人稱視角 (V)';
+    if (this.camModeBtn.setAttribute) { this.camModeBtn.setAttribute('data-cam-mode-btn', '1'); this.camModeBtn.setAttribute('data-cam-mode', '3p'); }
+    tlBar.appendChild(this.camModeBtn);
     if (this.world && this.world.hasBirdNpcs) {
       this.birdToggleBtn = mkBtn('隱藏鳥類', 'padding:8px 12px;font-size:13px;border-radius:12px;background:rgba(30,26,22,.58);box-shadow:none;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);white-space:nowrap', function () { self.toggleBirdsHidden(); });
       this.birdToggleBtn.title = '隱藏或顯示場景中的鳥類 NPC';
       if (this.birdToggleBtn.setAttribute) { this.birdToggleBtn.setAttribute('data-bird-toggle-btn', '1'); this.birdToggleBtn.setAttribute('data-birds-hidden', '0'); }
-      trBar.appendChild(this.birdToggleBtn);
+      tlBar.appendChild(this.birdToggleBtn);
     }
-    this.camModeBtn = mkBtn('第一人稱', 'padding:8px 12px;font-size:13px;border-radius:12px;background:rgba(30,26,22,.58);box-shadow:none;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);white-space:nowrap', function () { self.toggleFirstPerson(); });
-    this.camModeBtn.title = '切換第一人稱 / 第三人稱視角 (V)';
-    if (this.camModeBtn.setAttribute) { this.camModeBtn.setAttribute('data-cam-mode-btn', '1'); this.camModeBtn.setAttribute('data-cam-mode', '3p'); }
-    trBar.appendChild(this.camModeBtn);
+    el.appendChild(tlBar);
     el.appendChild(trBar);
     if (this.world && this.world.hasBirdNpcs) this.setBirdsHidden(getSavedBirdsHidden());
 

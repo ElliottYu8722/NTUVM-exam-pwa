@@ -1811,12 +1811,12 @@
     });
     this.nextBtn = SH.mkBtn('換一缸', 'background:rgba(30,26,22,.6);padding:8px 14px;box-shadow:none', function () { self.nextTank(); });
     this.viewBar.appendChild(this.nextBtn); this.el.appendChild(this.viewBar);
-    var zbar = div('position:absolute;left:12px;top:calc(max(10px,env(safe-area-inset-top)) + 68px);display:flex;flex-direction:column;gap:6px;z-index:3');
+    var zbar = div('position:absolute;left:12px;top:calc(max(10px,env(safe-area-inset-top)) + 112px);display:flex;flex-direction:column;gap:6px;z-index:3');
     zbar.appendChild(SH.mkBtn('＋', 'width:38px;height:38px;padding:0;border-radius:12px;background:rgba(30,26,22,.58);font-size:18px;box-shadow:none', function () { var z = self.zoomVal(); if (z) self.zoomTo(z * 0.85); }));
     zbar.appendChild(SH.mkBtn('－', 'width:38px;height:38px;padding:0;border-radius:12px;background:rgba(30,26,22,.58);font-size:18px;box-shadow:none', function () { var z = self.zoomVal(); if (z) self.zoomTo(z * 1.18); }));
     this.zoomBar = zbar;
     this.el.appendChild(zbar);
-    this.camModeBtn = SH.mkBtn('第一人稱', 'position:absolute;right:12px;top:calc(max(10px,env(safe-area-inset-top)) + 68px);z-index:3;padding:8px 12px;font-size:13px;border-radius:12px;background:rgba(30,26,22,.58);box-shadow:none;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)', function () { self.toggleFirstPerson(); });
+    this.camModeBtn = SH.mkBtn('第一人稱', 'position:absolute;left:12px;top:calc(max(10px,env(safe-area-inset-top)) + 68px);z-index:3;padding:8px 12px;font-size:13px;border-radius:12px;background:rgba(30,26,22,.58);box-shadow:none;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)', function () { self.toggleFirstPerson(); });
     this.camModeBtn.title = '切換第一人稱 / 第三人稱視角 (V)';
     if (this.camModeBtn.setAttribute) { this.camModeBtn.setAttribute('data-cam-mode-btn', '1'); this.camModeBtn.setAttribute('data-cam-mode', '3p'); }
     this.el.appendChild(this.camModeBtn);
@@ -2278,13 +2278,15 @@
     this.fpPitch = 0;
     if (this.camPos && !this.firstPerson) this.camPos.set(0, 1.95, -EXP_HD + 0.05);
     if (this.lookAt && !this.firstPerson) this.lookAt.set(0, 1.1, -EXP_HD - 2.15);
-    var pi, idx = 0;
-    for (pi = 0; pi < this.pets.length; pi++) {
-      var pt = this.pets[pi];
-      if (pt && pt.g && !pt.hidden && pt.g.visible !== false && pt.bedState === 'floor') {
-        var ox = (idx % 2 === 0 ? 1 : -1) * (0.9 + Math.floor(idx / 2) * 0.75);
-        pt.g.position.set(Math.max(-4.5, Math.min(4.5, ox)), 0, -EXP_HD - 1.15);
-        idx++;
+    if (!this.visit) {
+      var pi, idx = 0;
+      for (pi = 0; pi < this.pets.length; pi++) {
+        var pt = this.pets[pi];
+        if (pt && pt.g && !pt.hidden && pt.g.visible !== false && pt.bedState === 'floor') {
+          var ox = (idx % 2 === 0 ? 1 : -1) * (0.9 + Math.floor(idx / 2) * 0.75);
+          pt.g.position.set(Math.max(-4.5, Math.min(4.5, ox)), 0, -EXP_HD - 1.15);
+          idx++;
+        }
       }
     }
     this.updateWindowVista();
@@ -2304,13 +2306,15 @@
     this.pitch = Math.max(this.pitch, 0.55);
     if (this.camPos && !this.firstPerson) this.camPos.set(0, 3.8, 2.2);
     if (this.lookAt && !this.firstPerson) this.lookAt.set(0, 1.0, -2.6);
-    var pi, idx = 0;
-    for (pi = 0; pi < this.pets.length; pi++) {
-      var pt = this.pets[pi];
-      if (pt && pt.g && !pt.hidden && pt.g.visible !== false && pt.bedState === 'floor') {
-        var ox = (idx % 2 === 0 ? 1 : -1) * (0.95 + Math.floor(idx / 2) * 0.75);
-        pt.g.position.set(Math.max(-4.5, Math.min(4.5, ox)), 0, -1.6);
-        idx++;
+    if (!this.visit) {
+      var pi, idx = 0;
+      for (pi = 0; pi < this.pets.length; pi++) {
+        var pt = this.pets[pi];
+        if (pt && pt.g && !pt.hidden && pt.g.visible !== false && pt.bedState === 'floor') {
+          var ox = (idx % 2 === 0 ? 1 : -1) * (0.95 + Math.floor(idx / 2) * 0.75);
+          pt.g.position.set(Math.max(-4.5, Math.min(4.5, ox)), 0, -1.6);
+          idx++;
+        }
       }
     }
     this.updateWallCutaway();
@@ -2993,6 +2997,7 @@
       self.toast(r.msg);
       if (r.ok) {
         if (root.PetStore && root.PetStore.save) root.PetStore.save(S);
+        if (root.PetSocial && root.PetSocial.publish) root.PetSocial.publish();
         self.updCoins();
         self.applyRoomDecor();
         self.updateWallCutaway();
@@ -4172,10 +4177,8 @@
           if (myFx.kind === 'spin') pet.rotation.y += dt * 4;
         } else {
           var ptx, ptz, anchor = (this.visit && this.hostChar) ? this.hostChar.root : r;
-          var roaming = !this.visit && this.petMoveMode === 'roam' && !deskRest;
-          if (deskRest) {
-            ptx = deskRest.t.x - Math.floor(pi / 2) * 0.8; ptz = deskRest.t.z + (pi % 2) * 0.85;
-          } else if (roaming) {
+          var roaming = !this.visit && this.petMoveMode === 'roam';
+          if (roaming) {
             if (!entry._roam) entry._roam = this.pickRoamTarget(entry, pfd);
             var rm = entry._roam;
             if (rm.wait > 0) {
@@ -4185,6 +4188,8 @@
               if (rm.wait <= 0) { entry._roam = this.pickRoamTarget(entry, pfd); rm = entry._roam; }
             }
             ptx = rm.x; ptz = rm.z;
+          } else if (deskRest) {
+            ptx = deskRest.t.x - Math.floor(pi / 2) * 0.8; ptz = deskRest.t.z + (pi % 2) * 0.85;
           } else {
             var ring = Math.floor(pi / 4), inRing = Math.min(4, n - ring * 4), posInRing = (pi % 4) - (inRing - 1) / 2;
             var bk = (this.visit ? 0 : anchor.rotation.y + 2.4) + posInRing * 0.72, fdist = 1.15 + ring * 0.85;
@@ -4229,7 +4234,7 @@
             pet.rotation.y += SH.angDiff(Math.atan2(lookTgt.x - pet.position.x, lookTgt.z - pet.position.z), pet.rotation.y) * Math.min(1, dt * 3);
           }
         }
-        down = (!!deskRest && arrived) || (!!myFx && myFx.kind === 'down') || (!this.visit && this.petMoveMode === 'roam' && arrived && !!(entry._roam && entry._roam.restDown));
+        down = (!roaming && !!deskRest && arrived) || (!!myFx && myFx.kind === 'down') || (roaming && arrived && !!(entry._roam && entry._roam.restDown));
         pet.position.y = myFx && myFx.kind === 'jump' ? Math.abs(Math.sin(this.tt * 9)) * 0.25 : 0;
       }
       entry._pact = pact; entry._arr = arrived; entry._down = down;

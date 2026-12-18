@@ -1890,7 +1890,7 @@
     look.addEventListener('pointerup', up); look.addEventListener('pointercancel', up);
     look.addEventListener('wheel', function (e) { self.camDist = clamp(self.camDist * (e.deltaY > 0 ? 1.08 : 0.93), 2.5, 9.5); e.preventDefault(); }, { passive: false });
 
-    this.camModeBtn = this.mkBtn('第一人稱', 'position:absolute;right:12px;top:calc(max(10px,env(safe-area-inset-top)) + 68px);z-index:3;padding:8px 12px;font-size:13px;border-radius:12px;background:rgba(28,32,38,.72);box-shadow:none;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)', function () { self.toggleFirstPerson(); });
+    this.camModeBtn = this.mkBtn('第一人稱', 'position:absolute;left:12px;top:calc(max(10px,env(safe-area-inset-top)) + 68px);z-index:3;padding:8px 12px;font-size:13px;border-radius:12px;background:rgba(28,32,38,.72);box-shadow:none;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)', function () { self.toggleFirstPerson(); });
     this.camModeBtn.title = '切換第一人稱 / 第三人稱視角 (V)';
     if (this.camModeBtn.setAttribute) { this.camModeBtn.setAttribute('data-cam-mode-btn', '1'); this.camModeBtn.setAttribute('data-cam-mode', '3p'); }
     wrap.appendChild(this.camModeBtn);
