@@ -778,7 +778,7 @@
         normal: '衣', trend: '潮', gold: '金', xmas: '聖', butterfly: '蝶', angel: '翼', sales: '衫', sailor: '水',
         rocker: '搖', vet: '醫', wizard: '魔', varsity: '棒', police: '警', party: '派', dino: '龍', reindeer: '鹿', chucky: '恰',
         sushi: '壽', boba: '奶', hotdog: '堡', cardboard: '箱', ramen: '麵', pineapple: '梨', toast: '吐', chef: '廚', banana: '蕉', cactus: '仙',
-        ufo: '碟', jetpack: '火', propeller: '蜓', raincloud: '雲', planet: '星', ghost: '幽', samurai: '武', bubblesuit: '泡', dj: '音', dragon: '獅'
+        ufo: '碟', jetpack: '火', propeller: '蜓', raincloud: '雲', planet: '星', ghost: '幽', samurai: '武', bubblesuit: '泡', dj: '音', dragon: '獅', briefs: '褲'
       };
       var icStyles = {
         gold: 'background:#fff3c4;color:#a87b00',
@@ -815,7 +815,8 @@
         samurai: 'background:#fde3e3;color:#a81f1f',
         bubblesuit: 'background:#e3f6ff;color:#2779a8',
         dj: 'background:#f3e3ff;color:#8e1bb8',
-        dragon: 'background:#ffe4dc;color:#c4241a'
+        dragon: 'background:#ffe4dc;color:#c4241a',
+        briefs: 'background:#f5f7fa;color:#5a6575;border:1px solid #dfe4ec'
       };
       Object.keys(C.CLOTHES).forEach(function (k) {
         var c = C.CLOTHES[k], on = p.wear === k, owned = p.items.clothes[k];
@@ -961,9 +962,12 @@
       ST.save(S); draw(); if (avPrev && avPrev.api) avPrev.api.update(look);
       if (root.PetSocial) root.PetSocial.publish();
     }
-    function picks(label, key, names) {
+    function picks(label, key, names, skipFn) {
       var w = h('div', { class: 'pick' });
-      names.forEach(function (n, i) { w.appendChild(h('button', { class: (look[key] | 0) === i ? 'on' : '', 'data-av-key': key, 'data-av-val': String(i), text: n, onclick: function () { set(key, i); } })); });
+      names.forEach(function (n, i) {
+        if (skipFn && skipFn(i)) return;
+        w.appendChild(h('button', { class: (look[key] | 0) === i ? 'on' : '', 'data-av-key': key, 'data-av-val': String(i), text: n, onclick: function () { set(key, i); } }));
+      });
       return [h('div', { class: 'lbl', text: label }), w];
     }
     function dots(label, key, cols) {
@@ -982,7 +986,7 @@
       var nodes = [];
       if (avEdTab === 'basic') {
         var seg = h('div', { class: 'seg', style: 'margin-top:10px' });
-        [['m', '男生'], ['f', '女生']].forEach(function (x) { seg.appendChild(h('button', { class: look.g === x[0] ? 'on' : '', text: x[1], onclick: function () { set('g', x[0]); } })); });
+        [['m', '男生'], ['f', '女生']].forEach(function (x) { seg.appendChild(h('button', { class: look.g === x[0] ? 'on' : '', text: x[1], onclick: function () { if (x[0] !== 'm' && (look.bottom | 0) === 11) look.bottom = 0; set('g', x[0]); } })); });
         nodes.push(seg);
         nodes = nodes.concat(
           picks('體型', 'body', LK.body),
@@ -994,7 +998,7 @@
         nodes = nodes.concat(
           picks('上衣與外套', 'top', LK.top),
           dots('上衣顏色', 'topCol', LK.cloth),
-          picks('下身', 'bottom', LK.bottom),
+          picks('下身', 'bottom', LK.bottom, function (i) { return i === 11 && look.g !== 'm'; }),
           dots('下身顏色', 'botCol', LK.cloth)
         );
       } else {

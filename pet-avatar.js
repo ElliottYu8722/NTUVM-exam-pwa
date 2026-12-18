@@ -129,7 +129,7 @@
     var hipY = 0.5;
 
     // Bottom styling:
-    // 0:長褲 1:短褲 2:裙子 3:工作褲 4:寬深色牛仔褲 5:淡藍牛仔褲 6:工裝褲 7:百褶短裙 8:優雅長裙 9:休閒卡其褲 10:寬版運動棉褲
+    // 0:長褲 1:短褲 2:裙子 3:工作褲 4:寬深色牛仔褲 5:淡藍牛仔褲 6:工裝褲 7:百褶短裙 8:優雅長裙 9:休閒卡其褲 10:寬版運動棉褲 11:純白內褲
     var isSkirt = bot === 2 || bot === 7 || bot === 8 || top === 3;
     var isLongSkirt = bot === 8 && top !== 3;
     var isPleated = bot === 7 && top !== 3;
@@ -139,14 +139,15 @@
     var isCargo = bot === 6 && top !== 3;
     var isChino = bot === 9 && top !== 3;
     var isSweat = bot === 10 && top !== 3;
-    var longPants = !isSkirt && !isShorts;
+    var isBriefs = bot === 11 && top !== 3;
+    var longPants = !isSkirt && !isShorts && !isBriefs;
     var pantCol = isWideDarkJeans ? '#1d2b45' : (isLightBlueJeans ? '#81add9' : (isChino && (look.botCol | 0) === 1 ? '#c8a882' : bc));
     var legW = isWideDarkJeans ? 1.28 : (isSweat ? 1.22 : (isCargo ? 1.16 : (isLightBlueJeans ? 1.1 : 1.0)));
 
     [-1, 1].forEach(function (sd) {
       var hip = new T.Group(); hip.position.set(sd * (0.095 * bw + 0.01), hipY, 0); body.add(hip);
-      var thighR = 0.068 * limb * (isSkirt ? 0.96 : legW);
-      hip.add(M(cap(thighR, 0.12), isSkirt ? skin : pantCol, 0, -0.12, 0, 1, 1, 1, 0.055));
+      var thighR = 0.068 * limb * (isSkirt || isBriefs ? 0.96 : legW);
+      hip.add(M(cap(thighR, 0.12), (isSkirt || isBriefs) ? skin : pantCol, 0, -0.12, 0, 1, 1, 1, 0.055));
       if (isCargo) {
         // 工裝褲大腿外側 3D 翻蓋大口袋
         hip.add(M(new T.BoxGeometry(0.036 * limb, 0.105, 0.088 * limb), pantCol, sd * (thighR + 0.008), -0.13, 0.005, 1, 1, 1, 0.05));
@@ -205,7 +206,24 @@
     // 頸部連接
     torso.add(M(new T.CylinderGeometry(0.064 * Math.min(1.15, bw), 0.075 * Math.min(1.15, bw), 0.12, 14), skin, 0, 0.49, 0, 1, 1, 0.95, 0.03));
 
-    if (!isSkirt) {
+    if (isBriefs) {
+      // 純白三角內褲（彈性鬆緊帶＋倒三角剪裁＋腿口滾邊，固定純白色）
+      var bwR = topR2 * 1.01;
+      torso.add(M(new T.CylinderGeometry(bwR, bwR, 0.034, 20), '#f4f7fb', 0, 0.048, 0, 1, 1, torsoDepth * 1.0, 0.03));
+      torso.add(M(new T.CylinderGeometry(bwR * 1.008, bwR * 1.008, 0.01, 20), '#dbe2ec', 0, 0.063, 0, 1, 1, torsoDepth * 1.006));
+      torso.add(M(new T.CylinderGeometry(topR2 * 1.0, topR2 * 0.93, 0.044, 20), '#ffffff', 0, 0.012, 0, 1, 1, torsoDepth * 0.985, 0.03));
+      var tri = M(new T.ConeGeometry(topR2 * 0.93, 0.138, 16), '#ffffff', 0, -0.062, 0, 0.96, 1, torsoDepth * 0.96, 0.032);
+      tri.rotation.x = Math.PI;
+      torso.add(tri);
+      torso.add(M(S(0.068 * bw), '#ffffff', 0, -0.098, 0.004, 0.92, 0.68, torsoDepth * 0.98, 0.028));
+      [-1, 1].forEach(function (sd) {
+        var edge = M(new T.TorusGeometry(0.088 * bw, 0.0085, 8, 16), '#e4eaf2', sd * (0.096 * bw), -0.052, 0.005, 0.92, 1.06, torsoDepth * 1.02);
+        edge.rotation.y = Math.PI / 2;
+        edge.rotation.x = sd * 0.44;
+        torso.add(edge);
+      });
+      U.acc.briefs = true;
+    } else if (!isSkirt) {
       torso.add(M(new T.CylinderGeometry(topR2 * 0.99, topR2 * 0.99, 0.085, 20), pantCol, 0, 0.02, 0, 1, 1, torsoDepth * 0.98, 0.035));
       if (isWideDarkJeans || isLightBlueJeans || isChino || isCargo) {
         // 精緻皮帶＋金屬皮帶扣

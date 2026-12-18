@@ -2840,6 +2840,35 @@
     });
     U.outfitTag = 'dragon';
   }
+  function briefsGear(U, sp) {
+    var mam = sp === 'dog' || sp === 'cat';
+    var white = toon('#ffffff', { side: T.DoubleSide });
+    var band = toon('#eef2f7', { side: T.DoubleSide });
+    var trim = toon('#dce3ee', { side: T.DoubleSide });
+    // Pure-white briefs wrapping rear torso/pelvis
+    addBodyWrap(U, sp, white, mam ? -0.18 : -0.02, mam ? 0.36 : 0.24, 1.065);
+    // Elastic waistband at front edge of briefs
+    addBodyWrap(U, sp, band, mam ? 0.0 : 0.1, mam ? 0.068 : 0.056, 1.08);
+    addBodyWrap(U, sp, trim, mam ? 0.028 : 0.122, 0.018, 1.086);
+    // Triangular briefs rear/underbelly V-contour & leg-opening trim
+    if (U.upper) {
+      var vW = U.tw * (mam ? 0.86 : 0.78);
+      var vH = U.th * (mam ? 0.82 : 0.68);
+      var vL = U.tl * (mam ? 0.34 : 0.26);
+      var rearZ = -U.tl * (mam ? 0.28 : 0.14);
+      var gusset = mesh(new T.ConeGeometry(vW * 0.68, vL * 1.15, 14), white, 0, -U.th * 0.64, rearZ, 1.0, 1.0, 0.62, 0.03);
+      gusset.rotation.x = Math.PI / 2;
+      U.upper.add(gusset);
+      U.upper.add(mesh(sph(1), white, 0, -U.th * 0.28, rearZ - vL * 0.18, vW * 0.88, vH * 0.76, vL * 0.62, 0.03));
+      [-1, 1].forEach(function (sd) {
+        var legTrim = mesh(new T.TorusGeometry(vH * 0.44, Math.max(0.012, vW * 0.045), 8, 18), trim, sd * U.tw * 0.82, -U.th * 0.32, rearZ + vL * 0.06);
+        legTrim.rotation.y = Math.PI / 2;
+        legTrim.rotation.x = sd * 0.28;
+        U.upper.add(legTrim);
+      });
+    }
+    U.outfitTag = 'briefs';
+  }
   function applyOutfit(U, sp, wear) {
     if (!wear) return;
     var mam = sp === 'dog' || sp === 'cat';
@@ -2914,6 +2943,8 @@
       djGear(U, sp);
     } else if (wear === 'dragon') {
       dragonGear(U, sp);
+    } else if (wear === 'briefs') {
+      briefsGear(U, sp);
     } else if (mam && (wear === 'normal' || wear === 'trend')) {
       var cols = { normal: '#4aa3df', trend: '#ff6fae' };
       addBodyWrap(U, sp, toon(cols[wear], { side: T.DoubleSide }), 0.1, 0.5, 1.05);
