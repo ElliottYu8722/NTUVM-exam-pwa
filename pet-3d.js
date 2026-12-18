@@ -2869,6 +2869,108 @@
     }
     U.outfitTag = 'briefs';
   }
+  function balletGear(U, sp) {
+    var hr = U.hr, head = U.head, k = SP_OUTFIT[sp] || SP_OUTFIT.dog, hs = k.hs, mam = sp === 'dog' || sp === 'cat';
+    var ivory = toon('#fffaf2', { side: T.DoubleSide });
+    var gold = toon('#e2b659', { side: T.DoubleSide });
+    var goldBright = new T.MeshBasicMaterial({ color: 0xffe484 });
+    var tullePink = new T.MeshBasicMaterial({ color: 0xffdfe9, transparent: true, opacity: 0.72, side: T.DoubleSide });
+    var tulleWhite = new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.82, side: T.DoubleSide });
+    var gemWhite = new T.MeshBasicMaterial({ color: 0xffffff });
+    var gemChamp = new T.MeshBasicMaterial({ color: 0xfff3c4 });
+    var gems = [];
+
+    // Fitted ivory satin bodice + gold baroque neckline & waistband embroidery
+    addBodyWrap(U, sp, ivory, mam ? 0.08 : 0.14, mam ? 0.50 : 0.34, 1.055);
+    addBodyWrap(U, sp, gold, mam ? 0.30 : 0.28, 0.045, 1.068);
+    addBodyWrap(U, sp, gold, mam ? -0.14 : -0.02, 0.048, 1.074);
+
+    // Wide multi-layered pancake tutu with scalloped tulle petals, baroque gold scrolls & sparkling gems
+    var tutuG = null;
+    var baseTutuRx = 0;
+    if (U.upper) {
+      tutuG = new T.Group();
+      var rBase = Math.max(U.tw, U.th) * (mam ? 1.08 : 1.02);
+      var tutuZ = mam ? -U.tl * 0.16 : -U.tl * 0.04;
+      var tutuY = mam ? U.th * 0.04 : U.th * 0.12;
+      tutuG.position.set(0, tutuY, tutuZ);
+      baseTutuRx = mam ? (Math.PI / 2 - 0.16) : (Math.PI / 2 - 0.08);
+      tutuG.rotation.x = baseTutuRx;
+
+      // 3 stacked translucent pancake tutu platters (ivory base, blush-pink mid, crisp snow-white top)
+      tutuG.add(mesh(new T.CylinderGeometry(rBase * 0.96, rBase * 2.08, rBase * 0.14, 24, 1, true), ivory, 0, -rBase * 0.05, 0));
+      tutuG.add(mesh(new T.CylinderGeometry(rBase * 0.94, rBase * 2.28, rBase * 0.12, 24, 1, true), tullePink, 0, 0.0, 0));
+      tutuG.add(mesh(new T.CylinderGeometry(rBase * 0.92, rBase * 2.38, rBase * 0.10, 24, 1, true), tulleWhite, 0, rBase * 0.045, 0));
+      // Waist gold filigree ring
+      var waistRing = mesh(new T.TorusGeometry(rBase * 0.98, rBase * 0.065, 8, 24), gold, 0, rBase * 0.08, 0);
+      waistRing.rotation.x = Math.PI / 2;
+      tutuG.add(waistRing);
+
+      // 16 scalloped airy tulle edge puffs around pancake rim
+      for (var p = 0; p < 16; p++) {
+        var pa = (p / 16) * Math.PI * 2;
+        var pr = rBase * 2.22;
+        tutuG.add(mesh(sph(rBase * 0.24), p % 2 === 0 ? tulleWhite : tullePink, Math.cos(pa) * pr, rBase * 0.02, Math.sin(pa) * pr, 1.35, 0.34, 1.35));
+      }
+
+      // 12 radial baroque gold filigree scrolls & sparkling crystal diamonds
+      for (var j = 0; j < 12; j++) {
+        var ja = (j / 12) * Math.PI * 2;
+        var midR = rBase * 1.56;
+        var scr = mesh(new T.TorusGeometry(rBase * 0.22, rBase * 0.032, 6, 12, Math.PI * 1.35), gold, Math.cos(ja) * midR, rBase * 0.095, Math.sin(ja) * midR);
+        scr.rotation.x = Math.PI / 2;
+        scr.rotation.z = ja;
+        tutuG.add(scr);
+        var gem = new T.Mesh(new T.OctahedronGeometry(rBase * 0.095, 0), j % 2 === 0 ? gemWhite : gemChamp);
+        gem.position.set(Math.cos(ja) * rBase * 1.82, rBase * 0.125, Math.sin(ja) * rBase * 1.82);
+        tutuG.add(gem);
+        gems.push({ m: gem, ph: j * 0.62 });
+      }
+      // Center chest gold V-filigree & diamond
+      var chestGem = new T.Mesh(new T.OctahedronGeometry(rBase * 0.11, 0), gemWhite);
+      chestGem.position.set(0, -U.th * 0.18, U.tl * (mam ? 0.52 : 0.42));
+      U.upper.add(chestGem);
+      gems.push({ m: chestGem, ph: 0.3 });
+      U.upper.add(tutuG);
+    }
+
+    // Sparkling crystal & gold tiara on head
+    var tiaraG = new T.Group();
+    tiaraG.position.set(0, k.hat * hr, hr * 0.08);
+    var tr = hr * 0.54 * hs;
+    var arch = mesh(new T.TorusGeometry(tr, tr * 0.09, 8, 18, Math.PI * 1.15), gold, 0, 0, 0);
+    arch.rotation.x = Math.PI / 2 + 0.22;
+    arch.rotation.z = -Math.PI * 0.075;
+    tiaraG.add(arch);
+    [-2, -1, 0, 1, 2].forEach(function (idx) {
+      var ang = idx * 0.36;
+      var hSp = tr * (idx === 0 ? 0.62 : (Math.abs(idx) === 1 ? 0.44 : 0.30));
+      var sx = Math.sin(ang) * tr * 0.96;
+      var sz = Math.cos(ang) * tr * 0.92;
+      tiaraG.add(mesh(new T.ConeGeometry(tr * 0.09, hSp, 6), goldBright, sx, hSp * 0.46, sz));
+      var tip = new T.Mesh(new T.OctahedronGeometry(tr * (idx === 0 ? 0.15 : 0.105), 0), idx === 0 ? gemWhite : gemChamp);
+      tip.position.set(sx, hSp + tr * 0.06, sz);
+      tiaraG.add(tip);
+      gems.push({ m: tip, ph: idx * 0.9 + 1.1 });
+    });
+    head.add(tiaraG);
+
+    addSparkles(U, 10, [0xffffff, 0xfff3b0, 0xffcfe3, 0xffe07d], 1.52);
+    addOutfitAnim(U, function (t) {
+      if (tutuG) {
+        tutuG.rotation.z = Math.sin(t * 3.4) * 0.07;
+        tutuG.rotation.x = baseTutuRx + Math.cos(t * 2.8) * 0.045;
+      }
+      tiaraG.rotation.z = Math.sin(t * 2.6) * 0.035;
+      for (var gi = 0; gi < gems.length; gi++) {
+        var gg = gems[gi];
+        var sc = 0.72 + 0.56 * Math.abs(Math.sin(t * 5.2 + gg.ph));
+        gg.m.scale.setScalar(sc);
+        gg.m.rotation.y = t * 2.6 + gg.ph;
+      }
+    });
+    U.outfitTag = 'ballet';
+  }
   function applyOutfit(U, sp, wear) {
     if (!wear) return;
     var mam = sp === 'dog' || sp === 'cat';
@@ -2945,6 +3047,8 @@
       dragonGear(U, sp);
     } else if (wear === 'briefs') {
       briefsGear(U, sp);
+    } else if (wear === 'ballet') {
+      balletGear(U, sp);
     } else if (mam && (wear === 'normal' || wear === 'trend')) {
       var cols = { normal: '#4aa3df', trend: '#ff6fae' };
       addBodyWrap(U, sp, toon(cols[wear], { side: T.DoubleSide }), 0.1, 0.5, 1.05);

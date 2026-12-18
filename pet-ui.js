@@ -778,7 +778,7 @@
         normal: '衣', trend: '潮', gold: '金', xmas: '聖', butterfly: '蝶', angel: '翼', sales: '衫', sailor: '水',
         rocker: '搖', vet: '醫', wizard: '魔', varsity: '棒', police: '警', party: '派', dino: '龍', reindeer: '鹿', chucky: '恰',
         sushi: '壽', boba: '奶', hotdog: '堡', cardboard: '箱', ramen: '麵', pineapple: '梨', toast: '吐', chef: '廚', banana: '蕉', cactus: '仙',
-        ufo: '碟', jetpack: '火', propeller: '蜓', raincloud: '雲', planet: '星', ghost: '幽', samurai: '武', bubblesuit: '泡', dj: '音', dragon: '獅', briefs: '褲'
+        ufo: '碟', jetpack: '火', propeller: '蜓', raincloud: '雲', planet: '星', ghost: '幽', samurai: '武', bubblesuit: '泡', dj: '音', dragon: '獅', briefs: '褲', ballet: '舞'
       };
       var icStyles = {
         gold: 'background:#fff3c4;color:#a87b00',
@@ -816,7 +816,8 @@
         bubblesuit: 'background:#e3f6ff;color:#2779a8',
         dj: 'background:#f3e3ff;color:#8e1bb8',
         dragon: 'background:#ffe4dc;color:#c4241a',
-        briefs: 'background:#f5f7fa;color:#5a6575;border:1px solid #dfe4ec'
+        briefs: 'background:#f5f7fa;color:#5a6575;border:1px solid #dfe4ec',
+        ballet: 'background:linear-gradient(135deg,#fff5e4,#ffd6e7);color:#b06a2b;border:1px solid #ecc97e'
       };
       Object.keys(C.CLOTHES).forEach(function (k) {
         var c = C.CLOTHES[k], on = p.wear === k, owned = p.items.clothes[k];

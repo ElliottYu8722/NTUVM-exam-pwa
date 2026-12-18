@@ -130,19 +130,20 @@
 
     // Bottom styling:
     // 0:長褲 1:短褲 2:裙子 3:工作褲 4:寬深色牛仔褲 5:淡藍牛仔褲 6:工裝褲 7:百褶短裙 8:優雅長裙 9:休閒卡其褲 10:寬版運動棉褲 11:純白內褲
-    var isSkirt = bot === 2 || bot === 7 || bot === 8 || top === 3;
-    var isLongSkirt = bot === 8 && top !== 3;
-    var isPleated = bot === 7 && top !== 3;
-    var isShorts = bot === 1 && top !== 3;
-    var isWideDarkJeans = bot === 4 && top !== 3;
-    var isLightBlueJeans = bot === 5 && top !== 3;
-    var isCargo = bot === 6 && top !== 3;
-    var isChino = bot === 9 && top !== 3;
-    var isSweat = bot === 10 && top !== 3;
-    var isBriefs = bot === 11 && top !== 3;
-    var longPants = !isSkirt && !isShorts && !isBriefs;
-    var pantCol = isWideDarkJeans ? '#1d2b45' : (isLightBlueJeans ? '#81add9' : (isChino && (look.botCol | 0) === 1 ? '#c8a882' : bc));
-    var legW = isWideDarkJeans ? 1.28 : (isSweat ? 1.22 : (isCargo ? 1.16 : (isLightBlueJeans ? 1.1 : 1.0)));
+    var isBallet = top === 16;
+    var isSkirt = !isBallet && (bot === 2 || bot === 7 || bot === 8 || top === 3);
+    var isLongSkirt = !isBallet && bot === 8 && top !== 3;
+    var isPleated = !isBallet && bot === 7 && top !== 3;
+    var isShorts = !isBallet && bot === 1 && top !== 3;
+    var isWideDarkJeans = !isBallet && bot === 4 && top !== 3;
+    var isLightBlueJeans = !isBallet && bot === 5 && top !== 3;
+    var isCargo = !isBallet && bot === 6 && top !== 3;
+    var isChino = !isBallet && bot === 9 && top !== 3;
+    var isSweat = !isBallet && bot === 10 && top !== 3;
+    var isBriefs = !isBallet && bot === 11 && top !== 3;
+    var longPants = isBallet || (!isSkirt && !isShorts && !isBriefs);
+    var pantCol = isBallet ? '#fff4f8' : (isWideDarkJeans ? '#1d2b45' : (isLightBlueJeans ? '#81add9' : (isChino && (look.botCol | 0) === 1 ? '#c8a882' : bc)));
+    var legW = isBallet ? 0.94 : (isWideDarkJeans ? 1.28 : (isSweat ? 1.22 : (isCargo ? 1.16 : (isLightBlueJeans ? 1.1 : 1.0))));
 
     [-1, 1].forEach(function (sd) {
       var hip = new T.Group(); hip.position.set(sd * (0.095 * bw + 0.01), hipY, 0); body.add(hip);
@@ -180,25 +181,35 @@
         // 百褶裙配小腿白襪
         knee.add(M(new T.CylinderGeometry(calfR * 1.04, calfR * 1.02, 0.1, 12), '#ffffff', 0, -0.135, 0));
       }
-      // 精緻球鞋／皮鞋（鞋身＋白中底）
-      var shoeCol = isWideDarkJeans || isLightBlueJeans || isSweat ? '#f4f4f6' : (isPleated || isLongSkirt ? '#3a2b25' : '#3a2f2a');
-      knee.add(M(S(0.076 * Math.min(1.15, limb)), shoeCol, 0, -0.215, 0.038, 1, 0.62, 1.48, 0.045));
-      knee.add(M(new T.CylinderGeometry(0.068 * Math.min(1.15, limb), 0.072 * Math.min(1.15, limb), 0.022, 12), '#ffffff', 0, -0.248, 0.038, 1, 1, 1.42));
+      if (isBallet) {
+        // 絲緞芭蕾舞鞋＋腳踝交叉緞帶
+        var ptCol = '#f9e2d8';
+        var ribCol = '#f2c7bc';
+        knee.add(M(S(0.072 * Math.min(1.15, limb)), ptCol, 0, -0.218, 0.04, 0.94, 0.56, 1.48, 0.035));
+        knee.add(M(new T.TorusGeometry(calfR * 1.03, 0.008, 6, 16), ribCol, 0, -0.172, 0).rotateX(Math.PI / 2 + 0.24));
+        knee.add(M(new T.TorusGeometry(calfR * 1.03, 0.008, 6, 16), ribCol, 0, -0.142, 0).rotateX(Math.PI / 2 - 0.24));
+      } else {
+        // 精緻球鞋／皮鞋（鞋身＋白中底）
+        var shoeCol = isWideDarkJeans || isLightBlueJeans || isSweat ? '#f4f4f6' : (isPleated || isLongSkirt ? '#3a2b25' : '#3a2f2a');
+        knee.add(M(S(0.076 * Math.min(1.15, limb)), shoeCol, 0, -0.215, 0.038, 1, 0.62, 1.48, 0.045));
+        knee.add(M(new T.CylinderGeometry(0.068 * Math.min(1.15, limb), 0.072 * Math.min(1.15, limb), 0.022, 12), '#ffffff', 0, -0.248, 0.038, 1, 1, 1.42));
+      }
       U.legs.push(hip); U.knees.push(knee);
     });
 
     var torso = new T.Group(); torso.position.y = hipY; body.add(torso); U.torso = torso;
     // Top styling:
     // 0:T恤 1:帽T 2:襯衫 3:連身裙 4:實驗袍 5:條紋衫 6:Polo衫 7:毛茸茸外套 8:風衣外套 9:Vet life棉連帽外套
-    // 10:針織毛衣 11:西裝外套 12:短版針織開襟衫 13:露肩澎袖上衣 14:牛仔夾克 15:復古棒球外套
+    // 10:針織毛衣 11:西裝外套 12:短版針織開襟衫 13:露肩澎袖上衣 14:牛仔夾克 15:復古棒球外套 16:芭蕾舞衣
     var isJacketBulk = top === 7 || top === 8 || top === 9 || top === 11 || top === 14 || top === 15;
     var bulkW = isJacketBulk ? (top === 7 ? 1.12 : (top === 9 ? 1.09 : 1.06)) : 1.0;
-    var tmain = top === 4 ? '#ffffff' : (top === 14 && (look.topCol | 0) === 0 ? '#4d6f9a' : tc);
+    var balletCol = (look.topCol | 0) === 5 ? '#ffdce9' : ((look.topCol | 0) === 0 || (look.topCol | 0) === 10 ? '#fff9f0' : tc);
+    var tmain = isBallet ? balletCol : (top === 4 ? '#ffffff' : (top === 14 && (look.topCol | 0) === 0 ? '#4d6f9a' : tc));
     var topR1 = (fem ? 0.162 : 0.178) * bw * bulkW;
     var topR2 = (fem ? 0.186 : 0.198) * bw * bulkW;
     var torsoDepth = 0.8 * bd * (isJacketBulk ? 1.06 : 1.0);
     torso.add(M(new T.CylinderGeometry(topR1, topR2, 0.42, 20), tmain, 0, 0.22, 0, 1, 1, torsoDepth, 0.038));
-    torso.add(M(S(topR1), top === 13 ? skin : tmain, 0, 0.42, 0, 1.04, 0.48, torsoDepth * 1.02));
+    torso.add(M(S(topR1), (top === 13 || isBallet) ? skin : tmain, 0, 0.42, 0, 1.04, 0.48, torsoDepth * 1.02));
     if (BODY_P.belly) {
       // 胖體型專屬圓潤可愛小肚腩輪廓
       torso.add(M(S(0.185 * bw), tmain, 0, 0.16, 0.045 * bd, 1.04, 0.92, 0.9 * bd));
@@ -223,7 +234,7 @@
         torso.add(edge);
       });
       U.acc.briefs = true;
-    } else if (!isSkirt) {
+    } else if (!isSkirt && !isBallet) {
       torso.add(M(new T.CylinderGeometry(topR2 * 0.99, topR2 * 0.99, 0.085, 20), pantCol, 0, 0.02, 0, 1, 1, torsoDepth * 0.98, 0.035));
       if (isWideDarkJeans || isLightBlueJeans || isChino || isCargo) {
         // 精緻皮帶＋金屬皮帶扣
@@ -393,6 +404,94 @@
       var vmb = new T.Mesh(new T.PlaneGeometry(0.088, 0.088), varsityBadgeMat());
       vmb.position.set(0.085 * bw, 0.30, frontZ + 0.016);
       torso.add(vmb);
+    } else if (top === 16) {
+      // 精緻動態閃亮芭蕾舞衣（桃心領透膚 V 字刺繡＋金絲巴洛克雕花＋多層硬紗蓬蓬圓盤裙＋漂浮星光水晶）
+      var bGold = toon('#dfb24e', { side: T.DoubleSide });
+      var bGoldGlow = new T.MeshBasicMaterial({ color: 0xffe488 });
+      var bTulleWhite = new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.80, side: T.DoubleSide });
+      var bTulleBlush = new T.MeshBasicMaterial({ color: 0xffdbe8, transparent: true, opacity: 0.72, side: T.DoubleSide });
+      var bTulleBase = toon(tmain, { side: T.DoubleSide });
+      var bGemWhite = new T.MeshBasicMaterial({ color: 0xffffff });
+      var bGemGold = new T.MeshBasicMaterial({ color: 0xfff0b3 });
+      var bGemPink = new T.MeshBasicMaterial({ color: 0xffd1e6 });
+      var balletGems = [];
+      var balletSparkles = [];
+
+      // 透膚桃心領 V 字前胸薄紗＋細肩帶＋金絲雕花滾邊
+      var vMesh = M(new T.ConeGeometry(0.068 * bw, 0.21, 3), '#f6cab6', 0, 0.305, frontZ * 0.96, 1, 1, 0.28);
+      vMesh.rotation.x = Math.PI;
+      torso.add(vMesh);
+      [-1, 1].forEach(function (sd) {
+        // 細肩帶
+        var strap = M(new T.CylinderGeometry(0.006, 0.006, 0.12, 6), '#f4d9b5', sd * 0.095 * bw, 0.415, frontZ * 0.38);
+        strap.rotation.z = sd * 0.18;
+        torso.add(strap);
+        // 桃心領弧線金邊
+        var sweet = M(new T.TorusGeometry(0.056 * bw, 0.011, 6, 14, Math.PI), bGold, sd * 0.068 * bw, 0.365, frontZ * 0.96, 1.0, 0.72, 0.7);
+        sweet.rotation.z = -sd * 0.22;
+        torso.add(sweet);
+        // V 字金色巴洛克刺繡斜條
+        var vBar = M(new T.CylinderGeometry(0.0085, 0.007, 0.20, 6), bGold, sd * 0.038 * bw, 0.295, frontZ + 0.006);
+        vBar.rotation.z = sd * 0.34;
+        torso.add(vBar);
+      });
+      // 胸前中心垂墜水晶鑽
+      [0.24, 0.185, 0.14].forEach(function (gy, gi) {
+        var cg = new T.Mesh(new T.OctahedronGeometry(gi === 0 ? 0.018 : 0.013, 0), gi === 0 ? bGemWhite : bGemGold);
+        cg.position.set(0, gy, frontZ + 0.014);
+        torso.add(cg);
+        balletGems.push({ m: cg, ph: gi * 0.8 });
+      });
+
+      // 緊身馬甲下緣＋多層古典硬紗圓盤蓬蓬裙（Pancake Tutu）
+      var tutuG = new T.Group();
+      tutuG.position.set(0, 0.025, 0);
+      var trInner = topR2 * 0.98;
+      var trOut = 0.56 * bw;
+      // 4 層立體圓盤薄紗（象牙底層＋櫻粉透紗中層＋純白透紗上層＋蕾絲收邊）
+      tutuG.add(M(new T.CylinderGeometry(trInner, trOut * 0.92, 0.065, 28, 1, true), bTulleBase, 0, -0.042, 0, 1, 1, 0.94 * bd));
+      tutuG.add(M(new T.CylinderGeometry(trInner * 0.98, trOut * 1.0, 0.055, 28, 1, true), bTulleBlush, 0, -0.018, 0, 1, 1, 0.95 * bd));
+      tutuG.add(M(new T.CylinderGeometry(trInner * 0.96, trOut * 1.05, 0.045, 28, 1, true), bTulleWhite, 0, 0.006, 0, 1, 1, 0.96 * bd));
+      // 蓬蓬裙底蓬度襯紗
+      tutuG.add(M(new T.CylinderGeometry(trInner * 0.95, trOut * 0.72, 0.08, 22, 1, true), bTulleWhite, 0, -0.065, 0, 1, 1, 0.92 * bd));
+      // 腰間金色巴洛克腰帶
+      tutuG.add(M(new T.TorusGeometry(trInner * 1.02, 0.016, 8, 24), bGold, 0, 0.032, 0, 1, 1, torsoDepth * 1.02).rotateX(Math.PI / 2));
+
+      // 18 瓣外圈波浪輕紗裙緣（還原附圖立體蕾絲層次）
+      for (var bp = 0; bp < 18; bp++) {
+        var bpa = (bp / 18) * Math.PI * 2;
+        var bpr = trOut * 0.98;
+        tutuG.add(M(S(0.062 * bw), bp % 2 === 0 ? bTulleWhite : bTulleBlush, Math.cos(bpa) * bpr, -0.012, Math.sin(bpa) * bpr * 0.95 * bd, 1.35, 0.34, 1.35));
+      }
+      // 12 組放射狀巴洛克金線捲花刺繡＋16 顆閃耀水晶鑽
+      for (var bj = 0; bj < 12; bj++) {
+        var bja = (bj / 12) * Math.PI * 2;
+        var scR = trOut * 0.66;
+        var scroll = M(new T.TorusGeometry(0.056 * bw, 0.008, 6, 12, Math.PI * 1.4), bGold, Math.cos(bja) * scR, 0.022, Math.sin(bja) * scR * 0.95 * bd);
+        scroll.rotation.x = Math.PI / 2;
+        scroll.rotation.z = bja;
+        tutuG.add(scroll);
+        var bead = M(S(0.011), bGoldGlow, Math.cos(bja) * trOut * 0.50, 0.026, Math.sin(bja) * trOut * 0.50 * 0.95 * bd);
+        tutuG.add(bead);
+        var gem = new T.Mesh(new T.OctahedronGeometry(0.018 * bw, 0), bj % 3 === 0 ? bGemWhite : (bj % 3 === 1 ? bGemGold : bGemPink));
+        gem.position.set(Math.cos(bja) * trOut * 0.80, 0.028, Math.sin(bja) * trOut * 0.80 * 0.95 * bd);
+        tutuG.add(gem);
+        balletGems.push({ m: gem, ph: bj * 0.55 });
+      }
+      torso.add(tutuG);
+
+      // 10 顆環繞漂浮星光粒子（動態旋轉閃爍）
+      var spCols = [bGemWhite, bGemGold, bGemPink];
+      for (var bs = 0; bs < 10; bs++) {
+        var spm = new T.Mesh(new T.OctahedronGeometry(0.016, 0), spCols[bs % spCols.length]);
+        var ang0 = (bs / 10) * Math.PI * 2;
+        var rad0 = trOut * (0.88 + (bs % 3) * 0.16);
+        var y0 = -0.02 + (bs % 4) * 0.13;
+        spm.position.set(Math.cos(ang0) * rad0, y0, Math.sin(ang0) * rad0);
+        torso.add(spm);
+        balletSparkles.push({ m: spm, a: ang0, r: rad0, y: y0, spd: 0.75 + (bs % 3) * 0.25, ph: bs * 0.7 });
+      }
+      U.acc.ballet = { tutu: tutuG, gems: balletGems, sparkles: balletSparkles, puffs: [], tiara: null };
     }
 
     // 項鏈（金/銀、細/中/粗、小蝴蝶/相扣兩環/相扣三環）
@@ -457,6 +556,18 @@
         // 露肩澎袖
         sh.add(M(cap(0.048 * limb, 0.07), skin, 0, -0.05, 0, 1, 1, 1, 0.05));
         sh.add(M(S(0.078 * limb), sleeveC, 0, -0.105, 0, 1.08, 1.05, 1.08, 0.045));
+      } else if (isBallet) {
+        // 芭蕾舞衣露肩手臂＋浪漫蕾絲薄紗袖套（參考附圖）
+        sh.add(M(cap(0.047 * limb, 0.10), skin, 0, -0.08, 0, 1, 1, 1, 0.05));
+        var puffG = new T.Group();
+        puffG.position.set(0, -0.075, 0);
+        var pMat1 = new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.78, side: T.DoubleSide });
+        var pMat2 = new T.MeshBasicMaterial({ color: 0xffdfe9, transparent: true, opacity: 0.72, side: T.DoubleSide });
+        puffG.add(M(new T.CylinderGeometry(0.052 * limb, 0.095 * limb, 0.068, 14, 1, true), pMat1, 0, 0, 0));
+        puffG.add(M(new T.TorusGeometry(0.068 * limb, 0.022 * limb, 6, 14), pMat2, 0, -0.015, 0).rotateX(Math.PI / 2));
+        puffG.add(M(new T.TorusGeometry(0.054 * limb, 0.008, 6, 14), '#dfb24e', 0, 0.025, 0).rotateX(Math.PI / 2));
+        sh.add(puffG);
+        if (U.acc.ballet) U.acc.ballet.puffs.push({ g: puffG, sd: sd });
       } else {
         sh.add(M(cap(upR, 0.1), sleeveC, 0, -0.08, 0, 1, 1, 1, 0.055));
       }
@@ -510,6 +621,31 @@
     var head = new T.Group(); head.position.y = hipY + 0.72; body.add(head); U.head = head;
     var hr = 0.27;
     head.add(M(S(hr), skin, 0, 0, 0, faceW, 0.95, 0.95, 0.038));
+    if (isBallet && U.acc.ballet) {
+      // 頭頂精緻閃亮水晶小皇冠（Tiara）
+      var tiaraG = new T.Group();
+      tiaraG.position.set(0, hr * 0.94, hr * 0.12);
+      var tGold = toon('#e4b95a', { side: T.DoubleSide });
+      var tGemW = new T.MeshBasicMaterial({ color: 0xffffff });
+      var tGemG = new T.MeshBasicMaterial({ color: 0xfff0b3 });
+      var tArch = M(new T.TorusGeometry(0.135 * faceW, 0.010, 8, 18, Math.PI * 1.1), tGold, 0, 0, 0);
+      tArch.rotation.x = Math.PI / 2 + 0.28;
+      tArch.rotation.z = -Math.PI * 0.05;
+      tiaraG.add(tArch);
+      [-2, -1, 0, 1, 2].forEach(function (ti) {
+        var ang = ti * 0.35;
+        var sh = ti === 0 ? 0.075 : (Math.abs(ti) === 1 ? 0.054 : 0.038);
+        var sx = Math.sin(ang) * 0.125 * faceW;
+        var sz = Math.cos(ang) * 0.115;
+        tiaraG.add(M(new T.ConeGeometry(0.011, sh, 6), tGold, sx, sh * 0.48, sz));
+        var tGem = new T.Mesh(new T.OctahedronGeometry(ti === 0 ? 0.019 : 0.013, 0), ti === 0 ? tGemW : tGemG);
+        tGem.position.set(sx, sh + 0.008, sz);
+        tiaraG.add(tGem);
+        U.acc.ballet.gems.push({ m: tGem, ph: ti * 0.85 + 2.0 });
+      });
+      head.add(tiaraG);
+      U.acc.ballet.tiara = tiaraG;
+    }
     if (BODY_P.belly) {
       // 胖體型可愛圓潤雙頰
       [-1, 1].forEach(function (sd) {
@@ -1208,6 +1344,39 @@
       for (i = 0; i < U.twins.length; i++) {
         var tsd = i === 0 ? -1 : 1;
         U.twins[i].rotation.z = tsd * (0.22 + Math.sin(A.ph) * 0.12 * (walk ? 1 : 0));
+      }
+    }
+    if (U.acc && U.acc.ballet) {
+      var bl = U.acc.ballet, bt = A.t || 0;
+      if (bl.tutu) {
+        bl.tutu.position.y = 0.025 + Math.sin(bt * 4.2) * 0.008 + (walk ? Math.abs(Math.sin(A.ph)) * 0.014 : 0);
+        bl.tutu.rotation.z = Math.sin(bt * 3.1) * 0.045 + (walk ? Math.sin(A.ph) * 0.065 : 0);
+        bl.tutu.rotation.x = Math.cos(bt * 2.5) * 0.03;
+      }
+      if (bl.tiara) bl.tiara.rotation.z = Math.sin(bt * 2.4) * 0.03;
+      if (bl.puffs) {
+        for (i = 0; i < bl.puffs.length; i++) {
+          bl.puffs[i].g.rotation.z = bl.puffs[i].sd * Math.sin(bt * 4.6 + i) * 0.08;
+        }
+      }
+      if (bl.gems) {
+        for (i = 0; i < bl.gems.length; i++) {
+          var bg = bl.gems[i];
+          var bsc = 0.72 + 0.58 * Math.abs(Math.sin(bt * 5.4 + bg.ph));
+          bg.m.scale.setScalar(bsc);
+          bg.m.rotation.y = bt * 2.6 + bg.ph;
+        }
+      }
+      if (bl.sparkles) {
+        for (i = 0; i < bl.sparkles.length; i++) {
+          var spk = bl.sparkles[i];
+          var ang = spk.a + bt * spk.spd;
+          spk.m.position.set(Math.cos(ang) * spk.r, spk.y + Math.sin(bt * 3.2 + spk.ph) * 0.055, Math.sin(ang) * spk.r);
+          var ssc = 0.55 + 0.75 * Math.abs(Math.sin(bt * 6.0 + spk.ph));
+          spk.m.scale.setScalar(ssc);
+          spk.m.rotation.y = bt * 3.4 + spk.ph;
+          spk.m.rotation.x = bt * 2.2 + spk.ph;
+        }
       }
     }
     if (U.eyes) {

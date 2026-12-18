@@ -122,7 +122,7 @@
   var LOOK = {
     body: ['瘦', '適中', '胖'],
     hair: ['清爽短髮', '潮流刺蝟頭', '韓系中分', '高馬尾', '柔順長直髮', '氣質丸子頭', '日系鮑伯頭', '浪漫大捲髮', '雙馬尾', '狼尾層次頭', '油頭側分', '法式公主頭'],
-    top: ['T 恤', '帽 T', '襯衫', '連身裙', '實驗袍', '條紋衫', 'Polo 衫', '毛茸茸外套', '風衣外套', 'Vet life 棉連帽外套', '針織毛衣', '西裝外套', '短版針織開襟衫', '露肩澎袖上衣', '牛仔夾克', '復古棒球外套'],
+    top: ['T 恤', '帽 T', '襯衫', '連身裙', '實驗袍', '條紋衫', 'Polo 衫', '毛茸茸外套', '風衣外套', 'Vet life 棉連帽外套', '針織毛衣', '西裝外套', '短版針織開襟衫', '露肩澎袖上衣', '牛仔夾克', '復古棒球外套', '芭蕾舞衣'],
     bottom: ['長褲', '短褲', '裙子', '工作褲', '寬深色牛仔褲', '淡藍牛仔褲', '工裝褲', '百褶短裙', '優雅長裙', '休閒卡其褲', '寬版運動棉褲', '純白內褲'],
     hairCol: ['#2b2220', '#5a3a26', '#a0662e', '#e2b65a', '#c9c9cf', '#c2475b', '#3e5fae', '#181619', '#7a4c32', '#e8c6a8', '#e9a6b8'],
     cloth: ['#ffffff', '#2b2b33', '#e8833a', '#4aa3df', '#4caf7a', '#f07aa0', '#f6c343', '#8d6bd1', '#c0392b', '#7d8da0', '#f5eedc', '#c8a882', '#4f6b4e', '#1e2d4d', '#6b3b2a', '#d4c4e8'],
@@ -190,7 +190,8 @@
     bubblesuit: { name: '夢幻泡泡機裝（背負泡泡機＋飄升彩色泡泡）', price: 26, bonus: 4, allSp: true, anim: true },
     dj: { name: '霓虹 DJ 音浪裝（發光耳機＋跳動彩色音柱）', price: 32, bonus: 5, allSp: true, anim: true },
     dragon: { name: '舞龍舞獅燈籠裝（擺動龍頭帽＋搖曳紅燈籠）', price: 38, bonus: 5, allSp: true, anim: true },
-    briefs: { name: '純白內褲', price: 15, bonus: 2, allSp: true, anim: false }
+    briefs: { name: '純白內褲', price: 15, bonus: 2, allSp: true, anim: false },
+    ballet: { name: '芭蕾舞衣', price: 36, bonus: 5, allSp: true, anim: true }
   };
   var BREEDS = [
     { id: 'akita', name: '大秋田', sp: 'dog', tier: 'hard' },
