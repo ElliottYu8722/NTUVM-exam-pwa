@@ -1113,7 +1113,7 @@
         self.yaw = drag.yaw - (e.clientX - drag.x) * 0.006;
         self.fpPitch = clamp(drag.fpPitch - (e.clientY - drag.y) * 0.0045, -0.85, 0.85);
       } else {
-        self.yaw = drag.yaw - (e.clientX - drag.x) * 0.008; self.pitch = clamp(drag.pitch + (e.clientY - drag.y) * 0.004, 0.2, 1.0);
+        self.yaw = drag.yaw - (e.clientX - drag.x) * 0.008; self.pitch = clamp(drag.pitch + (e.clientY - drag.y) * 0.004, -0.65, 1.0);
       }
     });
     function lu(e) {
@@ -1436,9 +1436,12 @@
     } else {
       var focus = this.seatedBench ? { x: this.seatedBench.seatX, z: this.seatedBench.seatZ } : g.position;
       var a = 1 - Math.exp(-dt * 4.5), dist = this.camDist(g, (this.seatedBench ? 5.6 : 8.5) * this.zoomScale), ph = this.pitch;
-      var tx = focus.x + Math.sin(this.yaw) * Math.cos(ph) * dist, tz = focus.z + Math.cos(this.yaw) * Math.cos(ph) * dist, ty = 0.8 + Math.sin(ph) * dist;
+      var baseFh = 0.8 + (this.fly ? this.fly.alt * 0.5 : 0);
+      var rawTy = baseFh + Math.sin(ph) * dist;
+      var tx = focus.x + Math.sin(this.yaw) * Math.cos(ph) * dist, tz = focus.z + Math.cos(this.yaw) * Math.cos(ph) * dist, ty = Math.max(0.38, rawTy);
+      var lookY = baseFh + Math.max(0, ty - rawTy);
       this.camPos.x += (tx - this.camPos.x) * a; this.camPos.z += (tz - this.camPos.z) * a; this.camPos.y += (ty - this.camPos.y) * a;
-      this.cam.position.copy(this.camPos); this.cam.lookAt(focus.x, 0.8 + (this.fly ? this.fly.alt * 0.5 : 0), focus.z);
+      this.cam.position.copy(this.camPos); this.cam.lookAt(focus.x, lookY, focus.z);
     }
     this.timeEl.textContent = fmt(this.sec) + ' / 10:00 ・ +' + Math.floor(50 * Math.min(this.sec, 600) / 600) + ' 開心';
     this.barEl.style.width = (Math.min(this.sec, 600) / 6) + '%';

@@ -1237,7 +1237,7 @@
         self.fpPitch = clamp(drag.fpPitch - (e.clientY - drag.y) * 0.0045, -0.85, 0.85);
       } else {
         self.yaw = drag.yaw - (e.clientX - drag.x) * 0.008;
-        self.pitch = clamp(drag.pitch + (e.clientY - drag.y) * 0.004, 0.15, 0.95);
+        self.pitch = clamp(drag.pitch + (e.clientY - drag.y) * 0.004, -0.65, 0.95);
       }
     });
     function lu(e) {
@@ -2747,12 +2747,14 @@
         var mp2 = zt ? zt.pet.position : r.position;
         focus = { x: (this.zoom.at.x + mp2.x) / 2, z: (this.zoom.at.z + mp2.z) / 2 };
       }
-      var cx = focus.x + Math.sin(yw) * Math.cos(ph) * dist, cz = focus.z + Math.cos(yw) * Math.cos(ph) * dist, cy = fh + Math.sin(ph) * dist;
+      var rawCy = fh + Math.sin(ph) * dist;
+      var cx = focus.x + Math.sin(yw) * Math.cos(ph) * dist, cz = focus.z + Math.cos(yw) * Math.cos(ph) * dist, cy = Math.max(0.38, rawCy);
+      var lookY = fh + Math.max(0, cy - rawCy);
       var a = 1 - Math.exp(-dt * 5);
       this.camPos.x += (cx - this.camPos.x) * a; this.camPos.y += (cy - this.camPos.y) * a; this.camPos.z += (cz - this.camPos.z) * a;
       this.cam.position.copy(this.camPos);
-      this.lookAt = this.lookAt || new T.Vector3(focus.x, fh, focus.z);
-      this.lookAt.x += (focus.x - this.lookAt.x) * a; this.lookAt.y += (fh - this.lookAt.y) * a; this.lookAt.z += (focus.z - this.lookAt.z) * a;
+      this.lookAt = this.lookAt || new T.Vector3(focus.x, lookY, focus.z);
+      this.lookAt.x += (focus.x - this.lookAt.x) * a; this.lookAt.y += (lookY - this.lookAt.y) * a; this.lookAt.z += (focus.z - this.lookAt.z) * a;
       this.cam.lookAt(this.lookAt);
     }
     var hasLobbyPeers = !!(this.players && Object.keys(this.players).length > 0);

@@ -2470,7 +2470,7 @@
     this.tk.view = k; this.tk.goal = { yaw: v.yaw, pitch: v.pitch, dist: v.dist }; this.syncBtns();
   };
   Room.prototype.view = function () {
-    return this.mode === 'tank' && this.tk ? { o: this.tk, lo: 0.05, hi: 1.45 } : { o: this, lo: 0.25, hi: 1.2 };
+    return this.mode === 'tank' && this.tk ? { o: this.tk, lo: -0.25, hi: 1.45 } : { o: this, lo: -0.55, hi: 1.2 };
   };
   Room.prototype.onOrbit = function () {
     if (this.mode === 'tank' && this.tk) { this.tk.goal = null; if (this.tk.view !== 'free') { this.tk.view = 'free'; this.syncBtns(); } }
@@ -4428,8 +4428,10 @@
         if (gl) { tkv.yaw += SH.angDiff(gl.yaw, tkv.yaw) * kg; tkv.pitch += (gl.pitch - tkv.pitch) * kg; tkv.dist += (gl.dist - tkv.dist) * kg; }
         focus = { x: tkv.t.x, z: tkv.t.z }; fh = tkv.t.cy; yw = tkv.yaw; ph = tkv.pitch; dist = tkv.dist * (this.cam.aspect < 1 ? 1.3 : 1);
       }
-      var cx = focus.x + Math.sin(yw) * Math.cos(ph) * dist, cz = focus.z + Math.cos(yw) * Math.cos(ph) * dist, cy = fh + Math.sin(ph) * dist;
-      var targetLookX = focus.x, targetLookY = fh, targetLookZ = focus.z;
+      var rawCy = fh + Math.sin(ph) * dist;
+      var cx = focus.x + Math.sin(yw) * Math.cos(ph) * dist, cz = focus.z + Math.cos(yw) * Math.cos(ph) * dist, cy = Math.max(0.42, rawCy);
+      var lookLiftY = Math.max(0, cy - rawCy);
+      var targetLookX = focus.x, targetLookY = fh + lookLiftY, targetLookZ = focus.z;
       var inRoomClamp = null;
       // 在陽台第三人稱看海時，限制攝影機停在陽台邊緣而不退回室內傢俱後面造成遮擋
       if (!tkv && this.onBalcony()) {
@@ -4438,7 +4440,7 @@
           var frac = Math.max(0.25, (maxCamZ - focus.z) / (cz - focus.z));
           cx = focus.x + (cx - focus.x) * frac;
           cz = maxCamZ;
-          cy = Math.max(1.65, fh + (cy - fh) * frac);
+          cy = Math.max(ph < 0 ? 0.55 : 1.65, fh + (cy - fh) * frac);
         }
       } else if (!tkv && this.isExpanded()) {
         // 升級大房間室內第三人稱攝影機防穿牆／防穿天花板（貼牆時平滑轉為平視室內並隱藏貼鏡角色，避免放大頭頂）
@@ -4446,6 +4448,7 @@
         var pad = 0.22;
         var minX = -rb.hw + pad, maxX = rb.hw - pad;
         var minZ = -rb.hd + pad, maxZ = rb.hd - pad;
+        var minY = ph < 0 ? 0.42 : 0.95;
         var maxY = 3.35;
         var dx = cx - focus.x, dy = cy - fh, dz = cz - focus.z, ct = 1;
         if (cx > maxX && dx > 1e-4) ct = Math.min(ct, (maxX - focus.x) / dx);
@@ -4456,23 +4459,23 @@
         ct = Math.max(0.0, Math.min(1, ct));
         cx = Math.max(minX, Math.min(maxX, focus.x + dx * ct));
         cz = Math.max(minZ, Math.min(maxZ, focus.z + dz * ct));
-        cy = Math.max(0.95, Math.min(maxY, fh + dy * ct));
+        cy = Math.max(minY, Math.min(maxY, fh + dy * ct));
         var hDist = Math.hypot(cx - focus.x, cz - focus.z);
         if (hDist < 1.25) {
           var closeK = 1 - Math.max(0, hDist) / 1.25;
           cy = cy + (1.48 - cy) * closeK;
           var fwdX = -Math.sin(yw), fwdZ = -Math.cos(yw);
           targetLookX = focus.x + fwdX * 3.2 * closeK;
-          targetLookY = fh + (1.32 - fh) * closeK;
+          targetLookY = fh + (1.32 - fh) * closeK + lookLiftY;
           targetLookZ = focus.z + fwdZ * 3.2 * closeK;
         }
-        inRoomClamp = { minX: minX, maxX: maxX, minZ: minZ, maxZ: maxZ, maxY: maxY };
+        inRoomClamp = { minX: minX, maxX: maxX, minZ: minZ, maxZ: maxZ, minY: minY, maxY: maxY };
       }
       var a = 1 - Math.exp(-dt * 8);
       this.camPos.x += (cx - this.camPos.x) * a; this.camPos.y += (cy - this.camPos.y) * a; this.camPos.z += (cz - this.camPos.z) * a;
       if (inRoomClamp) {
         this.camPos.x = Math.max(inRoomClamp.minX, Math.min(inRoomClamp.maxX, this.camPos.x));
-        this.camPos.y = Math.max(0.95, Math.min(inRoomClamp.maxY, this.camPos.y));
+        this.camPos.y = Math.max(inRoomClamp.minY, Math.min(inRoomClamp.maxY, this.camPos.y));
         this.camPos.z = Math.max(inRoomClamp.minZ, Math.min(inRoomClamp.maxZ, this.camPos.z));
         if (Math.hypot(this.camPos.x - focus.x, this.camPos.z - focus.z) < 1.05) r.visible = false;
       }

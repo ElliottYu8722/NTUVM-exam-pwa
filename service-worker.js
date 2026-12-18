@@ -1,7 +1,10 @@
 // 更新檔案時改版本字串，強制更新快取
-const CACHE_CORE = 'ntuvm-core-v181';
+const CACHE_CORE = 'ntuvm-core-v182';
 // 離線資料庫快取（跨版本保留，不隨 CACHE_CORE 升級清空）
 const CACHE_OFFLINE = 'ntuvm-offline-data-v1';
+// 3D 模型按需動態快取（Runtime Cache，Cache-First + 上限控制，不放進 CACHE_CORE 避免拖慢首次載入）
+const CACHE_MODELS = 'ntuvm-models-v1';
+const MODELS_CACHE_MAX = 16;
 
 // app.js 不放這裡，另外走 network-first
 const CORE = [
@@ -24,7 +27,7 @@ self.addEventListener('install', (event) => {
 
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
-    const keep = new Set([CACHE_CORE, CACHE_OFFLINE]);
+    const keep = new Set([CACHE_CORE, CACHE_OFFLINE, CACHE_MODELS]);
     const keys = await caches.keys();
     await Promise.all(
       keys.map(k => keep.has(k) ? null : caches.delete(k))
@@ -97,6 +100,37 @@ function stripSearch(urlStr) {
   return u.href;
 }
 
+// models/*.glb 路徑（按需動態快取，不納入首次 precache）
+function isModelPath(pathname) {
+  return /\/models\/[^/]+\.(glb|gltf|bin|wasm)$/i.test(pathname);
+}
+
+// models/*.glb：Cache-First + 上限控制（超過 MODELS_CACHE_MAX 自動淘汰最舊條目）
+async function cacheFirstModels(req) {
+  const cleanUrl = stripSearch(req.url);
+  const cache = await caches.open(CACHE_MODELS);
+  const hit = (await cache.match(cleanUrl)) || (await cache.match(req, { ignoreSearch: true }));
+  if (hit) return hit;
+  try {
+    const netRes = await fetch(req);
+    if (req.method === 'GET' && netRes && netRes.ok) {
+      await cache.put(cleanUrl, netRes.clone()).catch(() => {});
+      try {
+        const keys = await cache.keys();
+        if (keys.length > MODELS_CACHE_MAX) {
+          const excess = keys.length - MODELS_CACHE_MAX;
+          for (let i = 0; i < excess; i++) {
+            await cache.delete(keys[i]);
+          }
+        }
+      } catch {}
+    }
+    return netRes;
+  } catch (err) {
+    return serviceUnavailableResponse();
+  }
+}
+
 // data 路徑（題目、答案、圖片、觀念、offline-manifest）
 function isDataPath(pathname){
   return /\/data(\/|$)/.test(pathname) || /\/(題目|答案|圖片|觀念)\//.test(pathname);
@@ -142,6 +176,12 @@ self.addEventListener('fetch', (event) => {
 
   // 只處理同網域
   if (url.origin !== self.location.origin) return;
+
+  // models/*.glb：按需 Cache-First 動態快取（上限控制，不塞爆 CACHE_CORE）
+  if (isModelPath(url.pathname)) {
+    event.respondWith(cacheFirstModels(req));
+    return;
+  }
 
   // data/（題目、答案、圖片、觀念）：network-first，離線時讀 CACHE_OFFLINE
   if (isDataPath(url.pathname)) {

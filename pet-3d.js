@@ -303,13 +303,18 @@
     if (!bundle) return mat(kind, baseCol, extra);
     var ex = {};
     if (extra) for (var k in extra) ex[k] = extra[k];
-    if (bundle.map) ex.map = bundle.map;
-    if (bundle.bumpMap) {
-      ex.bumpMap = bundle.bumpMap;
-      if (ex.bumpScale === undefined && bundle.bumpScale !== undefined) ex.bumpScale = bundle.bumpScale;
+    var isRawTex = !!(bundle.isTexture || (T && T.CanvasTexture && bundle instanceof T.CanvasTexture) || (bundle.image && bundle.needsUpdate !== undefined && !bundle.map && !bundle.bumpMap && !bundle.roughnessMap));
+    if (isRawTex) {
+      ex.map = bundle;
+    } else {
+      if (bundle.map) ex.map = bundle.map;
+      if (bundle.bumpMap) {
+        ex.bumpMap = bundle.bumpMap;
+        if (ex.bumpScale === undefined && bundle.bumpScale !== undefined) ex.bumpScale = bundle.bumpScale;
+      }
+      if (bundle.roughnessMap) ex.roughnessMap = bundle.roughnessMap;
     }
-    if (bundle.roughnessMap) ex.roughnessMap = bundle.roughnessMap;
-    var tint = (bundle.map && !(extra && extra.keepTint)) ? '#ffffff' : baseCol;
+    var tint = (ex.map && !(extra && extra.keepTint)) ? '#ffffff' : baseCol;
     return mat(kind, tint, ex);
   }
   function drawFurStrokes(ctx, w, h, rgb, rng, count, lenMin, lenMax, alpha) {
@@ -5073,16 +5078,26 @@
     }
   }
   function buildPet(p, ageF) {
-    var pr = PARAMS[p.breedId] || PARAMS.mixdog, eg0;
+    var pr = PARAMS[p.breedId] || PARAMS.mixdog, pet;
     var EXB = { bird: buildBird, turtle: buildTurtle, gecko: buildGecko, iguana: buildIguana, frog: buildFrog, fish: buildFish, hedgehog: buildHedgehog, ferret: buildFerret, rodent: buildRodent };
     var EXK = { bird: 'fur', turtle: 'keratin', gecko: 'skin', iguana: 'skin', frog: 'wet', fish: 'wet', hedgehog: 'fur', ferret: 'fur', rodent: 'fur' };
     if (EXB[pr.sp]) {
-      eg0 = withMatKind(EXK[pr.sp] || 'fur', function () { return EXB[pr.sp](p, pr); });
+      pet = withMatKind(EXK[pr.sp] || 'fur', function () { return EXB[pr.sp](p, pr); });
       var eWear = p.wear && p.items && p.items.clothes && p.items.clothes[p.wear] ? p.wear : '';
-      if (eWear) applyOutfit(eg0.userData, pr.sp, eWear);
-      var s0 = pr.s * ageF; eg0.scale.setScalar(s0); eg0.userData.scale = s0; return eg0;
+      if (eWear) applyOutfit(pet.userData, pr.sp, eWear);
+      var s0 = pr.s * ageF; pet.scale.setScalar(s0); pet.userData.scale = s0;
+    } else {
+      pet = withMatKind('fur', function () { return buildMammalPet(p, pr, ageF); });
     }
-    return withMatKind('fur', function () { return buildMammalPet(p, pr, ageF); });
+    var bid = p && p.breedId ? p.breedId : '';
+    if (pet && pet.userData) {
+      pet.userData.breedId = bid;
+      pet.userData.glbState = 'procedural';
+    }
+    if (bid && GLB_REGISTRY[bid] && GLB_REGISTRY[bid].enabled && !(p && p.noGlb)) {
+      upgradePetWithGlb(pet, bid).catch(function () {});
+    }
+    return pet;
   }
   function buildMammalPet(p, pr, ageF) {
     var bc = p.bcs || 5, mus = p.muscle || 0;
@@ -8552,14 +8567,380 @@
     root.Pet3D.stage = function () { return stage; };
     return true;
   }
+  // ===== Phase 6: 核心角色混合導入輕量 .glb 架構（可選載入 + 無縫降級） =====
+  var GLB_REGISTRY = {
+    ash:     { url: './models/ash.glb',     enabled: false, targetHeight: null, yawOffset: 0, draco: false, label: '美國短毛貓' },
+    shiba:   { url: './models/shiba.glb',   enabled: false, targetHeight: null, yawOffset: 0, draco: false, label: '柴犬' },
+    corgi:   { url: './models/corgi.glb',   enabled: false, targetHeight: null, yawOffset: 0, draco: false, label: '柯基犬' },
+    golden:  { url: './models/golden.glb',  enabled: false, targetHeight: null, yawOffset: 0, draco: false, label: '黃金獵犬' },
+    orange:  { url: './models/orange.glb',  enabled: false, targetHeight: null, yawOffset: 0, draco: false, label: '橘貓' },
+    calico:  { url: './models/calico.glb',  enabled: false, targetHeight: null, yawOffset: 0, draco: false, label: '三花貓' },
+    bsh:     { url: './models/bsh.glb',     enabled: false, targetHeight: null, yawOffset: 0, draco: false, label: '英國短毛貓' },
+    ragdoll: { url: './models/ragdoll.glb', enabled: false, targetHeight: null, yawOffset: 0, draco: false, label: '布偶貓' }
+  };
+  var GLTF_LOADER_URLS = ['./gltf-loader.module.js'];
+  var DRACO_LOADER_URLS = ['./draco-loader.module.js'];
+  var GLB_CACHE_MAX = 16;
+  var glbCache = Object.create(null);
+  var glbCacheOrder = [];
+  var glbInflight = Object.create(null);
+  var customGlbLoader = null;
+  var gltfLoaderInstance = null;
+  var gltfLoaderPromise = null;
+  var dracoDecoderPath = null;
+  var dracoAttached = false;
+
+  function registerGlbBreed(breedId, spec) {
+    if (!breedId || !spec) return null;
+    var prev = GLB_REGISTRY[breedId] || {};
+    var next = {
+      url: spec.url !== undefined ? spec.url : (prev.url || ('./models/' + breedId + '.glb')),
+      enabled: spec.enabled !== undefined ? !!spec.enabled : !!prev.enabled,
+      targetHeight: spec.targetHeight !== undefined ? spec.targetHeight : (prev.targetHeight !== undefined ? prev.targetHeight : null),
+      yawOffset: spec.yawOffset !== undefined ? spec.yawOffset : (prev.yawOffset || 0),
+      draco: spec.draco !== undefined ? !!spec.draco : !!prev.draco,
+      label: spec.label !== undefined ? spec.label : (prev.label || breedId)
+    };
+    GLB_REGISTRY[breedId] = next;
+    return next;
+  }
+  function setGlbLoader(loader) {
+    customGlbLoader = loader || null;
+    if (!loader) { gltfLoaderInstance = null; gltfLoaderPromise = null; dracoAttached = false; }
+  }
+  function setDracoDecoderPath(path) {
+    dracoDecoderPath = path || null;
+    dracoAttached = false;
+  }
+  function clearGlbCache() {
+    glbCache = Object.create(null);
+    glbCacheOrder = [];
+    glbInflight = Object.create(null);
+  }
+  function getGlbCacheSize() {
+    return glbCacheOrder.length;
+  }
+  function importFirstModule(urls) {
+    function step(i) {
+      if (i >= urls.length) return Promise.resolve(null);
+      try {
+        return import(urls[i]).catch(function () { return step(i + 1); });
+      } catch (e) {
+        return Promise.resolve(null);
+      }
+    }
+    return step(0);
+  }
+  function attachOptionalDraco(loader, path) {
+    if (!loader || !path || dracoAttached || typeof loader.setDRACOLoader !== 'function') {
+      return Promise.resolve(loader);
+    }
+    return importFirstModule(DRACO_LOADER_URLS).then(function (mod) {
+      var Ctor = mod && (mod.DRACOLoader || mod.default);
+      if (typeof Ctor === 'function') {
+        try {
+          var draco = new Ctor();
+          if (typeof draco.setDecoderPath === 'function') draco.setDecoderPath(path);
+          loader.setDRACOLoader(draco);
+          dracoAttached = true;
+        } catch (e) {}
+      }
+      return loader;
+    }, function () { return loader; });
+  }
+  function ensureGlbLoader(opts) {
+    var dPath = (opts && opts.dracoDecoderPath) || dracoDecoderPath;
+    if (customGlbLoader) {
+      var inst = typeof customGlbLoader === 'function' ? new customGlbLoader() : customGlbLoader;
+      return dPath ? attachOptionalDraco(inst, dPath) : Promise.resolve(inst);
+    }
+    if (gltfLoaderInstance) {
+      return dPath ? attachOptionalDraco(gltfLoaderInstance, dPath) : Promise.resolve(gltfLoaderInstance);
+    }
+    if (gltfLoaderPromise) return gltfLoaderPromise;
+    if (typeof navigator !== 'undefined' && navigator.onLine === false && typeof window === 'undefined') {
+      return Promise.resolve(null);
+    }
+    gltfLoaderPromise = importFirstModule(GLTF_LOADER_URLS).then(function (mod) {
+      var Ctor = mod && (mod.GLTFLoader || mod.default);
+      if (typeof Ctor !== 'function') { gltfLoaderPromise = null; return null; }
+      gltfLoaderInstance = new Ctor();
+      return dPath ? attachOptionalDraco(gltfLoaderInstance, dPath) : gltfLoaderInstance;
+    }, function () {
+      gltfLoaderPromise = null;
+      return null;
+    });
+    return gltfLoaderPromise;
+  }
+  function cloneGlbScene(scene) {
+    if (!scene) return null;
+    if (typeof scene.clone === 'function') return scene.clone(true);
+    return scene;
+  }
+  function loadGlbModel(breedOrUrl, opts) {
+    opts = opts || {};
+    if (!breedOrUrl) return Promise.resolve(null);
+    var entry = GLB_REGISTRY[breedOrUrl] || null;
+    var url = '';
+    if (entry) {
+      if (!entry.enabled && !opts.force) return Promise.resolve(null);
+      url = entry.url;
+    } else if (typeof breedOrUrl === 'string' && (breedOrUrl.indexOf('/') >= 0 || /\.(glb|gltf)(\?.*)?$/i.test(breedOrUrl))) {
+      url = breedOrUrl;
+    } else {
+      return Promise.resolve(null);
+    }
+    if (!url) return Promise.resolve(null);
+    if (glbCache[url]) {
+      var hit = glbCache[url];
+      return Promise.resolve({
+        scene: cloneGlbScene(hit.scene),
+        animations: hit.animations || [],
+        url: url,
+        entry: entry,
+        fromCache: true
+      });
+    }
+    if (glbInflight[url]) {
+      return glbInflight[url].then(function (asset) {
+        if (!asset) return null;
+        return { scene: cloneGlbScene(asset.scene), animations: asset.animations || [], url: url, entry: entry, fromCache: true };
+      });
+    }
+    var loaderOpts = { dracoDecoderPath: opts.dracoDecoderPath || (entry && entry.draco ? dracoDecoderPath : null) };
+    var p = ensureGlbLoader(loaderOpts).then(function (loader) {
+      if (!loader) return null;
+      var rawP;
+      if (typeof loader.loadAsync === 'function') {
+        rawP = loader.loadAsync(url);
+      } else if (typeof loader.load === 'function') {
+        rawP = new Promise(function (resolve, reject) {
+          try {
+            loader.load(url, resolve, undefined, reject);
+          } catch (e) {
+            reject(e);
+          }
+        });
+      } else {
+        return null;
+      }
+      return Promise.resolve(rawP).then(function (gltf) {
+        if (!gltf || !gltf.scene) return null;
+        var asset = { scene: gltf.scene, animations: gltf.animations || [] };
+        if (!glbCache[url]) {
+          glbCacheOrder.push(url);
+          while (glbCacheOrder.length > GLB_CACHE_MAX) {
+            var evict = glbCacheOrder.shift();
+            delete glbCache[evict];
+          }
+        }
+        glbCache[url] = asset;
+        return asset;
+      });
+    }).catch(function () {
+      return null;
+    });
+    glbInflight[url] = p;
+    return p.then(function (asset) {
+      delete glbInflight[url];
+      if (!asset) return null;
+      return { scene: cloneGlbScene(asset.scene), animations: asset.animations || [], url: url, entry: entry, fromCache: false };
+    });
+  }
+  function measureObjectBox(obj) {
+    if (!obj) return { minY: 0, maxY: 1, height: 1, cx: 0, cz: 0 };
+    if (obj.updateMatrixWorld) obj.updateMatrixWorld(true);
+    if (T && typeof T.Box3 === 'function' && typeof T.Vector3 === 'function') {
+      try {
+        var bx = new T.Box3().setFromObject(obj);
+        if (bx && bx.min && bx.max && isFinite(bx.min.y) && isFinite(bx.max.y) && bx.max.y > bx.min.y) {
+          var sz = new T.Vector3();
+          var ct = new T.Vector3();
+          bx.getSize(sz);
+          bx.getCenter(ct);
+          return { minY: bx.min.y, maxY: bx.max.y, height: sz.y, cx: ct.x, cz: ct.z, box: bx };
+        }
+      } catch (e) {}
+    }
+    var minY = Infinity, maxY = -Infinity, minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+    var found = false;
+    function walkB(n, ox, oy, oz, sx, sy, sz) {
+      if (!n) return;
+      var px = ox + (n.position ? n.position.x : 0) * sx;
+      var py = oy + (n.position ? n.position.y : 0) * sy;
+      var pz = oz + (n.position ? n.position.z : 0) * sz;
+      var nsx = sx * (n.scale ? n.scale.x : 1);
+      var nsy = sy * (n.scale ? n.scale.y : 1);
+      var nsz = sz * (n.scale ? n.scale.z : 1);
+      if (n.isMesh || n.kind === 'Mesh' || n.geometry) {
+        var g = n.geometry;
+        var hx = 0.25 * Math.abs(nsx), hy = 0.25 * Math.abs(nsy), hz = 0.25 * Math.abs(nsz);
+        if (g && g.boundingBox && g.boundingBox.min && g.boundingBox.max) {
+          var y0 = py + g.boundingBox.min.y * nsy, y1 = py + g.boundingBox.max.y * nsy;
+          var x0 = px + g.boundingBox.min.x * nsx, x1 = px + g.boundingBox.max.x * nsx;
+          var z0 = pz + g.boundingBox.min.z * nsz, z1 = pz + g.boundingBox.max.z * nsz;
+          minY = Math.min(minY, y0, y1); maxY = Math.max(maxY, y0, y1);
+          minX = Math.min(minX, x0, x1); maxX = Math.max(maxX, x0, x1);
+          minZ = Math.min(minZ, z0, z1); maxZ = Math.max(maxZ, z0, z1);
+        } else {
+          minY = Math.min(minY, py - hy); maxY = Math.max(maxY, py + hy);
+          minX = Math.min(minX, px - hx); maxX = Math.max(maxX, px + hx);
+          minZ = Math.min(minZ, pz - hz); maxZ = Math.max(maxZ, pz + hz);
+        }
+        found = true;
+      }
+      var ch = n.children;
+      if (ch) for (var i = 0; i < ch.length; i++) walkB(ch[i], px, py, pz, nsx, nsy, nsz);
+    }
+    walkB(obj, 0, 0, 0, 1, 1, 1);
+    if (!found || !isFinite(minY) || maxY <= minY) return { minY: 0, maxY: 1, height: 1, cx: 0, cz: 0 };
+    return { minY: minY, maxY: maxY, height: maxY - minY, cx: (minX + maxX) * 0.5, cz: (minZ + maxZ) * 0.5 };
+  }
+  function normalizeGlbPet(glbScene, targetHeight, entry) {
+    if (!glbScene) return null;
+    entry = entry || {};
+    if (entry.yawOffset && glbScene.rotation) glbScene.rotation.y = (glbScene.rotation.y || 0) + entry.yawOffset;
+    var b0 = measureObjectBox(glbScene);
+    var wantH = (entry.targetHeight && entry.targetHeight > 0) ? entry.targetHeight : ((targetHeight && targetHeight > 0) ? targetHeight : 1.0);
+    var normScale = (b0.height > 1e-4) ? (wantH / b0.height) : 1.0;
+    if (glbScene.scale) {
+      if (typeof glbScene.scale.multiplyScalar === 'function') glbScene.scale.multiplyScalar(normScale);
+      else if (typeof glbScene.scale.setScalar === 'function') glbScene.scale.setScalar((glbScene.scale.x || 1) * normScale);
+      else { glbScene.scale.x = (glbScene.scale.x || 1) * normScale; glbScene.scale.y = (glbScene.scale.y || 1) * normScale; glbScene.scale.z = (glbScene.scale.z || 1) * normScale; }
+    }
+    var b1 = measureObjectBox(glbScene);
+    if (glbScene.position) {
+      glbScene.position.x = (glbScene.position.x || 0) - b1.cx;
+      glbScene.position.y = (glbScene.position.y || 0) - b1.minY;
+      glbScene.position.z = (glbScene.position.z || 0) - b1.cz;
+    }
+    var b2 = measureObjectBox(glbScene);
+    // 套用 Phase 1–2 陰影與收斂環境光基準（envMapIntensity <= 0.72，避免泛白）
+    enableShadows(glbScene, { cast: true, receive: true });
+    walkNodes(glbScene, function (n) {
+      if (!n || !(n.isMesh || n.kind === 'Mesh')) return;
+      var mats = Array.isArray(n.material) ? n.material : (n.material ? [n.material] : []);
+      for (var mi = 0; mi < mats.length; mi++) {
+        var m = mats[mi];
+        if (!m) continue;
+        if (typeof m.envMapIntensity === 'number') {
+          if (m.envMapIntensity > 0.72) m.envMapIntensity = 0.72;
+        } else {
+          m.envMapIntensity = 0.52;
+        }
+        if (m.sheen !== undefined && m.sheen > 0.28) m.sheen = 0.28;
+        m.needsUpdate = true;
+      }
+    });
+    return { root: glbScene, scale: normScale, minY: b2.minY, height: b2.height, box: b2 };
+  }
+  function mapGlbSockets(glbRoot, U) {
+    if (!glbRoot) return null;
+    var found = { head: null, upper: null, tail: null, legs: [null, null, null, null], ears: [null, null], eyes: [null, null] };
+    walkNodes(glbRoot, function (n) {
+      if (!n || !n.name) return;
+      var nm = String(n.name).trim();
+      var lo = nm.toLowerCase();
+      if (!found.head && (/^(head|socket_head|bone_head|mixamorighead)$/.test(lo) || (lo.indexOf('head') >= 0 && lo.indexOf('ear') < 0 && lo.indexOf('hair') < 0))) found.head = n;
+      else if (!found.upper && /^(upper|torso|spine|spine1|spine2|chest|body|socket_upper)$/.test(lo)) found.upper = n;
+      else if (!found.tail && (/^(tail|tail_01|tail01|tail_base|socket_tail)$/.test(lo) || (lo.indexOf('tail') >= 0 && lo.indexOf('tip') < 0))) found.tail = n;
+      else if (/leg_fl|front_left|legfl|fl_leg/.test(lo) && !found.legs[0]) found.legs[0] = n;
+      else if (/leg_fr|front_right|legfr|fr_leg/.test(lo) && !found.legs[1]) found.legs[1] = n;
+      else if (/leg_bl|back_left|hind_left|legbl|bl_leg/.test(lo) && !found.legs[2]) found.legs[2] = n;
+      else if (/leg_br|back_right|hind_right|legbr|br_leg/.test(lo) && !found.legs[3]) found.legs[3] = n;
+      else if (/ear_l|left_ear|earl/.test(lo) && !found.ears[0]) found.ears[0] = n;
+      else if (/ear_r|right_ear|earr/.test(lo) && !found.ears[1]) found.ears[1] = n;
+      else if (/eye_l|left_eye|eyel/.test(lo) && !found.eyes[0]) found.eyes[0] = n;
+      else if (/eye_r|right_eye|eyer/.test(lo) && !found.eyes[1]) found.eyes[1] = n;
+    });
+    var b = measureObjectBox(glbRoot);
+    var h = b.height > 1e-4 ? b.height : 1.0;
+    if (!found.upper) {
+      var uGrp = new T.Group(); uGrp.name = 'Socket_Upper'; uGrp.position.set(0, h * 0.52, 0); glbRoot.add(uGrp); found.upper = uGrp;
+    }
+    if (!found.head) {
+      var hGrp = new T.Group(); hGrp.name = 'Socket_Head'; hGrp.position.set(0, h * 0.78, h * 0.28); glbRoot.add(hGrp); found.head = hGrp;
+    }
+    if (!found.tail) {
+      var tGrp = new T.Group(); tGrp.name = 'Socket_Tail'; tGrp.position.set(0, h * 0.48, -h * 0.34); glbRoot.add(tGrp); found.tail = tGrp;
+    }
+    var legsOut = found.legs.filter(Boolean);
+    var earsOut = found.ears.filter(Boolean);
+    var eyesOut = found.eyes.filter(Boolean);
+    var sockets = { head: found.head, upper: found.upper, tail: found.tail, legs: legsOut, ears: earsOut, eyes: eyesOut };
+    if (U) {
+      if (!U.proceduralSockets) {
+        U.proceduralSockets = { head: U.head, upper: U.upper, tail: U.tail, legs: U.legs, ears: U.ears, eyes: U.eyes };
+      }
+      U.glbSockets = sockets;
+      U.upper = sockets.upper;
+      U.head = sockets.head;
+      U.tail = sockets.tail;
+      if (sockets.legs.length) U.legs = sockets.legs;
+      if (sockets.ears.length) U.ears = sockets.ears;
+      if (sockets.eyes.length) U.eyes = sockets.eyes;
+      if (U.upper && U.upper.position) U.upperBase = U.upper.position.y;
+      if (U.head && U.head.position) U.headBase = U.head.position.y;
+    }
+    return sockets;
+  }
+  function upgradePetWithGlb(petGroup, breedId, opts) {
+    if (!petGroup || !breedId) return Promise.resolve(false);
+    var U = petGroup.userData || (petGroup.userData = {});
+    var entry = GLB_REGISTRY[breedId] || null;
+    if (!entry || (!entry.enabled && !(opts && opts.force))) {
+      U.glbState = 'procedural';
+      return Promise.resolve(false);
+    }
+    U.glbState = 'loading';
+    var procParts = [];
+    if (petGroup.children) {
+      for (var i = 0; i < petGroup.children.length; i++) {
+        var ch = petGroup.children[i];
+        if (!ch || (ch.userData && ch.userData._glbWrapper)) continue;
+        procParts.push(ch);
+      }
+    }
+    var origScale = (petGroup.scale && petGroup.scale.y) ? petGroup.scale.y : 1;
+    var procBox = measureObjectBox(petGroup);
+    var localTargetH = (entry.targetHeight && entry.targetHeight > 0)
+      ? entry.targetHeight
+      : (origScale > 1e-4 ? (procBox.height / origScale) : procBox.height);
+    return loadGlbModel(breedId, opts).then(function (asset) {
+      if (!asset || !asset.scene) {
+        U.glbState = 'fallback';
+        for (var pi = 0; pi < procParts.length; pi++) procParts[pi].visible = true;
+        return false;
+      }
+      var glbWrap = new T.Group();
+      glbWrap.name = 'GLB_' + breedId;
+      glbWrap.userData = { _glbWrapper: true, breedId: breedId, url: asset.url };
+      glbWrap.add(asset.scene);
+      var norm = normalizeGlbPet(asset.scene, localTargetH, entry);
+      for (var hi = 0; hi < procParts.length; hi++) procParts[hi].visible = false;
+      petGroup.add(glbWrap);
+      var sockets = mapGlbSockets(asset.scene, U);
+      U.glbRoot = glbWrap;
+      U.glbNorm = norm;
+      U.glbState = 'loaded';
+      U.glbAnimations = asset.animations || [];
+      if (U.glbSockets && sockets) U.glbSockets = sockets;
+      return true;
+    }, function () {
+      U.glbState = 'fallback';
+      for (var fi = 0; fi < procParts.length; fi++) procParts[fi].visible = true;
+      return false;
+    });
+  }
+
   function boot() {
     var tries = 0, iv = setInterval(function () {
       tries++; if (autoAttach() || tries > 40) clearInterval(iv);
     }, 250);
   }
 
-  root.Pet3D = { mount: mount, autoMood: autoMood, loadThree: loadThree, PARAMS: PARAMS, createWildBirds: createWildBirds, createWildSquirrels: createWildSquirrels, getQuality: getQuality, setQuality: setQuality, getOutlines: getOutlines, setOutlines: setOutlines, mat: mat, clearMatCache: clearMatCache, getMatCacheSize: getMatCacheSize, MAT_PRESETS: MAT_PRESETS, furTex: furTex, scaleTex: scaleTex, shellTex: shellTex, featherTex: featherTex, woodTex: woodTex, woodBumpTex: woodBumpTex, fabricTex: fabricTex, texMat: texMat, irisTex: irisTex, clearTexCache: clearTexCache, getTexCacheSize: getTexCacheSize, sculptedTorsoGeo: sculptedTorsoGeo, taperedLimbGeo: taperedLimbGeo, sculptedPaw: sculptedPaw, curvedTail: curvedTail, buildLayeredEye: buildLayeredEye, sculptedEarPinna: sculptedEarPinna, sculptedMuzzle: sculptedMuzzle, teardropTuftGeo: teardropTuftGeo, addLongHairTufts: addLongHairTufts, sculptedBirdWing: sculptedBirdWing, sculptedTailFan: sculptedTailFan, sculptedBeak: sculptedBeak, sculptedCarapaceGeo: sculptedCarapaceGeo, clearSculptGeoCache: clearSculptGeoCache, getSculptGeoCacheSize: getSculptGeoCacheSize, wrapAngle: wrapAngle, smoothDamp: smoothDamp, springStep: springStep, breathProfile: breathProfile, stepBlink: stepBlink, quadLegTarget: quadLegTarget, stepTailSegments: stepTailSegments, _setThree: function (m) { T = m; },
-    _i: function () { return { T: T, container: container, buildPet: buildPet, toon: toon, mat: mat, clearMatCache: clearMatCache, getMatCacheSize: getMatCacheSize, MAT_PRESETS: MAT_PRESETS, furTex: furTex, scaleTex: scaleTex, shellTex: shellTex, featherTex: featherTex, woodTex: woodTex, woodBumpTex: woodBumpTex, fabricTex: fabricTex, texMat: texMat, irisTex: irisTex, clearTexCache: clearTexCache, getTexCacheSize: getTexCacheSize, sculptedTorsoGeo: sculptedTorsoGeo, taperedLimbGeo: taperedLimbGeo, sculptedPaw: sculptedPaw, curvedTail: curvedTail, buildLayeredEye: buildLayeredEye, sculptedEarPinna: sculptedEarPinna, sculptedMuzzle: sculptedMuzzle, teardropTuftGeo: teardropTuftGeo, addLongHairTufts: addLongHairTufts, sculptedBirdWing: sculptedBirdWing, sculptedTailFan: sculptedTailFan, sculptedBeak: sculptedBeak, sculptedCarapaceGeo: sculptedCarapaceGeo, clearSculptGeoCache: clearSculptGeoCache, getSculptGeoCacheSize: getSculptGeoCacheSize, wrapAngle: wrapAngle, smoothDamp: smoothDamp, springStep: springStep, breathProfile: breathProfile, stepBlink: stepBlink, quadLegTarget: quadLegTarget, stepTailSegments: stepTailSegments, outline: outline, getOutlines: getOutlines, setOutlines: setOutlines, withMatKind: withMatKind, mesh: mesh, sph: sph, snackMesh: snackMesh, heartGeo: heartGeo, feedProp: feedProp, createWildBirds: createWildBirds, createWildSquirrels: createWildSquirrels, getQuality: getQuality, setQuality: setQuality, setupRenderer: setupRenderer, createProceduralEnv: createProceduralEnv, applyEnvMap: applyEnvMap, disposeEnv: disposeEnv, setupLights: setupLights, enableShadows: enableShadows, initSceneRendering: initSceneRendering }; } };
+  root.Pet3D = { mount: mount, autoMood: autoMood, loadThree: loadThree, PARAMS: PARAMS, createWildBirds: createWildBirds, createWildSquirrels: createWildSquirrels, getQuality: getQuality, setQuality: setQuality, getOutlines: getOutlines, setOutlines: setOutlines, mat: mat, clearMatCache: clearMatCache, getMatCacheSize: getMatCacheSize, MAT_PRESETS: MAT_PRESETS, furTex: furTex, scaleTex: scaleTex, shellTex: shellTex, featherTex: featherTex, woodTex: woodTex, woodBumpTex: woodBumpTex, fabricTex: fabricTex, texMat: texMat, irisTex: irisTex, clearTexCache: clearTexCache, getTexCacheSize: getTexCacheSize, sculptedTorsoGeo: sculptedTorsoGeo, taperedLimbGeo: taperedLimbGeo, sculptedPaw: sculptedPaw, curvedTail: curvedTail, buildLayeredEye: buildLayeredEye, sculptedEarPinna: sculptedEarPinna, sculptedMuzzle: sculptedMuzzle, teardropTuftGeo: teardropTuftGeo, addLongHairTufts: addLongHairTufts, sculptedBirdWing: sculptedBirdWing, sculptedTailFan: sculptedTailFan, sculptedBeak: sculptedBeak, sculptedCarapaceGeo: sculptedCarapaceGeo, clearSculptGeoCache: clearSculptGeoCache, getSculptGeoCacheSize: getSculptGeoCacheSize, wrapAngle: wrapAngle, smoothDamp: smoothDamp, springStep: springStep, breathProfile: breathProfile, stepBlink: stepBlink, quadLegTarget: quadLegTarget, stepTailSegments: stepTailSegments, GLB_REGISTRY: GLB_REGISTRY, registerGlbBreed: registerGlbBreed, setGlbLoader: setGlbLoader, setDracoDecoderPath: setDracoDecoderPath, loadGlbModel: loadGlbModel, clearGlbCache: clearGlbCache, getGlbCacheSize: getGlbCacheSize, normalizeGlbPet: normalizeGlbPet, mapGlbSockets: mapGlbSockets, upgradePetWithGlb: upgradePetWithGlb, _setThree: function (m) { T = m; },
+    _i: function () { return { T: T, container: container, buildPet: buildPet, toon: toon, mat: mat, clearMatCache: clearMatCache, getMatCacheSize: getMatCacheSize, MAT_PRESETS: MAT_PRESETS, furTex: furTex, scaleTex: scaleTex, shellTex: shellTex, featherTex: featherTex, woodTex: woodTex, woodBumpTex: woodBumpTex, fabricTex: fabricTex, texMat: texMat, irisTex: irisTex, clearTexCache: clearTexCache, getTexCacheSize: getTexCacheSize, sculptedTorsoGeo: sculptedTorsoGeo, taperedLimbGeo: taperedLimbGeo, sculptedPaw: sculptedPaw, curvedTail: curvedTail, buildLayeredEye: buildLayeredEye, sculptedEarPinna: sculptedEarPinna, sculptedMuzzle: sculptedMuzzle, teardropTuftGeo: teardropTuftGeo, addLongHairTufts: addLongHairTufts, sculptedBirdWing: sculptedBirdWing, sculptedTailFan: sculptedTailFan, sculptedBeak: sculptedBeak, sculptedCarapaceGeo: sculptedCarapaceGeo, clearSculptGeoCache: clearSculptGeoCache, getSculptGeoCacheSize: getSculptGeoCacheSize, wrapAngle: wrapAngle, smoothDamp: smoothDamp, springStep: springStep, breathProfile: breathProfile, stepBlink: stepBlink, quadLegTarget: quadLegTarget, stepTailSegments: stepTailSegments, GLB_REGISTRY: GLB_REGISTRY, registerGlbBreed: registerGlbBreed, setGlbLoader: setGlbLoader, setDracoDecoderPath: setDracoDecoderPath, loadGlbModel: loadGlbModel, clearGlbCache: clearGlbCache, getGlbCacheSize: getGlbCacheSize, normalizeGlbPet: normalizeGlbPet, mapGlbSockets: mapGlbSockets, upgradePetWithGlb: upgradePetWithGlb, outline: outline, getOutlines: getOutlines, setOutlines: setOutlines, withMatKind: withMatKind, mesh: mesh, sph: sph, snackMesh: snackMesh, heartGeo: heartGeo, feedProp: feedProp, createWildBirds: createWildBirds, createWildSquirrels: createWildSquirrels, getQuality: getQuality, setQuality: setQuality, setupRenderer: setupRenderer, createProceduralEnv: createProceduralEnv, applyEnvMap: applyEnvMap, disposeEnv: disposeEnv, setupLights: setupLights, enableShadows: enableShadows, initSceneRendering: initSceneRendering }; } };
   if (typeof Object.defineProperty === 'function') {
     Object.defineProperty(root.Pet3D, 'quality', { get: getQuality, set: setQuality, enumerable: true, configurable: true });
   } else {

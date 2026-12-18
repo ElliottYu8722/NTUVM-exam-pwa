@@ -173,7 +173,7 @@
   function makeHeadMat(skinHex, fem, isSenior) {
     var ftex = makeAvatarFaceTex(skinHex, fem, isSenior);
     if (ftex && I && typeof I.texMat === 'function') {
-      return I.texMat('skin', '#ffffff', ftex);
+      return I.texMat('skin', skinHex, { map: ftex });
     }
     return P('skin', skinHex);
   }
@@ -229,23 +229,30 @@
     var eyeG = new T.Group();
     eyeG.position.set(ex, ey, ez);
     eyeG.scale.set(1, fem ? 1.38 : (isSenior ? 1.18 : 1.2), 0.5);
-    // Sclera base
-    eyeG.add(M(S(r * 1.02), P('eye', '#f7f5f0', { roughness: 0.18 }), 0, 0, -r * 0.08));
-    // Iris disc (uses Phase 4A irisTex when available)
+    // Sclera base (flattened along Z so front surface sits at z = 0.552r, cleanly behind iris & pupil)
+    eyeG.add(M(S(r * 1.02), P('eye', '#f7f5f0', { roughness: 0.18 }), 0, 0, -r * 0.08, 1, 1, 0.62));
+    // Iris layer (uses Phase 4A irisTex on a front-facing disc when available, or dark iris dome)
     var irisCol = isSenior ? '#3d2e26' : '#3a271d';
     var irisT = (I && typeof I.irisTex === 'function') ? I.irisTex({ irisCol: irisCol, pupilShape: 'round' }) : null;
     var irisMat = (irisT && I && typeof I.texMat === 'function')
-      ? I.texMat('eye', '#ffffff', irisT, { roughness: 0.08 })
+      ? I.texMat('eye', irisCol, { map: irisT }, { roughness: 0.08 })
       : P('eye', isSenior ? '#251e1b' : '#1d1715', { roughness: 0.08 });
-    eyeG.add(M(S(r * 0.86), irisMat, 0, 0, r * 0.22, 1, 1, 0.68));
-    // Deep pupil core
-    eyeG.add(M(S(r * 0.46), P('eye', '#100d0c', { roughness: 0.05 }), 0, 0, r * 0.56, 1, 1, 0.42));
-    // Glossy clearcoat cornea dome
-    var cornea = M(S(r * 0.94), P('eye', '#ffffff', { transparent: true, opacity: 0.18, roughness: 0.04, clearcoat: 1.0, clearcoatRoughness: 0.04 }), 0, 0, r * 0.28, 1, 1, 0.72);
+    var irisMesh = irisT && typeof T.CircleGeometry === 'function'
+      ? M(new T.CircleGeometry(r * 0.78, 20), irisMat, 0, 0, r * 0.62)
+      : M(S(r * 0.82), irisMat, 0, 0, r * 0.24, 1, 1, 0.56);
+    irisMesh.userData = { eyePart: 'iris' };
+    eyeG.add(irisMesh);
+    // Deep pupil core (front surface at z = 0.798r, always cleanly in front of iris & sclera)
+    var pupilMesh = M(S(r * 0.44), P('eye', '#100d0c', { roughness: 0.05 }), 0, 0, r * 0.64, 1, 1, 0.36);
+    pupilMesh.userData = { eyePart: 'pupil' };
+    eyeG.add(pupilMesh);
+    // Glossy clearcoat cornea dome (depthWrite: false so it never occludes iris/pupil)
+    var cornea = M(S(r * 0.96), P('eye', '#ffffff', { transparent: true, opacity: 0.16, roughness: 0.04, clearcoat: 1.0, clearcoatRoughness: 0.04, depthWrite: false }), 0, 0, r * 0.20, 1, 1, 0.74);
+    cornea.userData = { eyePart: 'cornea' };
     eyeG.add(cornea);
     // Dual specular catchlights
-    eyeG.add(M(S(r * 0.32), P('eye', '#ffffff'), r * 0.30, r * 0.32, r * 0.86));
-    eyeG.add(M(S(r * 0.16), P('eye', '#ffffff'), -r * 0.26, -r * 0.26, r * 0.86));
+    eyeG.add(M(S(r * 0.30), P('eye', '#ffffff'), r * 0.28, r * 0.30, r * 0.90));
+    eyeG.add(M(S(r * 0.15), P('eye', '#ffffff'), -r * 0.24, -r * 0.24, r * 0.90));
     eyeG.userData = { layeredEye: true };
     head.add(eyeG);
     return eyeG;

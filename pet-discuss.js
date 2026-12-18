@@ -1883,7 +1883,7 @@
         self.fpPitch = clamp(drag.fpPitch - (e.clientY - drag.y) * 0.0045, -0.85, 0.85);
       } else {
         self.yaw = drag.yaw - (e.clientX - drag.x) * 0.008;
-        self.pitch = clamp(drag.pitch + (e.clientY - drag.y) * 0.005, 0.2, 1.15);
+        self.pitch = clamp(drag.pitch + (e.clientY - drag.y) * 0.005, -0.55, 1.15);
       }
     });
     function up(e) { if (drag && e.pointerId === drag.id) drag = null; }
@@ -3037,12 +3037,14 @@
       r.visible = true;
       var focus = this.sitting ? { x: 0, z: 0 } : r.position;
       var dist = this.sitting ? Math.max(4.6, this.camDist) : this.camDist;
+      var rawCy = 1.05 + Math.sin(this.pitch) * dist;
       var cx = focus.x + Math.sin(this.yaw) * Math.cos(this.pitch) * dist;
       var cz = focus.z + Math.cos(this.yaw) * Math.cos(this.pitch) * dist;
-      var cy = 1.05 + Math.sin(this.pitch) * dist;
+      var cy = Math.max(0.42, rawCy);
+      var lookY = 1.0 + Math.max(0, cy - rawCy);
       var a = 1 - Math.exp(-dt * 5);
       this.camPos.x += (cx - this.camPos.x) * a; this.camPos.y += (cy - this.camPos.y) * a; this.camPos.z += (cz - this.camPos.z) * a;
-      this.lookAt.x += (focus.x - this.lookAt.x) * a; this.lookAt.y += (1.0 - this.lookAt.y) * a; this.lookAt.z += (focus.z - this.lookAt.z) * a;
+      this.lookAt.x += (focus.x - this.lookAt.x) * a; this.lookAt.y += (lookY - this.lookAt.y) * a; this.lookAt.z += (focus.z - this.lookAt.z) * a;
       this.updateWallCutaway();
       this.cam.position.copy(this.camPos);
       this.cam.lookAt(this.lookAt);
