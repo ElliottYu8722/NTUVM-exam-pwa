@@ -2338,11 +2338,23 @@
     });
     U.swimFn = function (t, still) {
       var a = t * 0.55, rx = still ? 0.04 : 0.3, rz = still ? 0.06 : 0.48;
+      var swimFreq = still ? 6.2 : 9.6;
+      var wave1 = Math.sin(t * swimFreq);
+      var wave2 = Math.sin(t * swimFreq * 2 - 0.65);
+      var bodyYaw = Math.sin(t * swimFreq - 1.15) * (still ? 0.035 : 0.095);
       upper.position.x = Math.sin(a) * rx; upper.position.z = Math.cos(a) * rz;
       upper.position.y = U.upperBase + Math.sin(t * 1.7) * 0.05;
-      upper.rotation.y = still ? 0 : Math.atan2(Math.cos(a) * rx, -Math.sin(a) * rz);
-      tail.rotation.y = Math.sin(t * 9) * 0.45;
-      if (U['pf-1']) { U['pf-1'].rotation.z = Math.sin(t * 7) * 0.4; U.pf1.rotation.z = -Math.sin(t * 7) * 0.4; }
+      upper.rotation.y = (still ? 0 : Math.atan2(Math.cos(a) * rx, -Math.sin(a) * rz)) + bodyYaw;
+      upper.rotation.z = Math.sin(t * 2.1) * (still ? 0.025 : 0.065);
+      head.rotation.y = -bodyYaw * 0.65;
+      tail.rotation.y = wave1 * (still ? 0.28 : 0.44) + wave2 * (still ? 0.06 : 0.12);
+      if (U['pf-1'] && U.pf1) {
+        var pfL = Math.sin(t * 7.2), pfR = Math.sin(t * 7.2 + 0.55);
+        U['pf-1'].rotation.z = pfL * 0.38;
+        U['pf-1'].rotation.y = Math.cos(t * 7.2) * 0.18;
+        U.pf1.rotation.z = -pfR * 0.38;
+        U.pf1.rotation.y = -Math.cos(t * 7.2 + 0.55) * 0.18;
+      }
     };
     g.scale.setScalar(pr.s); U.scale = pr.s; g.userData = U;
     return g;
@@ -7924,6 +7936,131 @@
     if (this.ren.domElement.parentNode) this.ren.domElement.parentNode.removeChild(this.ren.domElement);
     this.ren.dispose();
   };
+  // ===== Phase 5: Zero-GC Biological Motion, Micro-Expressions & Secondary Physics =====
+  function wrapAngle(a) {
+    while (a > Math.PI) a -= Math.PI * 2;
+    while (a < -Math.PI) a += Math.PI * 2;
+    return a;
+  }
+  function smoothDamp(cur, target, velObj, key, smoothTime, dt, maxSpeed) {
+    var st = smoothTime > 0.0001 ? smoothTime : 0.0001;
+    var d = dt > 0 ? Math.min(0.05, dt) : 0.016;
+    var omega = 2 / st;
+    var x = omega * d;
+    var exp = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x);
+    var change = cur - target;
+    if (maxSpeed && maxSpeed > 0) {
+      var maxCh = maxSpeed * st;
+      if (change > maxCh) change = maxCh;
+      else if (change < -maxCh) change = -maxCh;
+    }
+    var origTarget = target;
+    target = cur - change;
+    var vel = velObj[key] || 0;
+    var temp = (vel + omega * change) * d;
+    vel = (vel - omega * temp) * exp;
+    var out = target + (change + temp) * exp;
+    if ((origTarget - cur > 0) === (out > origTarget)) {
+      out = origTarget;
+      vel = (out - origTarget) / d;
+    }
+    velObj[key] = vel;
+    return out;
+  }
+  function springStep(pos, vel, target, stiffness, damping, dt, outObj, posKey, velKey) {
+    var d = dt > 0 ? Math.min(0.05, dt) : 0.016;
+    var acc = (target - pos) * stiffness - vel * damping;
+    vel += acc * d;
+    pos += vel * d;
+    outObj[posKey] = pos;
+    outObj[velKey] = vel;
+    return pos;
+  }
+  var BREATH_PROFILES = {
+    bird:     { freq: 4.8,  ampY: 0.028, ampX: 0.018 },
+    rodent:   { freq: 4.4,  ampY: 0.026, ampX: 0.016 },
+    ferret:   { freq: 3.4,  ampY: 0.024, ampX: 0.014 },
+    frog:     { freq: 2.8,  ampY: 0.022, ampX: 0.015 },
+    smallMam: { freq: 2.6,  ampY: 0.022, ampX: 0.012 },
+    medMam:   { freq: 2.0,  ampY: 0.020, ampX: 0.011 },
+    largeMam: { freq: 1.55, ampY: 0.019, ampX: 0.010 },
+    reptile:  { freq: 1.15, ampY: 0.016, ampX: 0.010 },
+    fish:     { freq: 2.4,  ampY: 0.014, ampX: 0.010 }
+  };
+  function breathProfile(U) {
+    if (!U) return BREATH_PROFILES.medMam;
+    var sp = U.pr && U.pr.sp;
+    if (U.bird || sp === 'bird') return BREATH_PROFILES.bird;
+    if (U.rodent || U.hedgehog || sp === 'rodent' || sp === 'hedgehog') return BREATH_PROFILES.rodent;
+    if (U.ferret || sp === 'ferret') return BREATH_PROFILES.ferret;
+    if (U.frog || sp === 'frog') return BREATH_PROFILES.frog;
+    if (U.fish || sp === 'fish') return BREATH_PROFILES.fish;
+    if (U.reptile || U.iguana || sp === 'gecko' || sp === 'iguana' || sp === 'turtle') return BREATH_PROFILES.reptile;
+    var sc = U.scale || 1;
+    if (sp === 'cat' || sc < 0.92) return BREATH_PROFILES.smallMam;
+    if (sc >= 1.15) return BREATH_PROFILES.largeMam;
+    return BREATH_PROFILES.medMam;
+  }
+  function stepBlink(st, dt) {
+    if (st._blinkT == null) st._blinkT = 1.6 + Math.random() * 2.8;
+    if (st._blinkDur == null) st._blinkDur = 0.14;
+    st._blinkT -= dt;
+    if (st._blinkT < 0) {
+      var dur = st._blinkDur;
+      var el = -st._blinkT;
+      if (el >= dur) {
+        if (st._blinkDbl) {
+          st._blinkDbl = false;
+          st._blinkT = 2.0 + Math.random() * 4.0;
+        } else if (Math.random() < 0.22) {
+          st._blinkDbl = true;
+          st._blinkT = 0.16 + Math.random() * 0.12;
+        } else {
+          st._blinkT = 1.8 + Math.random() * 4.2;
+        }
+        return 1;
+      }
+      var u = el / dur;
+      return 1 - 0.90 * Math.sin(u * Math.PI);
+    }
+    return 1;
+  }
+  function quadLegTarget(i, phase, amp, run, isReptile) {
+    if (amp <= 0.0001) return 0;
+    if (run && !isReptile) {
+      // Rotary gallop / lively trot: slight front pair & hind pair phase offset
+      var offR = i === 0 ? 0 : (i === 1 ? 0.45 : (i === 2 ? Math.PI : Math.PI + 0.45));
+      return Math.sin(phase + offR) * amp;
+    }
+    // 4-beat lateral walk sequence (FL:0, HR:0.45*PI, FR:PI, HL:1.45*PI)
+    var offW = i === 0 ? 0 : (i === 1 ? Math.PI : (i === 2 ? Math.PI * 1.45 : Math.PI * 0.45));
+    return Math.sin(phase + offW) * amp;
+  }
+  function stepTailSegments(tail, lagYaw, lagPitch, t, freq, amp) {
+    if (!tail || !tail.children || tail.children.length < 2) return;
+    var ch = tail.children, n = ch.length, i, c, u, w;
+    // Handle curvedTail wrapper (1 group child containing multiple segments)
+    if (n === 1 && ch[0] && ch[0].children && ch[0].children.length >= 2) {
+      ch = ch[0].children; n = ch.length;
+    }
+    if (n < 2) return;
+    for (i = 0; i < n; i++) {
+      c = ch[i];
+      if (!c || !c.position || !c.rotation) continue;
+      if (!c.userData) c.userData = {};
+      if (c.userData._tBaseX === undefined) {
+        c.userData._tBaseX = c.position.x;
+        c.userData._tBaseRz = c.rotation.z;
+        c.userData._tBaseRy = c.rotation.y;
+      }
+      u = i / (n - 1);
+      w = Math.sin(t * freq - u * 1.45) * amp * 0.16 * u;
+      c.position.x = c.userData._tBaseX + (lagYaw * 0.09 + w) * u;
+      c.rotation.z = c.userData._tBaseRz - lagYaw * 0.22 * u;
+      c.rotation.y = c.userData._tBaseRy + (lagYaw * 0.18 + w * 1.2) * u;
+    }
+  }
+
   Stage.prototype.frame = function (ts) {
     if (!this.active) return;
     var dt = this.last ? Math.min(0.05, (ts - this.last) / 1000) : 0.016; this.last = ts;
@@ -7932,7 +8069,8 @@
     this.raf = requestAnimationFrame(this.onFrame);
   };
   Stage.prototype.stepCam = function (dt) {
-    var P, Lk;
+    if (!this._tmpP) { this._tmpP = new T.Vector3(); this._tmpL = new T.Vector3(); this._tmpW = new T.Vector3(); }
+    var P = this._tmpP, Lk = this._tmpL;
     if (this.firstPerson && this.pet) {
       this.pet.visible = false;
       if (this.blob) this.blob.visible = false;
@@ -7940,8 +8078,8 @@
       var eyeY = Math.max(0.38, ((U.upperBase || 0.45) + (U.headBase || 0.25)) * sc + (this.pet.position.y || 0));
       var yaw = (this.pet.rotation.y || 0) + (this.fpYaw || 0), pit = this.fpPitch || 0;
       var dirX = Math.sin(yaw) * Math.cos(pit), dirY = Math.sin(pit), dirZ = Math.cos(yaw) * Math.cos(pit);
-      P = new T.Vector3(this.pet.position.x + Math.sin(yaw) * 0.14 * sc, eyeY, this.pet.position.z + Math.cos(yaw) * 0.14 * sc);
-      Lk = new T.Vector3(P.x + dirX * 4, P.y + dirY * 4, P.z + dirZ * 4);
+      P.set(this.pet.position.x + Math.sin(yaw) * 0.14 * sc, eyeY, this.pet.position.z + Math.cos(yaw) * 0.14 * sc);
+      Lk.set(P.x + dirX * 4, P.y + dirY * 4, P.z + dirZ * 4);
       var a1 = 1 - Math.exp(-dt * 14);
       this.camP.lerp(P, a1); this.camL.lerp(Lk, a1);
       this.cam.position.copy(this.camP); this.cam.lookAt(this.camL);
@@ -7951,11 +8089,11 @@
     var G = this.camGoal;
     if (G) {
       P = G.p; Lk = G.l;
-      if (G.nails && this.pet) { var pw = new T.Vector3(); this.pet.userData.claws[1][1].getWorldPosition(pw); Lk = pw; }
+      if (G.nails && this.pet) { this.pet.userData.claws[1][1].getWorldPosition(this._tmpW); Lk = this._tmpW; }
     } else {
       var P0 = this.camDefP(), z = this.zoomScale || 1, px = this.panX || 0;
-      Lk = new T.Vector3(px, 0.95, 0);
-      P = new T.Vector3(px + P0.x * z, Lk.y + (P0.y - Lk.y) * z, Lk.z + (P0.z - Lk.z) * z);
+      Lk.set(px, 0.95, 0);
+      P.set(px + P0.x * z, Lk.y + (P0.y - Lk.y) * z, Lk.z + (P0.z - Lk.z) * z);
     }
     var a = 1 - Math.exp(-dt * this.camK);
     this.camP.lerp(P, a); this.camL.lerp(Lk, a);
@@ -8070,44 +8208,148 @@
       g.rotation.y += df * Math.min(1, dt * 4);
     }
 
-    var act = this.act;
-    this.phase += dt * (act === 'run' ? 16 : (act === 'walk' ? 9 : 0));
-    var amp = act === 'run' ? 0.9 : (act === 'walk' ? 0.5 : 0), sl = act === 'sleep' ? 1 : 0;
+    var act = this.act, isRun = act === 'run', isWalk = act === 'walk', isMove = isRun || isWalk;
+    var isReptile = !!(U.reptile || U.iguana || (U.pr && (U.pr.sp === 'gecko' || U.pr.sp === 'iguana')));
+    var safeDt = dt > 0.0001 ? Math.min(0.05, dt) : 0.016;
+    var prevYaw = this._prevYaw == null ? g.rotation.y : this._prevYaw;
+    var yawVel = clamp(wrapAngle(g.rotation.y - prevYaw) / safeDt, -8, 8);
+    this._prevYaw = g.rotation.y;
+
+    this.phase += dt * (isRun ? 16 : (isWalk ? 9 : 0));
+    var amp = isRun ? 0.9 : (isWalk ? 0.5 : 0), sl = act === 'sleep' ? 1 : 0;
     this.sleepK += (sl - this.sleepK) * Math.min(1, dt * 3);
     this.eatK += ((act === 'eat' ? 1 : 0) - this.eatK) * Math.min(1, dt * 6);
-    var s1 = Math.sin(this.phase) * amp;
-    var targets = [s1, -s1, -s1, s1];
+    var legLen = U.leg || 0.2;
     for (i = 0; i < 4; i++) {
-      var lt = targets[i] + this.sleepK * (i < 2 ? -1.3 : 1.3);
+      var legObj = U.legs[i];
+      var lt = quadLegTarget(i, this.phase, amp, isRun, isReptile) + this.sleepK * (i < 2 ? -1.3 : 1.3);
       this.legRot[i] += (lt - this.legRot[i]) * Math.min(1, dt * 12);
-      U.legs[i].rotation.x = this.legRot[i];
+      legObj.rotation.x = this.legRot[i];
+      if (legObj.position) {
+        if (!legObj.userData) legObj.userData = {};
+        if (legObj.userData._legBaseY === undefined) legObj.userData._legBaseY = legObj.position.y;
+        var swingLift = (isMove && this.sleepK < 0.2) ? Math.max(0, Math.sin(this.phase + (i === 0 ? 0 : (i === 1 ? Math.PI : (i === 2 ? Math.PI * 1.45 : Math.PI * 0.45))) + 1.2)) * (isRun ? 0.065 : 0.038) * legLen : 0;
+        legObj.position.y = legObj.userData._legBaseY + swingLift;
+      }
     }
-    var bob = (act === 'run' ? Math.abs(Math.sin(this.phase)) * 0.06 : (act === 'walk' ? Math.abs(Math.sin(this.phase)) * 0.03 : 0));
-    var breath = Math.sin(t * (act === 'sleep' ? 1.2 : 2.2)) * 0.02;
-    U.upper.position.y = U.upperBase + bob - this.sleepK * U.leg * 0.75;
+    var bobAmp = isRun ? Math.min(0.065, legLen * 0.28) : (isWalk ? Math.min(0.030, legLen * 0.14) : 0);
+    var bob = isMove ? Math.abs(Math.sin(this.phase)) * bobAmp : 0;
+    var bp = breathProfile(U);
+    var brFreq = bp.freq * (act === 'sleep' ? 0.58 : (isRun ? 1.55 : 1));
+    this._brPh = (this._brPh || 0) + safeDt * brFreq;
+    var brWave = Math.sin(this._brPh);
+    var brScale = act === 'sleep' ? 1.22 : (isRun ? 1.28 : 1);
+    var upperY = U.upperBase + bob - this.sleepK * legLen * 0.75;
+    U.upper.position.y = upperY;
     if (U.hopFn && this.sleepK < 0.1) U.hopFn(this.phase, amp);
-    U.torso.scale.y = U.th * (1 + breath);
+    if (U.torso && U.torso.scale) {
+      if (U._torsoBaseY === undefined) { U._torsoBaseY = U.torso.scale.y || U.th; U._torsoBaseX = U.torso.scale.x || U.tw || 1; }
+      U.torso.scale.y = U._torsoBaseY * (1 + brWave * bp.ampY * brScale);
+      U.torso.scale.x = U._torsoBaseX * (1 + brWave * bp.ampX * brScale);
+    }
     if (this.jumpT > 0 && !U.fish) { this.jumpT -= dt; g.position.y = Math.abs(Math.sin(t * 8)) * 0.28 * Math.min(1, this.jumpT); } else g.position.y = 0;
-    this.blob.position.x = g.position.x; this.blob.position.z = g.position.z;
-    var bs = 1 - Math.min(0.4, g.position.y); this.blob.material.opacity = 0.22 * bs;
+    var totalY = upperY + g.position.y;
+    var prevY = this._prevY == null ? totalY : this._prevY;
+    var bobVel = clamp((totalY - prevY) / safeDt, -5, 5);
+    this._prevY = totalY;
+    if (this.blob) {
+      this.blob.position.x = g.position.x; this.blob.position.z = g.position.z;
+      var bs = 1 - Math.min(0.4, g.position.y); this.blob.material.opacity = 0.22 * bs;
+    }
 
-    U.head.position.y = U.headBase - this.eatK * U.th * 0.55 - this.sleepK * U.th * 0.2;
-    U.head.rotation.x = this.eatK * (0.55 + Math.sin(t * 9) * 0.12) + this.sleepK * 0.35 + Math.sin(t * 1.3) * 0.02 + (act === 'walk' || act === 'run' ? Math.sin(this.phase * 2) * 0.03 : 0);
-    U.head.rotation.z = Math.sin(t * 0.7) * 0.03 + c.sad * 0.05;
+    // Reptile lateral S-wave torso undulation + smooth decay when idle
+    var sWave = (isReptile && isMove && this.sleepK < 0.2) ? Math.sin(this.phase) * (isRun ? 0.24 : 0.16) : 0;
+    if (isReptile) {
+      U.upper.rotation.y += (sWave - (U.upper.rotation.y || 0)) * Math.min(1, safeDt * 10);
+      U.upper.rotation.z += ((sWave * 0.30) - (U.upper.rotation.z || 0)) * Math.min(1, safeDt * 10);
+    } else {
+      U.upper.rotation.y = (U.upper.rotation.y || 0) * Math.max(0, 1 - safeDt * 8);
+      U.upper.rotation.z = (U.upper.rotation.z || 0) * Math.max(0, 1 - safeDt * 8);
+    }
 
-    this.blinkT -= dt; var blink = 1;
-    if (this.blinkT < 0) { blink = 0.1; if (this.blinkT < -0.12) this.blinkT = 2.5 + Math.random() * 3; }
+    // Curious idle head tilt + smooth-damped gaze tracking toward interactive target / camera
+    var idleCalm = !isMove && this.eatK < 0.2 && this.sleepK < 0.2 && mode !== 'trick';
+    if (this._tiltT == null) { this._tiltT = 2.6 + Math.random() * 3.5; this._tiltTg = 0; this._tiltCur = 0; }
+    this._tiltT -= safeDt;
+    if (this._tiltT <= 0) {
+      if (this._tiltTg === 0 && idleCalm) {
+        this._tiltTg = (Math.random() < 0.5 ? -1 : 1) * (0.14 + Math.random() * 0.12);
+        this._tiltT = 1.2 + Math.random() * 1.3;
+      } else {
+        this._tiltTg = 0;
+        this._tiltT = 3.2 + Math.random() * 4.5;
+      }
+    }
+    var wantTilt = idleCalm ? this._tiltTg : 0;
+    this._tiltCur = smoothDamp(this._tiltCur, wantTilt, this, '_tiltVel', 0.26, safeDt, 3.0);
+
+    var wantYaw = 0, wantPitch = 0, eyeYaw = 0, eyePitch = 0;
+    if (this.sleepK < 0.4 && !U.fish) {
+      var tgtObj = (mode === 'eating' || mode === 'toBowl') && this.room && this.room.userData && this.room.userData.bowl
+        ? this.room.userData.bowl.position
+        : ((this.hand && this.hand.visible) ? this.hand.position : (this.cam ? this.cam.position : null));
+      if (tgtObj) {
+        var tdx = tgtObj.x - g.position.x, tdz = tgtObj.z - g.position.z;
+        var hDist = Math.sqrt(tdx * tdx + tdz * tdz);
+        if (hDist > 0.08) {
+          var relYaw = wrapAngle(Math.atan2(tdx, tdz) - g.rotation.y);
+          var headWY = g.position.y + ((U.upperBase || 0.45) + (U.headBase || 0.25)) * (U.scale || 1);
+          var relPitch = Math.atan2(tgtObj.y - headWY, Math.max(0.25, hDist));
+          if (Math.abs(relYaw) < 1.85) {
+            var gazeK = (1 - this.sleepK) * (mode === 'eating' ? 0.55 : 1);
+            wantYaw = clamp(relYaw * 0.52, -0.40, 0.40) * gazeK;
+            wantPitch = clamp(-relPitch * 0.36, -0.22, 0.24) * gazeK;
+            eyeYaw = clamp((relYaw - wantYaw) * 0.28, -0.20, 0.20) * gazeK;
+            eyePitch = clamp((-relPitch - wantPitch) * 0.22, -0.14, 0.14) * gazeK;
+          }
+        }
+      }
+    }
+    this._lookYaw = smoothDamp(this._lookYaw || 0, wantYaw, this, '_lookYawV', 0.28, safeDt, 3.5);
+    this._lookPitch = smoothDamp(this._lookPitch || 0, wantPitch, this, '_lookPitchV', 0.28, safeDt, 3.0);
+    this._eyeYaw = smoothDamp(this._eyeYaw || 0, eyeYaw, this, '_eyeYawV', 0.14, safeDt, 5.0);
+    this._eyePitch = smoothDamp(this._eyePitch || 0, eyePitch, this, '_eyePitchV', 0.14, safeDt, 5.0);
+
+    U.head.position.y = U.headBase - this.eatK * U.th * 0.55 - this.sleepK * U.th * 0.2 + brWave * 0.004 * (1 - this.sleepK);
+    U.head.rotation.x = this.eatK * (0.55 + Math.sin(t * 9) * 0.12) + this.sleepK * 0.35 + this._lookPitch + Math.sin(t * 1.3) * 0.015 + (isMove ? Math.sin(this.phase * 2) * 0.03 : 0);
+    U.head.rotation.y = this._lookYaw - (isReptile ? (U.upper.rotation.y || 0) * 0.65 : 0);
+    U.head.rotation.z = this._tiltCur + Math.sin(t * 0.7) * 0.02 + c.sad * 0.05;
+
+    var blink = stepBlink(this, safeDt);
+    this.blinkT = this._blinkT;
     var open = clamp(1 - 0.88 * c.sleepy - 0.2 * c.sad + 0.12 * c.excited - 0.55 * c.joy * c.joy * (1 - c.excited * 0.6), 0.06, 1.15) * blink;
     var er = 1 + 0.12 * c.excited;
+    // Independent left/right ear listening micro-twitches & floppy-ear spring-damper inertia
+    if (this._earT0 == null) { this._earT0 = 1.4; this._earT1 = 2.7; this._earTg0 = 0; this._earTg1 = 0; this._earC0 = 0; this._earC1 = 0; this._earSpr0 = 0; this._earSpr1 = 0; this._earVel0 = 0; this._earVel1 = 0; }
+    this._earT0 -= safeDt; this._earT1 -= safeDt;
+    if (this._earT0 <= 0) { this._earTg0 = this._earTg0 ? 0 : (Math.random() - 0.35) * 0.26 * (1 - this.sleepK); this._earT0 = this._earTg0 ? (0.28 + Math.random() * 0.45) : (1.8 + Math.random() * 3.6); }
+    if (this._earT1 <= 0) { this._earTg1 = this._earTg1 ? 0 : (Math.random() - 0.35) * 0.26 * (1 - this.sleepK); this._earT1 = this._earTg1 ? (0.28 + Math.random() * 0.45) : (2.1 + Math.random() * 3.8); }
+    this._earC0 += (this._earTg0 - this._earC0) * Math.min(1, safeDt * 12);
+    this._earC1 += (this._earTg1 - this._earC1) * Math.min(1, safeDt * 12);
+    var earTarget0 = clamp(-bobVel * 0.14 + yawVel * 0.06 + (isRun ? 0.20 : 0), -0.45, 0.55);
+    var earTarget1 = clamp(-bobVel * 0.14 - yawVel * 0.06 + (isRun ? 0.20 : 0), -0.45, 0.55);
+    springStep(this._earSpr0, this._earVel0, earTarget0, 95, 11, safeDt, this, '_earSpr0', '_earVel0');
+    springStep(this._earSpr1, this._earVel1, earTarget1, 95, 11, safeDt, this, '_earSpr1', '_earVel1');
     for (i = 0; i < 2; i++) {
       U.eyes[i].scale.set(er, open * er, 0.6);
+      if (U.eyes[i].rotation) { U.eyes[i].rotation.y = this._eyeYaw; U.eyes[i].rotation.x = this._eyePitch; }
       var sd = i === 0 ? -1 : 1;
       U.brows[i].rotation.z = -sd * (c.sad * 0.5 - c.angry * 0.55);
       U.brows[i].position.y = U.hr * (0.42 + 0.06 * c.excited + 0.03 * c.sad - 0.04 * c.angry);
       U.cheeks[i].material.opacity = 0.2 + 0.55 * c.joy;
-      var ear = U.ears[i], e = ear.userData, droop = c.sad * 0.45 + c.sleepy * 0.2 - c.excited * 0.15 + c.angry * 0.4;
-      if (e.kind === 'up') ear.rotation.z = -e.side * (0.2 + droop) + Math.sin(t * 1.1 + i) * 0.02;
-      else ear.rotation.z = e.side * (0.12 + droop * 0.5 - c.excited * 0.1) + Math.sin(t * 6 * (moving ? 1 : 0.2) + i) * 0.03 * (moving ? 2 : 0);
+      var ear = U.ears[i], e = (ear && ear.userData) || {}, droop = c.sad * 0.45 + c.sleepy * 0.2 - c.excited * 0.15 + c.angry * 0.4;
+      var earSide = e.side || sd;
+      var earTw = i === 0 ? this._earC0 : this._earC1;
+      if (e.kind === 'up') {
+        ear.rotation.z = -earSide * (0.2 + droop) + Math.sin(t * 1.1 + i) * 0.02 + earTw * 0.55;
+        ear.rotation.y = earSide * earTw * 0.85;
+      } else if (e.kind === 'hang') {
+        var earSpr = i === 0 ? this._earSpr0 : this._earSpr1;
+        ear.rotation.z = earSide * (0.12 + droop * 0.5 - c.excited * 0.1 + earSpr) + earTw * 0.22;
+        ear.rotation.x = -earSpr * 0.45;
+      } else {
+        ear.rotation.z = earSide * (0.12 + droop * 0.5 - c.excited * 0.1) + Math.sin(t * 6 * (moving ? 1 : 0.2) + i) * 0.03 * (moving ? 2 : 0) + earTw * 0.2;
+      }
     }
     var cv = clamp(c.joy - c.sad - c.angry * 0.6, -1, 1);
     var sg = cv >= 0 ? 1 : -1; U.mouth.scale.set(1, sg * Math.max(0.2, Math.abs(cv)), 1);
@@ -8116,9 +8358,17 @@
     this.openAmt += (want - this.openAmt) * Math.min(1, dt * 10);
     U.jaw.scale.y = 0.01 + this.openAmt * 1.1; U.jaw.visible = this.openAmt > 0.06; U.mouth.visible = this.openAmt < 0.5;
 
+    // Secondary spring-damper inertia for tail + multi-segment tail wave propagation
+    var tailTargetY = clamp(-yawVel * 0.18, -0.55, 0.55);
+    var tailTargetX = clamp(-bobVel * 0.16 - (isRun ? 0.14 : 0), -0.40, 0.40);
+    springStep(this._tailLagY || 0, this._tailVelY || 0, tailTargetY, 68, 8.5, safeDt, this, '_tailLagY', '_tailVelY');
+    springStep(this._tailLagX || 0, this._tailVelX || 0, tailTargetX, 72, 9.0, safeDt, this, '_tailLagX', '_tailVelX');
     var wagAmp = (c.joy + c.excited) * 0.5 * (1 - c.sad), freq = 6 + c.excited * 7;
-    U.tail.rotation.y = Math.sin(t * freq) * wagAmp;
-    U.tail.rotation.x = U.tailBase + c.sad * 0.6 + this.sleepK * 0.3 - c.excited * 0.15;
+    var repTail = (isReptile && isMove) ? Math.sin(this.phase - 1.1) * (isRun ? 0.52 : 0.36) : 0;
+    U.tail.rotation.y = Math.sin(t * freq) * wagAmp + this._tailLagY + repTail;
+    U.tail.rotation.x = U.tailBase + c.sad * 0.6 + this.sleepK * 0.3 - c.excited * 0.15 + this._tailLagX;
+    stepTailSegments(U.tail, this._tailLagY + repTail * 0.5, this._tailLagX, t, freq, wagAmp + (isReptile && isMove ? 0.35 : 0));
+
     this.pose(dt);
     if (U.swimFn) {
       U.swimFn(t * (1 + c.excited), this.mode === 'eating' || this.mode === 'sleep'); U.tail.rotation.x = 0;
@@ -8308,8 +8558,8 @@
     }, 250);
   }
 
-  root.Pet3D = { mount: mount, autoMood: autoMood, loadThree: loadThree, PARAMS: PARAMS, createWildBirds: createWildBirds, createWildSquirrels: createWildSquirrels, getQuality: getQuality, setQuality: setQuality, getOutlines: getOutlines, setOutlines: setOutlines, mat: mat, clearMatCache: clearMatCache, getMatCacheSize: getMatCacheSize, MAT_PRESETS: MAT_PRESETS, furTex: furTex, scaleTex: scaleTex, shellTex: shellTex, featherTex: featherTex, woodTex: woodTex, woodBumpTex: woodBumpTex, fabricTex: fabricTex, texMat: texMat, irisTex: irisTex, clearTexCache: clearTexCache, getTexCacheSize: getTexCacheSize, sculptedTorsoGeo: sculptedTorsoGeo, taperedLimbGeo: taperedLimbGeo, sculptedPaw: sculptedPaw, curvedTail: curvedTail, buildLayeredEye: buildLayeredEye, sculptedEarPinna: sculptedEarPinna, sculptedMuzzle: sculptedMuzzle, teardropTuftGeo: teardropTuftGeo, addLongHairTufts: addLongHairTufts, sculptedBirdWing: sculptedBirdWing, sculptedTailFan: sculptedTailFan, sculptedBeak: sculptedBeak, sculptedCarapaceGeo: sculptedCarapaceGeo, clearSculptGeoCache: clearSculptGeoCache, getSculptGeoCacheSize: getSculptGeoCacheSize, _setThree: function (m) { T = m; },
-    _i: function () { return { T: T, container: container, buildPet: buildPet, toon: toon, mat: mat, clearMatCache: clearMatCache, getMatCacheSize: getMatCacheSize, MAT_PRESETS: MAT_PRESETS, furTex: furTex, scaleTex: scaleTex, shellTex: shellTex, featherTex: featherTex, woodTex: woodTex, woodBumpTex: woodBumpTex, fabricTex: fabricTex, texMat: texMat, irisTex: irisTex, clearTexCache: clearTexCache, getTexCacheSize: getTexCacheSize, sculptedTorsoGeo: sculptedTorsoGeo, taperedLimbGeo: taperedLimbGeo, sculptedPaw: sculptedPaw, curvedTail: curvedTail, buildLayeredEye: buildLayeredEye, sculptedEarPinna: sculptedEarPinna, sculptedMuzzle: sculptedMuzzle, teardropTuftGeo: teardropTuftGeo, addLongHairTufts: addLongHairTufts, sculptedBirdWing: sculptedBirdWing, sculptedTailFan: sculptedTailFan, sculptedBeak: sculptedBeak, sculptedCarapaceGeo: sculptedCarapaceGeo, clearSculptGeoCache: clearSculptGeoCache, getSculptGeoCacheSize: getSculptGeoCacheSize, outline: outline, getOutlines: getOutlines, setOutlines: setOutlines, withMatKind: withMatKind, mesh: mesh, sph: sph, snackMesh: snackMesh, heartGeo: heartGeo, feedProp: feedProp, createWildBirds: createWildBirds, createWildSquirrels: createWildSquirrels, getQuality: getQuality, setQuality: setQuality, setupRenderer: setupRenderer, createProceduralEnv: createProceduralEnv, applyEnvMap: applyEnvMap, disposeEnv: disposeEnv, setupLights: setupLights, enableShadows: enableShadows, initSceneRendering: initSceneRendering }; } };
+  root.Pet3D = { mount: mount, autoMood: autoMood, loadThree: loadThree, PARAMS: PARAMS, createWildBirds: createWildBirds, createWildSquirrels: createWildSquirrels, getQuality: getQuality, setQuality: setQuality, getOutlines: getOutlines, setOutlines: setOutlines, mat: mat, clearMatCache: clearMatCache, getMatCacheSize: getMatCacheSize, MAT_PRESETS: MAT_PRESETS, furTex: furTex, scaleTex: scaleTex, shellTex: shellTex, featherTex: featherTex, woodTex: woodTex, woodBumpTex: woodBumpTex, fabricTex: fabricTex, texMat: texMat, irisTex: irisTex, clearTexCache: clearTexCache, getTexCacheSize: getTexCacheSize, sculptedTorsoGeo: sculptedTorsoGeo, taperedLimbGeo: taperedLimbGeo, sculptedPaw: sculptedPaw, curvedTail: curvedTail, buildLayeredEye: buildLayeredEye, sculptedEarPinna: sculptedEarPinna, sculptedMuzzle: sculptedMuzzle, teardropTuftGeo: teardropTuftGeo, addLongHairTufts: addLongHairTufts, sculptedBirdWing: sculptedBirdWing, sculptedTailFan: sculptedTailFan, sculptedBeak: sculptedBeak, sculptedCarapaceGeo: sculptedCarapaceGeo, clearSculptGeoCache: clearSculptGeoCache, getSculptGeoCacheSize: getSculptGeoCacheSize, wrapAngle: wrapAngle, smoothDamp: smoothDamp, springStep: springStep, breathProfile: breathProfile, stepBlink: stepBlink, quadLegTarget: quadLegTarget, stepTailSegments: stepTailSegments, _setThree: function (m) { T = m; },
+    _i: function () { return { T: T, container: container, buildPet: buildPet, toon: toon, mat: mat, clearMatCache: clearMatCache, getMatCacheSize: getMatCacheSize, MAT_PRESETS: MAT_PRESETS, furTex: furTex, scaleTex: scaleTex, shellTex: shellTex, featherTex: featherTex, woodTex: woodTex, woodBumpTex: woodBumpTex, fabricTex: fabricTex, texMat: texMat, irisTex: irisTex, clearTexCache: clearTexCache, getTexCacheSize: getTexCacheSize, sculptedTorsoGeo: sculptedTorsoGeo, taperedLimbGeo: taperedLimbGeo, sculptedPaw: sculptedPaw, curvedTail: curvedTail, buildLayeredEye: buildLayeredEye, sculptedEarPinna: sculptedEarPinna, sculptedMuzzle: sculptedMuzzle, teardropTuftGeo: teardropTuftGeo, addLongHairTufts: addLongHairTufts, sculptedBirdWing: sculptedBirdWing, sculptedTailFan: sculptedTailFan, sculptedBeak: sculptedBeak, sculptedCarapaceGeo: sculptedCarapaceGeo, clearSculptGeoCache: clearSculptGeoCache, getSculptGeoCacheSize: getSculptGeoCacheSize, wrapAngle: wrapAngle, smoothDamp: smoothDamp, springStep: springStep, breathProfile: breathProfile, stepBlink: stepBlink, quadLegTarget: quadLegTarget, stepTailSegments: stepTailSegments, outline: outline, getOutlines: getOutlines, setOutlines: setOutlines, withMatKind: withMatKind, mesh: mesh, sph: sph, snackMesh: snackMesh, heartGeo: heartGeo, feedProp: feedProp, createWildBirds: createWildBirds, createWildSquirrels: createWildSquirrels, getQuality: getQuality, setQuality: setQuality, setupRenderer: setupRenderer, createProceduralEnv: createProceduralEnv, applyEnvMap: applyEnvMap, disposeEnv: disposeEnv, setupLights: setupLights, enableShadows: enableShadows, initSceneRendering: initSceneRendering }; } };
   if (typeof Object.defineProperty === 'function') {
     Object.defineProperty(root.Pet3D, 'quality', { get: getQuality, set: setQuality, enumerable: true, configurable: true });
   } else {

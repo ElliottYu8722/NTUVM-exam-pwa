@@ -686,26 +686,174 @@
     };
   }
 
-  function animatePet(g, S, dt, act) {
-    var U = g.userData, run = act === 'run', walk = act === 'walk', i;
+  function wrapAng(a) {
+    while (a > Math.PI) a -= Math.PI * 2;
+    while (a < -Math.PI) a += Math.PI * 2;
+    return a;
+  }
+  function animatePet(g, S, dt, act, target) {
+    var U = g.userData, run = act === 'run', walk = act === 'walk', move = run || walk, i;
+    var safeDt = dt > 0.0001 ? Math.min(0.05, dt) : 0.016;
+    var P3 = root.Pet3D;
+    var isReptile = !!(U.reptile || U.iguana || (U.pr && (U.pr.sp === 'gecko' || U.pr.sp === 'iguana')));
+    var prevYaw = S._prevYaw == null ? (g.rotation ? g.rotation.y : 0) : S._prevYaw;
+    var curYaw = g.rotation ? g.rotation.y : 0;
+    var yawVel = clamp(wrapAng(curYaw - prevYaw) / safeDt, -8, 8);
+    S._prevYaw = curYaw;
+
     S.t += dt; S.phase += dt * (run ? 15 : (walk ? 9 : 0));
-    var a = run ? 1 : (walk ? 0.5 : 0), s = Math.sin(S.phase), tg;
-    tg = run ? [s * a, s * a, Math.sin(S.phase + 2.4) * a, Math.sin(S.phase + 2.4) * a] : [s * a, -s * a, -s * a, s * a];
-    for (i = 0; i < 4; i++) { S.leg[i] += (tg[i] - S.leg[i]) * Math.min(1, dt * 14); U.legs[i].rotation.x = S.leg[i]; }
-    U.upper.position.y = U.upperBase + (run ? Math.abs(Math.sin(S.phase)) * 0.1 : (walk ? Math.abs(s) * 0.03 : 0));
+    var a = run ? 1 : (walk ? 0.5 : 0);
+    var legLen = U.leg || 0.2;
+    for (i = 0; i < 4; i++) {
+      var legObj = U.legs[i];
+      var lt = (P3 && P3.quadLegTarget) ? P3.quadLegTarget(i, S.phase, a, run, isReptile) : ((i === 0 || i === 3 ? 1 : -1) * Math.sin(S.phase) * a);
+      S.leg[i] += (lt - S.leg[i]) * Math.min(1, dt * 14);
+      legObj.rotation.x = S.leg[i];
+      if (legObj.position) {
+        if (!legObj.userData) legObj.userData = {};
+        if (legObj.userData._legBaseY === undefined) legObj.userData._legBaseY = legObj.position.y;
+        var swingLift = move ? Math.max(0, Math.sin(S.phase + (i === 0 ? 0 : (i === 1 ? Math.PI : (i === 2 ? Math.PI * 1.45 : Math.PI * 0.45))) + 1.2)) * (run ? 0.068 : 0.038) * legLen : 0;
+        legObj.position.y = legObj.userData._legBaseY + swingLift;
+      }
+    }
+    var bobAmp = run ? Math.min(0.085, legLen * 0.32) : (walk ? Math.min(0.032, legLen * 0.14) : 0);
+    var upperY = U.upperBase + (move ? Math.abs(Math.sin(S.phase)) * bobAmp : 0);
+    U.upper.position.y = upperY;
     S.lean += ((run ? 0.07 : 0) - S.lean) * Math.min(1, dt * 6); U.upper.rotation.x = S.lean;
-    U.torso.scale.y = U.th * (1 + Math.sin(S.t * 2.2) * 0.02);
-    U.head.rotation.x = (run ? -0.12 : 0) + (run || walk ? Math.sin(S.phase * 2) * 0.04 : 0) + Math.sin(S.t * 1.3) * 0.02;
-    S.blink -= dt; var bl = 1; if (S.blink < 0) { bl = 0.15; if (S.blink < -0.12) S.blink = 2.5 + Math.random() * 3; }
+
+    var totalY = upperY + (g.position ? g.position.y : 0);
+    var prevY = S._prevY == null ? totalY : S._prevY;
+    var bobVel = clamp((totalY - prevY) / safeDt, -5, 5);
+    S._prevY = totalY;
+
+    // Reptile lateral S-wave torso undulation
+    var sWave = (isReptile && move) ? Math.sin(S.phase) * (run ? 0.24 : 0.16) : 0;
+    if (isReptile) {
+      U.upper.rotation.y += (sWave - (U.upper.rotation.y || 0)) * Math.min(1, safeDt * 10);
+      U.upper.rotation.z += ((sWave * 0.30) - (U.upper.rotation.z || 0)) * Math.min(1, safeDt * 10);
+    } else {
+      U.upper.rotation.y = (U.upper.rotation.y || 0) * Math.max(0, 1 - safeDt * 8);
+      U.upper.rotation.z = (U.upper.rotation.z || 0) * Math.max(0, 1 - safeDt * 8);
+    }
+
+    // Species-specific thoracic breathing
+    var bp = (P3 && P3.breathProfile) ? P3.breathProfile(U) : { freq: 2.2, ampY: 0.02, ampX: 0.011 };
+    S._brPh = (S._brPh || 0) + safeDt * bp.freq * (run ? 1.55 : 1);
+    var brWave = Math.sin(S._brPh), brScale = run ? 1.28 : 1;
+    if (U.torso && U.torso.scale) {
+      if (U._torsoBaseY === undefined) { U._torsoBaseY = U.torso.scale.y || U.th; U._torsoBaseX = U.torso.scale.x || U.tw || 1; }
+      U.torso.scale.y = U._torsoBaseY * (1 + brWave * bp.ampY * brScale);
+      U.torso.scale.x = U._torsoBaseX * (1 + brWave * bp.ampX * brScale);
+    }
+
+    // Curious idle head tilt + smooth-damped gaze tracking toward optional target
+    if (S._tiltT == null) { S._tiltT = 2.4 + Math.random() * 3.2; S._tiltTg = 0; S._tiltCur = 0; }
+    S._tiltT -= safeDt;
+    if (S._tiltT <= 0) {
+      if (S._tiltTg === 0 && !move) {
+        S._tiltTg = (Math.random() < 0.5 ? -1 : 1) * (0.14 + Math.random() * 0.12);
+        S._tiltT = 1.2 + Math.random() * 1.2;
+      } else {
+        S._tiltTg = 0;
+        S._tiltT = 3.0 + Math.random() * 4.2;
+      }
+    }
+    var wantTilt = move ? 0 : S._tiltTg;
+    if (P3 && P3.smoothDamp) S._tiltCur = P3.smoothDamp(S._tiltCur, wantTilt, S, '_tiltVel', 0.26, safeDt, 3.0);
+    else S._tiltCur += (wantTilt - S._tiltCur) * Math.min(1, safeDt * 6);
+
+    var wantYaw = 0, wantPitch = 0, eyeYaw = 0, eyePitch = 0;
+    if (target && !U.fish && g.position) {
+      var tp = target.position || target;
+      if (tp && typeof tp.x === 'number' && typeof tp.z === 'number') {
+        var tdx = tp.x - g.position.x, tdz = tp.z - g.position.z;
+        var hDist = Math.sqrt(tdx * tdx + tdz * tdz);
+        if (hDist > 0.1) {
+          var relYaw = wrapAng(Math.atan2(tdx, tdz) - curYaw);
+          var headWY = g.position.y + ((U.upperBase || 0.45) + (U.headBase || 0.25)) * (U.scale || 1);
+          var relPitch = Math.atan2((tp.y || 0) - headWY, Math.max(0.25, hDist));
+          if (Math.abs(relYaw) < 1.85) {
+            wantYaw = clamp(relYaw * 0.5, -0.40, 0.40);
+            wantPitch = clamp(-relPitch * 0.34, -0.22, 0.24);
+            eyeYaw = clamp((relYaw - wantYaw) * 0.28, -0.20, 0.20);
+            eyePitch = clamp((-relPitch - wantPitch) * 0.22, -0.14, 0.14);
+          }
+        }
+      }
+    }
+    if (P3 && P3.smoothDamp) {
+      S._lookYaw = P3.smoothDamp(S._lookYaw || 0, wantYaw, S, '_lookYawV', 0.28, safeDt, 3.5);
+      S._lookPitch = P3.smoothDamp(S._lookPitch || 0, wantPitch, S, '_lookPitchV', 0.28, safeDt, 3.0);
+      S._eyeYaw = P3.smoothDamp(S._eyeYaw || 0, eyeYaw, S, '_eyeYawV', 0.14, safeDt, 5.0);
+      S._eyePitch = P3.smoothDamp(S._eyePitch || 0, eyePitch, S, '_eyePitchV', 0.14, safeDt, 5.0);
+    } else {
+      var sk = Math.min(1, safeDt * 6);
+      S._lookYaw = (S._lookYaw || 0) + (wantYaw - (S._lookYaw || 0)) * sk;
+      S._lookPitch = (S._lookPitch || 0) + (wantPitch - (S._lookPitch || 0)) * sk;
+      S._eyeYaw = (S._eyeYaw || 0) + (eyeYaw - (S._eyeYaw || 0)) * sk;
+      S._eyePitch = (S._eyePitch || 0) + (eyePitch - (S._eyePitch || 0)) * sk;
+    }
+
+    U.head.rotation.x = (run ? -0.12 : 0) + (move ? Math.sin(S.phase * 2) * 0.04 : 0) + S._lookPitch + Math.sin(S.t * 1.3) * 0.015;
+    U.head.rotation.y = S._lookYaw - (isReptile ? (U.upper.rotation.y || 0) * 0.65 : 0);
+    U.head.rotation.z = S._tiltCur;
+
+    var bl = (P3 && P3.stepBlink) ? P3.stepBlink(S, safeDt) : 1;
+    if (!P3 || !P3.stepBlink) { S.blink -= dt; if (S.blink < 0) { bl = 0.15; if (S.blink < -0.12) S.blink = 2.5 + Math.random() * 3; } }
+    else S.blink = S._blinkT;
+
+    // Independent left/right ear listening twitches & floppy-ear spring-damper inertia
+    if (S._earT0 == null) { S._earT0 = 1.5; S._earT1 = 2.6; S._earTg0 = 0; S._earTg1 = 0; S._earC0 = 0; S._earC1 = 0; S._earSpr0 = 0; S._earSpr1 = 0; S._earVel0 = 0; S._earVel1 = 0; }
+    S._earT0 -= safeDt; S._earT1 -= safeDt;
+    if (S._earT0 <= 0) { S._earTg0 = S._earTg0 ? 0 : (Math.random() - 0.35) * 0.25; S._earT0 = S._earTg0 ? (0.28 + Math.random() * 0.42) : (1.8 + Math.random() * 3.5); }
+    if (S._earT1 <= 0) { S._earTg1 = S._earTg1 ? 0 : (Math.random() - 0.35) * 0.25; S._earT1 = S._earTg1 ? (0.28 + Math.random() * 0.42) : (2.0 + Math.random() * 3.7); }
+    S._earC0 += (S._earTg0 - S._earC0) * Math.min(1, safeDt * 12);
+    S._earC1 += (S._earTg1 - S._earC1) * Math.min(1, safeDt * 12);
+    var earTg0 = clamp(-bobVel * 0.14 + yawVel * 0.06 + (run ? 0.24 : (walk ? 0.08 : 0)), -0.45, 0.58);
+    var earTg1 = clamp(-bobVel * 0.14 - yawVel * 0.06 + (run ? 0.24 : (walk ? 0.08 : 0)), -0.45, 0.58);
+    if (P3 && P3.springStep) {
+      P3.springStep(S._earSpr0, S._earVel0, earTg0, 95, 11, safeDt, S, '_earSpr0', '_earVel0');
+      P3.springStep(S._earSpr1, S._earVel1, earTg1, 95, 11, safeDt, S, '_earSpr1', '_earVel1');
+    } else {
+      S._earSpr0 += (earTg0 - S._earSpr0) * Math.min(1, safeDt * 10);
+      S._earSpr1 += (earTg1 - S._earSpr1) * Math.min(1, safeDt * 10);
+    }
     for (i = 0; i < 2; i++) {
-      U.eyes[i].scale.set(1, 0.6 * bl, 0.6); U.brows[i].rotation.z = 0; U.cheeks[i].material.opacity = 0.65;
-      var e = U.ears[i].userData, fl = run ? 0.35 + 0.2 * Math.sin(S.phase * 2) : (walk ? 0.1 : 0.02);
-      if (e.kind === 'up') U.ears[i].rotation.z = -e.side * (0.2 + (run ? 0.3 : 0.05)); else U.ears[i].rotation.z = e.side * (0.12 + fl);
+      U.eyes[i].scale.set(1, 0.6 * bl, 0.6);
+      if (U.eyes[i].rotation) { U.eyes[i].rotation.y = S._eyeYaw; U.eyes[i].rotation.x = S._eyePitch; }
+      U.brows[i].rotation.z = 0; U.cheeks[i].material.opacity = 0.65;
+      var ear = U.ears[i], e = (ear && ear.userData) || {}, earSide = e.side || (i === 0 ? -1 : 1);
+      var earTw = i === 0 ? S._earC0 : S._earC1;
+      if (e.kind === 'up') {
+        ear.rotation.z = -earSide * (0.2 + (run ? 0.3 : 0.05)) + earTw * 0.55;
+        ear.rotation.y = earSide * earTw * 0.85;
+      } else if (e.kind === 'hang') {
+        var earSpr = i === 0 ? S._earSpr0 : S._earSpr1;
+        ear.rotation.z = earSide * (0.12 + earSpr) + earTw * 0.2;
+        ear.rotation.x = -earSpr * 0.45;
+      } else {
+        var fl = run ? 0.35 + 0.2 * Math.sin(S.phase * 2) : (walk ? 0.1 : 0.02);
+        ear.rotation.z = earSide * (0.12 + fl) + earTw * 0.2;
+      }
     }
     var open = run ? 0.75 : (walk ? 0.35 : 0.15);
     U.jaw.scale.y = 0.01 + open; U.jaw.visible = open > 0.06; U.mouth.visible = open < 0.5; U.mouth.scale.set(1, 1, 1);
-    U.tail.rotation.y = Math.sin(S.t * (run ? 16 : 9)) * (run ? 0.7 : 0.5);
-    U.tail.rotation.x = U.tailBase - (run ? 0.25 : 0);
+
+    // Secondary spring-damper inertia for tail + multi-segment tail wave
+    var tailTgY = clamp(-yawVel * 0.18, -0.55, 0.55);
+    var tailTgX = clamp(-bobVel * 0.16 - (run ? 0.25 : 0), -0.45, 0.40);
+    if (P3 && P3.springStep) {
+      P3.springStep(S._tailLagY || 0, S._tailVelY || 0, tailTgY, 68, 8.5, safeDt, S, '_tailLagY', '_tailVelY');
+      P3.springStep(S._tailLagX || 0, S._tailVelX || 0, tailTgX, 72, 9.0, safeDt, S, '_tailLagX', '_tailVelX');
+    } else {
+      S._tailLagY = (S._tailLagY || 0) + (tailTgY - (S._tailLagY || 0)) * Math.min(1, safeDt * 8);
+      S._tailLagX = (S._tailLagX || 0) + (tailTgX - (S._tailLagX || 0)) * Math.min(1, safeDt * 8);
+    }
+    var tFreq = run ? 16 : 9, tAmp = run ? 0.7 : 0.5;
+    var repTail = (isReptile && move) ? Math.sin(S.phase - 1.1) * (run ? 0.52 : 0.36) : 0;
+    U.tail.rotation.y = Math.sin(S.t * tFreq) * tAmp + S._tailLagY + repTail;
+    U.tail.rotation.x = U.tailBase + S._tailLagX;
+    if (P3 && P3.stepTailSegments) P3.stepTailSegments(U.tail, S._tailLagY + repTail * 0.5, S._tailLagX, S.t, tFreq, tAmp);
     if (U.swimFn) U.swimFn(S.t, false);
     if (U.hopFn) U.hopFn(S.phase, a);
     if (U.outfitAnim) U.outfitAnim(S.t, dt);
@@ -1223,18 +1371,19 @@
         root.PetAvatar.animate(this.owner, this.ownA, dt, ract);
         this.walkSec += dt;
       }
+      var lookTarget = this.owner ? this.rig.position : this.camPos;
       if (riding) {
         if (this.mammal) {
-          animatePet(this.pet, this.ps, dt, 'idle');
+          animatePet(this.pet, this.ps, dt, 'idle', this.camPos);
           var PU = this.pet.userData;
           for (i = 0; i < 4; i++) PU.legs[i].rotation.x = i < 2 ? -1.2 : 1.2;
           PU.upper.position.y = PU.upperBase - PU.leg * 0.7;
-        } else animatePet(this.pet, this.ps, dt, 'idle');
+        } else animatePet(this.pet, this.ps, dt, 'idle', this.camPos);
         this.pet.userData.head.rotation.y = Math.sin(this.tt * 0.8) * 0.5;
         root.PetAvatar.animate(this.owner, this.ownA, dt, act === 'idle' ? 'idle' : 'push');
       } else {
         var flying = bird && F.alt > 0.15 && !F.perch;
-        animatePet(this.pet, this.ps, dt, flying ? 'idle' : act);
+        animatePet(this.pet, this.ps, dt, flying ? 'idle' : act, lookTarget);
         if (bird) {
           var WU = this.pet.userData;
           if (WU.wings) for (i = 0; i < WU.wings.length; i++) { var sd = i ? 1 : -1; WU.wings[i].rotation.z = flying ? sd * (0.9 + Math.sin(this.tt * 28) * 0.8) : sd * 0.05; }
@@ -1263,7 +1412,8 @@
           ex = this.seatedBench.seatX; ey = this.seatedBench.seatY + Math.max(0.35, ((pU0.upperBase || 0.45) + (pU0.headBase || 0.25)) * sc0); ez = this.seatedBench.seatZ;
         }
       } else if (this.owner && this.inCart) {
-        var ow = new T.Vector3();
+        if (!this._tmpOw) this._tmpOw = new T.Vector3();
+        var ow = this._tmpOw;
         if (this.rig && this.rig.updateMatrixWorld) this.rig.updateMatrixWorld(true);
         if (this.owner.getWorldPosition) this.owner.getWorldPosition(ow);
         else ow.copy(this.rig.position);

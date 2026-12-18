@@ -1401,9 +1401,28 @@
     return g;
   }
 
+  var ANIM_KEYS = ['sit', 'study', 'wave', 'push', 'sleep', 'phone', 'bike', 'pray'];
+  function avWrapAngle(a) {
+    while (a > Math.PI) a -= Math.PI * 2;
+    while (a < -Math.PI) a += Math.PI * 2;
+    return a;
+  }
+  function avSpringStep(st, target, stiffness, damping, dt) {
+    var d = Math.min(0.05, Math.max(0.0001, dt || 0.016));
+    var f = (target - st.x) * stiffness - st.v * damping;
+    st.v += f * d;
+    st.x += st.v * d;
+    return st.x;
+  }
+
   function newAnim() {
     return {
       t: 0, ph: 0, bikePh: 0.65, prayPh: 0,
+      bl: 2.2, blPhase: 0, blDouble: false,
+      prevYaw: null, prevBodyY: null,
+      ponyX: { x: 0.36, v: 0 }, ponyZ: { x: 0, v: 0 },
+      twin0Z: { x: -0.22, v: 0 }, twin1Z: { x: 0.22, v: 0 },
+      twin0X: { x: 0, v: 0 }, twin1X: { x: 0, v: 0 },
       k: { sit: 0, study: 0, wave: 0, push: 0, sleep: 0, phone: 0, bike: 0, pray: 0 }
     };
   }
@@ -1421,16 +1440,19 @@
     if (act === 'pray') A.prayPh = (A.prayPh || 0) + dt * 1.05;
     else if ((A.k.pray || 0) < 0.05) A.prayPh = 0;
 
-    ['sit', 'study', 'wave', 'push', 'sleep', 'phone', 'bike', 'pray'].forEach(function (n) {
+    for (i = 0; i < ANIM_KEYS.length; i++) {
+      var n = ANIM_KEYS[i];
       if (A.k[n] == null) A.k[n] = 0;
       var on = n === act
         || (n === 'sit' && (act === 'study' || act === 'phone'))
         || (n === 'study' && act === 'phone')
         || (n === 'bike' && isBikeAny);
       A.k[n] += ((on ? 1 : 0) - A.k[n]) * k;
-    });
+    }
     var sit = A.k.sit, st = A.k.study, wv = A.k.wave, ps = A.k.push, sl = A.k.sleep, pn = A.k.phone;
     var bk = A.k.bike || 0, pr = A.k.pray || 0;
+    // 嚴格隔離騎單車與點香拜拜的 FK/IK：freeK 在 bike/pray 時收斂為 0，避免任何待機／呼吸偏移破壞手掌或腳掌貼合
+    var freeK = Math.max(0, 1 - Math.max(bk, pr));
     var amp = act === 'run' ? 0.9 : (walk ? 0.55 : 0), s = Math.sin(A.ph) * amp;
     var bow = pr > 0.01 ? (0.5 - 0.5 * Math.cos((A.prayPh || 0) * Math.PI * 2)) : 0;
 
@@ -1493,9 +1515,12 @@
     U.body.position.y = (walk ? Math.abs(Math.sin(A.ph)) * (act === 'run' ? 0.05 : 0.025) : 0) - 0.04 * sit + 0.08 * bk;
     U.body.rotation.x = -Math.PI / 2 * sl;
     U.torso.rotation.x = 0.08 * ps + 0.1 * st + 0.24 * bk + pr * (0.12 + 0.36 * bow);
-    U.head.rotation.x = 0.3 * st - 0.14 * bk + pr * (0.14 + 0.26 * bow) + Math.sin(A.t * 1.5) * 0.03 + Math.sin(A.t * 0.9) * 0.08 * st;
-    U.head.rotation.y = Math.sin(A.t * 0.6) * 0.15 * (1 - st) * (1 - pr) * (walk || isBikeMove ? 0.2 : 1);
-    U.head.position.y = 0.5 + 0.72 + Math.sin(A.t * 2) * 0.006;
+    // 柔和胸腔呼吸起伏（在 bike/pray 狀態下由 freeK=0 完全收斂，零 FK/IK 誤差）
+    var avBreath = Math.sin(A.t * 2.15) * freeK * (1 - sl * 0.45);
+    if (U.torso.scale) U.torso.scale.y = 1 + avBreath * 0.012;
+    U.head.rotation.x = 0.3 * st - 0.14 * bk + pr * (0.14 + 0.26 * bow) + Math.sin(A.t * 1.5) * 0.03 * freeK + Math.sin(A.t * 0.9) * 0.08 * st;
+    U.head.rotation.y = Math.sin(A.t * 0.6) * 0.15 * (1 - st) * freeK * (walk || isBikeMove ? 0.2 : 1);
+    U.head.position.y = 0.5 + 0.72 + avBreath * 0.0055;
     U.book.visible = st > 0.4 && pn < 0.4 && pr < 0.3;
     U.phone.visible = pn > 0.4 && pr < 0.3;
     if (U.incense) {
@@ -1519,11 +1544,46 @@
       var cyc = (A.t % 4) / 4;
       U.page.rotation.z = cyc > 0.85 ? Math.PI * (cyc - 0.85) / 0.15 : 0;
     }
-    if (U.pony) U.pony.rotation.x = 0.36 + Math.sin(A.ph) * 0.15 * (walk ? 1 : 0);
+
+    // 二次物理延遲（長馬尾／雙馬尾彈簧阻尼慣性，響應跑跳上下起伏與轉彎角速度）
+    var curYaw = (g.rotation ? g.rotation.y : 0) + (g.parent && g.parent.rotation ? g.parent.rotation.y : 0);
+    var safeDt = Math.max(0.004, Math.min(0.05, dt || 0.016));
+    var yawVel = 0;
+    if (A.prevYaw != null) {
+      yawVel = Math.max(-6, Math.min(6, avWrapAngle(curYaw - A.prevYaw) / safeDt));
+    }
+    A.prevYaw = curYaw;
+    var bodyVelY = 0;
+    if (A.prevBodyY != null) {
+      bodyVelY = Math.max(-4, Math.min(4, (U.body.position.y - A.prevBodyY) / safeDt));
+    }
+    A.prevBodyY = U.body.position.y;
+
+    if (U.pony) {
+      if (!A.ponyX) A.ponyX = { x: 0.36, v: 0 };
+      if (!A.ponyZ) A.ponyZ = { x: 0, v: 0 };
+      var tPonyX = 0.36
+        + (walk ? (Math.sin(A.ph) * 0.16 + (act === 'run' ? 0.20 : 0.06)) : Math.sin(A.t * 1.4) * 0.018 * freeK)
+        + (isBikeMove ? 0.28 + Math.sin(A.bikePh * 2) * 0.05 : 0)
+        - bodyVelY * 0.28;
+      var tPonyZ = Math.max(-0.52, Math.min(0.52, -yawVel * 0.14 + (walk ? Math.cos(A.ph) * 0.06 : 0)));
+      U.pony.rotation.x = avSpringStep(A.ponyX, tPonyX, 54, 7.2, safeDt);
+      U.pony.rotation.z = avSpringStep(A.ponyZ, tPonyZ, 48, 6.6, safeDt);
+    }
     if (U.twins) {
+      if (!A.twin0Z) A.twin0Z = { x: -0.22, v: 0 };
+      if (!A.twin1Z) A.twin1Z = { x: 0.22, v: 0 };
+      if (!A.twin0X) A.twin0X = { x: 0, v: 0 };
+      if (!A.twin1X) A.twin1X = { x: 0, v: 0 };
       for (i = 0; i < U.twins.length; i++) {
         var tsd = i === 0 ? -1 : 1;
-        U.twins[i].rotation.z = tsd * (0.22 + Math.sin(A.ph) * 0.12 * (walk ? 1 : 0));
+        var stZ = i === 0 ? A.twin0Z : A.twin1Z;
+        var stX = i === 0 ? A.twin0X : A.twin1X;
+        var tTwZ = tsd * (0.22 + (walk ? Math.sin(A.ph + i * 0.6) * 0.13 : Math.sin(A.t * 1.3 + i) * 0.015 * freeK) + (isBikeMove ? 0.10 : 0))
+          - Math.max(-0.38, Math.min(0.38, yawVel * 0.12));
+        var tTwX = (act === 'run' ? 0.22 : (walk ? 0.08 : 0)) + (isBikeMove ? 0.26 : 0) - bodyVelY * 0.24;
+        U.twins[i].rotation.z = avSpringStep(stZ, tTwZ, 52, 6.8, safeDt);
+        U.twins[i].rotation.x = avSpringStep(stX, tTwX, 56, 7.2, safeDt);
       }
     }
     if (U.acc && U.acc.ballet) {
@@ -1560,9 +1620,28 @@
       }
     }
     if (U.eyes) {
-      A.bl = (A.bl == null ? 2 : A.bl) - dt; var b = 1;
-      if (A.bl < 0) { b = 0.15; if (A.bl < -0.12) A.bl = 2 + Math.random() * 3; }
-      for (i = 0; i < U.eyes.length; i++) U.eyes[i].scale.y = (sl > 0.5 ? 0.08 : (st > 0.5 ? 0.7 : 1.25)) * b;
+      if (A.bl == null) A.bl = 2.2;
+      if (A.blPhase == null) A.blPhase = 0;
+      var b = 1;
+      if (A.blPhase > 0) {
+        A.blPhase += safeDt / 0.14;
+        if (A.blPhase >= 1) {
+          A.blPhase = 0;
+          if (A.blDouble) { A.blDouble = false; A.bl = 0.13; }
+          else A.bl = 2.1 + Math.random() * 3.2;
+        } else {
+          var bc = 0.5 - 0.5 * Math.cos(A.blPhase * Math.PI * 2);
+          b = 1 - 0.88 * bc;
+        }
+      } else {
+        A.bl -= safeDt;
+        if (A.bl <= 0) {
+          A.blPhase = 0.001;
+          A.blDouble = Math.random() < 0.22;
+        }
+      }
+      var eyeBaseY = sl > 0.5 ? 0.08 : (st > 0.5 ? 0.7 : 1.25);
+      for (i = 0; i < U.eyes.length; i++) U.eyes[i].scale.y = eyeBaseY * b;
     }
   }
 
