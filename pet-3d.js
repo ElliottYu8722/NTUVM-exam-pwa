@@ -998,6 +998,672 @@
   }
   function sph(r) { return new T.SphereGeometry(r, 20, 14); }
 
+  // ═══════════════════════════════════════════════════════════════════════════
+  // Phase 4A: Reusable Anatomical Sculpting & Layered Eye Geometry Helpers
+  // ═══════════════════════════════════════════════════════════════════════════
+  var sculptGeoCache = Object.create(null);
+  var sculptGeoCacheCount = 0;
+
+  function clearSculptGeoCache(dispose) {
+    if (dispose) {
+      for (var k in sculptGeoCache) {
+        if (sculptGeoCache[k] && typeof sculptGeoCache[k].dispose === 'function') {
+          try { sculptGeoCache[k].dispose(); } catch (_) {}
+        }
+      }
+    }
+    sculptGeoCache = Object.create(null);
+    sculptGeoCacheCount = 0;
+  }
+  function getSculptGeoCacheSize() { return sculptGeoCacheCount; }
+
+  function canLathe() { return typeof T.LatheGeometry === 'function' && typeof T.Vector2 === 'function'; }
+  function canTube() { return typeof T.TubeGeometry === 'function' && typeof T.CatmullRomCurve3 === 'function' && typeof T.Vector3 === 'function'; }
+
+  // 1. Streamlined anatomical torso via LatheGeometry (normalized to [-1, 1], dorsal-ventral UVs)
+  function sculptedTorsoGeo(opts) {
+    var o = opts || {};
+    var sp = o.sp === 'cat' ? 'cat' : 'dog';
+    var bcs = clamp(o.bcs != null ? o.bcs : 5, 1, 9);
+    var mus = clamp(o.muscle != null ? o.muscle : 0, 0, 1.5);
+    var fluffy = !!o.fluffy;
+    var bully = !!o.bully;
+    var segs = o.segments || 22;
+    var steps = o.profileSteps || 20;
+    var key = 'torso|' + sp + '|' + Math.round(bcs * 2) + '|' + Math.round(mus * 10) + '|' + (fluffy ? 1 : 0) + '|' + (bully ? 1 : 0) + '|' + segs;
+    if (sculptGeoCache[key]) return sculptGeoCache[key];
+    if (!canLathe()) return sph(1);
+
+    var waistStrength = clamp((7.8 - bcs) / 5.2, 0.015, 1.0) * (sp === 'cat' ? 0.095 : 0.088) * (fluffy ? 0.62 : 1.0);
+    var chestBoost = (0.055 + 0.038 * mus + (bully ? 0.055 : 0)) * (fluffy ? 0.85 : 1.0);
+    var rumpBoost = (sp === 'cat' ? 0.042 : 0.032) + 0.02 * mus;
+    var pts = [];
+    for (var i = 0; i <= steps; i++) {
+      var u = i / steps;
+      var t = -1 + 2 * u; // -1 = rump, +1 = chest
+      var baseR = Math.sqrt(Math.max(0.0001, 1 - t * t));
+      var chestG = Math.exp(-Math.pow((t - 0.38) / 0.34, 2));
+      var waistG = Math.exp(-Math.pow((t + 0.16) / 0.28, 2));
+      var rumpG = Math.exp(-Math.pow((t + 0.58) / 0.28, 2));
+      var mod = 1 + chestBoost * chestG - waistStrength * waistG + rumpBoost * rumpG;
+      var r = (i === 0 || i === steps) ? 0.002 : Math.min(1.04, Math.max(0.01, baseR * mod));
+      pts.push(new T.Vector2(r, t));
+    }
+    var geo = new T.LatheGeometry(pts, segs);
+    if (typeof geo.rotateX === 'function') geo.rotateX(Math.PI / 2);
+
+    // Sculpt dorsal topline, ventral chest depth, tucked waist, and remap spherical dorsal-ventral UVs
+    var pos = geo.attributes && geo.attributes.position;
+    var uv = geo.attributes && geo.attributes.uv;
+    if (pos && typeof pos.getX === 'function' && typeof pos.setXYZ === 'function') {
+      var ventralTuck = clamp((7.5 - bcs) / 5.0, 0.01, 1.0) * (sp === 'cat' ? 0.11 : 0.10) * (fluffy ? 0.6 : 1.0);
+      for (var vi = 0; vi < pos.count; vi++) {
+        var vx = pos.getX(vi), vy = pos.getY(vi), vz = pos.getZ(vi);
+        var chestZone = Math.exp(-Math.pow((vz - 0.42) / 0.36, 2));
+        var waistZone = Math.exp(-Math.pow((vz + 0.20) / 0.32, 2));
+        var backZone = Math.exp(-Math.pow((vz - (sp === 'cat' ? -0.10 : 0.38)) / 0.38, 2));
+        if (vy < 0) {
+          vy -= Math.abs(vy) * (0.055 + 0.03 * mus) * chestZone; // fuller sternum/chest
+          vy += Math.abs(vy) * ventralTuck * waistZone;          // athletic waist tuck
+        } else {
+          vy += vy * (sp === 'cat' ? 0.045 : 0.035) * backZone;  // subtle topline / withers
+        }
+        // Subtle lateral ribcage & hip narrowing at waist
+        vx *= (1 - waistStrength * 0.42 * waistZone + (bully ? 0.04 : 0.015) * chestZone);
+        pos.setXYZ(vi, vx, vy, vz);
+        if (uv && typeof uv.setXY === 'function') {
+          var len = Math.sqrt(vx * vx + vy * vy + vz * vz) || 1;
+          var su = 0.5 + Math.atan2(vx, vz) / (Math.PI * 2);
+          var sv = 0.5 + Math.asin(clamp(vy / len, -1, 1)) / Math.PI;
+          uv.setXY(vi, su, sv);
+        }
+      }
+      pos.needsUpdate = true;
+      if (uv) uv.needsUpdate = true;
+      if (typeof geo.computeVertexNormals === 'function') geo.computeVertexNormals();
+    }
+    geo.userData = { sculpted: 'torso', sp: sp, bcs: bcs, muscle: mus };
+    sculptGeoCache[key] = geo;
+    sculptGeoCacheCount++;
+    return geo;
+  }
+
+  // 2. Smooth tapered limb shaft via LatheGeometry (upper muscle -> joint -> slender lower limb)
+  function taperedLimbGeo(opts) {
+    var o = opts || {};
+    var legR = o.legR || 0.075;
+    var len = Math.max(0.05, o.len || 0.35);
+    var isFront = o.isFront !== false;
+    var mus = clamp(o.muscle || 0, 0, 1.5);
+    var key = 'limb|' + Math.round(legR * 1000) + '|' + Math.round(len * 1000) + '|' + (isFront ? 'F' : 'B') + '|' + Math.round(mus * 10);
+    if (sculptGeoCache[key]) return sculptGeoCache[key];
+    if (!canLathe()) return new T.CapsuleGeometry(legR, len, 6, 12);
+
+    var h = len + legR * 1.4;
+    var half = h * 0.5;
+    var topScale = (isFront ? 1.16 : 1.28) * (1 + 0.08 * mus);
+    var midScale = isFront ? 0.94 : 0.98;
+    var lowScale = 0.78;
+    var ankleScale = 0.86;
+    var profile = [
+      [0.002, -half],
+      [legR * ankleScale * 0.78, -half + legR * 0.22],
+      [legR * ankleScale, -half + h * 0.14],
+      [legR * lowScale, -half + h * 0.34],
+      [legR * midScale, -half + h * 0.56],
+      [legR * topScale, -half + h * 0.82],
+      [legR * topScale * 0.92, half - legR * 0.30],
+      [0.002, half]
+    ];
+    var pts = profile.map(function (pt) { return new T.Vector2(pt[0], pt[1]); });
+    var geo = new T.LatheGeometry(pts, 14);
+    geo.userData = { sculpted: 'limb', isFront: isFront };
+    sculptGeoCache[key] = geo;
+    sculptGeoCacheCount++;
+    return geo;
+  }
+
+  // 3. Layered 3D paw with sculpted toes and plantar/digital paw pads
+  function sculptedPaw(opts) {
+    var o = opts || {};
+    var legR = o.legR || 0.075;
+    var pawCol = o.pawCol || '#d9a468';
+    var padCol = o.padCol || (luma(pawCol) > 175 ? '#d89aa2' : '#3a2b2a');
+    var grp = new T.Group();
+    grp.userData = { sculpted: 'paw' };
+    // Main arched paw cushion
+    grp.add(mesh(sph(legR * 1.06), pawCol, 0, 0, legR * 0.24, 1.02, 0.72, 1.18));
+    // 3 sculpted toe digits arranged in a gentle fan
+    var padMat = mat('skin', padCol);
+    [-1, 0, 1].forEach(function (ti) {
+      var tx = ti * legR * 0.44;
+      var tz = legR * (ti === 0 ? 1.08 : 0.94);
+      var ty = -legR * 0.14;
+      grp.add(mesh(sph(legR * 0.42), pawCol, tx, ty, tz, 0.86, 0.74, 1.08));
+      // Tiny digital toe pad underneath
+      grp.add(mesh(sph(legR * 0.24), padMat, tx, ty - legR * 0.32, tz + legR * 0.06, 0.92, 0.42, 0.95));
+    });
+    // Central metacarpal / plantar paw pad
+    grp.add(mesh(sph(legR * 0.48), padMat, 0, -legR * 0.46, legR * 0.30, 1.08, 0.34, 0.95));
+    return grp;
+  }
+
+  // 4. Multi-segment tapered curved tail (TubeGeometry along CatmullRomCurve3 with segmented fallback)
+  function curvedTail(opts) {
+    var o = opts || {};
+    var type = o.type || 'long';
+    var col = o.color || '#c98845';
+    var sp = o.sp === 'cat' ? 'cat' : 'dog';
+    var flatFace = !!o.flatFace;
+    var fluffy = !!o.fluffy;
+    var grp = new T.Group();
+    grp.userData = { sculpted: 'tail', tailType: type };
+
+    if (type === 'stub') {
+      if (canLathe()) {
+        var sPts = [
+          new T.Vector2(0.002, 0), new T.Vector2(0.056, 0.015), new T.Vector2(0.062, 0.065),
+          new T.Vector2(0.048, 0.115), new T.Vector2(0.002, 0.14)
+        ];
+        grp.add(mesh(new T.LatheGeometry(sPts, 12), col, 0, 0, 0, 1, 1, 1, 0.06));
+      } else {
+        grp.add(mesh(sph(0.06), col, 0, 0.07, 0, 1, 1.4, 1, 0.07));
+      }
+      return grp;
+    }
+
+    if (type === 'curl') {
+      if (canTube()) {
+        var cPts = [
+          new T.Vector3(0, 0.0, 0),
+          new T.Vector3(0, 0.12, -0.09),
+          new T.Vector3(0, 0.25, -0.05),
+          new T.Vector3(0, 0.28, 0.08),
+          new T.Vector3(0, 0.19, 0.14),
+          new T.Vector3(0, 0.11, 0.09)
+        ];
+        var cCurve = new T.CatmullRomCurve3(cPts);
+        var cRad = fluffy ? 0.072 : 0.052;
+        var cGeo = new T.TubeGeometry(cCurve, 20, cRad, 10, false);
+        // Taper tube smoothly toward tip
+        var cPos = cGeo.attributes && cGeo.attributes.position;
+        if (cPos && typeof cPos.getX === 'function' && typeof cPos.setXYZ === 'function') {
+          var radSegs = 10, tubSegs = 20;
+          for (var ci = 0; ci <= tubSegs; ci++) {
+            var frac = ci / tubSegs;
+            var center = cCurve.getPointAt(frac);
+            var taper = (fluffy ? (0.85 + 0.35 * Math.sin(frac * Math.PI)) : 1.0) * (1 - 0.52 * Math.pow(frac, 1.4));
+            for (var cj = 0; cj <= radSegs; cj++) {
+              var idx = ci * (radSegs + 1) + cj;
+              if (idx >= cPos.count) break;
+              var dx = cPos.getX(idx) - center.x, dy = cPos.getY(idx) - center.y, dz = cPos.getZ(idx) - center.z;
+              cPos.setXYZ(idx, center.x + dx * taper, center.y + dy * taper, center.z + dz * taper);
+            }
+          }
+          cPos.needsUpdate = true;
+          if (typeof cGeo.computeVertexNormals === 'function') cGeo.computeVertexNormals();
+        }
+        grp.add(mesh(cGeo, col, 0, 0, 0, 1, 1, 1, 0.06));
+        grp.add(mesh(sph(cRad * 0.48), col, 0, 0.11, 0.09));
+      } else {
+        var tr = mesh(new T.TorusGeometry(0.13, fluffy ? 0.062 : 0.05, 8, 16, Math.PI * 1.5), col, 0, 0.14, 0.02, 1, 1, 1, 0.07);
+        tr.rotation.y = Math.PI / 2;
+        grp.add(tr);
+      }
+      return grp;
+    }
+
+    // Long or Fluffy: graceful multi-segment tapered curved tail rising along +Y with gentle Z curve
+    var len = type === 'fluffy' ? (flatFace ? 0.54 : 0.60) : (sp === 'cat' ? 0.62 : 0.56);
+    var baseR = type === 'fluffy' ? (flatFace ? 0.095 : 0.088) : 0.054;
+    var tipR = type === 'fluffy' ? 0.044 : 0.022;
+    var curvePts = sp === 'cat'
+      ? [[0, 0.0, 0.0], [0, len * 0.24, -0.035], [0, len * 0.52, -0.055], [0, len * 0.78, -0.02], [0, len, 0.045]]
+      : [[0, 0.0, 0.0], [0, len * 0.28, -0.03], [0, len * 0.58, -0.04], [0, len * 0.82, -0.015], [0, len, 0.025]];
+
+    if (canTube()) {
+      var vPts = curvePts.map(function (pt) { return new T.Vector3(pt[0], pt[1], pt[2]); });
+      var curve = new T.CatmullRomCurve3(vPts);
+      var tSegs = 20, rSegs = 10;
+      var tGeo = new T.TubeGeometry(curve, tSegs, baseR, rSegs, false);
+      var tPos = tGeo.attributes && tGeo.attributes.position;
+      if (tPos && typeof tPos.getX === 'function' && typeof tPos.setXYZ === 'function') {
+        for (var ti = 0; ti <= tSegs; ti++) {
+          var tf = ti / tSegs;
+          var ctr = curve.getPointAt(tf);
+          var bulge = type === 'fluffy' ? (1 + 0.42 * Math.sin(tf * Math.PI)) : 1.0;
+          var radRatio = ((baseR + (tipR - baseR) * Math.pow(tf, 1.15)) / baseR) * bulge;
+          for (var tj = 0; tj <= rSegs; tj++) {
+            var id2 = ti * (rSegs + 1) + tj;
+            if (id2 >= tPos.count) break;
+            var rx = tPos.getX(id2) - ctr.x, ry = tPos.getY(id2) - ctr.y, rz = tPos.getZ(id2) - ctr.z;
+            tPos.setXYZ(id2, ctr.x + rx * radRatio, ctr.y + ry * radRatio, ctr.z + rz * radRatio);
+          }
+        }
+        tPos.needsUpdate = true;
+        if (typeof tGeo.computeVertexNormals === 'function') tGeo.computeVertexNormals();
+      }
+      grp.add(mesh(tGeo, col, 0, 0, 0, 1, 1, 1, 0.05));
+      var endPt = curvePts[curvePts.length - 1];
+      grp.add(mesh(sph(tipR * (type === 'fluffy' ? 1.15 : 1.0)), col, endPt[0], endPt[1], endPt[2]));
+    } else {
+      // Headless / minimal-mock fallback: 5-segment tapered curved chain
+      var segCount = curvePts.length - 1;
+      for (var si = 0; si < segCount; si++) {
+        var p0 = curvePts[si], p1 = curvePts[si + 1];
+        var dx2 = p1[0] - p0[0], dy2 = p1[1] - p0[1], dz2 = p1[2] - p0[2];
+        var segLen = Math.sqrt(dx2 * dx2 + dy2 * dy2 + dz2 * dz2) || 0.1;
+        var f0 = si / segCount, f1 = (si + 1) / segCount;
+        var r0 = (baseR + (tipR - baseR) * f0) * (type === 'fluffy' ? (1 + 0.35 * Math.sin(f0 * Math.PI)) : 1);
+        var r1 = (baseR + (tipR - baseR) * f1) * (type === 'fluffy' ? (1 + 0.35 * Math.sin(f1 * Math.PI)) : 1);
+        var segM = mesh(new T.CylinderGeometry(r1, r0, segLen * 1.12, 8), col, (p0[0] + p1[0]) * 0.5, (p0[1] + p1[1]) * 0.5, (p0[2] + p1[2]) * 0.5);
+        segM.rotation.x = Math.atan2(dz2, dy2);
+        grp.add(segM);
+      }
+      var lastP = curvePts[curvePts.length - 1];
+      grp.add(mesh(sph(tipR * 1.05), col, lastP[0], lastP[1], lastP[2]));
+    }
+    return grp;
+  }
+
+  // 5. Procedural radial iris + pupil CanvasTexture (vertical slit for cats, round for dogs)
+  function irisTex(opts) {
+    if (!canMakeCanvasTex()) return null;
+    var o = opts || {};
+    var irisCol = o.irisCol || '#5c3c22';
+    var pupilShape = o.pupilShape === 'slit' ? 'slit' : 'round';
+    var flatFace = !!o.flatFace;
+    var key = 'iris|' + irisCol + '|' + pupilShape + '|' + (flatFace ? 1 : 0);
+    if (texCache[key]) return texCache[key];
+    var S = 128, cv = createTexCanvas(S, S);
+    if (!cv) return null;
+    var ctx = cv.ctx, cx = S * 0.5, cy = S * 0.5, R = S * 0.48;
+    var iRgb = parseHexRgb(irisCol);
+    var outerRgb = mixRgb(iRgb, [18, 12, 10], 0.62);
+    var brightRgb = mixRgb(iRgb, [255, 244, 215], 0.28);
+
+    // Base dark limbal ring
+    ctx.fillStyle = '#120e0c';
+    ctx.fillRect(0, 0, S, S);
+    if (typeof ctx.createRadialGradient === 'function' && typeof ctx.beginPath === 'function' && typeof ctx.arc === 'function') {
+      var rg = ctx.createRadialGradient(cx, cy, R * 0.14, cx, cy, R);
+      rg.addColorStop(0.0, rgbCss(brightRgb));
+      rg.addColorStop(0.46, rgbCss(iRgb));
+      rg.addColorStop(0.82, rgbCss(outerRgb));
+      rg.addColorStop(1.0, '#120e0c');
+      ctx.fillStyle = rg;
+      ctx.beginPath();
+      ctx.arc(cx, cy, R, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      ctx.fillStyle = irisCol;
+      ctx.fillRect(10, 10, S - 20, S - 20);
+    }
+
+    // Subtle radial iris fibers for realistic depth
+    if (typeof ctx.beginPath === 'function' && typeof ctx.moveTo === 'function' && typeof ctx.lineTo === 'function' && typeof ctx.stroke === 'function') {
+      ctx.lineWidth = 1.2;
+      for (var fi = 0; fi < 28; fi++) {
+        var ang = (fi / 28) * Math.PI * 2;
+        ctx.strokeStyle = fi % 2 === 0 ? rgbCss(brightRgb, 0.22) : rgbCss(outerRgb, 0.24);
+        ctx.beginPath();
+        ctx.moveTo(cx + Math.cos(ang) * R * 0.30, cy + Math.sin(ang) * R * 0.30);
+        ctx.lineTo(cx + Math.cos(ang) * R * 0.86, cy + Math.sin(ang) * R * 0.86);
+        ctx.stroke();
+      }
+    }
+
+    // Pupil: vertical elliptical slit for cats, round for dogs
+    ctx.fillStyle = '#0c0908';
+    if (pupilShape === 'slit' && typeof ctx.beginPath === 'function' && typeof ctx.ellipse === 'function') {
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, R * (flatFace ? 0.32 : 0.22), R * (flatFace ? 0.66 : 0.72), 0, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (typeof ctx.beginPath === 'function' && typeof ctx.arc === 'function') {
+      ctx.beginPath();
+      ctx.arc(cx, cy, R * 0.48, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      ctx.fillRect(cx - 18, cy - 18, 36, 36);
+    }
+
+    var t = finalizeTex(cv.canvas, { srgb: true, repeat: [1, 1] });
+    texCache[key] = t; texCacheCount++;
+    return t;
+  }
+
+  // 6. Double-layered 3D eyeball (inner iris+pupil sphere + outer glossy cornea dome + sculpted eyelids)
+  function buildLayeredEye(opts) {
+    var o = opts || {};
+    var r = o.radius || 0.068;
+    var sd = o.side || 1;
+    var sp = o.sp === 'cat' ? 'cat' : 'dog';
+    var pupilShape = o.pupilShape || (sp === 'cat' ? 'slit' : 'round');
+    var irisCol = o.irisCol || (sp === 'cat' ? '#b88934' : '#4a311e');
+    var lidCol = o.lidCol || '#2a1d17';
+    var flatFace = !!o.flatFace;
+
+    var eyeGroup = new T.Group();
+    eyeGroup.position.set(o.x || 0, o.y || 0, o.z || 0);
+    eyeGroup.scale.set(1, 1, flatFace ? 0.52 : 0.6);
+    eyeGroup.userData = { sculpted: 'layeredEye', pupilShape: pupilShape, irisCol: irisCol };
+
+    // Inner eyeball core (dark limbal sclera base)
+    var innerBase = mesh(sph(r * 0.94), mat('eye', '#181210'));
+    eyeGroup.add(innerBase);
+
+    // Iris + pupil front layer (radial CanvasTexture when available + 3D depth iris/pupil fallback)
+    var iTex = irisTex({ irisCol: irisCol, pupilShape: pupilShape, flatFace: flatFace });
+    var irisMesh;
+    if (iTex) {
+      var irisMat = mat('eye', '#ffffff', { map: iTex, roughness: 0.28, clearcoat: 0.25 });
+      irisMesh = new T.Mesh(new T.CircleGeometry(r * 0.91, 20), irisMat);
+      irisMesh.position.set(0, 0, r * 0.44);
+      eyeGroup.add(irisMesh);
+    } else {
+      irisMesh = mesh(sph(r * 0.95), mat('eye', irisCol), 0, 0, r * 0.04, 1, 1, 0.92);
+      eyeGroup.add(irisMesh);
+    }
+    // 3D sculpted pupil depth (cat vertical slit vs dog round pupil)
+    var pupilMesh = mesh(
+      sph(r * 0.52),
+      mat('eye', '#0b0807'),
+      0, 0, r * (iTex ? 0.43 : 0.56),
+      pupilShape === 'slit' ? (flatFace ? 0.56 : 0.40) : 0.88,
+      pupilShape === 'slit' ? 1.28 : 0.88,
+      0.32
+    );
+    pupilMesh.userData = { pupilShape: pupilShape };
+    eyeGroup.add(pupilMesh);
+
+    // Outer transparent glossy cornea dome (eye PBR preset: clearcoat 1.0, roughness 0.10)
+    var corneaMat = mat('eye', '#ffffff', { transparent: true, opacity: 0.22, depthWrite: false });
+    var corneaMesh = new T.Mesh(sph(r * 1.04), corneaMat);
+    corneaMesh.userData = { cornea: true };
+    eyeGroup.add(corneaMesh);
+
+    // Dual crisp specular catchlights on cornea surface
+    eyeGroup.add(mesh(sph(r * 0.26), mat('eye', '#ffffff'), r * 0.30, r * 0.34, r * 0.82, 1, 1, 0.52));
+    eyeGroup.add(mesh(sph(r * 0.12), mat('eye', '#ffffff'), -r * 0.28, -r * 0.28, r * 0.84, 1, 1, 0.52));
+
+    // Sculpted upper & lower eyelid arcs (mounted on head at socket so they frame blinking smoothly)
+    var eyelids = new T.Group();
+    eyelids.position.set(o.x || 0, o.y || 0, (o.z || 0) + r * (flatFace ? 0.06 : 0.10));
+    eyelids.userData = { sculpted: 'eyelids' };
+    var lidMat = mat('fur', lidCol);
+    var upperLid = new T.Mesh(new T.TorusGeometry(r * 1.03, r * 0.105, 7, 16, Math.PI * 0.92), lidMat);
+    upperLid.rotation.z = Math.PI * 0.04 - sd * 0.08;
+    upperLid.rotation.y = sd * 0.22;
+    upperLid.scale.set(1.02, 1.0, 0.65);
+    eyelids.add(upperLid);
+    var lowerLid = new T.Mesh(new T.TorusGeometry(r * 1.01, r * 0.055, 6, 14, Math.PI * 0.72), lidMat);
+    lowerLid.rotation.z = Math.PI + Math.PI * 0.14 - sd * 0.06;
+    lowerLid.rotation.y = sd * 0.20;
+    lowerLid.scale.set(1.0, 0.96, 0.58);
+    eyelids.add(lowerLid);
+
+    return { group: eyeGroup, eyelids: eyelids, irisMesh: irisMesh, corneaMesh: corneaMesh, pupilMesh: pupilMesh };
+  }
+
+  // 7. Thin-walled curved 3D ear shell with recessed inner concha
+  function sculptedEarPinna(opts) {
+    var o = opts || {};
+    var type = o.type || 'prick';
+    var hr = o.hr || 0.3;
+    var es = o.es || 1;
+    var sd = o.side || 1;
+    var ec = o.earCol || '#b88855';
+    var col2 = o.col2 || '#f2e8dc';
+    var innerCol = o.innerCol || (type === 'bully' ? '#cfa09c' : (type === 'collie' ? '#e2a898' : '#e8b5b0'));
+
+    var em = new T.Group();
+    em.userData = { sculpted: 'earPinna', earType: type };
+
+    // Helper for thin-walled curved open shell via LatheGeometry (concave front facing +Z)
+    function makeShell(rad, h, tipRound, phiSpan) {
+      if (!canLathe()) return new T.ConeGeometry(rad, h, 8);
+      var span = phiSpan || Math.PI * 1.12;
+      var phiStart = Math.PI - span * 0.5; // centered around -Z so opening faces +Z
+      var pts = [
+        new T.Vector2(rad * 0.92, 0),
+        new T.Vector2(rad * 1.02, h * 0.22),
+        new T.Vector2(rad * 0.86, h * 0.52),
+        new T.Vector2(rad * (tipRound ? 0.58 : 0.42), h * 0.78),
+        new T.Vector2(rad * (tipRound ? 0.26 : 0.10), h * 0.95),
+        new T.Vector2(0.002, h)
+      ];
+      return new T.LatheGeometry(pts, 12, phiStart, span);
+    }
+
+    var outerMat = mat('fur', ec, { side: T.DoubleSide });
+    var innerMat = mat('skin', innerCol, { side: T.DoubleSide });
+
+    if (type === 'flatcat') {
+      var feh = hr * 0.34, fer = hr * 0.22;
+      em.add(mesh(makeShell(fer, feh, true, Math.PI * 1.16), outerMat, 0, 0, 0, 1.05, 0.96, 0.62, 0.05));
+      em.add(mesh(sph(fer * 0.42), ec, 0, feh * 0.84, -fer * 0.08, 1.02, 0.58, 0.56));
+      em.add(mesh(makeShell(fer * 0.72, feh * 0.74, true, Math.PI * 0.96), innerMat, 0, feh * 0.06, hr * 0.032, 0.96, 0.94, 0.42));
+      em.add(mesh(sph(fer * 0.40), col2, -sd * fer * 0.22, feh * 0.16, hr * 0.06, 0.85, 0.72, 0.52));
+      return { em: em, pos: [sd * hr * 0.78, hr * 0.52, -hr * 0.04], kind: 'up' };
+    }
+    if (type === 'cocker') {
+      // Thin-walled curved drop ear base + 3-tier cascading wavy feather tufts
+      var ceh = hr * 1.12, cer = hr * 0.30;
+      var cShell = mesh(makeShell(cer, ceh, true, Math.PI * 1.04), outerMat, sd * hr * 0.10, -hr * 0.08, 0.02, 0.68, 1.0, 0.96, 0.05);
+      cShell.rotation.x = Math.PI;
+      em.add(cShell);
+      var cInner = mesh(makeShell(cer * 0.76, ceh * 0.80, true, Math.PI * 0.88), innerMat, sd * hr * 0.06, -hr * 0.12, 0.03, 0.58, 0.96, 0.76);
+      cInner.rotation.x = Math.PI;
+      em.add(cInner);
+      em.add(mesh(sph(hr * 0.29), ec, sd * hr * 0.16, -hr * 0.88, 0.04, 0.66, 1.48, 1.02, 0.045));
+      em.add(mesh(sph(hr * 0.26), col2, sd * hr * 0.18, -hr * 1.30, 0.05, 0.74, 1.02, 0.94, 0.04));
+      [-0.56, -0.92, -1.24].forEach(function (wy, wi) {
+        em.add(mesh(sph(hr * 0.155), wi === 2 ? col2 : ec, sd * hr * 0.24, hr * wy, (wi % 2 ? 0.08 : -0.04) * hr, 0.64, 0.78, 0.88));
+      });
+      return { em: em, pos: [sd * hr * 0.84, hr * 0.26, -hr * 0.04], kind: 'hang' };
+    }
+    if (type === 'bully') {
+      var beh = hr * 0.46 * es, ber = hr * 0.24 * es;
+      em.add(mesh(makeShell(ber, beh, false, Math.PI * 1.12), outerMat, 0, 0, 0, 1.0, 1.0, 0.56, 0.05));
+      em.add(mesh(makeShell(ber * 0.72, beh * 0.74, false, Math.PI * 0.92), innerMat, 0, beh * 0.05, hr * 0.03, 0.94, 0.95, 0.40));
+      var bTip = new T.Group();
+      bTip.position.set(sd * ber * 0.15, beh * 0.82, -hr * 0.02);
+      bTip.rotation.set(0.45, 0, -sd * 0.68);
+      bTip.add(mesh(makeShell(ber * 0.56, hr * 0.22, true, Math.PI * 1.1), outerMat, 0, 0, 0, 1, 1, 0.5));
+      em.add(bTip);
+      return { em: em, pos: [sd * hr * 0.74, hr * 0.66, -hr * 0.06], kind: 'up' };
+    }
+    if (type === 'collie') {
+      // Semi-prick Border Collie ear (keeps em.children.length >= 4)
+      var eh = hr * 0.62 * es, er = hr * 0.30 * es;
+      em.add(mesh(makeShell(er, eh, false, Math.PI * 1.14), outerMat, 0, 0, 0, 1, 1, 0.54, 0.05));
+      em.add(mesh(makeShell(er * 0.72, eh * 0.76, false, Math.PI * 0.94), innerMat, 0, eh * 0.05, hr * 0.038, 0.94, 0.95, 0.40));
+      var earTip = new T.Group();
+      earTip.position.set(0, eh * 0.86, 0);
+      earTip.rotation.set(0.88, 0, -sd * 0.32);
+      earTip.add(mesh(makeShell(er * 0.66, hr * 0.34 * es, true, Math.PI * 1.1), outerMat, 0, 0, 0, 1, 1, 0.48, 0.045));
+      em.add(earTip);
+      em.add(mesh(sph(hr * 0.14 * es), col2, sd * hr * 0.16, hr * 0.08, -hr * 0.02, 0.75, 1.1, 0.7));
+      return { em: em, pos: [sd * hr * 0.60, hr * 0.68, -hr * 0.04], kind: 'up' };
+    }
+    if (type === 'prick' || type === 'cat') {
+      var isCat = type === 'cat';
+      var ph = isCat ? hr * 0.58 : hr * 0.82 * es;
+      var prRad = isCat ? hr * 0.30 : hr * 0.31 * es;
+      em.add(mesh(makeShell(prRad, ph, isCat, Math.PI * 1.16), outerMat, 0, 0, 0, 1, 1, 0.60, 0.055));
+      em.add(mesh(makeShell(prRad * 0.70, ph * 0.76, isCat, Math.PI * 0.92), innerMat, 0, ph * 0.06, hr * 0.032, 0.94, 0.94, 0.40));
+      // Subtle ear-base fur tuft
+      em.add(mesh(sph(prRad * 0.34), col2, -sd * prRad * 0.24, ph * 0.14, hr * 0.05, 0.85, 0.65, 0.45));
+      return { em: em, pos: [sd * hr * (isCat ? 0.58 : 0.55), hr * 0.72, -hr * 0.05], kind: 'up' };
+    }
+    if (type === 'long') {
+      var lh = hr * 1.15, lr = hr * 0.29;
+      var lShell = mesh(makeShell(lr, lh, true, Math.PI * 1.04), outerMat, sd * hr * 0.10, -hr * 0.04, 0, 0.66, 1.0, 0.96, 0.05);
+      lShell.rotation.x = Math.PI;
+      em.add(lShell);
+      var lInner = mesh(makeShell(lr * 0.74, lh * 0.82, true, Math.PI * 0.86), innerMat, sd * hr * 0.06, -hr * 0.08, 0.01, 0.56, 0.96, 0.74);
+      lInner.rotation.x = Math.PI;
+      em.add(lInner);
+      return { em: em, pos: [sd * hr * 0.86, hr * 0.5, -hr * 0.02], kind: 'hang' };
+    }
+    // 'fold' or 'floppy'
+    var fs = type === 'fold' ? 0.62 : 1.0;
+    var fh = hr * 0.66 * fs, fr = hr * 0.26 * fs;
+    var fShell = mesh(makeShell(fr, fh, true, Math.PI * 1.06), outerMat, sd * hr * 0.06, -hr * 0.02, 0, 0.62, 1.0, 0.92, 0.05);
+    fShell.rotation.x = Math.PI;
+    if (type === 'fold') fShell.rotation.z = sd * 0.28;
+    em.add(fShell);
+    var fInner = mesh(makeShell(fr * 0.74, fh * 0.78, true, Math.PI * 0.88), innerMat, sd * hr * 0.04, -hr * 0.06, 0.01, 0.54, 0.94, 0.70);
+    fInner.rotation.x = Math.PI;
+    if (type === 'fold') fInner.rotation.z = sd * 0.28;
+    em.add(fInner);
+    return { em: em, pos: [sd * hr * 0.68, hr * (type === 'fold' ? 0.7 : 0.5), 0], kind: 'hang' };
+  }
+
+  // 8. Sculpted muzzle with smooth nasal bridge, 3D wet nose + nostril dimples, and natural mouth corners
+  function sculptedMuzzle(opts) {
+    var o = opts || {};
+    var head = o.head, hr = o.hr || 0.3, sc = o.sc || hr * 0.4;
+    var snY = o.snY, snZ = o.snZ, tipZ = o.tipZ, sz = o.sz || 1;
+    var snCol = o.snCol || '#f2e8dc', baseCol = o.baseCol || snCol;
+    var noseCol = o.noseCol || '#2a1a1a', bully = !!o.bully, sp = o.sp || 'dog';
+
+    var grp = new T.Group();
+    grp.userData = { sculpted: 'muzzle' };
+    // Smooth nasal bridge transition from forehead onto dorsal muzzle
+    var bridgeLen = Math.max(hr * 0.22, (tipZ - snZ) * 0.82);
+    var bridge = mesh(sph(sc * 0.58), baseCol, 0, snY + sc * 0.42, (snZ + tipZ) * 0.48, 0.78, 0.56, bridgeLen / (sc * 0.58) * 0.58);
+    bridge.rotation.x = 0.26;
+    grp.add(bridge);
+    // Main sculpted muzzle volume
+    grp.add(mesh(sph(sc), snCol, 0, snY, snZ, bully ? 1.24 : 0.96, bully ? 0.86 : 0.76, sz, 0.045));
+    // Twin subtle upper-lip / whisker pads flanking philtrum
+    [-1, 1].forEach(function (sd) {
+      grp.add(mesh(sph(sc * 0.46), snCol, sd * sc * 0.36, snY - sc * 0.14, tipZ - sc * 0.38, 0.92, 0.76, 0.84));
+    });
+    // Subtle rounded chin beneath jaw
+    grp.add(mesh(sph(sc * 0.44), snCol, 0, snY - sc * 0.42, tipZ - sc * 0.46, 0.95, 0.60, 0.78));
+
+    // 3D sculpted wet nose (shield/heart contour + dorsal pad + twin recessed nostril dimples + philtrum)
+    var noseG = new T.Group();
+    noseG.position.set(0, snY + sc * 0.46, tipZ - hr * 0.02);
+    noseG.userData = { sculpted: 'wetNose' };
+    var wetNoseMat = mat('wet', noseCol);
+    noseG.add(mesh(sph(hr * 0.102), wetNoseMat, 0, 0, 0, sp === 'cat' ? 1.10 : 1.24, sp === 'cat' ? 0.78 : 0.86, 0.88));
+    noseG.add(mesh(sph(hr * 0.056), wetNoseMat, 0, -hr * 0.045, hr * 0.015, 0.82, 0.88, 0.72));
+    // Subtle recessed nostril dimples
+    var nostrilMat = mat('matte', '#0d0909');
+    [-1, 1].forEach(function (sd) {
+      var nos = mesh(sph(hr * 0.022), nostrilMat, sd * hr * 0.048, -hr * 0.012, hr * 0.072, 1.15, 0.72, 0.48);
+      nos.rotation.z = -sd * 0.32;
+      noseG.add(nos);
+    });
+    // Philtrum groove line below nose
+    noseG.add(mesh(new T.CylinderGeometry(hr * 0.008, hr * 0.008, hr * 0.085, 6), nostrilMat, 0, -hr * 0.09, hr * 0.035));
+    grp.add(noseG);
+    if (head) head.add(grp);
+    return { group: grp, nose: noseG };
+  }
+
+  // 9. Streamlined tapered teardrop/feather fur tuft geometry (LatheGeometry + sph fallback)
+  function teardropTuftGeo(opts) {
+    var o = opts || {};
+    var key = 'tuft|' + (o.segs || 10);
+    if (sculptGeoCache[key]) return sculptGeoCache[key];
+    if (!canLathe()) return sph(1);
+    var pts = [
+      new T.Vector2(0.002, -1.0),
+      new T.Vector2(0.28, -0.72),
+      new T.Vector2(0.68, -0.25),
+      new T.Vector2(0.96, 0.25),
+      new T.Vector2(0.84, 0.68),
+      new T.Vector2(0.42, 0.92),
+      new T.Vector2(0.002, 1.0)
+    ];
+    var geo = new T.LatheGeometry(pts, o.segs || 10);
+    geo.userData = { sculpted: 'furTuft' };
+    sculptGeoCache[key] = geo;
+    sculptGeoCacheCount++;
+    return geo;
+  }
+
+  // 10. Layered long-hair fur tufts for chest ruff, cheek plumes, and tail feathers
+  function addLongHairTufts(opts) {
+    var o = opts || {};
+    var upper = o.upper, head = o.head, tail = o.tail;
+    var tw = o.tw, th = o.th, tl = o.tl, hr = o.hr;
+    var col = o.col, col2 = o.col2 || col, tailCol = o.tailCol || col;
+    var style = o.style || 'silky'; // 'silky' (golden/cocker/ragdoll) | 'plush' (samoyed/pom/persian)
+    var tuftGeo = teardropTuftGeo();
+    var added = [];
+
+    // 1. Streamlined layered chest ruff / mane tufts (2 overlapping tiers)
+    if (upper) {
+      var chestAngles = style === 'plush' ? [-0.62, -0.32, 0, 0.32, 0.62] : [-0.46, -0.18, 0.18, 0.46];
+      chestAngles.forEach(function (ang, idx) {
+        var isCenter = Math.abs(ang) < 0.25;
+        var sx = tw * (style === 'plush' ? 0.28 : 0.24) * (isCenter ? 1.15 : 0.92);
+        var sy = th * (style === 'plush' ? 0.46 : 0.42) * (isCenter ? 1.12 : 0.95);
+        var sz = tl * 0.22;
+        var tMesh = mesh(
+          tuftGeo,
+          idx % 2 === 0 ? col2 : col,
+          Math.sin(ang) * tw * 0.56,
+          -th * (isCenter ? 0.26 : 0.18),
+          tl * (0.76 - Math.abs(ang) * 0.22),
+          sx, sy, sz
+        );
+        tMesh.rotation.set(0.36, Math.sin(ang) * 0.42, -ang * 0.45);
+        upper.add(tMesh);
+        added.push(tMesh);
+      });
+    }
+
+    // 2. Layered cheek plumes / sideburns framing the jaw
+    if (head) {
+      [-1, 1].forEach(function (sd) {
+        [0, 1].forEach(function (tier) {
+          var ck = mesh(
+            tuftGeo,
+            tier === 0 ? col2 : col,
+            sd * hr * (0.76 + tier * 0.08),
+            -hr * (0.20 + tier * 0.14),
+            hr * (0.22 - tier * 0.14),
+            hr * (style === 'plush' ? 0.26 : 0.20),
+            hr * (style === 'plush' ? 0.38 : 0.34),
+            hr * 0.22
+          );
+          ck.rotation.set(0.28, sd * 0.45, sd * (0.52 + tier * 0.16));
+          head.add(ck);
+          added.push(ck);
+        });
+      });
+    }
+
+    // 3. Flowing tail plume feathers along the tail arc
+    if (tail) {
+      var nFeathers = style === 'plush' ? 5 : 4;
+      for (var fi = 0; fi < nFeathers; fi++) {
+        var frac = (fi + 1) / (nFeathers + 1);
+        var fScale = Math.sin(frac * Math.PI) * (style === 'plush' ? 1.08 : 0.96);
+        var plume = mesh(
+          tuftGeo,
+          fi === nFeathers - 1 ? col2 : tailCol,
+          0,
+          0.10 + frac * 0.42,
+          -0.055 - fScale * 0.04,
+          0.068 * fScale,
+          0.16 * fScale,
+          0.072 * fScale
+        );
+        plume.rotation.x = 0.62 + frac * 0.22;
+        tail.add(plume);
+        added.push(plume);
+      }
+    }
+    return added;
+  }
+
   var SIZE = { L: 1.1, M: 0.85, S: 0.55, C: 0.65 };
   var SIZE_OF = { akita: 'L', doberman: 'L', labrador: 'L', blacklab: 'L', golden: 'L', samoyed: 'L', gsd: 'L',
     twnative: 'M', shiba: 'M', mixdog: 'M', twdog: 'M', corgi: 'M', beagle: 'M', cockerBrown: 'M', americanBully: 'M',
@@ -4084,7 +4750,8 @@
     else if (bid === 'shiba' || bid === 'akita' || (pr.tail === 'curl' && pr.chest)) torsoTex = furTex({ pattern: 'gradient', base: pr.col, col2: pr.col2 });
     else if (bid === 'golden') torsoTex = furTex({ pattern: 'golden', base: pr.col, col2: pr.col2 });
     else torsoTex = furTex({ bumpOnly: true });
-    var torso = mesh(sph(1), torsoTex ? texMat('fur', pr.col, torsoTex) : pr.col, 0, 0, 0, tw, th, tl, 0.04); upper.add(torso); U.torso = torso;
+    var torsoGeo = sculptedTorsoGeo({ sp: pr.sp, bcs: bc, muscle: mus, fluffy: pr.fluffy, bully: pr.bully });
+    var torso = mesh(torsoGeo, torsoTex ? texMat('fur', pr.col, torsoTex) : pr.col, 0, 0, 0, tw, th, tl, 0.04); upper.add(torso); U.torso = torso;
     if (pr.chest || pr.col2 !== pr.col && pr.sp === 'dog' && !pr.saddle) {
       upper.add(mesh(sph(1), pr.col2, 0, -th * 0.15, tl * 0.55, tw * 0.62, th * 0.62, tl * 0.5));
     }
@@ -4110,15 +4777,22 @@
 
     var legPos = [[-1, 1], [1, 1], [-1, -1], [1, -1]];
     legPos.forEach(function (lp) {
+      var isFront = lp[1] > 0;
       var lx = lp[0] * tw * 0.56, lz = lp[1] * tl * 0.52, pvY = leg * 0.9 + th * 0.42;
       var pv = new T.Group(); pv.position.set(lx, pvY, lz);
       var len = Math.max(0.05, pvY - legR * 1.6);
-      pv.add(mesh(new T.CapsuleGeometry(legR, len, 6, 12), pr.col, 0, (-pvY + legR * 0.6) / 2, 0, 1, 1, 1, 0.07));
-      upper.add(mesh(sph(legR * 1.35), pr.col, lx, -th * 0.5, lz, 1, 1.3, 1.1, 0.05));
+      var shaftGeo = taperedLimbGeo({ legR: legR, len: len, isFront: isFront, muscle: mus });
+      pv.add(mesh(shaftGeo, pr.col, 0, (-pvY + legR * 0.6) / 2, 0, 1, 1, 1, 0.07));
+      // Sculpted shoulder scapula (front) / muscular thigh haunch (hind) bridging torso to limb
+      var haunch = mesh(sph(legR * (isFront ? 1.42 : 1.56)), pr.col, lx, -th * (isFront ? 0.36 : 0.32), lz + (isFront ? tl * 0.02 : -tl * 0.03), 1.02 + 0.08 * mus, isFront ? 1.38 : 1.46, isFront ? 1.18 : 1.36, 0.05);
+      haunch.rotation.x = isFront ? -0.22 : 0.28;
+      upper.add(haunch);
       var paw = (pr.pts || pr.chest || pr.col2 !== pr.col) ? pr.col2 : pr.col;
       var pwY = -pvY + legR * 0.9;
-      pv.add(mesh(sph(legR * 1.15), paw, 0, pwY, legR * 0.35, 1, 0.8, 1.3));
-      if (lp[1] > 0) {
+      var pawGrp = sculptedPaw({ legR: legR, pawCol: paw });
+      pawGrp.position.set(0, pwY, 0);
+      pv.add(pawGrp);
+      if (isFront) {
         var cl = [];
         [-0.55, 0, 0.55].forEach(function (cx) {
           var c = mesh(new T.ConeGeometry(legR * 0.16, legR * 0.5, 6), mat('keratin', '#fbfbf4'), cx * legR, pwY - legR * 0.45, legR * 1.75);
@@ -4164,9 +4838,13 @@
           head.add(wh); ffDetails.push(wh);
         }
       });
-      // 高位平塌小圓鼻（與雙眼近乎齊平的招牌扁臉小鼻頭）
+      // 高位平塌小圓鼻（與雙眼近乎齊平的招牌扁臉小鼻頭＋微凹鼻孔）
       var flatNose = mesh(sph(hr * 0.085), mat('wet', pr.noseCol || '#df7b7b'), 0, -hr * 0.01, hr * 0.77, 1.25, 0.62, 0.40);
       head.add(flatNose); ffDetails.push(flatNose);
+      [-1, 1].forEach(function (ns) {
+        var fNos = mesh(sph(hr * 0.015), mat('matte', '#2a1818'), ns * hr * 0.036, -hr * 0.018, hr * 0.805, 1.1, 0.7, 0.45);
+        head.add(fNos); ffDetails.push(fNos);
+      });
       // 圓潤短下巴
       var chin = mesh(sph(hr * 0.15), pr.col2, 0, -hr * 0.35, hr * 0.65, 1.1, 0.68, 0.52);
       head.add(chin); ffDetails.push(chin);
@@ -4185,34 +4863,26 @@
         });
       });
     } else {
-      head.add(mesh(sph(sc), snCol, 0, snY, snZ, pr.bully ? 1.24 : 1, pr.bully ? 0.86 : 0.78, sz, 0.05));
-      head.add(mesh(sph(hr * 0.1), mat('wet', pr.noseCol || '#2a1a1a'), 0, snY + sc * 0.5, tipZ - hr * 0.03, 1.2, 0.85, 0.9));
+      sculptedMuzzle({ head: head, hr: hr, sc: sc, snY: snY, snZ: snZ, tipZ: tipZ, sz: sz, snCol: snCol, baseCol: pr.col, noseCol: pr.noseCol || '#2a1a1a', bully: pr.bully, sp: pr.sp });
       if (pr.beard) head.add(mesh(sph(hr * 0.3), pr.col2, 0, -hr * 0.55, tipZ * 0.85, 1.1, 0.8, 0.8));
     }
 
     var dark = luma(pr.col) < 80 ? '#d9a86a' : '#3a2a22';
+    var defaultIris = pr.eyeCol || (pr.ashClassic ? '#4aa858' : (pr.borderCollie ? '#9a5d24' : (pr.sp === 'cat' ? '#c98834' : (luma(pr.col) < 80 || pr.mask ? '#8a5a32' : '#4a311e'))));
+    U.eyelids = [];
     [-1, 1].forEach(function (sd) {
-      var r = hr * (pr.flatFace ? 0.235 : 0.23);
-      var e;
-      if (pr.flatFace) {
-        // 扁臉貓可愛清澈大圓眼：貼合扁平臉盤的亮黑水汪汪圓眼＋雙重高光＋細緻微琥珀眼圈（自然萌感不突兀）
-        e = mesh(sph(r), mat('eye', '#14100e'), sd * hr * 0.46, hr * 0.07, hr * 0.65, 1, 1, 0.52);
-        e.add(mesh(sph(r * 0.38), mat('eye', '#ffffff'), r * 0.3, r * 0.36, r * 0.62, 1, 1, 0.55));
-        e.add(mesh(sph(r * 0.18), mat('eye', '#ffffff'), -r * 0.28, -r * 0.28, r * 0.64, 1, 1, 0.55));
-        e.add(mesh(sph(r * 1.14), mat('eye', pr.eyeCol || '#c98834'), 0, 0, -r * 0.26, 1, 1, 0.42));
-      } else {
-        e = mesh(sph(r), mat('eye', '#14100e'), sd * hr * (pr.bully ? 0.48 : 0.43), hr * 0.12, hr * 0.86, 1, 1, 0.6);
-        e.add(mesh(sph(r * 0.38), mat('eye', '#ffffff'), r * 0.3, r * 0.36, r * 0.62, 1, 1, 0.6));
-        e.add(mesh(sph(r * 0.18), mat('eye', '#ffffff'), -r * 0.3, -r * 0.3, r * 0.65, 1, 1, 0.6));
-        if (pr.eyeCol) {
-          e.scale.setScalar(0.88);
-          e.add(mesh(sph(r * 1.28), mat('eye', pr.eyeCol), 0, 0, -r * 0.25, 1, 1, 0.46));
-        } else if (luma(pr.col) < 80 || pr.mask || pr.borderCollie) {
-          e.scale.setScalar(0.85);
-          e.add(mesh(sph(r * 1.3), mat('eye', pr.borderCollie ? '#9a5d24' : '#8a5a32'), 0, 0, -r * 0.25, 1, 1, 0.45));
-        }
-      }
-      head.add(e); U.eyes.push(e);
+      var r = hr * (pr.flatFace ? 0.235 : 0.225);
+      var eyeX = sd * hr * (pr.flatFace ? 0.46 : (pr.bully ? 0.48 : 0.43));
+      var eyeY = hr * (pr.flatFace ? 0.07 : 0.12);
+      var eyeZ = hr * (pr.flatFace ? 0.65 : 0.86);
+      var eyeRes = buildLayeredEye({
+        radius: r, side: sd, sp: pr.sp,
+        pupilShape: pr.sp === 'cat' ? 'slit' : 'round',
+        irisCol: defaultIris, lidCol: dark,
+        flatFace: pr.flatFace, x: eyeX, y: eyeY, z: eyeZ
+      });
+      head.add(eyeRes.group); U.eyes.push(eyeRes.group);
+      head.add(eyeRes.eyelids); U.eyelids.push(eyeRes.eyelids);
       var bg = new T.Group(); bg.position.set(sd * hr * (pr.flatFace ? 0.46 : 0.43), hr * (pr.flatFace ? 0.36 : 0.42), hr * (pr.flatFace ? 0.64 : 0.8));
       var cap2 = new T.CapsuleGeometry(hr * 0.035, hr * 0.2, 4, 8); cap2.rotateZ(Math.PI / 2);
       bg.add(new T.Mesh(cap2, mat('fur', dark)));
@@ -4220,81 +4890,27 @@
       var ch = new T.Mesh(new T.CircleGeometry(hr * 0.13, 16), new T.MeshBasicMaterial({ color: 0xff7aa2, transparent: true, opacity: 0.3 }));
       ch.position.set(sd * hr * (pr.flatFace ? 0.72 : 0.62), -hr * 0.08, hr * (pr.flatFace ? 0.62 : 0.7)); ch.rotation.y = sd * 0.8;
       head.add(ch); U.cheeks.push(ch);
-      var eg = new T.Group(), ec = pr.earCol || (pr.pts ? pr.col2 : pr.col), kind, em;
-      if (pr.ear === 'flatcat') {
-        // 扁臉貓專屬：低位、寬距、圓鈍小耳朵＋粉嫩內耳＋耳基絨毛
-        em = new T.Group();
-        var feh = hr * 0.34, fer = hr * 0.22;
-        em.add(mesh(new T.ConeGeometry(fer, feh, 8), ec, 0, feh * 0.42, 0, 1.05, 0.95, 0.62, 0.055));
-        em.add(mesh(sph(fer * 0.48), ec, 0, feh * 0.78, 0, 1.05, 0.65, 0.65));
-        em.add(mesh(new T.ConeGeometry(fer * 0.62, feh * 0.65, 6), mat('skin', '#ecc0bc'), 0, feh * 0.36, hr * 0.06, 1, 1, 0.35));
-        em.add(mesh(sph(fer * 0.42), pr.col2, -sd * fer * 0.22, feh * 0.16, hr * 0.07, 0.85, 0.72, 0.55));
-        eg.position.set(sd * hr * 0.78, hr * 0.52, -hr * 0.04);
-        kind = 'up';
-      } else if (pr.ear === 'cocker') {
-        // 可卡犬專屬：低耳位、長而蓬鬆微捲波浪大垂耳（三層波浪羽狀毛束）
-        em = new T.Group();
-        em.add(mesh(sph(hr * 0.28), ec, sd * hr * 0.12, -hr * 0.42, 0.02, 0.58, 1.75, 0.92, 0.055));
-        em.add(mesh(sph(hr * 0.32), ec, sd * hr * 0.17, -hr * 0.92, 0.04, 0.68, 1.55, 1.04, 0.05));
-        em.add(mesh(sph(hr * 0.27), pr.col2, sd * hr * 0.18, -hr * 1.32, 0.05, 0.76, 1.05, 0.96, 0.045));
-        [-0.56, -0.92, -1.24].forEach(function (wy, wi) {
-          em.add(mesh(sph(hr * 0.16), wi === 2 ? pr.col2 : ec, sd * hr * 0.25, hr * wy, (wi % 2 ? 0.08 : -0.04) * hr, 0.65, 0.78, 0.88));
-        });
-        eg.position.set(sd * hr * 0.84, hr * 0.26, -hr * 0.04);
-        kind = 'hang';
-      } else if (pr.ear === 'bully') {
-        // 惡霸犬專屬：高耳位、精悍俐落玫瑰半立短耳（寬基部＋微外折耳尖＋粉灰內耳）
-        em = new T.Group();
-        var beh = hr * 0.46 * pr.es, ber = hr * 0.24 * pr.es;
-        em.add(mesh(new T.ConeGeometry(ber, beh, 5), ec, 0, beh * 0.46, 0, 1.0, 1.0, 0.55, 0.055));
-        em.add(mesh(new T.ConeGeometry(ber * 0.6, beh * 0.66, 4), '#cfa09c', 0, beh * 0.40, hr * 0.06, 1, 1, 0.34));
-        var bTip = new T.Group();
-        bTip.position.set(sd * ber * 0.15, beh * 0.80, -hr * 0.02);
-        bTip.rotation.set(0.45, 0, -sd * 0.68);
-        bTip.add(mesh(new T.ConeGeometry(ber * 0.56, hr * 0.22, 5), ec, 0, hr * 0.10, 0, 1, 1, 0.5));
-        em.add(bTip);
-        eg.position.set(sd * hr * 0.74, hr * 0.66, -hr * 0.06);
-        kind = 'up';
-      } else if (pr.ear === 'collie') {
-        // 邊境牧羊犬標誌半立折耳（直立耳根＋微微前折耳尖＋粉棕內耳＋耳緣飾毛）
-        em = new T.Group();
-        var eh = hr * 0.62 * pr.es, er = hr * 0.30 * pr.es;
-        em.add(mesh(new T.ConeGeometry(er, eh, 5), ec, 0, eh * 0.48, 0, 1, 1, 0.52, 0.055));
-        em.add(mesh(new T.ConeGeometry(er * 0.64, eh * 0.72, 4), '#e2a898', 0, eh * 0.42, hr * 0.085, 1, 1, 0.35));
-        var earTip = new T.Group();
-        earTip.position.set(0, eh * 0.86, 0);
-        earTip.rotation.set(0.88, 0, -sd * 0.32);
-        earTip.add(mesh(new T.ConeGeometry(er * 0.68, hr * 0.34 * pr.es, 5), ec, 0, hr * 0.15 * pr.es, 0, 1, 1, 0.48, 0.05));
-        em.add(earTip);
-        // 耳基蓬鬆飾毛
-        em.add(mesh(sph(hr * 0.14 * pr.es), pr.col2, sd * hr * 0.16, hr * 0.08, -hr * 0.02, 0.75, 1.1, 0.7));
-        eg.position.set(sd * hr * 0.60, hr * 0.68, -hr * 0.04);
-        kind = 'up';
-      } else if (pr.ear === 'prick' || pr.ear === 'cat') {
-        var cone = pr.ear === 'cat' ? new T.ConeGeometry(hr * 0.3, hr * 0.55, 3) : new T.ConeGeometry(hr * 0.32 * pr.es, hr * 0.8 * pr.es, 4);
-        var h2 = (pr.ear === 'cat' ? hr * 0.55 : hr * 0.8 * pr.es);
-        em = mesh(cone, ec, 0, h2 / 2, 0, 1, 1, 0.6, 0.06);
-        eg.position.set(sd * hr * (pr.ear === 'cat' ? 0.58 : 0.55), hr * 0.72, -hr * 0.05);
-        kind = 'up';
-      } else if (pr.ear === 'long') {
-        em = new T.Group();
-        em.add(mesh(sph(hr * 0.3), ec, sd * hr * 0.1, -hr * 0.5, 0, 0.6, 2.0, 1.0, 0.06));
-        em.add(mesh(sph(hr * 0.22), ec, sd * hr * 0.12, -hr * 1.0, 0.01, 0.75, 0.9, 0.9));
-        eg.position.set(sd * hr * 0.86, hr * 0.5, -hr * 0.02);
-        kind = 'hang';
-      } else {
-        var fs = pr.ear === 'fold' ? 0.6 : 1;
-        em = mesh(sph(hr * 0.3 * fs), ec, sd * hr * 0.06, -hr * 0.3 * fs, 0, 0.45, 1.2, 0.8, 0.06);
-        eg.position.set(sd * hr * 0.68, hr * (pr.ear === 'fold' ? 0.7 : 0.5), 0);
-        kind = 'hang';
-      }
-      eg.add(em); eg.userData = { side: sd, kind: kind };
-      eg.rotation.z = kind === 'up' ? -sd * 0.2 : sd * 0.12;
+      var eg = new T.Group(), ec = pr.earCol || (pr.pts ? pr.col2 : pr.col);
+      var earRes = sculptedEarPinna({ type: pr.ear, hr: hr, es: pr.es, side: sd, earCol: ec, col2: pr.col2 });
+      eg.position.set(earRes.pos[0], earRes.pos[1], earRes.pos[2]);
+      eg.add(earRes.em); eg.userData = { side: sd, kind: earRes.kind };
+      eg.rotation.z = earRes.kind === 'up' ? -sd * 0.2 : sd * 0.12;
       head.add(eg); U.ears.push(eg);
     });
 
-    var mouth = new T.Mesh(new T.TorusGeometry(hr * 0.1, hr * 0.014, 6, 14, Math.PI), new T.MeshBasicMaterial({ color: 0x3a2020, side: T.DoubleSide }));
-    mouth.position.set(0, snY - sc * 0.1, tipZ - hr * 0.1); mouth.rotation.z = Math.PI;
+    var mouth = new T.Group();
+    mouth.position.set(0, snY - sc * 0.1, tipZ - hr * 0.1);
+    var mouthMat = new T.MeshBasicMaterial({ color: 0x3a2020, side: T.DoubleSide });
+    var mouthCenter = new T.Mesh(new T.TorusGeometry(hr * 0.095, hr * 0.013, 6, 14, Math.PI), mouthMat);
+    mouthCenter.rotation.z = Math.PI;
+    mouth.add(mouthCenter);
+    [-1, 1].forEach(function (sd) {
+      var corner = new T.Mesh(new T.TorusGeometry(hr * 0.068, hr * 0.011, 5, 10, Math.PI * 0.65), mouthMat);
+      corner.position.set(sd * hr * 0.11, -hr * 0.015, -hr * 0.025);
+      corner.rotation.z = Math.PI + sd * 0.28;
+      corner.rotation.y = sd * 0.42;
+      mouth.add(corner);
+    });
     head.add(mouth); U.mouth = mouth;
     var jaw = mesh(sph(hr * 0.11), '#7a2a35', 0, snY - sc * 0.25, tipZ - hr * 0.15, 1, 0.01, 0.6);
     jaw.add(mesh(sph(hr * 0.07), '#ff8fa3', 0, -hr * 0.05, hr * 0.03, 1, 0.7, 1));
@@ -4306,10 +4922,12 @@
 
     var tail = new T.Group(); tail.position.set(0, th * 0.3, -tl * 0.95); tail.rotation.order = 'YXZ'; upper.add(tail); U.tail = tail;
     var tc = pr.ragdoll ? pr.col3 : (pr.pts ? pr.col2 : pr.col), tt = pr.tail;
-    if (tt === 'long') { tail.rotation.x = pr.sp === 'cat' ? -0.35 : -0.95; tail.add(mesh(new T.CapsuleGeometry(0.05, 0.5, 4, 8), tc, 0, 0.3, 0, 1, 1, 1, 0.07)); }
-    else if (tt === 'fluffy') { tail.rotation.x = pr.flatFace ? -0.45 : -0.9; tail.add(mesh(sph(1), tc, 0, 0.28, 0, pr.flatFace ? 0.14 : 0.13, pr.flatFace ? 0.34 : 0.36, pr.flatFace ? 0.14 : 0.13, 0.05)); }
-    else if (tt === 'curl') { tail.rotation.x = -0.2; var tr = mesh(new T.TorusGeometry(0.13, 0.05, 8, 16, Math.PI * 1.5), tc, 0, 0.14, 0.02, 1, 1, 1, 0.07); tr.rotation.y = Math.PI / 2; tail.add(tr); }
-    else { tail.rotation.x = -0.7; tail.add(mesh(sph(0.06), tc, 0, 0.07, 0, 1, 1.4, 1, 0.07)); }
+    if (tt === 'long') tail.rotation.x = pr.sp === 'cat' ? -0.35 : -0.95;
+    else if (tt === 'fluffy') tail.rotation.x = pr.flatFace ? -0.45 : -0.9;
+    else if (tt === 'curl') tail.rotation.x = -0.2;
+    else tail.rotation.x = -0.7;
+    var tailMeshGrp = curvedTail({ type: tt, color: tc, sp: pr.sp, flatFace: pr.flatFace, fluffy: pr.fluffy });
+    tail.add(tailMeshGrp);
     U.tailBase = tail.rotation.x;
     if (pr.flatFace && ffDetails) {
       // 扁臉貓專屬：蓬鬆胸圍毛領、圓滾厚實白襪腳掌與虎斑環紋絨毛尾
@@ -4690,6 +5308,15 @@
       });
       tail.add(mesh(sph(0.085), pr.col, 0, 0.2, 0));
       puff(tail, 0, 0.2, 0, 0.1, 0.1, 0.1, 14, 0.07);
+    }
+    if (bid === 'golden' || bid === 'samoyed' || pr.ragdoll || bid === 'persian' || bid === 'pom' || pr.cocker) {
+      var lhStyle = (bid === 'samoyed' || bid === 'pom' || bid === 'persian') ? 'plush' : 'silky';
+      U.longHairTufts = addLongHairTufts({
+        upper: upper, head: head, tail: tail,
+        tw: tw, th: th, tl: tl, hr: hr,
+        col: pr.col, col2: pr.col2 || pr.col, tailCol: tc,
+        style: lhStyle
+      });
     }
 
     var wear = p.wear && p.items && p.items.clothes && p.items.clothes[p.wear] ? p.wear : '';
@@ -7303,8 +7930,8 @@
     }, 250);
   }
 
-  root.Pet3D = { mount: mount, autoMood: autoMood, loadThree: loadThree, PARAMS: PARAMS, createWildBirds: createWildBirds, createWildSquirrels: createWildSquirrels, getQuality: getQuality, setQuality: setQuality, getOutlines: getOutlines, setOutlines: setOutlines, mat: mat, clearMatCache: clearMatCache, getMatCacheSize: getMatCacheSize, MAT_PRESETS: MAT_PRESETS, furTex: furTex, scaleTex: scaleTex, shellTex: shellTex, featherTex: featherTex, woodTex: woodTex, woodBumpTex: woodBumpTex, fabricTex: fabricTex, texMat: texMat, clearTexCache: clearTexCache, getTexCacheSize: getTexCacheSize, _setThree: function (m) { T = m; },
-    _i: function () { return { T: T, container: container, buildPet: buildPet, toon: toon, mat: mat, clearMatCache: clearMatCache, getMatCacheSize: getMatCacheSize, MAT_PRESETS: MAT_PRESETS, furTex: furTex, scaleTex: scaleTex, shellTex: shellTex, featherTex: featherTex, woodTex: woodTex, woodBumpTex: woodBumpTex, fabricTex: fabricTex, texMat: texMat, clearTexCache: clearTexCache, getTexCacheSize: getTexCacheSize, outline: outline, getOutlines: getOutlines, setOutlines: setOutlines, withMatKind: withMatKind, mesh: mesh, sph: sph, snackMesh: snackMesh, heartGeo: heartGeo, feedProp: feedProp, createWildBirds: createWildBirds, createWildSquirrels: createWildSquirrels, getQuality: getQuality, setQuality: setQuality, setupRenderer: setupRenderer, createProceduralEnv: createProceduralEnv, applyEnvMap: applyEnvMap, disposeEnv: disposeEnv, setupLights: setupLights, enableShadows: enableShadows, initSceneRendering: initSceneRendering }; } };
+  root.Pet3D = { mount: mount, autoMood: autoMood, loadThree: loadThree, PARAMS: PARAMS, createWildBirds: createWildBirds, createWildSquirrels: createWildSquirrels, getQuality: getQuality, setQuality: setQuality, getOutlines: getOutlines, setOutlines: setOutlines, mat: mat, clearMatCache: clearMatCache, getMatCacheSize: getMatCacheSize, MAT_PRESETS: MAT_PRESETS, furTex: furTex, scaleTex: scaleTex, shellTex: shellTex, featherTex: featherTex, woodTex: woodTex, woodBumpTex: woodBumpTex, fabricTex: fabricTex, texMat: texMat, irisTex: irisTex, clearTexCache: clearTexCache, getTexCacheSize: getTexCacheSize, sculptedTorsoGeo: sculptedTorsoGeo, taperedLimbGeo: taperedLimbGeo, sculptedPaw: sculptedPaw, curvedTail: curvedTail, buildLayeredEye: buildLayeredEye, sculptedEarPinna: sculptedEarPinna, sculptedMuzzle: sculptedMuzzle, teardropTuftGeo: teardropTuftGeo, addLongHairTufts: addLongHairTufts, clearSculptGeoCache: clearSculptGeoCache, getSculptGeoCacheSize: getSculptGeoCacheSize, _setThree: function (m) { T = m; },
+    _i: function () { return { T: T, container: container, buildPet: buildPet, toon: toon, mat: mat, clearMatCache: clearMatCache, getMatCacheSize: getMatCacheSize, MAT_PRESETS: MAT_PRESETS, furTex: furTex, scaleTex: scaleTex, shellTex: shellTex, featherTex: featherTex, woodTex: woodTex, woodBumpTex: woodBumpTex, fabricTex: fabricTex, texMat: texMat, irisTex: irisTex, clearTexCache: clearTexCache, getTexCacheSize: getTexCacheSize, sculptedTorsoGeo: sculptedTorsoGeo, taperedLimbGeo: taperedLimbGeo, sculptedPaw: sculptedPaw, curvedTail: curvedTail, buildLayeredEye: buildLayeredEye, sculptedEarPinna: sculptedEarPinna, sculptedMuzzle: sculptedMuzzle, teardropTuftGeo: teardropTuftGeo, addLongHairTufts: addLongHairTufts, clearSculptGeoCache: clearSculptGeoCache, getSculptGeoCacheSize: getSculptGeoCacheSize, outline: outline, getOutlines: getOutlines, setOutlines: setOutlines, withMatKind: withMatKind, mesh: mesh, sph: sph, snackMesh: snackMesh, heartGeo: heartGeo, feedProp: feedProp, createWildBirds: createWildBirds, createWildSquirrels: createWildSquirrels, getQuality: getQuality, setQuality: setQuality, setupRenderer: setupRenderer, createProceduralEnv: createProceduralEnv, applyEnvMap: applyEnvMap, disposeEnv: disposeEnv, setupLights: setupLights, enableShadows: enableShadows, initSceneRendering: initSceneRendering }; } };
   if (typeof Object.defineProperty === 'function') {
     Object.defineProperty(root.Pet3D, 'quality', { get: getQuality, set: setQuality, enumerable: true, configurable: true });
   } else {
