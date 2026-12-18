@@ -20,6 +20,9 @@
     maxCount: 5,
     price: 25,
     capPerUnit: 15,
+    intervalHours: 6,
+    intervalMs: 6 * 3600 * 1000,
+    unitsPerFeed: 3,
     packs: [
       { id: 'small', name: '小包飼料（+5 單位）', units: 5, price: 4 },
       { id: 'medium', name: '中包飼料（+15 單位）', units: 15, price: 11 },
@@ -317,9 +320,10 @@
     if (!p.daily) p.daily = {};
     if (p.nailTs == null) p.nailTs = p.adoptTs || Date.now();
     if (p.tricksToday == null) p.tricksToday = 0;
-    if (!p.autoFeeder || typeof p.autoFeeder !== 'object') p.autoFeeder = { count: 0, food: 0 };
+    if (!p.autoFeeder || typeof p.autoFeeder !== 'object') p.autoFeeder = { count: 0, food: 0, lastFeedTs: 0 };
     p.autoFeeder.count = clamp(Math.floor(Number(p.autoFeeder.count) || 0), 0, AUTO_FEEDER.maxCount);
     p.autoFeeder.food = clamp(Math.floor(Number(p.autoFeeder.food) || 0), 0, p.autoFeeder.count * AUTO_FEEDER.capPerUnit);
+    p.autoFeeder.lastFeedTs = Math.max(0, Number(p.autoFeeder.lastFeedTs) || 0);
     return p;
   }
   function migrate(s) {
@@ -393,7 +397,7 @@
       care: { deworm: mk, checkup: mk },
       items: { harness: false, stroller: false, toy: false, scratcher: false, clothes: cl0 },
       equip: { harness: false, stroller: false }, tricks: {}, daily: {}, nailTs: now, tricksToday: 0,
-      autoFeeder: { count: 0, food: 0 },
+      autoFeeder: { count: 0, food: 0, lastFeedTs: 0 },
       wear: ''
     };
     s.pets.push(p);
@@ -410,12 +414,6 @@
 
   function closeDay(p) {
     var N = need(p);
-    if (p.autoFeeder && p.autoFeeder.count > 0 && p.autoFeeder.food > 0 && p.fed < N) {
-      var used = Math.min(N - p.fed, p.autoFeeder.food);
-      p.autoFeeder.food -= used;
-      p.fed += used;
-      p.happy = clamp(p.happy + Math.min(12, Math.round(used * 1.5)), 0, 100);
-    }
     if (p.fed <= 0) { p.bcs = clamp(p.bcs - 1, 1, 9); p.deficitDays = 0; p.excess = 0; }
     else if (p.fed < N) {
       p.deficitDays++; p.excess = 0;
@@ -433,15 +431,39 @@
     return p.care.deworm !== mk || p.care.checkup !== mk;
   }
   function settle(p, now) {
-    var dt = now - p.happyTs;
-    if (dt > 0) {
-      var rate = (CFG.decayPerDay - clothesBonus(p)) / DAY;
-      p.happy = Math.max(0, p.happy - rate * Math.min(dt, 14 * DAY));
-      p.happyTs = now;
-    }
+    var rate = (CFG.decayPerDay - clothesBonus(p)) / DAY;
+    var curTs = p.happyTs || now;
     var today = dayKey(now), guard = 0;
-    while (p.dayKey < today && guard < CFG.catchupDays) { closeDay(p); p.dayKey = nextDay(p.dayKey); guard++; }
-    if (p.dayKey < today) { p.dayKey = today; p.fed = 0; p.meals = 0; p.snacks = 0; p.playedToday = false; p.daily = {}; p.tricksToday = 0; }
+    function advanceDaysTo(targetDay) {
+      while (p.dayKey < targetDay && guard < CFG.catchupDays) { closeDay(p); p.dayKey = nextDay(p.dayKey); guard++; }
+      if (p.dayKey < targetDay) { p.dayKey = targetDay; p.fed = 0; p.meals = 0; p.snacks = 0; p.playedToday = false; p.daily = {}; p.tricksToday = 0; }
+    }
+    // 自動餵食器：有儲糧時每 6 小時自動放飯 1 次（依時間順序逐次結算開心值與跨日）
+    if (p.autoFeeder && p.autoFeeder.count > 0 && p.autoFeeder.food > 0) {
+      if (!p.autoFeeder.lastFeedTs || p.autoFeeder.lastFeedTs <= 0) p.autoFeeder.lastFeedTs = curTs;
+      var minStart = now - CFG.catchupDays * DAY;
+      if (p.autoFeeder.lastFeedTs < minStart) p.autoFeeder.lastFeedTs = minStart;
+      while (p.autoFeeder.food > 0 && p.autoFeeder.lastFeedTs + AUTO_FEEDER.intervalMs <= now) {
+        var feedTs = p.autoFeeder.lastFeedTs + AUTO_FEEDER.intervalMs;
+        if (feedTs > curTs) {
+          p.happy = Math.max(0, p.happy - rate * Math.min(feedTs - curTs, 14 * DAY));
+          curTs = feedTs;
+        }
+        var feedDay = dayKey(feedTs);
+        if (p.dayKey < feedDay) advanceDaysTo(feedDay);
+        var u = Math.min(AUTO_FEEDER.unitsPerFeed, p.autoFeeder.food);
+        p.autoFeeder.food -= u;
+        p.fed += u;
+        p.meals++;
+        p.happy = clamp(p.happy + CFG.mealGain, 0, 100);
+        p.autoFeeder.lastFeedTs = feedTs;
+      }
+    }
+    if (now > curTs) {
+      p.happy = Math.max(0, p.happy - rate * Math.min(now - curTs, 14 * DAY));
+    }
+    p.happyTs = now;
+    if (p.dayKey < today) advanceDaysTo(today);
     if (overdueCare(p, now)) p.happy = Math.min(p.happy, CFG.capNoCare);
   }
   function tick(s, now) { migrate(s); for (var i = 0; i < s.pets.length; i++) settle(s.pets[i], now); s.lastTs = now; }
@@ -744,12 +766,21 @@
     var c = (p && p.autoFeeder && p.autoFeeder.count) ? p.autoFeeder.count : 0;
     return c * AUTO_FEEDER.capPerUnit;
   }
-  function autoFeederInfo(p) {
-    var af = (p && p.autoFeeder) ? p.autoFeeder : { count: 0, food: 0 };
+  function autoFeederInfo(p, now) {
+    var af = (p && p.autoFeeder) ? p.autoFeeder : { count: 0, food: 0, lastFeedTs: 0 };
     var count = clamp(Math.floor(Number(af.count) || 0), 0, AUTO_FEEDER.maxCount);
     var cap = count * AUTO_FEEDER.capPerUnit;
     var curFood = clamp(Math.floor(Number(af.food) || 0), 0, cap);
-    return { count: count, maxCount: AUTO_FEEDER.maxCount, food: curFood, cap: cap, price: AUTO_FEEDER.price, capPerUnit: AUTO_FEEDER.capPerUnit };
+    var lastTs = Math.max(0, Number(af.lastFeedTs) || 0);
+    var refNow = (typeof now === 'number' && now > 0) ? now : Date.now();
+    var nextTs = (count > 0 && curFood > 0 && lastTs > 0) ? (lastTs + AUTO_FEEDER.intervalMs) : 0;
+    var nextInMs = nextTs > 0 ? Math.max(0, nextTs - refNow) : 0;
+    return {
+      count: count, maxCount: AUTO_FEEDER.maxCount, food: curFood, cap: cap,
+      price: AUTO_FEEDER.price, capPerUnit: AUTO_FEEDER.capPerUnit,
+      intervalHours: AUTO_FEEDER.intervalHours, intervalMs: AUTO_FEEDER.intervalMs,
+      unitsPerFeed: AUTO_FEEDER.unitsPerFeed, lastFeedTs: lastTs, nextFeedTs: nextTs, nextFeedInMs: nextInMs
+    };
   }
   function buyAutoFeeder(s, id) {
     var p = findPet(s, id); if (!p) return { ok: false, msg: '找不到寵物' };
@@ -758,9 +789,9 @@
     if (!spend(s, AUTO_FEEDER.price)) return { ok: false, msg: '金幣不夠，需要 ' + AUTO_FEEDER.price + ' 金幣' };
     p.autoFeeder.count++;
     var cap = autoFeederCap(p);
-    return { ok: true, msg: '添購了第 ' + p.autoFeeder.count + ' 個自動餵食器（總容量 ' + cap + ' 單位）', count: p.autoFeeder.count, cap: cap };
+    return { ok: true, msg: '添購了第 ' + p.autoFeeder.count + ' 個自動餵食器（總容量 ' + cap + ' 單位，每 ' + AUTO_FEEDER.intervalHours + ' 小時自動放飯 1 次）', count: p.autoFeeder.count, cap: cap };
   }
-  function refillAutoFeeder(s, id, packId) {
+  function refillAutoFeeder(s, id, packId, now) {
     var p = findPet(s, id); if (!p) return { ok: false, msg: '找不到寵物' };
     migratePet(p);
     if (p.autoFeeder.count <= 0) return { ok: false, msg: '請先購買自動餵食器' };
@@ -770,8 +801,12 @@
     var cap = autoFeederCap(p), space = cap - p.autoFeeder.food;
     if (space <= 0) return { ok: false, msg: '自動餵食器已經裝滿了' };
     if (!spend(s, pack.price)) return { ok: false, msg: '金幣不夠，需要 ' + pack.price + ' 金幣' };
+    var wasEmpty = p.autoFeeder.food <= 0;
     var added = Math.min(pack.units, space);
     p.autoFeeder.food += added;
+    if (wasEmpty || !p.autoFeeder.lastFeedTs) {
+      p.autoFeeder.lastFeedTs = (typeof now === 'number' && now > 0) ? now : Date.now();
+    }
     return { ok: true, msg: '已放入 ' + added + ' 單位' + food(p).meal + '進自動餵食器（目前 ' + p.autoFeeder.food + ' / ' + cap + ' 單位）', added: added, food: p.autoFeeder.food, cap: cap };
   }
   function dispenseAutoFeeder(s, id, now) {
@@ -779,8 +814,9 @@
     migratePet(p);
     if (p.autoFeeder.count <= 0) return { ok: false, msg: '還沒有自動餵食器' };
     if (p.autoFeeder.food <= 0) return { ok: false, msg: '自動餵食器裡沒有飼料了，請到商店補充' };
-    var units = Math.min(3, p.autoFeeder.food);
+    var units = Math.min(AUTO_FEEDER.unitsPerFeed, p.autoFeeder.food);
     p.autoFeeder.food -= units;
+    p.autoFeeder.lastFeedTs = (typeof now === 'number' && now > 0) ? now : Date.now();
     p.meals++; p.fed += units;
     gain(p, CFG.mealGain, now);
     var extra = bump(s, 'meals');

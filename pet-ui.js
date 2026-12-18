@@ -568,12 +568,20 @@
     if (full) cn.disabled = true; g.appendChild(cn);
     body.appendChild(g);
 
-    var afInfo = C.autoFeederInfo ? C.autoFeederInfo(p) : null;
+    var afInfo = C.autoFeederInfo ? C.autoFeederInfo(p, now()) : null;
     if (afInfo && afInfo.count > 0) {
+      var afDesc;
+      if (afInfo.food > 0) {
+        var remMin = Math.ceil((afInfo.nextFeedInMs || 0) / 60000);
+        var nextTxt = remMin <= 0 ? '即將放飯' : (remMin >= 60 ? (Math.floor(remMin / 60) + ' 小時' + (remMin % 60 ? (' ' + (remMin % 60) + ' 分') : '') + '後') : (remMin + ' 分鐘後'));
+        afDesc = '剩餘飼料 ' + afInfo.food + ' / ' + afInfo.cap + ' 單位・每 ' + (afInfo.intervalHours || 6) + ' 小時自動放飯（下次 ' + nextTxt + '）';
+      } else {
+        afDesc = '剩餘飼料 0 / ' + afInfo.cap + ' 單位・補滿後每 ' + (afInfo.intervalHours || 6) + ' 小時自動放飯';
+      }
       body.appendChild(h('div', { class: 'card', 'data-pet-feeder-card': '1', style: 'margin:8px 0 2px;padding:10px 12px;display:flex;align-items:center;justify-content:space-between;gap:10px' }, [
         h('div', { style: 'min-width:0' }, [
           h('b', { text: '自動餵食器（' + afInfo.count + ' / ' + afInfo.maxCount + ' 台）', style: 'display:block;font-size:14px' }),
-          h('span', { class: 'muted', style: 'font-size:12px', text: '剩餘飼料 ' + afInfo.food + ' / ' + afInfo.cap + ' 單位・忘記餵時自動補餐' })
+          h('span', { class: 'muted', style: 'font-size:12px', text: afDesc })
         ]),
         afInfo.food > 0
           ? h('button', { class: 'btn soft', style: 'padding:7px 12px;font-size:13px;flex:none', text: '立即出糧', onclick: function () { var r = C.dispenseAutoFeeder(S, p.id, now()); act(r, { type: 'feed', petId: p.id, food: 'kibble' }); } })
@@ -852,7 +860,7 @@
     });
 
     addAccordion('feeder', '自動餵食器', function (fdBox) {
-      var af = C.autoFeederInfo ? C.autoFeederInfo(p) : { count: 0, maxCount: 5, food: 0, cap: 0, price: 25, capPerUnit: 15 };
+      var af = C.autoFeederInfo ? C.autoFeederInfo(p, now()) : { count: 0, maxCount: 5, food: 0, cap: 0, price: 25, capPerUnit: 15, intervalHours: 6 };
       var mealName = C.food(p).meal;
       var buyMain = af.count >= af.maxCount
         ? h('span', { class: 'done', 'data-feeder-max': '1', text: '已達上限' })
@@ -861,7 +869,7 @@
         fdBox,
         '餵',
         '添購自動餵食器（' + af.count + ' / ' + af.maxCount + ' 個）',
-        '每台可裝 ' + af.capPerUnit + ' 單位，最多 ' + af.maxCount + ' 個；跨日忘記餵會自動出糧（儲糧 ' + af.food + ' / ' + af.cap + ' 單位）',
+        '每台可裝 ' + af.capPerUnit + ' 單位，最多 ' + af.maxCount + ' 個；有飼料時每 ' + (af.intervalHours || 6) + ' 小時自動放飯 1 次（儲糧 ' + af.food + ' / ' + af.cap + ' 單位）',
         withPrev('feeder', 'unit', '自動餵食器', buyMain),
         'background:#e6f6ee;color:#1e7a4c'
       );
@@ -875,7 +883,7 @@
         } else if (full) {
           btn = h('span', { class: 'done', 'data-feeder-pack-full': pk.id, text: '已裝滿' });
         } else {
-          btn = h('button', { class: 'btn soft', 'data-feeder-pack': pk.id, text: pk.price + ' 金幣', onclick: function () { shopPrev = null; act(C.refillAutoFeeder(S, p.id, pk.id)); } });
+          btn = h('button', { class: 'btn soft', 'data-feeder-pack': pk.id, text: pk.price + ' 金幣', onclick: function () { shopPrev = null; act(C.refillAutoFeeder(S, p.id, pk.id, now())); } });
         }
         row(
           fdBox,

@@ -36,7 +36,7 @@
       --scrollbar-thumb-hover: rgba(156, 163, 175, 0.48);
     }
 
-    /* 亮色：藝廊紙白（全面翻新） */
+    /* 亮色 */
     body.light {
       --bg:
         radial-gradient(ellipse 80% 55% at 15% 0%, rgba(255, 255, 255, 0.95) 0%, transparent 62%),
@@ -65,7 +65,7 @@
       --scrollbar-thumb-hover: rgba(20, 23, 32, 0.34);
     }
 
-    /* 天空：晴空雲霧（全面翻新） */
+    /* 晴空 */
     body.theme-sky {
       --bg:
         radial-gradient(ellipse 75% 55% at 18% 8%, rgba(255, 252, 244, 0.72) 0%, transparent 56%),
@@ -94,7 +94,7 @@
       --scrollbar-thumb-hover: rgba(14, 38, 64, 0.38);
     }
 
-    /* 海洋：深海靜謐（全面翻新） */
+    /* 海洋 */
     body.theme-ocean {
       --bg:
         radial-gradient(ellipse 75% 55% at 18% 0%, rgba(14, 116, 144, 0.36) 0%, transparent 58%),
@@ -200,7 +200,7 @@
       --surface-subtle: rgba(150, 220, 255, 0.05);
     }
 
-    /* 霧松書房（全新高級莫蘭迪綠） */
+    /* 綠茶 */
     body.theme-sage {
       --bg:
         radial-gradient(ellipse 75% 55% at 15% 5%, rgba(255, 255, 252, 0.85) 0%, transparent 58%),
@@ -229,7 +229,7 @@
       --scrollbar-thumb-hover: rgba(22, 38, 31, 0.36);
     }
 
-    /* 暮光玫瑰（全新高級玫瑰金） */
+    /* 玫瑰 */
     body.theme-rose {
       --bg:
         radial-gradient(ellipse 75% 55% at 16% 6%, rgba(255, 250, 251, 0.92) 0%, transparent 56%),
@@ -258,7 +258,7 @@
       --scrollbar-thumb-hover: rgba(43, 24, 33, 0.35);
     }
 
-    /* 京都抹茶（全新高級和紙茶室） */
+    /* 抹茶 */
     body.theme-matcha {
       --bg:
         radial-gradient(ellipse 75% 55% at 14% 4%, rgba(255, 254, 247, 0.9) 0%, transparent 56%),
@@ -287,7 +287,7 @@
       --scrollbar-thumb-hover: rgba(31, 39, 26, 0.36);
     }
 
-    /* 黑金奢華（全新建築黑曜石＋香檳金） */
+    /* 黑金 */
     body.theme-obsidian {
       --bg:
         radial-gradient(ellipse 70% 48% at 18% 0%, rgba(217, 179, 108, 0.13) 0%, transparent 55%),
@@ -517,7 +517,6 @@
     .qexplain-wrap{
       margin-top: 18px;
       border: 1px solid var(--border);
-      border-left: 3px solid var(--accent);
       border-radius: 14px;
       background: var(--surface-subtle);
       padding: 14px 16px;
@@ -653,16 +652,20 @@
       padding: 10px 20px;
       font-weight: 600;
     }
+    #prev.btn,
     #next.btn{
-      background: var(--accent);
-      border-color: var(--accent);
-      color: var(--accent-fg);
-      box-shadow: 0 6px 18px var(--accent-soft);
+      background: var(--btn);
+      border-color: var(--border);
+      color: var(--btn-fg, var(--fg));
+      box-shadow: var(--shadow-sm);
     }
+    #prev.btn:hover,
     #next.btn:hover{
-      filter: brightness(1.08);
-      color: var(--accent-fg);
+      border-color: var(--accent);
+      color: var(--accent);
+      background: var(--surface-subtle, var(--btn));
       transform: translateY(-1px);
+      box-shadow: 0 4px 12px var(--accent-soft);
     }
     .qimg{margin-top:12px;max-width:100%;height:auto;border-radius:12px;border:1px solid var(--border);box-shadow:var(--shadow-sm)}
     .spacer{flex:1}
@@ -1262,16 +1265,16 @@
         <label for="themeSel" class="left-section-title">主題</label>
         <select id="themeSel" class="select">
             <option value="dark">暗色</option>
-            <option value="light">藝廊紙白（亮色）</option>
-            <option value="sky">晴空雲霧（天空）</option>
-            <option value="ocean">深海靜謐（海洋）</option>
+            <option value="light">亮色</option>
+            <option value="sky">晴空</option>
+            <option value="ocean">海洋</option>
             <option value="forest">咖啡豆</option>
             <option value="yolk">蛋黃</option>
             <option value="cosmos">宇宙</option>
-            <option value="sage">霧松書房</option>
-            <option value="rose">暮光玫瑰</option>
-            <option value="matcha">京都抹茶</option>
-            <option value="obsidian">黑金奢華</option>
+            <option value="sage">綠茶</option>
+            <option value="rose">玫瑰</option>
+            <option value="matcha">抹茶</option>
+            <option value="obsidian">黑金</option>
           </select>
       </div>
 

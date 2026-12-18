@@ -88,33 +88,49 @@ assert.strictEqual(b6.ok, false, '6th auto-feeder must be rejected (max 5)');
 assert.strictEqual(dog.autoFeeder.count, 5);
 
 // Refill with small (+5), medium (+15), large (+30), large (+30 -> capped at 75)
-const rf1 = C.refillAutoFeeder(S, dog.id, 'small');
+const rf1 = C.refillAutoFeeder(S, dog.id, 'small', t0);
 assert(rf1.ok && dog.autoFeeder.food === 5, 'Small pack adds 5');
-const rf2 = C.refillAutoFeeder(S, dog.id, 'medium');
+assert.strictEqual(dog.autoFeeder.lastFeedTs, t0, 'First refill anchors lastFeedTs to now');
+const rf2 = C.refillAutoFeeder(S, dog.id, 'medium', t0);
 assert(rf2.ok && dog.autoFeeder.food === 20, 'Medium pack adds 15 -> 20');
-const rf3 = C.refillAutoFeeder(S, dog.id, 'large');
+const rf3 = C.refillAutoFeeder(S, dog.id, 'large', t0);
 assert(rf3.ok && dog.autoFeeder.food === 50, 'Large pack adds 30 -> 50');
-const rf4 = C.refillAutoFeeder(S, dog.id, 'large');
+const rf4 = C.refillAutoFeeder(S, dog.id, 'large', t0);
 assert(rf4.ok && dog.autoFeeder.food === 75 && rf4.added === 25, 'Large pack caps cleanly at 75');
-const rfFull = C.refillAutoFeeder(S, dog.id, 'small');
+const rfFull = C.refillAutoFeeder(S, dog.id, 'small', t0);
 assert.strictEqual(rfFull.ok, false, 'Refill when full must fail');
 
-// Manual dispense takes 3 units and increases fed/happy
+// Manual dispense takes 3 units, increases fed/happy, and resets 6h timer
 const prevMeals = dog.meals;
 const d1 = C.dispenseAutoFeeder(S, dog.id, t0);
 assert(d1.ok && d1.units === 3 && dog.autoFeeder.food === 72 && dog.fed === 3 && dog.meals === prevMeals + 1, 'Manual dispense works');
+assert.strictEqual(C.AUTO_FEEDER.intervalHours, 6, 'Auto-feeder interval must be 6 hours');
 
-// Cross-day auto-feeding: dog has fed=3, need=9 -> shortage=6 -> consumes 6 from autoFeeder, BCS stays 5!
+// Before 6 hours (5h59m): must NOT auto-feed yet
+C.tick(S, t0 + 6 * 3600 * 1000 - 60000);
+assert.strictEqual(dog.autoFeeder.food, 72, 'Must not auto-feed before 6 hours');
+assert.strictEqual(dog.fed, 3, 'Fed count unchanged before 6 hours');
+
+// At exactly 6 hours: auto-feeds 1 meal (3 units) -> food 69, fed 6
+const happyBefore6h = dog.happy;
+C.tick(S, t0 + 6 * 3600 * 1000);
+assert.strictEqual(dog.autoFeeder.food, 69, 'At 6h auto-feeder dispenses 3 units');
+assert.strictEqual(dog.fed, 6, 'At 6h fed increases by 3');
+assert(dog.happy > happyBefore6h, 'Auto-feeding restores happiness');
+
+// Across 24 hours total (12h, 18h, 24h -> 3 more 6h feedings): food 69 -> 60, BCS stays ideal (5)!
 const nextDayTs = t0 + 24 * 3600 * 1000;
 C.tick(S, nextDayTs);
-assert.strictEqual(dog.autoFeeder.food, 66, 'Cross-day closeDay should auto-consume shortage (6 units) from auto-feeder');
-assert.strictEqual(dog.bcs, 5, 'BCS must stay ideal (5) thanks to auto-feeder');
+assert.strictEqual(dog.autoFeeder.food, 60, '24h total = 4 scheduled 6h feedings (12 units consumed from 72 -> 60)');
+assert.strictEqual(dog.fed, 6, 'Day 2 received 2 scheduled feedings (04:00 and 10:00 -> 6 units)');
+assert.strictEqual(dog.bcs, 5, 'BCS must stay ideal (5) thanks to 6h auto-feeder');
 
 // Migration clamps legacy/corrupt values cleanly
 const legacy = { v: 1, owner: { name: '舊', level: 1 }, coins: 100, gift100: 1, pets: [{ id: 'p9', name: '舊貓', breedId: 'orange', adoptTs: t0 }] };
 C.migrate(legacy);
 assert.strictEqual(legacy.pets[0].autoFeeder.count, 0, 'Migrate initializes autoFeeder.count to 0');
 assert.strictEqual(legacy.pets[0].autoFeeder.food, 0, 'Migrate initializes autoFeeder.food to 0');
+assert.strictEqual(legacy.pets[0].autoFeeder.lastFeedTs, 0, 'Migrate initializes autoFeeder.lastFeedTs to 0');
 
 // 2. UI tests: Shop accordion 「自動餵食器」 -> buy up to 5 -> unlock feed packs -> refill -> dispense
 const S2 = C.newState();
