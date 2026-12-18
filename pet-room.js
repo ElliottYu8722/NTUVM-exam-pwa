@@ -4386,6 +4386,7 @@
         focus = { x: tkv.t.x, z: tkv.t.z }; fh = tkv.t.cy; yw = tkv.yaw; ph = tkv.pitch; dist = tkv.dist * (this.cam.aspect < 1 ? 1.3 : 1);
       }
       var cx = focus.x + Math.sin(yw) * Math.cos(ph) * dist, cz = focus.z + Math.cos(yw) * Math.cos(ph) * dist, cy = fh + Math.sin(ph) * dist;
+      var inRoomClamp = null;
       // 在陽台第三人稱看海時，限制攝影機停在陽台邊緣而不退回室內傢俱後面造成遮擋
       if (!tkv && this.onBalcony()) {
         var maxCamZ = -EXP_HD + 0.15;
@@ -4395,9 +4396,33 @@
           cz = maxCamZ;
           cy = Math.max(1.65, fh + (cy - fh) * frac);
         }
+      } else if (!tkv && this.isExpanded()) {
+        // 升級大房間室內第三人稱攝影機防穿牆／防穿天花板（spring-arm 碰撞收縮，碰壁不透視到室外）
+        var rb = this.roomBounds();
+        var pad = 0.42;
+        var minX = -rb.hw + pad, maxX = rb.hw - pad;
+        var minZ = -rb.hd + pad, maxZ = rb.hd - pad;
+        var maxY = 3.35;
+        var dx = cx - focus.x, dy = cy - fh, dz = cz - focus.z, ct = 1;
+        if (cx > maxX && dx > 1e-4) ct = Math.min(ct, (maxX - focus.x) / dx);
+        if (cx < minX && dx < -1e-4) ct = Math.min(ct, (minX - focus.x) / dx);
+        if (cz > maxZ && dz > 1e-4) ct = Math.min(ct, (maxZ - focus.z) / dz);
+        if (cz < minZ && dz < -1e-4) ct = Math.min(ct, (minZ - focus.z) / dz);
+        if (cy > maxY && dy > 1e-4) ct = Math.min(ct, (maxY - fh) / dy);
+        ct = Math.max(0.05, Math.min(1, ct));
+        cx = Math.max(minX, Math.min(maxX, focus.x + dx * ct));
+        cz = Math.max(minZ, Math.min(maxZ, focus.z + dz * ct));
+        cy = Math.max(0.85, Math.min(maxY, fh + dy * ct));
+        if (Math.hypot(cx - focus.x, cz - focus.z) < 0.75) cy = Math.max(cy, Math.min(maxY, 1.65));
+        inRoomClamp = { minX: minX, maxX: maxX, minZ: minZ, maxZ: maxZ, maxY: maxY };
       }
       var a = 1 - Math.exp(-dt * 5);
       this.camPos.x += (cx - this.camPos.x) * a; this.camPos.y += (cy - this.camPos.y) * a; this.camPos.z += (cz - this.camPos.z) * a;
+      if (inRoomClamp) {
+        this.camPos.x = Math.max(inRoomClamp.minX, Math.min(inRoomClamp.maxX, this.camPos.x));
+        this.camPos.y = Math.max(0.85, Math.min(inRoomClamp.maxY, this.camPos.y));
+        this.camPos.z = Math.max(inRoomClamp.minZ, Math.min(inRoomClamp.maxZ, this.camPos.z));
+      }
       this.lookAt.x += (focus.x - this.lookAt.x) * a; this.lookAt.y += (fh - this.lookAt.y) * a; this.lookAt.z += (focus.z - this.lookAt.z) * a;
       this.updateWallCutaway();
       this.cam.position.copy(this.camPos); this.cam.lookAt(this.lookAt);
