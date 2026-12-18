@@ -33,15 +33,15 @@
 
   function buildCampus() {
     var g = new T.Group(), obs = [], boxes = [], tables = [], r = rng(7), M = I.mesh, toon = I.toon, W = '#ffffff';
-    var ground = new T.Mesh(new T.PlaneGeometry(160, 160), toon('#8fd06a')); ground.rotation.x = -Math.PI / 2; g.add(ground);
-    var road = new T.Mesh(new T.PlaneGeometry(7, 84), toon('#9a9ca3')); road.rotation.x = -Math.PI / 2; road.position.set(0, 0.02, 2); g.add(road);
+    var ground = new T.Mesh(new T.PlaneGeometry(160, 160), toon('#8fd06a')); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; g.add(ground);
+    var road = new T.Mesh(new T.PlaneGeometry(7, 84), toon('#9a9ca3')); road.rotation.x = -Math.PI / 2; road.position.set(0, 0.02, 2); road.receiveShadow = true; g.add(road);
     var line = []; for (var z = -36; z < 42; z += 4) line.push({ x: 0, z: z, y: 0.03, sx: 0.15, sy: 1, sz: 1.8, c: '#f5f1e0' });
     g.add(inst(new T.BoxGeometry(1, 0.01, 1), toon(W), line));
     [-1, 1].forEach(function (sd) {
-      var sw = new T.Mesh(new T.PlaneGeometry(3.2, 84), toon('#e6d3ae')); sw.rotation.x = -Math.PI / 2; sw.position.set(sd * 5.6, 0.025, 2); g.add(sw);
-      var bk = new T.Mesh(new T.PlaneGeometry(1.4, 84), toon('#c97b5a')); bk.rotation.x = -Math.PI / 2; bk.position.set(sd * 3.9, 0.026, 2); g.add(bk);
+      var sw = new T.Mesh(new T.PlaneGeometry(3.2, 84), toon('#e6d3ae')); sw.rotation.x = -Math.PI / 2; sw.position.set(sd * 5.6, 0.025, 2); sw.receiveShadow = true; g.add(sw);
+      var bk = new T.Mesh(new T.PlaneGeometry(1.4, 84), toon('#c97b5a')); bk.rotation.x = -Math.PI / 2; bk.position.set(sd * 3.9, 0.026, 2); bk.receiveShadow = true; g.add(bk);
     });
-    var plaza = new T.Mesh(new T.CircleGeometry(9, 40), toon('#e6d3ae')); plaza.rotation.x = -Math.PI / 2; plaza.position.set(0, 0.024, -27); g.add(plaza);
+    var plaza = new T.Mesh(new T.CircleGeometry(9, 40), toon('#e6d3ae')); plaza.rotation.x = -Math.PI / 2; plaza.position.set(0, 0.024, -27); plaza.receiveShadow = true; g.add(plaza);
 
     var trunks = [], rings = [], fronds = [], nuts = [], lobbyTrees = [];
     for (z = -22; z <= 38; z += 5) {
@@ -453,11 +453,18 @@
     this.scene = new T.Scene(); this.scene.background = new T.Color('#a9dcff');
     this.scene.fog = new T.Fog('#a9dcff', hasFullCampus ? 115 : 40, hasFullCampus ? 320 : 95);
     this.cam = new T.PerspectiveCamera(55, 1.6, 0.1, hasFullCampus ? 620 : 220);
-    this.hemiLight = new T.HemisphereLight(0xffffff, 0xb8d89a, 1.15);
-    this.scene.add(this.hemiLight);
-    this.dirLight = new T.DirectionalLight(0xffffff, 1.3);
-    this.dirLight.position.set(20, 40, 15);
-    this.scene.add(this.dirLight);
+    if (I && I.initSceneRendering) {
+      this._renderCtx = I.initSceneRendering(this.ren, this.scene, { preset: 'outdoor', envMode: 'outdoor' });
+      this.hemiLight = this._renderCtx.hemi;
+      this.dirLight = this._renderCtx.key;
+      this.rimLight = this._renderCtx.rim;
+    } else {
+      this.hemiLight = new T.HemisphereLight(0xffffff, 0xb8d89a, 1.15);
+      this.scene.add(this.hemiLight);
+      this.dirLight = new T.DirectionalLight(0xffffff, 1.3);
+      this.dirLight.position.set(20, 40, 15);
+      this.scene.add(this.dirLight);
+    }
     this.world = hasFullCampus ? root.PetCampus.buildCampus(T, I, AV) : buildCampus();
     this.scene.add(this.world.group);
     var myGoldTitle = (root.PetLeaderboard && root.PetLeaderboard.getActiveTitle) ? root.PetLeaderboard.getActiveTitle() : '';
@@ -509,6 +516,7 @@
   };
   Lobby.prototype.makeChar = function (name, look, petList, mine, goldTitle) {
     var c = { root: AV.build(look), A: AV.newAnim(), lookSig: JSON.stringify(look || {}), petsSig: '', pets: [], pet: null };
+    if (I && I.enableShadows) I.enableShadows(c.root, { cast: true, receive: true });
     this.scene.add(c.root);
     c.label = AV.label(name || '玩家', { bg: mine ? 'rgba(232,131,58,.9)' : 'rgba(30,26,22,.72)' }); c.label.position.y = 1.95; c.root.add(c.label);
     if (goldTitle && root.PetLeaderboard && root.PetLeaderboard.syncGoldSprite) {
@@ -535,6 +543,7 @@
       if (info.wear) allCl[info.wear] = true;
       var fake = info.items ? info : { breedId: info.breedId, bcs: info.bcs || 5, muscle: info.muscle || 0, wear: info.wear || '', items: { harness: !!info.harness, clothes: allCl }, equip: { harness: !!info.harness } };
       var g = I.buildPet(fake, 0.9), U = g.userData || {}, sc = U.scale || 1;
+      if (I && I.enableShadows) I.enableShadows(g, { cast: true, receive: true });
       var pos = prevPos[i];
       if (pos) g.position.copy(pos);
       else g.position.set(c.root.position.x - 0.9 - (i % 2) * 0.7, 0, c.root.position.z + 0.6 + Math.floor(i / 2) * 0.7);
@@ -2159,6 +2168,7 @@
     var rootObj = (AV && AV.buildHospitalNpc)
       ? AV.buildHospitalNpc()
       : AV.build({ g: 'f', top: 4, bottom: 4, hair: 3, glasses: 0 });
+    if (I && I.enableShadows) I.enableShadows(rootObj, { cast: true, receive: true });
     var sh = new T.Mesh(
       new T.CircleGeometry(0.42, 20),
       new T.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.22 })
@@ -2772,6 +2782,7 @@
     window.removeEventListener('keydown', this.kd); window.removeEventListener('keyup', this.ku);
     if (this.onLbTitle) window.removeEventListener('petleaderboard:title', this.onLbTitle);
     if (this.onResize) window.removeEventListener('resize', this.onResize);
+    if (this._renderCtx && typeof this._renderCtx.dispose === 'function') this._renderCtx.dispose();
     if (this.ren) { this.ren.dispose(); if (this.ren.forceContextLoss) this.ren.forceContextLoss(); }
     this.el.remove(); document.body.style.overflow = this.prevOverflow || ''; current = null;
     if (!silent && root.PetUI && root.PetUI.open) root.PetUI.open();

@@ -456,8 +456,18 @@
 
   function buildRoom(fishPets, landPets) {
     var g = new T.Group(), boxes = [], tanks = [], petBeds = [], M = I.mesh, toon = I.toon;
+    var mat = I.mat || function (k, c, ex) { return toon(c, ex); };
+    var texMat = I.texMat || function (k, c, b, ex) { return mat(k, c, ex); };
     function B(w, h, d) { return new T.BoxGeometry(w, h, d); }
-    var floor = new T.Mesh(new T.PlaneGeometry(RW, RD), toon('#d9b88a')); floor.rotation.x = -Math.PI / 2; g.add(floor);
+    var wDiff = I.woodTex ? I.woodTex({ repeat: [5, 4] }) : null;
+    var wBump = I.woodBumpTex ? I.woodBumpTex({ repeat: [5, 4] }) : null;
+    var floorEx = { roughness: 0.46, metalness: 0.0 };
+    if (wDiff) floorEx.map = wDiff;
+    if (wBump) { floorEx.bumpMap = wBump.bumpMap; floorEx.roughnessMap = wBump.roughnessMap; floorEx.bumpScale = wBump.bumpScale; }
+    var floor = new T.Mesh(new T.PlaneGeometry(RW, RD), mat('wood', wDiff ? '#ffffff' : '#d9b88a', floorEx)); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; floor.castShadow = false; g.add(floor);
+    var furnWoodBump = I.woodBumpTex ? I.woodBumpTex({ repeat: [2, 1], bumpScale: 0.018 }) : null;
+    var weaveBump = I.fabricTex ? I.fabricTex({ style: 'weave', bumpOnly: true, repeat: [3, 3] }) : null;
+    var rugBump = I.fabricTex ? I.fabricTex({ style: 'rug', bumpOnly: true, repeat: [3, 3] }) : null;
     var ceiling = new T.Mesh(new T.PlaneGeometry(RW, RD), toon('#faf3e6')); ceiling.rotation.x = Math.PI / 2; ceiling.position.set(0, 3.6, 0); g.add(ceiling);
     var walls = { back: new T.Group(), front: new T.Group(), left: new T.Group(), right: new T.Group() };
     g.add(walls.back); g.add(walls.front); g.add(walls.left); g.add(walls.right);
@@ -530,7 +540,8 @@
       canvas: winCv, texture: winTex, vistaMesh: vistaMesh,
       leftSash: leftSash, rightSash: rightSash, sky: initSky
     };
-    var rugMesh = M(new T.CylinderGeometry(1.8, 1.8, 0.03, 36), toon('#eab5a8'), 0, 0.02, 0.6);
+    var rugMesh = M(new T.CylinderGeometry(1.8, 1.8, 0.03, 36), texMat('fabric', '#eab5a8', rugBump, { noCache: true }), 0, 0.02, 0.6);
+    rugMesh.receiveShadow = true;
     g.add(rugMesh);
 
     // 牆上正前方相框（點擊可新增/更換相片）
@@ -544,9 +555,9 @@
     frame.userData = { photoMesh: phMesh };
 
     var bed = new T.Group(); bed.position.set(-4.3, 0, -2.95); g.add(bed);
-    bed.add(M(B(2.7, 0.4, 3.0), '#a8703a', 0, 0.2, 0, 1, 1, 1, 0.03));
-    bed.add(M(B(2.5, 0.22, 2.8), '#fff5e0', 0, 0.5, 0, 1, 1, 1, 0.03));
-    var quiltMat = toon('#7da7d9');
+    bed.add(M(B(2.7, 0.4, 3.0), texMat('wood', '#a8703a', furnWoodBump), 0, 0.2, 0, 1, 1, 1, 0.03));
+    bed.add(M(B(2.5, 0.22, 2.8), texMat('fabric', '#fff5e0', weaveBump), 0, 0.5, 0, 1, 1, 1, 0.03));
+    var quiltMat = texMat('fabric', '#7da7d9', weaveBump, { noCache: true });
     var quiltMesh = M(B(2.55, 0.14, 1.7), quiltMat, 0, 0.66, 0.55, 1, 1, 1, 0.03);
     bed.add(quiltMesh);
     // 睡覺時隆起覆蓋在人身上的棉被（人在被子底下、頭露在枕頭上）
@@ -561,7 +572,7 @@
     bed.add(quiltCover);
     var quiltMeshes = [quiltMesh, qcMain, qcArch];
     bed.add(M(B(1.6, 0.16, 0.55), '#ffffff', -0.25, 0.68, -1.05, 1, 1, 1, 0.04));
-    bed.add(M(B(2.7, 0.95, 0.12), '#7a4e26', 0, 0.7, -1.44, 1, 1, 1, 0.03));
+    bed.add(M(B(2.7, 0.95, 0.12), texMat('wood', '#7a4e26', furnWoodBump), 0, 0.7, -1.44, 1, 1, 1, 0.03));
     boxes.push({ x0: -5.65, x1: -2.95, z0: -4.45, z1: -1.45 });
 
     // 每隻寵物預設都有自己的小床，跟著主人的床並列排在旁邊
@@ -593,7 +604,7 @@
     });
 
     var desk = new T.Group(); desk.position.set(3.4, 0, -3.55); g.add(desk);
-    desk.add(M(B(2.6, 0.1, 1.1), '#a8703a', 0, 0.64, 0, 1, 1, 1, 0.03));
+    desk.add(M(B(2.6, 0.1, 1.1), texMat('wood', '#a8703a', furnWoodBump), 0, 0.64, 0, 1, 1, 1, 0.03));
     [[-1.2, -0.45], [1.2, -0.45], [-1.2, 0.45], [1.2, 0.45]].forEach(function (q) { desk.add(M(B(0.1, 0.6, 0.1), '#7a4e26', q[0], 0.3, q[1])); });
     // 書桌上的檯燈（可點擊開關）
     var lamp = new T.Group(); lamp.position.set(0.88, 0.69, -0.22); desk.add(lamp);
@@ -640,7 +651,7 @@
 
     // 書桌上方牆面壁掛書架與書本
     var shelf = new T.Group(); shelf.position.set(3.4, 2.25, -HD + 0.18); walls.back.add(shelf);
-    shelf.add(M(B(2.0, 0.07, 0.34), '#b57d4a', 0, 0, 0, 1, 1, 1, 0.03));
+    shelf.add(M(B(2.0, 0.07, 0.34), texMat('wood', '#b57d4a', furnWoodBump), 0, 0, 0, 1, 1, 1, 0.03));
     [['#e74c3c', -0.68, 0.34], ['#3498db', -0.52, 0.3], ['#f1c40f', -0.36, 0.36], ['#2ecc71', -0.2, 0.28]].forEach(function (bk) {
       shelf.add(M(B(0.12, bk[2], 0.24), bk[0], bk[1], 0.035 + bk[2] / 2, 0));
     });
@@ -1142,16 +1153,21 @@
 
     // 5. 懶骨頭（柔軟療癒大型懶骨頭沙發）
     var beanbag = new T.Group(); beanbag.position.set(-1.65, 0, 1.55); beanbag.visible = false;
-    beanbag.add(M(new T.SphereGeometry(0.58, 18, 14), '#e88b6d', 0, 0.34, 0, 1.15, 0.74, 1.12));
-    beanbag.add(M(new T.SphereGeometry(0.42, 16, 12), '#f09e82', 0, 0.58, -0.18, 1.08, 0.88, 0.86));
-    beanbag.add(M(new T.SphereGeometry(0.20, 12, 10), '#f7b9a3', 0, 0.82, -0.24, 0.95, 0.72, 0.95));
+    beanbag.add(M(new T.SphereGeometry(0.58, 18, 14), texMat('fabric', '#e88b6d', weaveBump), 0, 0.34, 0, 1.15, 0.74, 1.12));
+    beanbag.add(M(new T.SphereGeometry(0.42, 16, 12), texMat('fabric', '#f09e82', weaveBump), 0, 0.58, -0.18, 1.08, 0.88, 0.86));
+    beanbag.add(M(new T.SphereGeometry(0.20, 12, 10), texMat('fabric', '#f7b9a3', weaveBump), 0, 0.82, -0.24, 0.95, 0.72, 0.95));
     beanbag.userData = { key: 'beanbag', box: { x0: -2.35, x1: -0.95, z0: 0.85, z1: 2.25 } };
     g.add(beanbag); roomItems.beanbag = beanbag;
 
     // 擴增房間後解鎖的戶外陽台（位於擴增後背牆 z = -EXP_HD 外側，z = -6 到 -9.6）
     var balcony = new T.Group(); balcony.visible = false;
-    var bFloor = new T.Mesh(new T.PlaneGeometry(10.8, 3.58), toon('#c2925e'));
-    bFloor.rotation.x = -Math.PI / 2; bFloor.position.set(0, 0.012, -EXP_HD - 1.81); balcony.add(bFloor);
+    var bwDiff = I.woodTex ? I.woodTex({ repeat: [4, 2] }) : null;
+    var bwBump = I.woodBumpTex ? I.woodBumpTex({ repeat: [4, 2] }) : null;
+    var bFloorEx = { roughness: 0.50, metalness: 0.0 };
+    if (bwDiff) bFloorEx.map = bwDiff;
+    if (bwBump) { bFloorEx.bumpMap = bwBump.bumpMap; bFloorEx.roughnessMap = bwBump.roughnessMap; bFloorEx.bumpScale = bwBump.bumpScale; }
+    var bFloor = new T.Mesh(new T.PlaneGeometry(10.8, 3.58), mat('wood', bwDiff ? '#e8cfa8' : '#c2925e', bFloorEx));
+    bFloor.rotation.x = -Math.PI / 2; bFloor.position.set(0, 0.012, -EXP_HD - 1.81); bFloor.receiveShadow = true; bFloor.castShadow = false; balcony.add(bFloor);
     balcony.add(M(B(10.9, 0.16, 3.66), '#a67b4d', 0, -0.095, -EXP_HD - 1.84)); // 陽台底板（頂面 y=-0.015，與木地板拉開間隙避免 Z-fighting）
     // 落地玻璃門框（連接室內與陽台；獨立群組供 3D 陽台視角自動隱藏避免遮擋）
     var balconyDoor = new T.Group();
@@ -1664,10 +1680,21 @@
     this.el.appendChild(this.ren.domElement);
     this.scene = new T.Scene(); this.scene.background = new T.Color('#f1dfc4');
     this.cam = new T.PerspectiveCamera(50, 1.6, 0.1, 220);
-    this.hemi = new T.HemisphereLight(0xffffff, 0xd9c2a0, 1.15); this.scene.add(this.hemi);
-    this.sun = new T.DirectionalLight(0xffffff, 1.3); this.sun.position.set(4, 9, 6); this.scene.add(this.sun);
+    if (I && I.initSceneRendering) {
+      this._renderCtx = I.initSceneRendering(this.ren, this.scene, { preset: 'indoor', envMode: 'indoor' });
+      this.hemi = this._renderCtx.hemi;
+      this.sun = this._renderCtx.key;
+      this.rim = this._renderCtx.rim;
+    } else {
+      this.hemi = new T.HemisphereLight(0xffffff, 0xd9c2a0, 1.15); this.scene.add(this.hemi);
+      this.sun = new T.DirectionalLight(0xffffff, 1.3); this.sun.position.set(4, 9, 6); this.scene.add(this.sun);
+    }
     var land = allPets.filter(function (x) { return C.spOf(x) !== 'fish'; });
     this.world = buildRoom(allPets.filter(function (x) { return C.spOf(x) === 'fish'; }), land);
+    if (I && I.enableShadows) {
+      I.enableShadows(this.world.group, { cast: true, receive: true });
+      if (this.world.floor) this.world.floor.castShadow = false;
+    }
     this.scene.add(this.world.group);
     this.applyRoomLight();
     this.applyRoomDecor();
@@ -1689,6 +1716,7 @@
 
     this.roomHostCode = this.visit ? (this.visit.code || '') : ((o && o.friendCode) || '');
     this.me = { root: AV.build(o.look), A: AV.newAnim() };
+    if (I && I.enableShadows) I.enableShadows(this.me.root, { cast: true, receive: true });
     this.me.root.position.set(0, 0, 2.6); this.me.root.rotation.y = Math.PI;
     var lb = AV.label(o.name || '玩家', { bg: 'rgba(232,131,58,.9)' }); lb.position.y = 1.95; this.me.root.add(lb);
     var myGoldTitle = (root.PetLeaderboard && root.PetLeaderboard.getActiveTitle) ? root.PetLeaderboard.getActiveTitle() : '';
@@ -1706,6 +1734,7 @@
     this.me.shadow = shadow(0.42, 0.22); this.me.root.add(this.me.shadow); this.scene.add(this.me.root);
     if (this.visit) {
       this.hostChar = { root: AV.build(this.visit.look || null), A: AV.newAnim() };
+      if (I && I.enableShadows) I.enableShadows(this.hostChar.root, { cast: true, receive: true });
       this.hostChar.root.position.set(0.4, 0, -0.7); this.hostChar.root.rotation.y = 0;
       var hlb = AV.label((this.visit.name || '朋友') + '（屋主）', { bg: 'rgba(141,107,209,.92)' }); hlb.position.y = 1.95; this.hostChar.root.add(hlb);
       this.hostChar.label = hlb;
@@ -1717,6 +1746,7 @@
     var baseX = this.visit ? 0.4 : 0, baseZ = this.visit ? -0.7 : 2.6;
     this.pets = land.map(function (lp, i) {
       var g = I.buildPet(lp, 0.9), U = g.userData || {}, sc = U.scale || 1;
+      if (I && I.enableShadows) I.enableShadows(g, { cast: true, receive: true });
       var sh = shadow(0.5, 0.2); sh.scale.set(1 / sc, 1.4 / sc, 1); g.add(sh);
       var plb = AV.label(lp.name, { h: 0.18 });
       var ly = (U.upperBase || 0.45) + (U.headBase || 0.25) + (U.hr || 0.2) + 0.35 / sc;
@@ -2633,6 +2663,10 @@
         this.sun.intensity = 1.15 * this.dim * flash;
         setObjColor(this.sun, cB);
       }
+      if (this.rim) {
+        this.rim.intensity = 0.42 * this.dim * flash;
+        setObjColor(this.rim, cA);
+      }
       if (this.scene && this.scene.background && typeof this.scene.background.set === 'function') {
         this.scene.background.set('#1e1530');
       }
@@ -2664,6 +2698,9 @@
     if (this.sun) {
       this.sun.intensity = 1.3 * this.dim * lightMult;
       setObjColor(this.sun, lightRgb);
+    }
+    if (this.rim) {
+      this.rim.intensity = 0.35 * this.dim * lightMult;
     }
     var swu = this.world && this.world.lightSwitch && this.world.lightSwitch.userData;
     if (swu && swu.ledMat) {
@@ -3592,6 +3629,7 @@
       var pr = self.peers[code];
       if (!pr) {
         var rootG = AV.build(m.look || null);
+        if (I && I.enableShadows) I.enableShadows(rootG, { cast: true, receive: true });
         rootG.position.set(m.x != null ? m.x : 0, m.y || 0, m.z != null ? m.z : 2.6);
         rootG.rotation.y = m.ry != null ? m.ry : Math.PI;
         var pnm = m.name || '訪客';
@@ -4548,6 +4586,7 @@
     if (this.onLbTitle) window.removeEventListener('petleaderboard:title', this.onLbTitle);
     if (this.onResize) window.removeEventListener('resize', this.onResize);
     this.unblockUi();
+    if (this._renderCtx && typeof this._renderCtx.dispose === 'function') this._renderCtx.dispose();
     if (this.ren) { this.ren.dispose(); if (this.ren.forceContextLoss) this.ren.forceContextLoss(); }
     this.el.remove(); document.body.style.overflow = this.prevOverflow;
     current = null;

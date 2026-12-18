@@ -387,6 +387,7 @@
       rd.rotation.x = -Math.PI / 2;
       if (ry) rd.rotation.z = ry;
       rd.position.set(cx, y || 0.018, cz);
+      rd.receiveShadow = true;
       g.add(rd);
       return rd;
     }
@@ -434,6 +435,7 @@
     /* ===== 1. 大地與完整細緻化臺大校總區路網 ===== */
     var ground = new T.Mesh(new T.PlaneGeometry(1300, 1300), toon('#8fd06a'));
     ground.rotation.x = -Math.PI / 2;
+    ground.receiveShadow = true;
     g.add(ground);
 
     // ① 椰林大道（完整真實比例：從正門 z=216 筆直貫通到總圖前廣場 z=-30，共 246 單位！）
@@ -445,7 +447,7 @@
     });
     // 總圖前圓形廣場與噴水池花壇感鋪面
     var plaza = new T.Mesh(new T.CircleGeometry(11.5, 40), toon('#e6d3ae'));
-    plaza.rotation.x = -Math.PI / 2; plaza.position.set(0, 0.025, -27); g.add(plaza);
+    plaza.rotation.x = -Math.PI / 2; plaza.position.set(0, 0.025, -27); plaza.receiveShadow = true; g.add(plaza);
     // 椰林大道各重要路口斑馬線
     [192, 111.5, 24.5, -18].forEach(function (cz) { addCrosswalkX(0, cz, 6.4); });
     addRoadSign(8.4, 186, '椰林大道');
@@ -456,7 +458,7 @@
     addRoadStrip(-20, 220, 520, 4.2, 0, '#dfd2b8', 0.02);
     addDashedLineX(-260, 220, 229, 8.5, 3.6, '#f4d35e');
     var gatePlaza = new T.Mesh(new T.PlaneGeometry(34, 18), toon('#dfd2b8'));
-    gatePlaza.rotation.x = -Math.PI / 2; gatePlaza.position.set(0, 0.022, 214); g.add(gatePlaza);
+    gatePlaza.rotation.x = -Math.PI / 2; gatePlaza.position.set(0, 0.022, 214); gatePlaza.receiveShadow = true; g.add(gatePlaza);
 
     // ③ 新生南路三段（北側校界大馬路）
     addRoadStrip(-268, -6, 13, 476, 0, '#62666e', 0.016);
@@ -485,7 +487,7 @@
 
     // 振興草坪（總圖後方開闊綠地）＋ 總圖後橫貫道
     var zxLawn = new T.Mesh(new T.PlaneGeometry(48, 30), toon('#78c658'));
-    zxLawn.rotation.x = -Math.PI / 2; zxLawn.position.set(0, 0.013, -60); g.add(zxLawn);
+    zxLawn.rotation.x = -Math.PI / 2; zxLawn.position.set(0, 0.013, -60); zxLawn.receiveShadow = true; g.add(zxLawn);
     addRoadStrip(-74, -79, 250, 5.4, 0, '#a6a8ae', 0.02);
     addDashedLineX(-194, 44, -79, 5.5, 2.2, '#f5f1e0');
 
@@ -540,9 +542,9 @@
 
     // 獸醫系後草皮（超寬闊精緻還原：x ∈ [54, 136], z ∈ [-190, -132]）
     var vetLawn = new T.Mesh(new T.PlaneGeometry(82, 58), toon('#6ec952'));
-    vetLawn.rotation.x = -Math.PI / 2; vetLawn.position.set(95, 0.015, -161); g.add(vetLawn);
+    vetLawn.rotation.x = -Math.PI / 2; vetLawn.position.set(95, 0.015, -161); vetLawn.receiveShadow = true; g.add(vetLawn);
     var vetLawnInner = new T.Mesh(new T.CircleGeometry(22, 36), toon('#7fd660'));
-    vetLawnInner.rotation.x = -Math.PI / 2; vetLawnInner.position.set(96, 0.018, -160); g.add(vetLawnInner);
+    vetLawnInner.rotation.x = -Math.PI / 2; vetLawnInner.position.set(96, 0.018, -160); vetLawnInner.receiveShadow = true; g.add(vetLawnInner);
     // 蜿蜒石板散步小徑（從水杉道穿過後草皮接到東側道路，並分岔往獸醫三館後門）
     var stones = [];
     for (var si = 0; si < 28; si++) {
@@ -669,7 +671,7 @@
     /* ===== 4. 臺科大（緊鄰動物醫院，單純標記「臺科大」，實體圍牆無法進入） ===== */
     var ntust = new T.Group();
     var ntustGround = new T.Mesh(new T.PlaneGeometry(116, 92), toon('#78b865'));
-    ntustGround.rotation.x = -Math.PI / 2; ntustGround.position.set(260, 0.014, -80); ntust.add(ntustGround);
+    ntustGround.rotation.x = -Math.PI / 2; ntustGround.position.set(260, 0.014, -80); ntustGround.receiveShadow = true; ntust.add(ntustGround);
     var ntGate = new T.Group(); ntGate.position.set(202, 0, -82);
     ntGate.add(M(new T.BoxGeometry(1.8, 5.6, 1.8), '#e4e8ee', 0, 2.8, -6.5, 1, 1, 1, 0.03));
     ntGate.add(M(new T.BoxGeometry(1.8, 5.6, 1.8), '#e4e8ee', 0, 2.8, 6.5, 1, 1, 1, 0.03));
@@ -1359,15 +1361,29 @@
         if (hemiLight.groundColor && hemiLight.groundColor.set) hemiLight.groundColor.set(st.hemiGround);
         hemiLight.intensity = st.hemiInt;
       }
+      var fx = focusPos ? focusPos.x : 0, fz = focusPos ? focusPos.z : 0;
       if (dirLight) {
         if (dirLight.color && dirLight.color.set) dirLight.color.set(st.dirCol);
         dirLight.intensity = st.dirInt;
         if (dirLight.position) {
           var src = st.nightFactor > 0.65 ? st.moonPos : st.sunPos;
-          dirLight.position.set(src.x * 0.25, Math.max(25, Math.abs(src.y) * 0.45), src.z * 0.25);
+          var ox = src.x * 0.25, oy = Math.max(25, Math.abs(src.y) * 0.45), oz = src.z * 0.25;
+          if (dirLight.target && dirLight.target.position && typeof dirLight.target.position.set === 'function') {
+            dirLight.position.set(fx + ox, oy, fz + oz);
+            dirLight.target.position.set(fx, 0, fz);
+            if (scene && !dirLight.target.parent && typeof scene.add === 'function') scene.add(dirLight.target);
+          } else {
+            dirLight.position.set(ox, oy, oz);
+          }
         }
       }
-      var fx = focusPos ? focusPos.x : 0, fz = focusPos ? focusPos.z : 0;
+      var rimLight = scene && scene.userData && scene.userData.rimLight;
+      if (rimLight) {
+        rimLight.intensity = st.nightFactor > 0.65 ? 0.18 : (0.32 * (1 - st.nightFactor * 0.35));
+        if (rimLight.color && rimLight.color.set) {
+          rimLight.color.set(st.nightFactor > 0.65 ? '#7ea4e8' : (st.nightFactor > 0.25 ? '#ffd6b8' : '#c8e0ff'));
+        }
+      }
       sunMesh.position.set(fx + st.sunPos.x, st.sunPos.y, fz + st.sunPos.z);
       sunMesh.visible = st.sunVisible;
       moonMesh.position.set(fx + st.moonPos.x, st.moonPos.y, fz + st.moonPos.z);

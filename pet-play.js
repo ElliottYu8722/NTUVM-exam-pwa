@@ -57,7 +57,7 @@
       forest: { sky: '#bfe0c9', ground: '#5f9c4f', fog: [26, 98], tufts: 1800, greens: ['#4f8a45', '#5f9c4f', '#3f7a3c', '#6aa858'] },
       park: { sky: '#a9e0ff', ground: '#a5df7a', fog: [68, 190], tufts: 1400, greens: ['#94d46c', '#a5df7a', '#86c860', '#b2e888'] }
     }[id];
-    var ground = new T.Mesh(new T.CircleGeometry(220, 72), I.toon(cfg.ground)); ground.rotation.x = -Math.PI / 2; g.add(ground);
+    var ground = new T.Mesh(new T.CircleGeometry(220, 72), I.toon(cfg.ground)); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; g.add(ground);
 
     var tufts = [], i;
     for (i = 0; i < cfg.tufts; i++) { var p = ringPos(r, 0, MAPR); tufts.push({ x: p.x, z: p.z, y: 0.2, sx: 0.8 + r() * 0.8, sy: 0.7 + r() * 0.9, sz: 0.8 + r() * 0.8, ry: r() * 6, c: pick(r, cfg.greens) }); }
@@ -784,11 +784,19 @@
     this.scene = new T.Scene(); this.cam = new T.PerspectiveCamera(50, 1.6, 0.1, 340);
     this.world = buildScene(sceneId); this.scene.add(this.world.group);
     this.scene.background = new T.Color(this.world.sky); this.scene.fog = new T.Fog(this.world.sky, this.world.fog[0], this.world.fog[1]);
-    this.scene.add(new T.HemisphereLight(0xffffff, 0xb8d89a, 1.15));
-    var dl = new T.DirectionalLight(0xffffff, 1.3); dl.position.set(20, 40, 15); this.scene.add(dl);
+    if (I && I.initSceneRendering) {
+      this._renderCtx = I.initSceneRendering(this.ren, this.scene, { preset: 'outdoor', envMode: 'outdoor' });
+      this.hemiLight = this._renderCtx.hemi;
+      this.dirLight = this._renderCtx.key;
+      this.rimLight = this._renderCtx.rim;
+    } else {
+      this.scene.add(new T.HemisphereLight(0xffffff, 0xb8d89a, 1.15));
+      var dl = new T.DirectionalLight(0xffffff, 1.3); dl.position.set(20, 40, 15); this.scene.add(dl);
+    }
     var ageF = clamp(0.65 + 0.35 * (root.PetCore.ageDays(p, Date.now()) / 365), 0.65, 1);
     this.ageF = ageF;
     this.pet = I.buildPet(p, ageF);
+    if (I && I.enableShadows) I.enableShadows(this.pet, { cast: true, receive: true });
     this.blob = new T.Mesh(new T.CircleGeometry(1, 20), new T.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.25 }));
     this.blob.rotation.x = -Math.PI / 2; this.blob.position.y = 0.05; this.scene.add(this.blob);
     var U = this.pet.userData; this.blob.scale.set(U.tw * U.scale * 1.8, U.tl * U.scale * 1.7, 1); this.petBlobS = this.blob.scale.clone();
@@ -816,6 +824,7 @@
       var bb = new T.Box3().setFromObject(this.owner), oh = bb.max.y - bb.min.y, ow = (bb.max.x - bb.min.x);
       this.shoulder = new T.Vector3(-Math.min(0.26, ow * 0.3), oh * 0.8, 0).add(this.owner.position);
     }
+    if (I && I.enableShadows) I.enableShadows(this.rig, { cast: true, receive: true });
     this.rig.position.set(0, 0, sceneId === 'park' ? 8 : (sceneId === 'forest' ? 0 : 3)); this.scene.add(this.rig);
     if (this.ctl === this.pet) { this.pet.position.set(this.rig.position.x + 0.8, 0, this.rig.position.z + 1.2); }
     this.syncMyGoldTitle = function (forcedTitle) {
@@ -1593,6 +1602,7 @@
         }
       }
       var ow = root.PetAvatar.build(m.look || null);
+      if (I && I.enableShadows) I.enableShadows(ow, { cast: true, receive: true });
       pr.ownerLocalZ = cart ? (handleZ * ks - 0.35) : 0;
       ow.position.set(0, 0, pr.ownerLocalZ);
       rG.add(ow);
@@ -1689,6 +1699,7 @@
           if (m.pet.wear) allCl[m.pet.wear] = true;
           var fakeP = { breedId: m.pet.breedId || 'shiba', bcs: m.pet.bcs || 5, muscle: m.pet.muscle || 0, wear: m.pet.wear || '', items: { harness: !!m.pet.harness, clothes: allCl }, equip: { harness: !!m.pet.harness } };
           var pg = I.buildPet(fakeP, ageF), pU = pg.userData || {}, psc = pU.scale || 1;
+          if (I && I.enableShadows) I.enableShadows(pg, { cast: true, receive: true });
           pg.position.set(m.px != null ? m.px : (m.x || 0) + 0.9, m.py || 0, m.pz != null ? m.pz : (m.z || 0) + 0.9);
           pg.rotation.y = m.pry || 0;
           var psh = new T.Mesh(new T.CircleGeometry(0.45, 16), new T.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.2 }));
@@ -1844,6 +1855,7 @@
     window.removeEventListener('keydown', this.kd); window.removeEventListener('keyup', this.ku);
     if (this.onLbTitle) window.removeEventListener('petleaderboard:title', this.onLbTitle);
     if (this.onResize) window.removeEventListener('resize', this.onResize);
+    if (this._renderCtx && typeof this._renderCtx.dispose === 'function') this._renderCtx.dispose();
     if (this.ren) { this.ren.dispose(); if (this.ren.forceContextLoss) this.ren.forceContextLoss(); }
     this.el.remove(); document.body.style.overflow = this.prevOverflow || ''; current = null;
     if (root.PetUI && root.PetUI.open) root.PetUI.open();

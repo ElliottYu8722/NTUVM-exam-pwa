@@ -7,28 +7,31 @@
   function col(arr, i) { return arr[Math.max(0, Math.min(arr.length - 1, i | 0))]; }
   function cap(r, len) { return new T.CapsuleGeometry(r, len, 6, 12); }
 
+  function P(kind, c, extra) {
+    if (I && typeof I.mat === 'function') return I.mat(kind, c, extra);
+    return (I && typeof I.toon === 'function') ? I.toon(c, extra) : new T.MeshBasicMaterial({ color: c });
+  }
+  function withKind(kind, fn) {
+    if (I && typeof I.withMatKind === 'function') return I.withMatKind(kind, fn);
+    return fn();
+  }
   function metalMat(kind, extra) {
     var isGold = kind === 1;
     var c = isGold ? '#f5c748' : '#dde4ee';
     var em = isGold ? '#5a3a00' : '#263240';
-    if (T.MeshStandardMaterial) {
-      var opts = { color: c, metalness: 0.42, roughness: 0.22, emissive: em, emissiveIntensity: 0.18 };
-      if (extra) for (var k in extra) opts[k] = extra[k];
-      return new T.MeshStandardMaterial(opts);
-    }
-    return I.toon(c, extra);
+    var opts = { metalness: 0.78, roughness: 0.22, emissive: em, emissiveIntensity: 0.16 };
+    if (extra) for (var k in extra) opts[k] = extra[k];
+    return P('metal', c, opts);
   }
   function lensMat(hex, opacity, shininess) {
-    if (T.MeshStandardMaterial) {
-      return new T.MeshStandardMaterial({
-        color: hex,
-        metalness: shininess || 0.35,
-        roughness: 0.14,
-        transparent: opacity < 1,
-        opacity: opacity == null ? 0.92 : opacity
-      });
-    }
-    return new T.MeshBasicMaterial({ color: hex, transparent: opacity < 1, opacity: opacity == null ? 0.92 : opacity });
+    var op = opacity == null ? 0.92 : opacity;
+    return P('glass', hex, {
+      metalness: shininess || 0.35,
+      roughness: 0.10,
+      transparent: op < 1,
+      opacity: op,
+      depthWrite: op >= 1
+    });
   }
   function makeCanvasMat(w, h, drawFn, opts) {
     opts = opts || {};
@@ -111,9 +114,12 @@
 
   function build(look) {
     need();
+    return withKind('fabric', function () { return buildInner(look); });
+  }
+  function buildInner(look) {
     if (root.PetCore && root.PetCore.normalizeLook) look = root.PetCore.normalizeLook(Object.assign({}, look || root.PetCore.defaultLook('m')));
     else look = look || root.PetCore.defaultLook('m');
-    var LK = L(), skin = col(LK.skin, look.skin), hc = col(LK.hairCol, look.hairCol);
+    var LK = L(), skinHex = col(LK.skin, look.skin), skin = P('skin', skinHex), hc = col(LK.hairCol, look.hairCol);
     var tc = col(LK.cloth, look.topCol), bc = col(LK.cloth, look.botCol);
     var top = look.top | 0, bot = look.bottom | 0, hair = look.hair | 0, fem = look.g === 'f';
     var bodyType = Math.max(0, Math.min(2, look.body == null ? 1 : (look.body | 0))); // 0=瘦, 1=適中, 2=胖
@@ -143,12 +149,14 @@
     var isBriefs = !isBallet && bot === 11 && top !== 3;
     var longPants = isBallet || (!isSkirt && !isShorts && !isBriefs);
     var pantCol = isBallet ? '#fff4f8' : (isWideDarkJeans ? '#1d2b45' : (isLightBlueJeans ? '#81add9' : (isChino && (look.botCol | 0) === 1 ? '#c8a882' : bc)));
+    var denimBotTex = (isWideDarkJeans || isLightBlueJeans) && I.fabricTex ? I.fabricTex({ style: 'denim', color: pantCol, repeat: [2, 2] }) : null;
+    var pantMat = (denimBotTex && I.texMat) ? I.texMat('fabric', pantCol, denimBotTex) : pantCol;
     var legW = isBallet ? 0.94 : (isWideDarkJeans ? 1.28 : (isSweat ? 1.22 : (isCargo ? 1.16 : (isLightBlueJeans ? 1.1 : 1.0))));
 
     [-1, 1].forEach(function (sd) {
       var hip = new T.Group(); hip.position.set(sd * (0.095 * bw + 0.01), hipY, 0); body.add(hip);
       var thighR = 0.068 * limb * (isSkirt || isBriefs ? 0.96 : legW);
-      hip.add(M(cap(thighR, 0.12), (isSkirt || isBriefs) ? skin : pantCol, 0, -0.12, 0, 1, 1, 1, 0.055));
+      hip.add(M(cap(thighR, 0.12), (isSkirt || isBriefs) ? skin : pantMat, 0, -0.12, 0, 1, 1, 1, 0.055));
       if (isCargo) {
         // 工裝褲大腿外側 3D 翻蓋大口袋
         hip.add(M(new T.BoxGeometry(0.036 * limb, 0.105, 0.088 * limb), pantCol, sd * (thighR + 0.008), -0.13, 0.005, 1, 1, 1, 0.05));
@@ -161,11 +169,11 @@
       var knee = new T.Group(); knee.position.set(0, -0.24, 0); hip.add(knee);
       var calfR = 0.060 * limb * (longPants ? legW : 0.96);
       if (isWideDarkJeans) {
-        knee.add(M(new T.CylinderGeometry(calfR * 0.98, calfR * 1.16, 0.18, 14), pantCol, 0, -0.095, 0, 1, 1, 1, 0.05));
+        knee.add(M(new T.CylinderGeometry(calfR * 0.98, calfR * 1.16, 0.18, 14), pantMat, 0, -0.095, 0, 1, 1, 1, 0.05));
         // 深色牛仔褲反折褲腳
         knee.add(M(new T.CylinderGeometry(calfR * 1.18, calfR * 1.18, 0.036, 14), '#32486c', 0, -0.175, 0));
       } else if (isLightBlueJeans) {
-        knee.add(M(new T.CylinderGeometry(calfR * 0.96, calfR * 1.04, 0.18, 14), pantCol, 0, -0.095, 0, 1, 1, 1, 0.05));
+        knee.add(M(new T.CylinderGeometry(calfR * 0.96, calfR * 1.04, 0.18, 14), pantMat, 0, -0.095, 0, 1, 1, 1, 0.05));
         knee.add(M(new T.CylinderGeometry(calfR * 1.06, calfR * 1.06, 0.034, 14), '#b5d2ef', 0, -0.175, 0));
       } else {
         knee.add(M(cap(calfR, 0.1), longPants ? pantCol : skin, 0, -0.1, 0, 1, 1, 1, 0.055));
@@ -191,8 +199,8 @@
       } else {
         // 精緻球鞋／皮鞋（鞋身＋白中底）
         var shoeCol = isWideDarkJeans || isLightBlueJeans || isSweat ? '#f4f4f6' : (isPleated || isLongSkirt ? '#3a2b25' : '#3a2f2a');
-        knee.add(M(S(0.076 * Math.min(1.15, limb)), shoeCol, 0, -0.215, 0.038, 1, 0.62, 1.48, 0.045));
-        knee.add(M(new T.CylinderGeometry(0.068 * Math.min(1.15, limb), 0.072 * Math.min(1.15, limb), 0.022, 12), '#ffffff', 0, -0.248, 0.038, 1, 1, 1.42));
+        knee.add(M(S(0.076 * Math.min(1.15, limb)), P('keratin', shoeCol), 0, -0.215, 0.038, 1, 0.62, 1.48, 0.045));
+        knee.add(M(new T.CylinderGeometry(0.068 * Math.min(1.15, limb), 0.072 * Math.min(1.15, limb), 0.022, 12), P('keratin', '#ffffff'), 0, -0.248, 0.038, 1, 1, 1.42));
       }
       U.legs.push(hip); U.knees.push(knee);
     });
@@ -205,14 +213,17 @@
     var bulkW = isJacketBulk ? (top === 7 ? 1.12 : (top === 9 ? 1.09 : 1.06)) : 1.0;
     var balletCol = (look.topCol | 0) === 5 ? '#ffdce9' : ((look.topCol | 0) === 0 || (look.topCol | 0) === 10 ? '#fff9f0' : tc);
     var tmain = isBallet ? balletCol : (top === 4 ? '#ffffff' : (top === 14 && (look.topCol | 0) === 0 ? '#4d6f9a' : tc));
+    var topFabStyle = top === 14 ? 'denim' : ((top === 10 || top === 12) ? 'knit' : '');
+    var topFabTex = (topFabStyle && I.fabricTex) ? I.fabricTex({ style: topFabStyle, color: tmain, repeat: [2, 2] }) : null;
+    var tmainMat = (topFabTex && I.texMat) ? I.texMat('fabric', tmain, topFabTex) : tmain;
     var topR1 = (fem ? 0.162 : 0.178) * bw * bulkW;
     var topR2 = (fem ? 0.186 : 0.198) * bw * bulkW;
     var torsoDepth = 0.8 * bd * (isJacketBulk ? 1.06 : 1.0);
-    torso.add(M(new T.CylinderGeometry(topR1, topR2, 0.42, 20), tmain, 0, 0.22, 0, 1, 1, torsoDepth, 0.038));
-    torso.add(M(S(topR1), (top === 13 || isBallet) ? skin : tmain, 0, 0.42, 0, 1.04, 0.48, torsoDepth * 1.02));
+    torso.add(M(new T.CylinderGeometry(topR1, topR2, 0.42, 20), tmainMat, 0, 0.22, 0, 1, 1, torsoDepth, 0.038));
+    torso.add(M(S(topR1), (top === 13 || isBallet) ? skin : tmainMat, 0, 0.42, 0, 1.04, 0.48, torsoDepth * 1.02));
     if (BODY_P.belly) {
       // 胖體型專屬圓潤可愛小肚腩輪廓
-      torso.add(M(S(0.185 * bw), tmain, 0, 0.16, 0.045 * bd, 1.04, 0.92, 0.9 * bd));
+      torso.add(M(S(0.185 * bw), tmainMat, 0, 0.16, 0.045 * bd, 1.04, 0.92, 0.9 * bd));
     }
     // 頸部連接
     torso.add(M(new T.CylinderGeometry(0.064 * Math.min(1.15, bw), 0.075 * Math.min(1.15, bw), 0.12, 14), skin, 0, 0.49, 0, 1, 1, 0.95, 0.03));
@@ -247,7 +258,7 @@
       var skH = isLongSkirt ? 0.44 : 0.28;
       var skY = isLongSkirt ? -0.16 : -0.08;
       var skR2 = (isLongSkirt ? 0.34 : 0.31) * bw;
-      torso.add(M(new T.CylinderGeometry(topR2 * 0.96, skR2, skH, 22, 1, true), toon(sc, { side: T.DoubleSide }), 0, skY, 0, 1, 1, 0.86 * bd, 0.03));
+      torso.add(M(new T.CylinderGeometry(topR2 * 0.96, skR2, skH, 22, 1, true), P('fabric', sc, { side: T.DoubleSide }), 0, skY, 0, 1, 1, 0.86 * bd, 0.03));
       if (isPleated) {
         for (var pl = 0; pl < 12; pl++) {
           var pa = pl / 12 * Math.PI * 2;
@@ -286,12 +297,12 @@
     } else if (top === 4) {
       // 實驗袍
       torso.add(M(new T.BoxGeometry(0.12 * bw, 0.38, 0.022), tc, 0, 0.24, frontZ + 0.002));
-      torso.add(M(new T.CylinderGeometry(topR2 * 1.03, topR2 * 1.18, 0.36, 18, 1, true), toon('#ffffff', { side: T.DoubleSide }), 0, -0.1, 0, 1, 1, torsoDepth * 1.02, 0.03));
+      torso.add(M(new T.CylinderGeometry(topR2 * 1.03, topR2 * 1.18, 0.36, 18, 1, true), P('fabric', '#ffffff', { side: T.DoubleSide }), 0, -0.1, 0, 1, 1, torsoDepth * 1.02, 0.03));
       torso.add(M(new T.BoxGeometry(0.06, 0.05, 0.02), '#4aa3df', 0.09 * bw, 0.32, frontZ + 0.012));
     } else if (top === 5) {
       // 條紋衫
       [0.08, 0.2, 0.32].forEach(function (y) {
-        torso.add(M(new T.CylinderGeometry(topR2 - y * 0.055, topR2 - y * 0.055, 0.04, 18, 1, true), toon('#ffffff', { side: T.DoubleSide }), 0, y, 0, 1.015, 1, torsoDepth * 1.015));
+        torso.add(M(new T.CylinderGeometry(topR2 - y * 0.055, topR2 - y * 0.055, 0.04, 18, 1, true), P('fabric', '#ffffff', { side: T.DoubleSide }), 0, y, 0, 1.015, 1, torsoDepth * 1.015));
       });
     } else if (top === 6) {
       // Polo 衫（羅紋翻領＋兩顆鈕扣門襟＋左胸刺繡徽章）
@@ -334,7 +345,7 @@
       torso.add(M(new T.CylinderGeometry(topR2 * 1.04, topR2 * 1.04, 0.04, 20), trenchC, 0, 0.12, 0, 1, 1, torsoDepth * 1.02, 0.03));
       torso.add(M(new T.BoxGeometry(0.046, 0.046, 0.022), '#4a3525', 0, 0.12, frontZ + 0.014));
       // 飄逸中長風衣下襬
-      torso.add(M(new T.CylinderGeometry(topR2 * 1.03, topR2 * 1.24, 0.38, 20, 1, true, 0.35, Math.PI * 2 - 0.7), toon(trenchC, { side: T.DoubleSide }), 0, -0.14, 0, 1, 1, torsoDepth * 1.02, 0.03));
+      torso.add(M(new T.CylinderGeometry(topR2 * 1.03, topR2 * 1.24, 0.38, 20, 1, true, 0.35, Math.PI * 2 - 0.7), P('fabric', trenchC, { side: T.DoubleSide }), 0, -0.14, 0, 1, 1, torsoDepth * 1.02, 0.03));
     } else if (top === 9) {
       // Vet life 中厚棉連帽外套（加厚立體連帽＋雙抽繩＋拉鍊＋袋鼠口袋＋胸前與背後 "Vet life" 印花！）
       var vetInk = isLightColor(tmain) ? '#25324a' : '#fffaf0';
@@ -406,11 +417,11 @@
       torso.add(vmb);
     } else if (top === 16) {
       // 精緻動態閃亮芭蕾舞衣（桃心領透膚 V 字刺繡＋金絲巴洛克雕花＋多層硬紗蓬蓬圓盤裙＋漂浮星光水晶）
-      var bGold = toon('#dfb24e', { side: T.DoubleSide });
+      var bGold = P('metal', '#dfb24e', { side: T.DoubleSide });
       var bGoldGlow = new T.MeshBasicMaterial({ color: 0xffe488 });
       var bTulleWhite = new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.80, side: T.DoubleSide });
       var bTulleBlush = new T.MeshBasicMaterial({ color: 0xffdbe8, transparent: true, opacity: 0.72, side: T.DoubleSide });
-      var bTulleBase = toon(tmain, { side: T.DoubleSide });
+      var bTulleBase = P('fabric', tmain, { side: T.DoubleSide });
       var bGemWhite = new T.MeshBasicMaterial({ color: 0xffffff });
       var bGemGold = new T.MeshBasicMaterial({ color: 0xfff0b3 });
       var bGemPink = new T.MeshBasicMaterial({ color: 0xffd1e6 });
@@ -625,7 +636,7 @@
       // 頭頂精緻閃亮水晶小皇冠（Tiara）
       var tiaraG = new T.Group();
       tiaraG.position.set(0, hr * 0.94, hr * 0.12);
-      var tGold = toon('#e4b95a', { side: T.DoubleSide });
+      var tGold = P('metal', '#e4b95a', { side: T.DoubleSide });
       var tGemW = new T.MeshBasicMaterial({ color: 0xffffff });
       var tGemG = new T.MeshBasicMaterial({ color: 0xfff0b3 });
       var tArch = M(new T.TorusGeometry(0.135 * faceW, 0.010, 8, 18, Math.PI * 1.1), tGold, 0, 0, 0);
@@ -657,12 +668,12 @@
 
     var earring = look.earring | 0; // 0:無 1:金耳釘 2:銀耳釘 3:金圓環 4:銀圓環 5:珍珠垂墜 6:星星垂墜
     [-1, 1].forEach(function (sd) {
-      var e = M(S(0.035), '#1d1715', sd * 0.088 * faceW, 0.005, hr * 0.9, 1, fem ? 1.38 : 1.2, 0.5);
-      e.add(M(S(0.012), '#ffffff', 0.011, 0.012, 0.03));
-      e.add(M(S(0.006), '#ffffff', -0.01, -0.01, 0.03));
+      var e = M(S(0.035), P('eye', '#1d1715'), sd * 0.088 * faceW, 0.005, hr * 0.9, 1, fem ? 1.38 : 1.2, 0.5);
+      e.add(M(S(0.012), P('eye', '#ffffff'), 0.011, 0.012, 0.03));
+      e.add(M(S(0.006), P('eye', '#ffffff'), -0.01, -0.01, 0.03));
       head.add(e); (U.eyes = U.eyes || []).push(e);
       // 細緻眉毛（搭配髮色）
-      var brow = M(new T.CapsuleGeometry(0.007, 0.052, 4, 8), hc, sd * 0.09 * faceW, 0.075, hr * 0.9, 1, 1, 0.5);
+      var brow = M(new T.CapsuleGeometry(0.007, 0.052, 4, 8), P('fur', hc), sd * 0.09 * faceW, 0.075, hr * 0.9, 1, 1, 0.5);
       brow.rotation.z = Math.PI / 2 - sd * 0.1; head.add(brow);
       if (fem) {
         // 淡淡睫毛上揚點綴
@@ -714,7 +725,7 @@
       var templeX = hr * 0.97 * faceW;
       if (glasses === 1) {
         // 經典黑墨鏡（Wayfarer）
-        var f1 = '#191a20', l1 = lensMat('#101318', 0.92, 0.45);
+        var f1 = P('keratin', '#191a20'), l1 = lensMat('#101318', 0.92, 0.45);
         [-1, 1].forEach(function (sd) {
           glG.add(M(new T.BoxGeometry(0.118, 0.078, 0.016), f1, sd * gx, 0, 0));
           glG.add(M(new T.BoxGeometry(0.10, 0.060, 0.020), l1, sd * gx, -0.002, 0.002));
@@ -742,7 +753,7 @@
         glG.add(M(new T.BoxGeometry(0.07 * faceW, 0.008, 0.01), f3, 0, 0.01, 0.002));
       } else if (glasses === 4) {
         // 貓眼墨鏡（外角微揚時尚框）
-        var f4 = '#241820', l4 = lensMat('#311428', 0.90, 0.48);
+        var f4 = P('keratin', '#241820'), l4 = lensMat('#311428', 0.90, 0.48);
         [-1, 1].forEach(function (sd) {
           var cf = M(new T.BoxGeometry(0.118, 0.068, 0.016), f4, sd * (gx + 0.004), 0.004, 0);
           cf.rotation.z = sd * 0.18; glG.add(cf);
@@ -753,7 +764,7 @@
         glG.add(M(new T.BoxGeometry(0.075 * faceW, 0.014, 0.016), f4, 0, 0.012, 0));
       } else if (glasses === 5) {
         // 運動反光墨鏡（一體成型流線反光護目鏡）
-        var f5 = '#1b2028', l5 = lensMat('#1cd8e8', 0.88, 0.72);
+        var f5 = P('keratin', '#1b2028'), l5 = lensMat('#1cd8e8', 0.88, 0.72);
         glG.add(M(new T.BoxGeometry(0.28 * faceW, 0.082, 0.022), f5, 0, 0.004, -0.004));
         glG.add(M(new T.BoxGeometry(0.265 * faceW, 0.066, 0.024), l5, 0, 0.002, 0.004));
         [-1, 1].forEach(function (sd) {
@@ -761,7 +772,7 @@
         });
       } else if (glasses === 6) {
         // 琥珀茶色墨鏡
-        var f6 = '#7a451d', l6 = lensMat('#6a3d16', 0.78, 0.38);
+        var f6 = P('keratin', '#7a451d'), l6 = lensMat('#6a3d16', 0.78, 0.38);
         [-1, 1].forEach(function (sd) {
           glG.add(M(new T.BoxGeometry(0.116, 0.082, 0.016), f6, sd * gx, 0, 0));
           glG.add(M(new T.BoxGeometry(0.098, 0.064, 0.020), l6, sd * gx, -0.002, 0.002));
@@ -774,7 +785,7 @@
     }
 
     // 美化髮型系統（0~11，全面層次化立體雕塑）
-    var hm = toon(hc, { side: T.DoubleSide });
+    var hm = P('fur', hc, { side: T.DoubleSide, roughness: 0.82, sheen: 0.40 });
     function hairCap(thetaLen, sx, sy, sz) {
       var c = new T.Mesh(new T.SphereGeometry(hr * 1.07, 24, 16, 0, Math.PI * 2, 0, thetaLen || 1.48), hm);
       c.scale.set((sx || 1) * faceW, sy || 0.98, sz || 1);
@@ -972,6 +983,9 @@
 
   function buildHospitalNpc() {
     need();
+    return withKind('fabric', function () { return buildHospitalNpcInner(); });
+  }
+  function buildHospitalNpcInner() {
     var M = I.mesh, S = I.sph, toon = I.toon;
     var g = new T.Group();
     var U = {
@@ -992,7 +1006,7 @@
     var hipY = 0.50;
     var bw = 0.96, bd = 0.96, limb = 0.96, faceW = 0.96;
 
-    var skin = '#ebcfb8';
+    var skin = P('skin', '#ebcfb8');
     var hairMain = '#343137';
     var hairSilver = '#a3a7b0';
     var coatWhite = '#f8f9fb';
@@ -1028,11 +1042,11 @@
       var shoeG = new T.Group();
       shoeG.position.set(0, -0.215, 0.032);
       // 耐磨淺灰大底
-      shoeG.add(M(new T.CylinderGeometry(0.086 * limb, 0.094 * limb, 0.016, 16), '#cfd5de', 0, -0.036, 0, 1.05, 1, 1.66));
+      shoeG.add(M(new T.CylinderGeometry(0.086 * limb, 0.094 * limb, 0.016, 16), P('keratin', '#cfd5de'), 0, -0.036, 0, 1.05, 1, 1.66));
       // 加厚立體白色老爹鞋中底
-      shoeG.add(M(new T.CylinderGeometry(0.084 * limb, 0.092 * limb, 0.040, 16), '#ffffff', 0, -0.011, 0, 1.06, 1, 1.64, 0.035));
+      shoeG.add(M(new T.CylinderGeometry(0.084 * limb, 0.092 * limb, 0.040, 16), P('keratin', '#ffffff'), 0, -0.011, 0, 1.06, 1, 1.64, 0.035));
       // 老爹鞋突出後跟厚底塊
-      shoeG.add(M(S(0.074 * limb), '#f3f5f8', 0, -0.010, -0.096, 1.06, 0.50, 0.92, 0.03));
+      shoeG.add(M(S(0.074 * limb), P('keratin', '#f3f5f8'), 0, -0.010, -0.096, 1.06, 0.50, 0.92, 0.03));
       // 兩側立體波浪厚底貼片
       [-1, 1].forEach(function (lsd) {
         shoeG.add(M(S(0.044 * limb), '#e4e9f0', lsd * 0.050, -0.008, 0.020, 0.92, 0.48, 1.25));
@@ -1068,8 +1082,8 @@
     var coatR1 = topR1 * 1.10, coatR2 = topR2 * 1.11, coatDepth = torsoDepth * 1.08;
     var frontZ = coatR2 * coatDepth * 0.95;
     // 長醫師袍上半身（前開襟露出內搭）
-    torso.add(M(new T.CylinderGeometry(coatR1, coatR2, 0.43, 22, 1, true, 0.40, Math.PI * 2 - 0.80), toon(coatWhite, { side: T.DoubleSide }), 0, 0.22, 0, 1, 1, coatDepth, 0.03));
-    torso.add(M(new T.SphereGeometry(coatR1 * 1.02, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.5), toon(coatWhite, { side: T.DoubleSide }), 0, 0.415, 0, 1.04, 0.46, coatDepth * 1.01));
+    torso.add(M(new T.CylinderGeometry(coatR1, coatR2, 0.43, 22, 1, true, 0.40, Math.PI * 2 - 0.80), P('fabric', coatWhite, { side: T.DoubleSide }), 0, 0.22, 0, 1, 1, coatDepth, 0.03));
+    torso.add(M(new T.SphereGeometry(coatR1 * 1.02, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.5), P('fabric', coatWhite, { side: T.DoubleSide }), 0, 0.415, 0, 1.04, 0.46, coatDepth * 1.01));
     // 醫師袍硬挺翻領（左右各一）
     [-1, 1].forEach(function (sd) {
       var lapel = M(new T.BoxGeometry(0.068 * bw, 0.21, 0.022), coatWhite, sd * 0.072 * bw, 0.32, frontZ + 0.004, 1, 1, 1, 0.04);
@@ -1089,7 +1103,7 @@
     // 長醫師袍下襬（過膝長袍，前開衩設計，完整顯現彎刀褲與白色老爹鞋）
     torso.add(M(
       new T.CylinderGeometry(coatR2 * 1.01, coatR2 * 1.24, 0.40, 24, 1, true, 0.50, Math.PI * 2 - 1.00),
-      toon(coatWhite, { side: T.DoubleSide }),
+      P('fabric', coatWhite, { side: T.DoubleSide }),
       0, -0.17, 0, 1, 1, coatDepth * 1.04, 0.028
     ));
     // 醫師袍兩側大口袋
@@ -1126,8 +1140,8 @@
     head.add(M(S(0.017), skin, 0, -0.032, hr * 0.94, 0.85, 0.75, 0.85));
 
     [-1, 1].forEach(function (sd) {
-      var e = M(S(0.031), '#221c1a', sd * 0.086 * faceW, 0.008, hr * 0.90, 1.02, 1.18, 0.5);
-      e.add(M(S(0.010), '#ffffff', 0.009, 0.010, 0.028));
+      var e = M(S(0.031), P('eye', '#221c1a'), sd * 0.086 * faceW, 0.008, hr * 0.90, 1.02, 1.18, 0.5);
+      e.add(M(S(0.010), P('eye', '#ffffff'), 0.009, 0.010, 0.028));
       head.add(e);
       (U.eyes = U.eyes || []).push(e);
 
@@ -1162,8 +1176,8 @@
     U.mouth = mouth;
 
     // 髮型：深黑棕帶自然銀白髮絲、中分瀏海（額頭正中央清晰分線，無任何妹妹頭平瀏海）＋ 綁長馬尾
-    var hm = toon(hairMain, { side: T.DoubleSide });
-    var sm = toon(hairSilver, { side: T.DoubleSide });
+    var hm = P('fur', hairMain, { side: T.DoubleSide, roughness: 0.82, sheen: 0.40 });
+    var sm = P('fur', hairSilver, { side: T.DoubleSide, roughness: 0.80, sheen: 0.42 });
 
     // 主髮帽略向後仰，讓額頭中央中分線清爽露出
     var capMesh = new T.Mesh(new T.SphereGeometry(hr * 1.07, 24, 16, 0, Math.PI * 2, 0, 1.48), hm);
@@ -1521,11 +1535,19 @@
       container.appendChild(ren.domElement);
       var scene = new T.Scene(), cam = new T.PerspectiveCamera(32, 1, 0.1, 20);
       cam.position.set(0, 1.05, 3.6); cam.lookAt(0, 0.82, 0);
-      scene.add(new T.HemisphereLight(0xffffff, 0xd9c2a0, 1.2));
-      var dl = new T.DirectionalLight(0xffffff, 1.3); dl.position.set(2, 4, 3); scene.add(dl);
-      var floor = new T.Mesh(new T.CircleGeometry(0.75, 32), new T.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.12 }));
-      floor.rotation.x = -Math.PI / 2; scene.add(floor);
+      var renderCtx = null;
+      if (I && I.initSceneRendering) {
+        renderCtx = I.initSceneRendering(ren, scene, { preset: 'preview', envMode: 'preview' });
+      } else {
+        scene.add(new T.HemisphereLight(0xffffff, 0xd9c2a0, 1.2));
+        var dl = new T.DirectionalLight(0xffffff, 1.3); dl.position.set(2, 4, 3); scene.add(dl);
+      }
+      var useShadowFloor = typeof T.ShadowMaterial === 'function' && (!I.getQuality || I.getQuality() !== 'toon');
+      var floorMat = useShadowFloor ? new T.ShadowMaterial({ opacity: 0.22 }) : new T.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.12 });
+      var floor = new T.Mesh(new T.CircleGeometry(useShadowFloor ? 1.4 : 0.75, 32), floorMat);
+      floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
       var av = build(look), A = newAnim(), yaw = 0.5, zoomScale = 1, drag = null, pts = {}, pinch = null, raf = 0, last = 0, alive = true, waveT = 0;
+      if (I && I.enableShadows) I.enableShadows(av, { cast: true, receive: true });
       scene.add(av);
       function updCam() { cam.position.set(0, 0.82 + 0.23 * zoomScale, 3.6 * zoomScale); cam.lookAt(0, 0.82, 0); }
       function setZoom(z) { zoomScale = Math.max(0.5, Math.min(1.8, z)); updCam(); }
@@ -1574,8 +1596,8 @@
       raf = requestAnimationFrame(frame);
       var api = {
         setZoom: setZoom,
-        update: function (lk) { scene.remove(av); av = build(lk); av.rotation.y = yaw; scene.add(av); waveT = 1.2; },
-        dispose: function () { alive = false; cancelAnimationFrame(raf); root.removeEventListener('pointerup', up); root.removeEventListener('pointercancel', up); if (zbar && zbar.parentNode) zbar.parentNode.removeChild(zbar); ren.dispose(); if (ren.forceContextLoss) ren.forceContextLoss(); if (ren.domElement.parentNode) ren.domElement.parentNode.removeChild(ren.domElement); }
+        update: function (lk) { scene.remove(av); av = build(lk); if (I && I.enableShadows) I.enableShadows(av, { cast: true, receive: true }); av.rotation.y = yaw; scene.add(av); waveT = 1.2; },
+        dispose: function () { alive = false; cancelAnimationFrame(raf); root.removeEventListener('pointerup', up); root.removeEventListener('pointercancel', up); if (zbar && zbar.parentNode) zbar.parentNode.removeChild(zbar); if (renderCtx && typeof renderCtx.dispose === 'function') renderCtx.dispose(); ren.dispose(); if (ren.forceContextLoss) ren.forceContextLoss(); if (ren.domElement.parentNode) ren.domElement.parentNode.removeChild(ren.domElement); }
       };
       return api;
     });
@@ -1589,10 +1611,17 @@
       ren.domElement.style.cssText = 'display:block;width:100%;height:100%;touch-action:pan-y';
       container.appendChild(ren.domElement);
       var scene = new T.Scene(), cam = new T.PerspectiveCamera(30, 1, 0.05, 40);
-      scene.add(new T.HemisphereLight(0xffffff, 0xd9c2a0, 1.2));
-      var dl = new T.DirectionalLight(0xffffff, 1.3); dl.position.set(2, 4, 3); scene.add(dl);
-      var floor = new T.Mesh(new T.CircleGeometry(1, 32), new T.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.12 }));
-      floor.rotation.x = -Math.PI / 2; scene.add(floor);
+      var renderCtx = null;
+      if (I && I.initSceneRendering) {
+        renderCtx = I.initSceneRendering(ren, scene, { preset: 'preview', envMode: 'preview' });
+      } else {
+        scene.add(new T.HemisphereLight(0xffffff, 0xd9c2a0, 1.2));
+        var dl = new T.DirectionalLight(0xffffff, 1.3); dl.position.set(2, 4, 3); scene.add(dl);
+      }
+      var useShadowFloor = typeof T.ShadowMaterial === 'function' && (!I.getQuality || I.getQuality() !== 'toon');
+      var floorMat = useShadowFloor ? new T.ShadowMaterial({ opacity: 0.22 }) : new T.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.12 });
+      var floor = new T.Mesh(new T.CircleGeometry(useShadowFloor ? 1.8 : 1, 32), floorMat);
+      floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
       var pet, ps, yaw = 0.7, zoomScale = 1, baseD = 2, baseCt = { y: 0.4 }, drag = null, pts = {}, pinch = null, raf = 0, last = 0, alive = true;
       var anim = root.PetPlay && root.PetPlay._animatePet;
       function updCam() { cam.position.set(0, baseCt.y + baseD * 0.28 * zoomScale, baseD * zoomScale); cam.lookAt(0, baseCt.y * 0.9, 0); }
@@ -1601,6 +1630,7 @@
       function make(id) {
         if (pet) scene.remove(pet);
         pet = I.buildPet({ breedId: id, bcs: 5, muscle: 0, wear: '', items: { harness: false, clothes: {} }, equip: {} }, 1);
+        if (I && I.enableShadows) I.enableShadows(pet, { cast: true, receive: true });
         ps = { t: 0, phase: 0, leg: [0, 0, 0, 0], lean: 0, blink: 2 };
         scene.add(pet); pet.rotation.y = yaw; pet.updateMatrixWorld(true);
         var bx = new T.Box3().setFromObject(pet), sz = new T.Vector3(), ct = new T.Vector3(); bx.getSize(sz); bx.getCenter(ct);
@@ -1650,7 +1680,7 @@
       var api = {
         setZoom: setZoom,
         update: function (id) { make(id); },
-        dispose: function () { alive = false; cancelAnimationFrame(raf); root.removeEventListener('pointerup', up); root.removeEventListener('pointercancel', up); if (zbar && zbar.parentNode) zbar.parentNode.removeChild(zbar); ren.dispose(); if (ren.forceContextLoss) ren.forceContextLoss(); if (ren.domElement.parentNode) ren.domElement.parentNode.removeChild(ren.domElement); }
+        dispose: function () { alive = false; cancelAnimationFrame(raf); root.removeEventListener('pointerup', up); root.removeEventListener('pointercancel', up); if (zbar && zbar.parentNode) zbar.parentNode.removeChild(zbar); if (renderCtx && typeof renderCtx.dispose === 'function') renderCtx.dispose(); ren.dispose(); if (ren.forceContextLoss) ren.forceContextLoss(); if (ren.domElement.parentNode) ren.domElement.parentNode.removeChild(ren.domElement); }
       };
       return api;
     });
@@ -1660,14 +1690,14 @@
     need();
     if (kind && kind !== 'stroller' && I.container) return I.container(kind);
     var M = I.mesh, g = new T.Group();
-    var frame = '#3a3f4a', fab = '#e8833a';
+    var frame = P('metal', '#3a3f4a'), fab = P('fabric', '#e8833a');
     g.add(M(new T.BoxGeometry(0.9, 0.42, 1.25), fab, 0, 0.62, 0, 1, 1, 1, 0.03));
-    g.add(M(new T.BoxGeometry(0.8, 0.06, 1.15), '#fff3e0', 0, 0.84, 0));
-    var hood = new T.Mesh(new T.SphereGeometry(0.5, 16, 8, 0, Math.PI, 0, Math.PI / 2), I.toon('#c96a2a', { side: T.DoubleSide }));
+    g.add(M(new T.BoxGeometry(0.8, 0.06, 1.15), P('fabric', '#fff3e0'), 0, 0.84, 0));
+    var hood = new T.Mesh(new T.SphereGeometry(0.5, 16, 8, 0, Math.PI, 0, Math.PI / 2), P('fabric', '#c96a2a', { side: T.DoubleSide }));
     hood.scale.set(0.95, 0.8, 0.85); hood.position.set(0, 0.83, -0.42); hood.rotation.y = Math.PI / 2; hood.rotation.z = 0; g.add(hood);
     hood.rotation.set(0, 0, 0); hood.rotation.y = Math.PI; hood.position.z = -0.45;
     [[-0.42, 0.5], [0.42, 0.5], [-0.42, -0.5], [0.42, -0.5]].forEach(function (w) {
-      var wh = M(new T.TorusGeometry(0.15, 0.05, 8, 18), '#22252b', w[0] * 1.05, 0.18, w[1]); wh.rotation.y = Math.PI / 2; g.add(wh);
+      var wh = M(new T.TorusGeometry(0.15, 0.05, 8, 18), P('keratin', '#22252b'), w[0] * 1.05, 0.18, w[1]); wh.rotation.y = Math.PI / 2; g.add(wh);
       g.add(M(new T.CylinderGeometry(0.02, 0.02, 0.36, 6), frame, w[0], 0.36, w[1]));
     });
     var hd = M(new T.CylinderGeometry(0.025, 0.025, 0.9, 8), frame, 0, 1.15, -0.85); hd.rotation.z = Math.PI / 2; g.add(hd);

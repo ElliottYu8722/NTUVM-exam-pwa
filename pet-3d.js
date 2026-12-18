@@ -71,6 +71,64 @@
   function luma(hex) { var c = parseInt(hex.slice(1), 16); return 0.3 * ((c >> 16) & 255) + 0.59 * ((c >> 8) & 255) + 0.11 * (c & 255); }
 
   var gradTex = null, OUT = null;
+  var renderQuality = 'realistic';
+  var outlinesEnabled = null;
+  function getOutlines() { return outlinesEnabled !== null ? outlinesEnabled : renderQuality === 'toon'; }
+  function setOutlines(v) { outlinesEnabled = (v === null || v === undefined) ? null : !!v; return getOutlines(); }
+
+  var MAT_PRESETS = {
+    fur:     { roughness: 0.92, metalness: 0.0,  physical: true, sheen: 0.35, sheenRoughness: 0.85, sheenColor: 0xf5efe6 },
+    fabric:  { roughness: 0.90, metalness: 0.0,  physical: true, sheen: 0.25, sheenRoughness: 0.90, sheenColor: 0xf0ece6 },
+    wet:     { roughness: 0.12, metalness: 0.02, physical: true, clearcoat: 1.0, clearcoatRoughness: 0.08 },
+    eye:     { roughness: 0.10, metalness: 0.05, physical: true, clearcoat: 1.0, clearcoatRoughness: 0.05 },
+    keratin: { roughness: 0.46, metalness: 0.02 },
+    wood:    { roughness: 0.48, metalness: 0.0 },
+    skin:    { roughness: 0.70, metalness: 0.0 },
+    metal:   { roughness: 0.24, metalness: 0.88 },
+    glass:   { roughness: 0.08, metalness: 0.05, physical: true, clearcoat: 1.0, clearcoatRoughness: 0.06, transparent: true, opacity: 0.28, depthWrite: false },
+    matte:   { roughness: 0.82, metalness: 0.0 }
+  };
+  var matCache = Object.create(null);
+  var matCacheCount = 0;
+  var defaultMatKind = 'matte';
+
+  function normColKey(c) {
+    if (c == null) return '';
+    if (typeof c === 'number') return '#' + ('000000' + (c >>> 0).toString(16)).slice(-6);
+    if (typeof c === 'string') return c.toLowerCase();
+    if (typeof c === 'object' && typeof c.getHexString === 'function') return '#' + c.getHexString();
+    return String(c);
+  }
+  function makeMatCacheKey(q, kind, col, extra) {
+    var key = q + '|' + kind + '|' + normColKey(col);
+    if (!extra) return key;
+    var fields = ['roughness', 'metalness', 'clearcoat', 'clearcoatRoughness', 'sheen', 'sheenRoughness', 'sheenColor',
+      'transparent', 'opacity', 'depthWrite', 'depthTest', 'side', 'emissive', 'emissiveIntensity',
+      'flatShading', 'wireframe', 'polygonOffset', 'polygonOffsetFactor', 'polygonOffsetUnits', 'envMapIntensity'];
+    for (var i = 0; i < fields.length; i++) {
+      var f = fields[i];
+      if (extra[f] !== undefined) {
+        key += '|' + f + '=' + ((f === 'emissive' || f === 'sheenColor') ? normColKey(extra[f]) : String(extra[f]));
+      }
+    }
+    return key;
+  }
+  function clearMatCache(disposeMats) {
+    if (disposeMats) {
+      for (var k in matCache) {
+        if (matCache[k] && typeof matCache[k].dispose === 'function') matCache[k].dispose();
+      }
+    }
+    matCache = Object.create(null);
+    matCacheCount = 0;
+  }
+  function getMatCacheSize() { return matCacheCount; }
+  function withMatKind(kind, fn) {
+    var prev = defaultMatKind;
+    defaultMatKind = kind || 'matte';
+    try { return fn(); } finally { defaultMatKind = prev; }
+  }
+
   function grad() {
     if (!gradTex) {
       gradTex = new T.DataTexture(new Uint8Array([100, 175, 255]), 3, 1, T.RedFormat);
@@ -83,14 +141,856 @@
     if (extra) for (var k in extra) o[k] = extra[k];
     return new T.MeshToonMaterial(o);
   }
-  function outline(m, w) {
+  function mat(kind, color, extra) {
+    var k = (kind && MAT_PRESETS[kind]) ? kind : 'matte';
+    var preset = MAT_PRESETS[k];
+    var ex = extra || null;
+    var hasTex = !!(ex && (ex.map || ex.alphaMap || ex.roughnessMap || ex.metalnessMap || ex.normalMap || ex.bumpMap || ex.emissiveMap));
+    var canCache = !(ex && ex.noCache) && !hasTex;
+    var useToon = renderQuality === 'toon' || !T || typeof T.MeshStandardMaterial !== 'function';
+    var qKey = useToon ? 'toon' : (preset.physical && typeof T.MeshPhysicalMaterial === 'function' ? 'phys' : 'std');
+    var cKey = canCache ? makeMatCacheKey(qKey, k, color, ex) : null;
+    if (cKey && matCache[cKey]) return matCache[cKey];
+    var m;
+    if (useToon) {
+      var to = {};
+      if (preset.transparent !== undefined) to.transparent = preset.transparent;
+      if (preset.opacity !== undefined) to.opacity = preset.opacity;
+      if (preset.depthWrite !== undefined) to.depthWrite = preset.depthWrite;
+      if (ex) {
+        for (var tk in ex) {
+          if (tk === 'noCache' || tk === 'roughness' || tk === 'metalness' || tk === 'roughnessMap' || tk === 'metalnessMap' || tk === 'sheen' || tk === 'sheenRoughness' || tk === 'sheenColor' || tk === 'clearcoat' || tk === 'clearcoatRoughness' || tk === 'envMapIntensity') continue;
+          to[tk] = ex[tk];
+        }
+      }
+      if (to.emissive !== undefined && !(to.emissive && typeof to.emissive === 'object') && typeof T.Color === 'function') {
+        to.emissive = new T.Color(to.emissive);
+      }
+      m = toon(color, to);
+    } else {
+      var usePhys = !!(preset.physical && typeof T.MeshPhysicalMaterial === 'function');
+      var o = { color: color, roughness: preset.roughness, metalness: preset.metalness };
+      if (preset.transparent !== undefined) o.transparent = preset.transparent;
+      if (preset.opacity !== undefined) o.opacity = preset.opacity;
+      if (preset.depthWrite !== undefined) o.depthWrite = preset.depthWrite;
+      if (usePhys) {
+        if (preset.sheen !== undefined) o.sheen = preset.sheen;
+        if (preset.sheenRoughness !== undefined) o.sheenRoughness = preset.sheenRoughness;
+        if (preset.sheenColor !== undefined) o.sheenColor = typeof T.Color === 'function' ? new T.Color(preset.sheenColor) : preset.sheenColor;
+        if (preset.clearcoat !== undefined) o.clearcoat = preset.clearcoat;
+        if (preset.clearcoatRoughness !== undefined) o.clearcoatRoughness = preset.clearcoatRoughness;
+      }
+      if (ex) {
+        for (var ek in ex) {
+          if (ek === 'noCache') continue;
+          if (!usePhys && (ek === 'sheen' || ek === 'sheenRoughness' || ek === 'sheenColor' || ek === 'clearcoat' || ek === 'clearcoatRoughness')) continue;
+          o[ek] = ex[ek];
+        }
+      }
+      if (o.emissive !== undefined && !(o.emissive && typeof o.emissive === 'object') && typeof T.Color === 'function') {
+        o.emissive = new T.Color(o.emissive);
+      }
+      if (usePhys && o.sheenColor !== undefined && !(o.sheenColor && typeof o.sheenColor === 'object') && typeof T.Color === 'function') {
+        o.sheenColor = new T.Color(o.sheenColor);
+      }
+      m = usePhys ? new T.MeshPhysicalMaterial(o) : new T.MeshStandardMaterial(o);
+    }
+    if (m && typeof m === 'object') m._matKind = k;
+    if (cKey) { matCache[cKey] = m; matCacheCount++; }
+    return m;
+  }
+
+  // ===== Phase 3: Procedural Microsurface Textures & Cache Pool =====
+  var texCache = Object.create(null);
+  var texCacheCount = 0;
+
+  function canMakeCanvasTex() {
+    return !!(T && typeof T.CanvasTexture === 'function' && typeof document !== 'undefined' && document && typeof document.createElement === 'function');
+  }
+  function createTexCanvas(w, h) {
+    if (!canMakeCanvasTex()) return null;
+    var c = document.createElement('canvas');
+    if (!c || typeof c.getContext !== 'function') return null;
+    c.width = w; c.height = h;
+    var ctx = c.getContext('2d');
+    if (!ctx || typeof ctx.fillRect !== 'function') return null;
+    return { canvas: c, ctx: ctx };
+  }
+  function finalizeTex(canvas, opts) {
+    var tex = new T.CanvasTexture(canvas);
+    var isSrgb = !!(opts && opts.srgb);
+    if (isSrgb) {
+      if (T.SRGBColorSpace !== undefined) tex.colorSpace = T.SRGBColorSpace;
+      tex._texSpace = 'srgb';
+    } else {
+      // Keep bumpMap / roughnessMap in linear space (do not set SRGBColorSpace)
+      tex._texSpace = 'linear';
+    }
+    if (opts && opts.repeat) {
+      if (T.RepeatWrapping !== undefined) { tex.wrapS = T.RepeatWrapping; tex.wrapT = T.RepeatWrapping; }
+      if (tex.repeat && typeof tex.repeat.set === 'function') tex.repeat.set(opts.repeat[0], opts.repeat[1]);
+    } else if (opts && opts.wrapRepeat && T.RepeatWrapping !== undefined) {
+      tex.wrapS = T.RepeatWrapping; tex.wrapT = T.RepeatWrapping;
+    }
+    tex.needsUpdate = true;
+    return tex;
+  }
+  function clearTexCache(dispose) {
+    if (dispose) {
+      var seen = [];
+      var tryDisp = function (t) {
+        if (!t || typeof t.dispose !== 'function') return;
+        if (seen.indexOf(t) !== -1) return;
+        seen.push(t);
+        try { t.dispose(); } catch (e) {}
+      };
+      for (var k in texCache) {
+        var v = texCache[k];
+        if (!v) continue;
+        if (typeof v.dispose === 'function') tryDisp(v);
+        else if (typeof v === 'object') {
+          tryDisp(v.map); tryDisp(v.bumpMap); tryDisp(v.roughnessMap); tryDisp(v.normalMap);
+        }
+      }
+    }
+    texCache = Object.create(null);
+    texCacheCount = 0;
+  }
+  function getTexCacheSize() { return texCacheCount; }
+  function texRand(seed) {
+    var s = (seed | 0) || 1337;
+    return function () {
+      s = (s * 1664525 + 1013904223) >>> 0;
+      return s / 4294967296;
+    };
+  }
+  function parseHexRgb(col) {
+    if (typeof col === 'number' && isFinite(col)) {
+      var n = Math.floor(col) & 0xffffff;
+      return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+    }
+    if (typeof col === 'string') {
+      var s = col.trim().replace(/^#/, '');
+      if (s.length === 3) s = s[0] + s[0] + s[1] + s[1] + s[2] + s[2];
+      var v = parseInt(s, 16);
+      if (isFinite(v)) return [(v >> 16) & 255, (v >> 8) & 255, v & 255];
+    }
+    return [180, 160, 140];
+  }
+  function mixRgb(a, b, t) {
+    var k = Math.max(0, Math.min(1, t));
+    return [
+      Math.round(a[0] + (b[0] - a[0]) * k),
+      Math.round(a[1] + (b[1] - a[1]) * k),
+      Math.round(a[2] + (b[2] - a[2]) * k)
+    ];
+  }
+  function rgbCss(rgb, a) {
+    return a === undefined
+      ? 'rgb(' + rgb[0] + ',' + rgb[1] + ',' + rgb[2] + ')'
+      : 'rgba(' + rgb[0] + ',' + rgb[1] + ',' + rgb[2] + ',' + a + ')';
+  }
+  function normTexCol(c, fallback) {
+    var s = c != null ? String(c).toLowerCase() : (fallback || '#cccccc');
+    return s;
+  }
+  function clampBump(v, lo, hi, def) {
+    var x = (typeof v === 'number' && isFinite(v)) ? v : def;
+    return Math.max(lo, Math.min(hi, x));
+  }
+  function texMat(kind, baseCol, bundle, extra) {
+    if (!bundle) return mat(kind, baseCol, extra);
+    var ex = {};
+    if (extra) for (var k in extra) ex[k] = extra[k];
+    if (bundle.map) ex.map = bundle.map;
+    if (bundle.bumpMap) {
+      ex.bumpMap = bundle.bumpMap;
+      if (ex.bumpScale === undefined && bundle.bumpScale !== undefined) ex.bumpScale = bundle.bumpScale;
+    }
+    if (bundle.roughnessMap) ex.roughnessMap = bundle.roughnessMap;
+    var tint = (bundle.map && !(extra && extra.keepTint)) ? '#ffffff' : baseCol;
+    return mat(kind, tint, ex);
+  }
+  function drawFurStrokes(ctx, w, h, rgb, rng, count, lenMin, lenMax, alpha) {
+    if (typeof ctx.beginPath !== 'function' || typeof ctx.moveTo !== 'function' || typeof ctx.lineTo !== 'function' || typeof ctx.stroke !== 'function') return;
+    var dark = mixRgb(rgb, [24, 18, 14], 0.28);
+    var light = mixRgb(rgb, [255, 250, 242], 0.24);
+    ctx.lineCap = 'round';
+    for (var i = 0; i < count; i++) {
+      var x = rng() * w;
+      var y = rng() * h;
+      var len = lenMin + rng() * (lenMax - lenMin);
+      var dx = (rng() - 0.5) * len * 0.24;
+      ctx.strokeStyle = rgbCss(i % 2 === 0 ? light : dark, alpha * (0.55 + rng() * 0.45));
+      ctx.lineWidth = 0.7 + rng() * 1.1;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x + dx, y + len);
+      ctx.stroke();
+    }
+  }
+  function getSharedFurBump(seed, repeat) {
+    var repKey = repeat ? (repeat[0] + 'x' + repeat[1]) : '1x1';
+    var key = 'furBump|' + (seed | 0) + '|' + repKey;
+    if (texCache[key]) return texCache[key];
+    var cv = createTexCanvas(256, 256);
+    if (!cv) return null;
+    var ctx = cv.ctx, rng = texRand((seed | 0) || 4099);
+    ctx.fillStyle = '#808080';
+    ctx.fillRect(0, 0, 256, 256);
+    if (typeof ctx.beginPath === 'function' && typeof ctx.moveTo === 'function' && typeof ctx.lineTo === 'function' && typeof ctx.stroke === 'function') {
+      ctx.lineCap = 'round';
+      for (var i = 0; i < 1400; i++) {
+        var x = rng() * 256, y = rng() * 256;
+        var len = 7 + rng() * 13;
+        var dx = (rng() - 0.5) * 2.6;
+        var g = Math.round(96 + rng() * 116);
+        ctx.strokeStyle = 'rgba(' + g + ',' + g + ',' + g + ',' + (0.28 + rng() * 0.35) + ')';
+        ctx.lineWidth = 0.7 + rng() * 1.1;
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(x + dx, y + len);
+        ctx.stroke();
+      }
+    }
+    var tex = finalizeTex(cv.canvas, { srgb: false, wrapRepeat: true, repeat: repeat || null });
+    texCache[key] = tex; texCacheCount++;
+    return tex;
+  }
+
+  function furTex(opts) {
+    if (!canMakeCanvasTex()) return null;
+    var o = opts || {};
+    var pat = o.pattern || 'solid';
+    var base = normTexCol(o.base, '#d9843f');
+    var col2 = normTexCol(o.col2, '#fff3e0');
+    var col3 = normTexCol(o.col3, '#6a5238');
+    var patches = Array.isArray(o.patches) ? o.patches.map(function (c) { return normTexCol(c, '#f0922b'); }) : null;
+    var bScale = clampBump(o.bumpScale, 0.015, 0.03, 0.022);
+    var seed = (o.seed | 0) || 101;
+    var repKey = o.repeat ? (o.repeat[0] + 'x' + o.repeat[1]) : '1x1';
+    var key = 'fur|' + (o.bumpOnly ? 'bump|' : '') + pat + '|' + base + '|' + col2 + '|' + col3 + '|' + (patches ? patches.join(',') : '') + '|' + bScale.toFixed(4) + '|' + seed + '|' + repKey;
+    if (texCache[key]) return texCache[key];
+
+    var bumpMap = getSharedFurBump(seed, o.repeat || null);
+    if (!bumpMap) return null;
+    if (o.bumpOnly) {
+      var bOnly = { map: null, bumpMap: bumpMap, bumpScale: bScale };
+      texCache[key] = bOnly; texCacheCount++;
+      return bOnly;
+    }
+
+    var W = 512, H = 256;
+    var cv = createTexCanvas(W, H);
+    if (!cv) return null;
+    var ctx = cv.ctx, rng = texRand(seed + pat.length * 97);
+    var bRgb = parseHexRgb(base), c2Rgb = parseHexRgb(col2), c3Rgb = parseHexRgb(col3);
+
+    // Base coat fill with subtle dorsal-ventral vertical gradient
+    if (typeof ctx.createLinearGradient === 'function') {
+      var bg = ctx.createLinearGradient(0, 0, 0, H);
+      bg.addColorStop(0, rgbCss(mixRgb(bRgb, [20, 15, 10], 0.10)));
+      bg.addColorStop(0.58, rgbCss(bRgb));
+      bg.addColorStop(1, rgbCss(mixRgb(bRgb, c2Rgb, pat === 'gradient' ? 0.92 : (pat === 'golden' ? 0.55 : 0.35))));
+      ctx.fillStyle = bg;
+    } else {
+      ctx.fillStyle = base;
+    }
+    ctx.fillRect(0, 0, W, H);
+
+    if (pat === 'tabby') {
+      // Soft cream belly & chest bib
+      ctx.fillStyle = rgbCss(c2Rgb, 0.85);
+      ctx.fillRect(0, 186, W, 70);
+      if (typeof ctx.beginPath === 'function' && typeof ctx.ellipse === 'function') {
+        ctx.beginPath(); ctx.ellipse(128, 165, 56, 62, 0, 0, Math.PI * 2); ctx.fill();
+      }
+      // Dorsal spine stripe
+      ctx.fillStyle = rgbCss(c3Rgb, 0.88);
+      ctx.fillRect(0, 8, W, 18);
+      // Curved mackerel tabby flank stripes (natural tapered organic bands)
+      if (typeof ctx.beginPath === 'function' && typeof ctx.moveTo === 'function' && typeof ctx.quadraticCurveTo === 'function' && typeof ctx.stroke === 'function') {
+        ctx.lineCap = 'round';
+        for (var si = 0; si < 11; si++) {
+          var sx = 22 + si * 46;
+          ctx.strokeStyle = rgbCss(c3Rgb, 0.78 + (si % 3) * 0.06);
+          ctx.lineWidth = 10 + (si % 2) * 4;
+          ctx.beginPath();
+          ctx.moveTo(sx, 16);
+          ctx.quadraticCurveTo(sx + ((si % 2 === 0) ? 14 : -12), 98, sx + ((si % 3) - 1) * 8, 178);
+          ctx.stroke();
+        }
+      }
+      drawFurStrokes(ctx, W, H, bRgb, rng, 900, 8, 16, 0.24);
+    } else if (pat === 'calico') {
+      // Natural creamy-white coat with soft organic orange & charcoal patches
+      ctx.fillStyle = base;
+      ctx.fillRect(0, 0, W, H);
+      var pCols = (patches && patches.length) ? patches : ['#f0922b', '#2a2a2e'];
+      var blobs = [
+        [76, 78, 72, 48, 0.2, 0], [218, 92, 82, 54, -0.3, 1],
+        [352, 74, 76, 52, 0.25, 0], [462, 108, 66, 46, -0.2, 1],
+        [146, 132, 52, 34, 0.15, 0], [296, 134, 58, 36, -0.25, 1],
+        [34, 126, 48, 36, 0.3, 1], [418, 54, 56, 36, -0.1, 0]
+      ];
+      for (var bi = 0; bi < blobs.length; bi++) {
+        var bl = blobs[bi], pc = pCols[bl[5] % pCols.length], pRgb = parseHexRgb(pc);
+        if (typeof ctx.beginPath === 'function' && typeof ctx.ellipse === 'function') {
+          ctx.fillStyle = rgbCss(pRgb, 0.94);
+          ctx.beginPath(); ctx.ellipse(bl[0], bl[1], bl[2], bl[3], bl[4], 0, Math.PI * 2); ctx.fill();
+          // Feather edge with sub-blobs for natural fur boundary
+          for (var fi = 0; fi < 5; fi++) {
+            var ang = (fi / 5) * Math.PI * 2 + bl[4];
+            ctx.fillStyle = rgbCss(pRgb, 0.72);
+            ctx.beginPath();
+            ctx.ellipse(bl[0] + Math.cos(ang) * bl[2] * 0.72, bl[1] + Math.sin(ang) * bl[3] * 0.72, bl[2] * 0.34, bl[3] * 0.32, ang, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      }
+      // Keep belly cleanly white
+      ctx.fillStyle = rgbCss(parseHexRgb(col2), 0.92);
+      ctx.fillRect(0, 198, W, 58);
+      drawFurStrokes(ctx, W, H, parseHexRgb(pCols[0]), rng, 420, 8, 15, 0.18);
+      drawFurStrokes(ctx, W, H, bRgb, rng, 580, 8, 15, 0.22);
+    } else if (pat === 'gradient') {
+      // Shiba / Akita urajiro dorsal-ventral coat gradient
+      if (typeof ctx.createLinearGradient === 'function') {
+        var ug = ctx.createLinearGradient(0, 0, 0, H);
+        ug.addColorStop(0.0, rgbCss(mixRgb(bRgb, [58, 32, 14], 0.18)));
+        ug.addColorStop(0.42, rgbCss(bRgb));
+        ug.addColorStop(0.68, rgbCss(mixRgb(bRgb, c2Rgb, 0.52)));
+        ug.addColorStop(0.84, rgbCss(c2Rgb));
+        ug.addColorStop(1.0, rgbCss(c2Rgb));
+        ctx.fillStyle = ug;
+        ctx.fillRect(0, 0, W, H);
+      }
+      if (typeof ctx.beginPath === 'function' && typeof ctx.ellipse === 'function') {
+        ctx.fillStyle = rgbCss(c2Rgb, 0.86);
+        ctx.beginPath(); ctx.ellipse(128, 154, 72, 74, 0, 0, Math.PI * 2); ctx.fill();
+      }
+      drawFurStrokes(ctx, W, H, bRgb, rng, 950, 7, 15, 0.22);
+    } else if (pat === 'bicolor') {
+      // Border Collie chest/neck Irish white collar & belly transition
+      if (typeof ctx.beginPath === 'function' && typeof ctx.ellipse === 'function') {
+        ctx.fillStyle = rgbCss(c2Rgb, 0.95);
+        // Chest & front neck bib centered at u=0.25 (x=128)
+        ctx.beginPath(); ctx.ellipse(128, 158, 76, 86, 0, 0, Math.PI * 2); ctx.fill();
+        // Soft collar wrap tapering toward shoulders
+        ctx.fillStyle = rgbCss(c2Rgb, 0.85);
+        ctx.beginPath(); ctx.ellipse(128, 84, 96, 30, 0, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.fillStyle = rgbCss(c2Rgb, 0.90);
+      ctx.fillRect(0, 198, W, 58);
+      drawFurStrokes(ctx, W, H, bRgb, rng, 700, 10, 20, 0.24);
+      drawFurStrokes(ctx, W, H, c2Rgb, rng, 350, 9, 18, 0.16);
+    } else if (pat === 'ragdoll') {
+      // Silky cream-white coat with soft toasted cocoa dorsal saddle gradient
+      if (typeof ctx.createLinearGradient === 'function') {
+        var rg = ctx.createLinearGradient(0, 0, 0, H);
+        rg.addColorStop(0.0, rgbCss(c3Rgb));
+        rg.addColorStop(0.32, rgbCss(mixRgb(c3Rgb, bRgb, 0.45)));
+        rg.addColorStop(0.58, rgbCss(bRgb));
+        rg.addColorStop(1.0, rgbCss(c2Rgb));
+        ctx.fillStyle = rg;
+        ctx.fillRect(0, 0, W, H);
+      }
+      drawFurStrokes(ctx, W, H, mixRgb(bRgb, c3Rgb, 0.35), rng, 1000, 11, 22, 0.20);
+    } else if (pat === 'golden') {
+      // Golden Retriever layered honey-gold feathered coat
+      if (typeof ctx.createLinearGradient === 'function') {
+        var gg = ctx.createLinearGradient(0, 0, 0, H);
+        gg.addColorStop(0.0, rgbCss(mixRgb(bRgb, [150, 90, 20], 0.16)));
+        gg.addColorStop(0.50, rgbCss(bRgb));
+        gg.addColorStop(0.85, rgbCss(c2Rgb));
+        gg.addColorStop(1.0, rgbCss(mixRgb(c2Rgb, [255, 248, 232], 0.35)));
+        ctx.fillStyle = gg;
+        ctx.fillRect(0, 0, W, H);
+      }
+      drawFurStrokes(ctx, W, H, bRgb, rng, 1100, 10, 22, 0.25);
+    } else if (pat === 'ashClassic') {
+      // Classic Silver Tabby (upgraded makeAshCoatTex with fur strokes + SRGBColorSpace + cache)
+      ctx.fillStyle = '#c8ccd2';
+      ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = '#d4d8de';
+      ctx.fillRect(0, 74, W, 92);
+      ctx.fillStyle = '#eef0f3';
+      ctx.fillRect(0, 186, W, 70);
+      if (typeof ctx.beginPath === 'function' && typeof ctx.ellipse === 'function') {
+        ctx.beginPath(); ctx.ellipse(128, 152, 52, 68, 0, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.fillStyle = '#1a1d24';
+      ctx.fillRect(0, 12, W, 14);
+      ctx.fillRect(0, 32, W, 8);
+      ctx.fillRect(0, 46, W, 7);
+      if (typeof ctx.beginPath === 'function' && typeof ctx.stroke === 'function') {
+        ctx.strokeStyle = '#1e2128';
+        ctx.lineWidth = 7;
+        if (typeof ctx.ellipse === 'function') {
+          ctx.beginPath(); ctx.ellipse(92, 76, 22, 14, -0.35, 0, Math.PI * 2); ctx.stroke();
+          ctx.beginPath(); ctx.ellipse(164, 76, 22, 14, 0.35, 0, Math.PI * 2); ctx.stroke();
+        }
+        if (typeof ctx.arc === 'function') {
+          ctx.lineWidth = 6;
+          ctx.beginPath(); ctx.arc(128, 108, 42, 0.25, Math.PI - 0.25); ctx.stroke();
+          ctx.beginPath(); ctx.arc(128, 126, 48, 0.35, Math.PI - 0.35); ctx.stroke();
+          var centers = [0, 256, 512], radii = [62, 42, 24], widths = [9, 8, 7];
+          for (var ci = 0; ci < centers.length; ci++) {
+            for (var ri = 0; ri < radii.length; ri++) {
+              ctx.strokeStyle = '#1a1d24';
+              ctx.lineWidth = widths[ri];
+              ctx.beginPath(); ctx.arc(centers[ci], 132, radii[ri], 0, Math.PI * 2); ctx.stroke();
+            }
+            ctx.fillStyle = '#1a1d24';
+            ctx.beginPath(); ctx.arc(centers[ci], 132, 10, 0, Math.PI * 2); ctx.fill();
+          }
+        }
+      }
+      drawFurStrokes(ctx, W, H, bRgb, rng, 820, 7, 14, 0.16);
+    } else {
+      drawFurStrokes(ctx, W, H, bRgb, rng, 850, 8, 16, 0.22);
+    }
+
+    var map = finalizeTex(cv.canvas, { srgb: true, wrapRepeat: true, repeat: o.repeat || null });
+    var res = { map: map, bumpMap: bumpMap, bumpScale: bScale };
+    texCache[key] = res; texCacheCount++;
+    return res;
+  }
+
+  function scaleTex(opts) {
+    if (!canMakeCanvasTex()) return null;
+    var o = opts || {};
+    var style = o.style || 'iguana';
+    var base = normTexCol(o.base, style === 'gecko' ? '#f2c54a' : '#4ca946');
+    var col2 = normTexCol(o.col2, style === 'gecko' ? '#fbe9b0' : '#b6e292');
+    var col3 = normTexCol(o.col3, style === 'gecko' ? '#3a2a22' : '#265c2b');
+    var bScale = clampBump(o.bumpScale, 0.015, 0.04, style === 'gecko' ? 0.024 : 0.028);
+    var seed = (o.seed | 0) || (style === 'gecko' ? 307 : 211);
+    var key = 'scale|' + style + '|' + base + '|' + col2 + '|' + col3 + '|' + bScale.toFixed(4) + '|' + seed;
+    if (texCache[key]) return texCache[key];
+
+    var W = 256, H = 256;
+    var cvD = createTexCanvas(W, H), cvB = createTexCanvas(W, H);
+    if (!cvD || !cvB) return null;
+    var ctx = cvD.ctx, bctx = cvB.ctx, rng = texRand(seed);
+    var bRgb = parseHexRgb(base), c2Rgb = parseHexRgb(col2), c3Rgb = parseHexRgb(col3);
+
+    // Diffuse base + ventral belly gradient
+    if (typeof ctx.createLinearGradient === 'function') {
+      var sg = ctx.createLinearGradient(0, 0, 0, H);
+      sg.addColorStop(0.0, rgbCss(mixRgb(bRgb, c3Rgb, 0.15)));
+      sg.addColorStop(0.62, rgbCss(bRgb));
+      sg.addColorStop(0.84, rgbCss(c2Rgb));
+      sg.addColorStop(1.0, rgbCss(c2Rgb));
+      ctx.fillStyle = sg;
+    } else {
+      ctx.fillStyle = base;
+    }
+    ctx.fillRect(0, 0, W, H);
+    bctx.fillStyle = '#525252';
+    bctx.fillRect(0, 0, W, H);
+
+    if (style === 'iguana') {
+      // Dark green vertical lateral stripes across flanks
+      for (var bi = 0; bi < 6; bi++) {
+        var bx = 22 + bi * 42;
+        ctx.fillStyle = rgbCss(c3Rgb, 0.56);
+        ctx.fillRect(bx, 18, 16, 152);
+      }
+      // Overlapping diamond/hex reptile scales
+      var cell = 12;
+      for (var ry = 0; ry < H; ry += cell) {
+        var off = ((ry / cell) & 1) ? cell * 0.5 : 0;
+        for (var rx = -cell; rx < W + cell; rx += cell) {
+          var cx = rx + off, cy = ry;
+          var shade = (rng() - 0.5) * 0.16;
+          if (typeof ctx.beginPath === 'function' && typeof ctx.arc === 'function') {
+            ctx.fillStyle = shade > 0 ? rgbCss(mixRgb(bRgb, [245, 255, 230], shade), 0.22) : rgbCss(c3Rgb, -shade * 0.7);
+            ctx.beginPath(); ctx.arc(cx, cy, cell * 0.44, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = rgbCss(c3Rgb, 0.26);
+            ctx.lineWidth = 1;
+            ctx.stroke();
+          }
+          if (typeof bctx.beginPath === 'function' && typeof bctx.arc === 'function') {
+            var bh = Math.round(168 + rng() * 64);
+            bctx.fillStyle = 'rgb(' + bh + ',' + bh + ',' + bh + ')';
+            bctx.beginPath(); bctx.arc(cx, cy, cell * 0.42, 0, Math.PI * 2); bctx.fill();
+            bctx.strokeStyle = '#282828';
+            bctx.lineWidth = 1.2;
+            bctx.stroke();
+          }
+        }
+      }
+    } else {
+      // Leopard gecko: pebbled granular skin tubercles + organic dorsal dark spots
+      var step = 10;
+      for (var gy = 4; gy < H; gy += step) {
+        for (var gx = 4; gx < W; gx += step) {
+          var jx = gx + (rng() - 0.5) * 3.5;
+          var jy = gy + (rng() - 0.5) * 3.5;
+          var rad = 2.2 + rng() * 1.9;
+          if (typeof bctx.beginPath === 'function' && typeof bctx.arc === 'function') {
+            var bv = Math.round(165 + rng() * 75);
+            bctx.fillStyle = 'rgb(' + bv + ',' + bv + ',' + bv + ')';
+            bctx.beginPath(); bctx.arc(jx, jy, rad, 0, Math.PI * 2); bctx.fill();
+          }
+          if (typeof ctx.beginPath === 'function' && typeof ctx.arc === 'function') {
+            ctx.fillStyle = rgbCss(mixRgb(bRgb, [255, 255, 255], 0.25), 0.16);
+            ctx.beginPath(); ctx.arc(jx, jy, rad * 0.85, 0, Math.PI * 2); ctx.fill();
+          }
+        }
+      }
+      // Organic leopard spots on dorsal upper 68%
+      if (typeof ctx.beginPath === 'function' && typeof ctx.ellipse === 'function') {
+        for (var sp = 0; sp < 34; sp++) {
+          var sx = 12 + rng() * (W - 24);
+          var sy = 14 + rng() * (H * 0.56);
+          var sr = 4.5 + rng() * 6.5;
+          ctx.fillStyle = rgbCss(c3Rgb, 0.88);
+          ctx.beginPath(); ctx.ellipse(sx, sy, sr, sr * (0.72 + rng() * 0.4), rng() * Math.PI, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+    }
+
+    var res = {
+      map: finalizeTex(cvD.canvas, { srgb: true, wrapRepeat: true }),
+      bumpMap: finalizeTex(cvB.canvas, { srgb: false, wrapRepeat: true }),
+      bumpScale: bScale
+    };
+    texCache[key] = res; texCacheCount++;
+    return res;
+  }
+
+  function shellTex(opts) {
+    if (!canMakeCanvasTex()) return null;
+    var o = opts || {};
+    var base = normTexCol(o.base, '#55442b');
+    var col2 = normTexCol(o.col2, '#e4c96d');
+    var col3 = normTexCol(o.col3, '#3e3220');
+    var mot = normTexCol(o.mot, '#7d6741');
+    var striped = !!o.striped;
+    var bScale = clampBump(o.bumpScale, 0.018, 0.042, 0.030);
+    var seed = (o.seed | 0) || (striped ? 503 : 509);
+    var key = 'shell|' + (striped ? 's|' : 'r|') + base + '|' + col2 + '|' + col3 + '|' + mot + '|' + bScale.toFixed(4) + '|' + seed;
+    if (texCache[key]) return texCache[key];
+
+    var W = 512, H = 256;
+    var cvD = createTexCanvas(W, H), cvB = createTexCanvas(W, H);
+    if (!cvD || !cvB) return null;
+    var ctx = cvD.ctx, bctx = cvB.ctx, rng = texRand(seed);
+    var bRgb = parseHexRgb(base), c2Rgb = parseHexRgb(col2), c3Rgb = parseHexRgb(col3), mRgb = parseHexRgb(mot);
+
+    ctx.fillStyle = base; ctx.fillRect(0, 0, W, H);
+    bctx.fillStyle = '#909090'; bctx.fillRect(0, 0, W, H);
+
+    function drawHex(c, cx, cy, r) {
+      if (typeof c.beginPath !== 'function' || typeof c.moveTo !== 'function' || typeof c.lineTo !== 'function') return;
+      c.beginPath();
+      for (var i = 0; i < 6; i++) {
+        var a = (Math.PI / 3) * i + Math.PI / 6;
+        var px = cx + Math.cos(a) * r, py = cy + Math.sin(a) * r;
+        if (i === 0) c.moveTo(px, py); else c.lineTo(px, py);
+      }
+      if (typeof c.closePath === 'function') c.closePath();
+    }
+
+    var rad = 36, dx = rad * Math.sqrt(3), dy = rad * 1.5;
+    for (var row = -1; row <= Math.ceil(H / dy) + 1; row++) {
+      for (var col = -1; col <= Math.ceil(W / dx) + 1; col++) {
+        var cx = col * dx + ((row & 1) ? dx * 0.5 : 0);
+        var cy = row * dy;
+        // Scute base fill
+        drawHex(ctx, cx, cy, rad * 0.94);
+        ctx.fillStyle = rgbCss(mixRgb(c3Rgb, bRgb, 0.35 + rng() * 0.35));
+        if (typeof ctx.fill === 'function') ctx.fill();
+
+        // Concentric keratin growth rings inside each scute
+        for (var ring = 4; ring >= 1; ring--) {
+          var rr = rad * (0.22 + ring * 0.165);
+          drawHex(ctx, cx, cy, rr);
+          ctx.strokeStyle = rgbCss(ring % 2 === 0 ? mRgb : mixRgb(c3Rgb, [24, 18, 12], 0.35), striped ? 0.52 : 0.42);
+          ctx.lineWidth = 2.0;
+          if (typeof ctx.stroke === 'function') ctx.stroke();
+
+          drawHex(bctx, cx, cy, rr);
+          bctx.strokeStyle = ring % 2 === 0 ? '#dcdcdc' : '#585858';
+          bctx.lineWidth = 2.2;
+          if (typeof bctx.stroke === 'function') bctx.stroke();
+        }
+
+        // Deep scute groove seam
+        drawHex(ctx, cx, cy, rad * 0.96);
+        ctx.strokeStyle = striped ? '#231c12' : rgbCss(mixRgb(c2Rgb, c3Rgb, 0.65));
+        ctx.lineWidth = 3.2;
+        if (typeof ctx.stroke === 'function') ctx.stroke();
+
+        drawHex(bctx, cx, cy, rad * 0.96);
+        bctx.strokeStyle = '#181818';
+        bctx.lineWidth = 4.0;
+        if (typeof bctx.stroke === 'function') bctx.stroke();
+      }
+    }
+    // Warm marginal rim near bottom edge of dome
+    ctx.fillStyle = rgbCss(c2Rgb, 0.45);
+    ctx.fillRect(0, H - 22, W, 22);
+
+    var res = {
+      map: finalizeTex(cvD.canvas, { srgb: true, wrapRepeat: true }),
+      bumpMap: finalizeTex(cvB.canvas, { srgb: false, wrapRepeat: true }),
+      bumpScale: bScale
+    };
+    texCache[key] = res; texCacheCount++;
+    return res;
+  }
+
+  function featherTex(opts) {
+    if (!canMakeCanvasTex()) return null;
+    var o = opts || {};
+    var base = normTexCol(o.base, '#6ac44a');
+    var col2 = normTexCol(o.col2, '#f5e24e');
+    var col3 = normTexCol(o.col3, '#4b9b34');
+    var bars = !!o.bars;
+    var barCol = normTexCol(o.barCol, '#1f2a14');
+    var bScale = clampBump(o.bumpScale, 0.015, 0.032, 0.022);
+    var seed = (o.seed | 0) || 613;
+    var key = 'feather|' + base + '|' + col2 + '|' + col3 + '|' + (bars ? 'b|' + barCol + '|' : '') + bScale.toFixed(4) + '|' + seed;
+    if (texCache[key]) return texCache[key];
+
+    var W = 256, H = 256;
+    var cvD = createTexCanvas(W, H), cvB = createTexCanvas(W, H);
+    if (!cvD || !cvB) return null;
+    var ctx = cvD.ctx, bctx = cvB.ctx, rng = texRand(seed);
+    var bRgb = parseHexRgb(base), c3Rgb = parseHexRgb(col3), barRgb = parseHexRgb(barCol);
+
+    ctx.fillStyle = base; ctx.fillRect(0, 0, W, H);
+    bctx.fillStyle = '#686868'; bctx.fillRect(0, 0, W, H);
+
+    var rows = 10, cols = 8, fw = W / cols, fh = H / rows;
+    for (var r = 0; r < rows + 1; r++) {
+      var off = (r & 1) ? fw * 0.5 : 0;
+      for (var c = -1; c <= cols; c++) {
+        var cx = c * fw + off, cy = r * fh;
+        var fRgb = mixRgb(bRgb, c3Rgb, 0.15 + (r / rows) * 0.45 + (rng() - 0.5) * 0.12);
+        if (typeof ctx.beginPath === 'function' && typeof ctx.ellipse === 'function') {
+          ctx.fillStyle = rgbCss(fRgb);
+          ctx.beginPath(); ctx.ellipse(cx, cy, fw * 0.54, fh * 0.68, 0, 0, Math.PI * 2); ctx.fill();
+          // Feather tip edging / optional budgie scalloping bars
+          ctx.strokeStyle = bars ? rgbCss(barRgb, 0.72) : rgbCss(mixRgb(fRgb, [255, 252, 240], 0.28), 0.55);
+          ctx.lineWidth = bars ? 2.4 : 1.4;
+          ctx.stroke();
+        }
+        if (typeof bctx.beginPath === 'function' && typeof bctx.ellipse === 'function') {
+          bctx.fillStyle = '#a8a8a8';
+          bctx.beginPath(); bctx.ellipse(cx, cy, fw * 0.52, fh * 0.65, 0, 0, Math.PI * 2); bctx.fill();
+          bctx.strokeStyle = '#303030';
+          bctx.lineWidth = 1.6;
+          bctx.stroke();
+        }
+        // Central feather rachis shaft
+        if (typeof bctx.beginPath === 'function' && typeof bctx.moveTo === 'function' && typeof bctx.lineTo === 'function') {
+          bctx.strokeStyle = '#e0e0e0';
+          bctx.lineWidth = 1.2;
+          bctx.beginPath(); bctx.moveTo(cx, cy - fh * 0.55); bctx.lineTo(cx, cy + fh * 0.55); bctx.stroke();
+        }
+      }
+    }
+
+    var res = {
+      map: finalizeTex(cvD.canvas, { srgb: true, wrapRepeat: true }),
+      bumpMap: finalizeTex(cvB.canvas, { srgb: false, wrapRepeat: true }),
+      bumpScale: bScale
+    };
+    texCache[key] = res; texCacheCount++;
+    return res;
+  }
+
+  function woodBumpTex(opts) {
+    if (!canMakeCanvasTex()) return null;
+    var o = opts || {};
+    var rep = o.repeat || [4, 2];
+    var bScale = clampBump(o.bumpScale, 0.012, 0.04, 0.024);
+    var key = 'woodBump|' + rep[0] + 'x' + rep[1] + '|' + bScale.toFixed(4);
+    if (texCache[key]) return texCache[key];
+
+    var W = 512, H = 512;
+    var cvB = createTexCanvas(W, H), cvR = createTexCanvas(W, H);
+    if (!cvB || !cvR) return null;
+    var bctx = cvB.ctx, rctx = cvR.ctx, rows = 8;
+
+    bctx.fillStyle = '#929292'; bctx.fillRect(0, 0, W, H);
+    rctx.fillStyle = '#787878'; rctx.fillRect(0, 0, W, H);
+
+    for (var i = 0; i < rows; i++) {
+      var y0 = i * 64;
+      // Subtle per-plank roughness variation (glossy varnished plank centers)
+      var rv = 104 + ((i * 29) % 34);
+      rctx.fillStyle = 'rgb(' + rv + ',' + rv + ',' + rv + ')';
+      rctx.fillRect(0, y0, W, 64);
+
+      for (var j = 0; j < 44; j++) {
+        var gx = (j * 97 + i * 53) % W;
+        var gy = y0 + (j * 11) % 58 + 3;
+        var gw = 60 + (j * 5) % 90;
+        var bv = (j % 2 === 0) ? 168 : 118;
+        bctx.fillStyle = 'rgba(' + bv + ',' + bv + ',' + bv + ',0.32)';
+        bctx.fillRect(gx, gy, gw, 2);
+        rctx.fillStyle = 'rgba(170,170,170,0.22)';
+        rctx.fillRect(gx, gy, gw, 2);
+      }
+      // Deep plank bevel seams (dark in bumpMap, bright/rough in roughnessMap)
+      bctx.fillStyle = '#1c1c1c';
+      bctx.fillRect(0, y0, W, 3);
+      var jx = ((i * 211) % 480) + 20;
+      bctx.fillRect(jx, y0, 3, 64);
+
+      rctx.fillStyle = '#e8e8e8';
+      rctx.fillRect(0, y0, W, 4);
+      rctx.fillRect(jx, y0, 4, 64);
+    }
+
+    var res = {
+      bumpMap: finalizeTex(cvB.canvas, { srgb: false, repeat: rep }),
+      roughnessMap: finalizeTex(cvR.canvas, { srgb: false, repeat: rep }),
+      bumpScale: bScale
+    };
+    texCache[key] = res; texCacheCount++;
+    return res;
+  }
+
+  function fabricTex(opts) {
+    if (!canMakeCanvasTex()) return null;
+    var o = opts || {};
+    var style = o.style || 'weave';
+    var color = normTexCol(o.color, '#9fb8a1');
+    var color2 = o.color2 ? normTexCol(o.color2) : '';
+    var rep = o.repeat || [2, 2];
+    var defBump = style === 'rug' ? 0.026 : (style === 'knit' ? 0.025 : (style === 'denim' ? 0.022 : 0.018));
+    var bScale = clampBump(o.bumpScale, 0.012, 0.035, defBump);
+    var bumpOnly = !!o.bumpOnly;
+    var seed = (o.seed | 0) || 701;
+    var key = 'fabric|' + style + '|' + (bumpOnly ? 'bump|' : color + '|' + color2 + '|') + rep[0] + 'x' + rep[1] + '|' + bScale.toFixed(4) + '|' + seed;
+    if (texCache[key]) return texCache[key];
+
+    var W = 256, H = 256;
+    var cvD = bumpOnly ? null : createTexCanvas(W, H);
+    var cvB = createTexCanvas(W, H);
+    var cvR = createTexCanvas(W, H);
+    if ((!bumpOnly && !cvD) || !cvB || !cvR) return null;
+    var ctx = cvD ? cvD.ctx : null, bctx = cvB.ctx, rctx = cvR.ctx, rng = texRand(seed);
+    var cRgb = parseHexRgb(color);
+    var c2Rgb = color2 ? parseHexRgb(color2) : mixRgb(cRgb, [255, 252, 245], 0.16);
+    var dkRgb = mixRgb(cRgb, [18, 20, 26], 0.22);
+
+    if (ctx) { ctx.fillStyle = color; ctx.fillRect(0, 0, W, H); }
+    bctx.fillStyle = '#707070'; bctx.fillRect(0, 0, W, H);
+    rctx.fillStyle = '#d4d4d4'; rctx.fillRect(0, 0, W, H);
+
+    if (style === 'denim') {
+      // Diagonal 2/1 indigo twill weave + subtle slub threads
+      for (var d = -H; d < W + H; d += 6) {
+        if (typeof bctx.beginPath === 'function' && typeof bctx.moveTo === 'function' && typeof bctx.lineTo === 'function') {
+          bctx.strokeStyle = '#c4c4c4'; bctx.lineWidth = 2.4;
+          bctx.beginPath(); bctx.moveTo(d, 0); bctx.lineTo(d + H, H); bctx.stroke();
+          rctx.strokeStyle = '#b4b4b4'; rctx.lineWidth = 2.2;
+          rctx.beginPath(); rctx.moveTo(d, 0); rctx.lineTo(d + H, H); rctx.stroke();
+          if (ctx) {
+            ctx.strokeStyle = rgbCss(mixRgb(cRgb, [235, 242, 255], 0.22), 0.34);
+            ctx.lineWidth = 2.0;
+            ctx.beginPath(); ctx.moveTo(d, 0); ctx.lineTo(d + H, H); ctx.stroke();
+          }
+        }
+      }
+      // Fine warp/weft slub noise
+      for (var s = 0; s < 140; s++) {
+        var sx = rng() * W, sy = rng() * H, sl = 18 + rng() * 44;
+        if (ctx) {
+          ctx.fillStyle = rgbCss(s % 2 === 0 ? c2Rgb : dkRgb, 0.16);
+          ctx.fillRect(sx, sy, sl, 1.5);
+        }
+        bctx.fillStyle = 'rgba(210,210,210,0.22)';
+        bctx.fillRect(sx, sy, sl, 1.5);
+      }
+    } else if (style === 'knit') {
+      // Cozy V-stitch knitwear columns
+      var kw = 16, kh = 14;
+      for (var ky = 0; ky < H; ky += kh) {
+        for (var kx = 0; kx < W; kx += kw) {
+          if (typeof bctx.beginPath === 'function' && typeof bctx.moveTo === 'function' && typeof bctx.lineTo === 'function') {
+            bctx.strokeStyle = '#dadada'; bctx.lineWidth = 3.2;
+            bctx.beginPath();
+            bctx.moveTo(kx + 2, ky + 2); bctx.lineTo(kx + kw * 0.5, ky + kh - 2); bctx.lineTo(kx + kw - 2, ky + 2);
+            bctx.stroke();
+            rctx.strokeStyle = '#ececec'; rctx.lineWidth = 3.0;
+            rctx.beginPath();
+            rctx.moveTo(kx + 2, ky + 2); rctx.lineTo(kx + kw * 0.5, ky + kh - 2); rctx.lineTo(kx + kw - 2, ky + 2);
+            rctx.stroke();
+            if (ctx) {
+              ctx.strokeStyle = rgbCss(c2Rgb, 0.32); ctx.lineWidth = 2.6;
+              ctx.beginPath();
+              ctx.moveTo(kx + 2, ky + 2); ctx.lineTo(kx + kw * 0.5, ky + kh - 2); ctx.lineTo(kx + kw - 2, ky + 2);
+              ctx.stroke();
+              ctx.strokeStyle = rgbCss(dkRgb, 0.22); ctx.lineWidth = 1.4;
+              ctx.beginPath();
+              ctx.moveTo(kx + kw * 0.5, ky + 1); ctx.lineTo(kx + kw * 0.5, ky + kh);
+              ctx.stroke();
+            }
+          }
+        }
+      }
+    } else if (style === 'rug') {
+      // Braided/tufted rug fibers with organic heathered grain
+      for (var ry = 0; ry < H; ry += 8) {
+        var alt = ((ry / 8) & 1) ? 4 : 0;
+        for (var rx = 0; rx < W; rx += 12) {
+          var v = Math.round(145 + rng() * 85);
+          bctx.fillStyle = 'rgb(' + v + ',' + v + ',' + v + ')';
+          bctx.fillRect(rx + alt, ry + 1, 9, 5);
+          rctx.fillStyle = 'rgb(' + Math.round(195 + rng() * 45) + ',' + Math.round(195 + rng() * 45) + ',' + Math.round(195 + rng() * 45) + ')';
+          rctx.fillRect(rx + alt, ry + 1, 9, 5);
+          if (ctx) {
+            ctx.fillStyle = rgbCss(rng() > 0.5 ? c2Rgb : dkRgb, 0.16 + rng() * 0.12);
+            ctx.fillRect(rx + alt, ry + 1, 9, 5);
+          }
+        }
+      }
+    } else {
+      // Standard linen / sofa upholstery basketweave
+      var step = 8;
+      for (var wy = 0; wy < H; wy += step) {
+        for (var wx = 0; wx < W; wx += step) {
+          var horiz = (((wx / step) + (wy / step)) & 1) === 0;
+          bctx.fillStyle = horiz ? '#bcbcbc' : '#8e8e8e';
+          bctx.fillRect(wx + 1, wy + 1, step - 2, step - 2);
+          rctx.fillStyle = horiz ? '#c8c8c8' : '#e2e2e2';
+          rctx.fillRect(wx + 1, wy + 1, step - 2, step - 2);
+          if (ctx) {
+            ctx.fillStyle = rgbCss(horiz ? c2Rgb : dkRgb, 0.15);
+            ctx.fillRect(wx + 1, wy + 1, step - 2, step - 2);
+          }
+        }
+      }
+    }
+
+    var res = {
+      map: cvD ? finalizeTex(cvD.canvas, { srgb: true, repeat: rep }) : null,
+      bumpMap: finalizeTex(cvB.canvas, { srgb: false, repeat: rep }),
+      roughnessMap: finalizeTex(cvR.canvas, { srgb: false, repeat: rep }),
+      bumpScale: bScale
+    };
+    texCache[key] = res; texCacheCount++;
+    return res;
+  }
+
+  function outline(m, w, force) {
+    var enabled = force === true ? true : (outlinesEnabled !== null ? outlinesEnabled : renderQuality === 'toon');
+    if (!enabled) return null;
     if (!OUT) OUT = new T.MeshBasicMaterial({ color: 0x2a1a14, side: T.BackSide });
     var o = new T.Mesh(m.geometry, OUT);
     o.scale.setScalar(1 + (w || 0.05));
     m.add(o); return o;
   }
   function mesh(geo, col, x, y, z, sx, sy, sz, ol) {
-    var m = new T.Mesh(geo, typeof col === 'string' ? toon(col) : col);
+    var m = new T.Mesh(geo, (typeof col === 'string' || typeof col === 'number') ? mat(defaultMatKind, col) : col);
     m.position.set(x || 0, y || 0, z || 0);
     m.scale.set(sx == null ? 1 : sx, sy == null ? 1 : sy, sz == null ? 1 : sz);
     if (ol) outline(m, ol === true ? 0.05 : ol);
@@ -152,11 +1052,11 @@
   function faceKit(head, U, hr, eyeAt, eyeR, eyeCol, ckCol, ringCol) {
     [-1, 1].forEach(function (sd) {
       var r = eyeR * 1.3, ex = eyeAt[0], ey = eyeAt[1], ez = eyeAt[2], el = Math.sqrt(ex * ex + ey * ey + ez * ez), ek = el < hr * 0.93 ? hr * 0.93 / el : 1;
-      var e = mesh(sph(r), eyeCol || '#14100e', sd * ex * ek, ey * ek, ez * ek, 1, 1, 0.6);
+      var e = mesh(sph(r), mat('eye', eyeCol || '#14100e'), sd * ex * ek, ey * ek, ez * ek, 1, 1, 0.6);
       e.rotation.y = sd * 0.75;
-      e.add(mesh(sph(r * 1.32), ringCol || '#f4efe4', 0, 0, -r * 0.22, 1, 1, 0.45));
-      e.add(mesh(sph(r * 0.42), '#ffffff', sd * r * 0.28, r * 0.36, r * 0.7, 1, 1, 0.6));
-      e.add(mesh(sph(r * 0.18), '#ffffff', -sd * r * 0.3, -r * 0.3, r * 0.72, 1, 1, 0.6));
+      e.add(mesh(sph(r * 1.32), mat('eye', ringCol || '#f4efe4'), 0, 0, -r * 0.22, 1, 1, 0.45));
+      e.add(mesh(sph(r * 0.42), mat('eye', '#ffffff'), sd * r * 0.28, r * 0.36, r * 0.7, 1, 1, 0.6));
+      e.add(mesh(sph(r * 0.18), mat('eye', '#ffffff'), -sd * r * 0.3, -r * 0.3, r * 0.72, 1, 1, 0.6));
       head.add(e); U.eyes.push(e);
       var bg = new T.Group(); bg.visible = false; head.add(bg); U.brows.push(bg);
       var ch = new T.Mesh(new T.CircleGeometry(hr * 0.2, 16), new T.MeshBasicMaterial({ color: new T.Color(ckCol || '#ff7aa2'), transparent: true, opacity: 0.3 }));
@@ -173,7 +1073,7 @@
     pv.add(mesh(new T.CapsuleGeometry(r, Math.max(0.02, len - r * 2), 5, 10), col, 0, -len / 2, 0, 1, 1, 1, 0.07));
     var pwY = -len + r * 0.4, cl = [];
     (toes || [-0.6, 0, 0.6]).forEach(function (cx) {
-      var c = mesh(new T.ConeGeometry(r * 0.35, r * 1.6, 6), front && pr.sp === 'bird' ? pr.leg : '#fbfbf4', cx * r * 1.4, pwY, r * 1.2);
+      var c = mesh(new T.ConeGeometry(r * 0.35, r * 1.6, 6), mat('keratin', front && pr.sp === 'bird' ? pr.leg : '#fbfbf4'), cx * r * 1.4, pwY, r * 1.2);
       c.rotation.x = Math.PI / 2 + 0.3; c.rotation.y = cx * 0.5; pv.add(c); cl.push(c);
     });
     if (front) { (U.claws = U.claws || []).push(cl); U.pawY = pwY; U.legR = r; U.legLen = len; }
@@ -186,7 +1086,10 @@
     var g = new T.Group();
     var U = { pr: pr, th: th, tl: tl, tw: tw, leg: leg, hr: hr, legs: [], ears: [], brows: [], cheeks: [], eyes: [], bird: true };
     var upper = new T.Group(); upper.position.y = leg + th * 0.8; g.add(upper); U.upper = upper; U.upperBase = upper.position.y;
-    var torso = mesh(sph(1), pr.col, 0, 0, 0, tw, th, tl, 0.04); torso.rotation.x = -0.55; upper.add(torso); U.torso = torso;
+    var barColor = pr.barCol || '#1f2a14';
+    var bodyFthTex = featherTex({ base: pr.col, col2: pr.col2, col3: pr.col3, bars: false });
+    var wingFthTex = featherTex({ base: pr.col3, col2: pr.col2, col3: pr.col, bars: !!pr.bars, barCol: barColor });
+    var torso = mesh(sph(1), bodyFthTex ? texMat('fur', pr.col, bodyFthTex) : pr.col, 0, 0, 0, tw, th, tl, 0.04); torso.rotation.x = -0.55; upper.add(torso); U.torso = torso;
     var bel = mesh(sph(1), pr.col2, 0, -th * 0.12, tl * 0.32, tw * 0.82, th * 0.8, tl * 0.62); bel.rotation.x = -0.55; upper.add(bel);
     if (pr.pied && pr.pied.length) {
       var piedBand = mesh(sph(1), pr.pied[0], 0, -th * 0.28, tl * 0.22, tw * 0.88, th * 0.44, tl * 0.56);
@@ -196,28 +1099,28 @@
         rumpPatch.rotation.x = -0.55; upper.add(rumpPatch);
       }
     }
-    var barColor = pr.barCol || '#1f2a14';
     U.wings = [];
     [-1, 1].forEach(function (sd) {
       var wp = new T.Group(); wp.position.set(sd * tw * 0.86, th * 0.35, -tl * 0.05); upper.add(wp);
-      var w = mesh(sph(1), pr.col3, 0, -th * 0.45, -tl * 0.18, tw * 0.28, th * 0.78, tl * 0.75, 0.05); w.rotation.x = -0.5; wp.add(w);
+      var w = mesh(sph(1), wingFthTex ? texMat('fur', pr.col3, wingFthTex) : pr.col3, 0, -th * 0.45, -tl * 0.18, tw * 0.28, th * 0.78, tl * 0.75, 0.05); w.rotation.x = -0.5; wp.add(w);
       if (pr.wingSpot) wp.add(mesh(sph(1), pr.wingSpot, sd * tw * 0.12, -th * 0.2, tl * 0.05, tw * 0.1, th * 0.22, tl * 0.26));
       if (pr.pied && pr.pied[1]) wp.add(mesh(sph(1), pr.pied[1], sd * tw * 0.14, -th * 0.55, -tl * 0.28, tw * 0.13, th * 0.34, tl * 0.36));
       if (pr.bars) for (var i = 0; i < 4; i++) wp.add(mesh(new T.BoxGeometry(0.01, 0.012, tl * 0.9), barColor, sd * tw * 0.2, -th * (0.15 + i * 0.2), -tl * 0.15));
       wp.rotation.z = sd * 0.05; U.wings.push(wp);
     });
-    limb(g, U, pr, -tw * 0.42, leg + 0.02, tl * 0.05, leg, 0.035, pr.leg, true, [-0.7, 0, 0.7]);
-    limb(g, U, pr, tw * 0.42, leg + 0.02, tl * 0.05, leg, 0.035, pr.leg, true, [-0.7, 0, 0.7]);
+    var legMat = mat('keratin', pr.leg);
+    limb(g, U, pr, -tw * 0.42, leg + 0.02, tl * 0.05, leg, 0.035, legMat, true, [-0.7, 0, 0.7]);
+    limb(g, U, pr, tw * 0.42, leg + 0.02, tl * 0.05, leg, 0.035, legMat, true, [-0.7, 0, 0.7]);
     var d1 = new T.Group(), d2 = new T.Group(); g.add(d1); g.add(d2); U.legs.push(d1, d2);
     var head = new T.Group(); head.position.set(0, th * 0.95, tl * 0.42); upper.add(head); U.head = head; U.headBase = head.position.y;
     head.add(mesh(sph(hr), pr.hc || pr.col, 0, 0, 0, 1, 1, 1, 0.045));
     if (pr.face) head.add(mesh(sph(hr * 0.5), pr.face, 0, 0, hr * 0.62, 1.2, 1, 0.5));
-    if (pr.cap) { var cp = new T.SphereGeometry(1, 18, 10, 0, Math.PI * 2, 0, 1.1); head.add(mesh(cp, toon(pr.cap, { side: T.DoubleSide }), 0, hr * 0.05, -hr * 0.05, hr * 1.03, hr * 1.03, hr * 1.03)); }
+    if (pr.cap) { var cp = new T.SphereGeometry(1, 18, 10, 0, Math.PI * 2, 0, 1.1); head.add(mesh(cp, mat('fur', pr.cap, { side: T.DoubleSide }), 0, hr * 0.05, -hr * 0.05, hr * 1.03, hr * 1.03, hr * 1.03)); }
     if (pr.bars) for (var b = 0; b < 4; b++) { var br = mesh(new T.TorusGeometry(hr * 0.9, 0.008, 4, 20, Math.PI * 0.7), barColor, 0, hr * (0.15 - b * 0.17), -hr * 0.25); br.rotation.set(Math.PI / 2 - 0.4, 0, Math.PI * 1.15); head.add(br); }
     var bk = new T.ConeGeometry(hr * 0.36, hr * 0.72, 10); bk.rotateX(Math.PI / 2 + 0.5);
-    head.add(mesh(bk, pr.bk, 0, -hr * 0.18, hr * 0.95, 1, 1, 1, 0.06));
+    head.add(mesh(bk, mat('keratin', pr.bk), 0, -hr * 0.18, hr * 0.95, 1, 1, 1, 0.06));
     if (pr.cere) {
-      head.add(mesh(sph(hr * 0.135), pr.cere, 0, -hr * 0.01, hr * 0.94, 1.25, 0.72, 0.58));
+      head.add(mesh(sph(hr * 0.135), mat('keratin', pr.cere), 0, -hr * 0.01, hr * 0.94, 1.25, 0.72, 0.58));
     }
     if (pr.throatSpots) {
       [-0.5, -0.2, 0.2, 0.5].forEach(function (sx) {
@@ -248,27 +1151,29 @@
     if (isStriped) { U.stripedTurtle = true; U.neckStripes = []; U.plastronSpots = []; }
     var upper = new T.Group(); upper.position.y = leg + 0.02; g.add(upper); U.upper = upper; U.upperBase = upper.position.y;
     var dome = new T.SphereGeometry(1, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2);
-    var torso = mesh(dome, pr.col, 0, 0, 0, tw, th * 1.6, tl, 0.035); upper.add(torso); U.torso = torso;
+    var shTex = shellTex({ base: pr.col, col2: pr.col2, col3: pr.col3, mot: pr.shellMot || pr.col2, striped: isStriped });
+    var torso = mesh(dome, shTex ? texMat('keratin', pr.col, shTex) : pr.col, 0, 0, 0, tw, th * 1.6, tl, 0.035); upper.add(torso); U.torso = torso;
 
     if (isStriped) {
       // 斑龜（台灣斑龜 / Mauremys sinensis）：
       // 1. 較厚實的金黃腹甲與甲橋，兩側帶有招牌深褐黑色大斑塊與小斑點
       upper.add(mesh(new T.CylinderGeometry(1.01, 0.9, 0.095, 24), pr.col2, 0, -0.032, 0, tw, 1, tl));
       upper.add(mesh(new T.TorusGeometry(1, 0.026, 6, 28), pr.col2, 0, 0.012, 0, tw * 1.005, tl * 1.005, 1).rotateX(Math.PI / 2));
-      // 背甲六角盾片（含深色邊線與內部淺橄欖棕紋路）
-      [
-        [0, 0.92, 0, 0.2], [0, 0.78, 0.48, 0.18], [0, 0.78, -0.48, 0.18],
-        [0.48, 0.64, 0.42, 0.19], [-0.48, 0.64, 0.42, 0.19],
-        [0.54, 0.62, 0, 0.2], [-0.54, 0.62, 0, 0.2],
-        [0.48, 0.64, -0.42, 0.19], [-0.48, 0.64, -0.42, 0.19]
-      ].forEach(function (q) {
-        var sc = mesh(new T.CircleGeometry(q[3], 6), toon(pr.col3, { side: T.DoubleSide }), q[0] * tw * 0.76, q[1] * th * 1.6, q[2] * tl * 0.82, tw, 1, tl);
-        sc.lookAt(new T.Vector3(q[0] * 4, q[1] * 4 + 2, q[2] * 4)); sc.scale.set(tw * 1.15, tl * 1.15, 1); upper.add(sc);
-        sc.add(mesh(new T.TorusGeometry(q[3], 0.013, 4, 6), '#2a2216', 0, 0, 0.002));
-        // 盾片內淡棕橄欖花紋
-        sc.add(mesh(new T.BoxGeometry(q[3] * 0.68, 0.022, 0.006), pr.shellMot, 0, 0.015, 0.004));
-        sc.add(mesh(new T.BoxGeometry(0.022, q[3] * 0.56, 0.006), pr.shellMot, 0.012, -0.01, 0.004));
-      });
+      // 無貼圖環境退回：背甲六角盾片（有 shellTex 時改由程式化微凹凸與生長紋貼圖呈現，避免外掛薄片浮空）
+      if (!shTex) {
+        [
+          [0, 0.92, 0, 0.2], [0, 0.78, 0.48, 0.18], [0, 0.78, -0.48, 0.18],
+          [0.48, 0.64, 0.42, 0.19], [-0.48, 0.64, 0.42, 0.19],
+          [0.54, 0.62, 0, 0.2], [-0.54, 0.62, 0, 0.2],
+          [0.48, 0.64, -0.42, 0.19], [-0.48, 0.64, -0.42, 0.19]
+        ].forEach(function (q) {
+          var sc = mesh(new T.CircleGeometry(q[3], 6), mat('keratin', pr.col3, { side: T.DoubleSide }), q[0] * tw * 0.76, q[1] * th * 1.6, q[2] * tl * 0.82, tw, 1, tl);
+          sc.lookAt(new T.Vector3(q[0] * 4, q[1] * 4 + 2, q[2] * 4)); sc.scale.set(tw * 1.15, tl * 1.15, 1); upper.add(sc);
+          sc.add(mesh(new T.TorusGeometry(q[3], 0.013, 4, 6), '#2a2216', 0, 0, 0.002));
+          sc.add(mesh(new T.BoxGeometry(q[3] * 0.68, 0.022, 0.006), pr.shellMot, 0, 0.015, 0.004));
+          sc.add(mesh(new T.BoxGeometry(0.022, q[3] * 0.56, 0.006), pr.shellMot, 0.012, -0.01, 0.004));
+        });
+      }
       // 甲橋與腹甲邊緣深色大／小斑點（對照參考圖腹甲花紋！）
       [-1, 1].forEach(function (sd) {
         [-0.58, -0.26, 0.08, 0.42].forEach(function (fz, idx) {
@@ -287,34 +1192,36 @@
       });
     } else {
       upper.add(mesh(new T.CylinderGeometry(1, 1, 0.04, 24), pr.col2, 0, 0, 0, tw * 1.01, 1, tl * 1.01));
-      [[0, 0.9, 0], [0.45, 0.65, 0.45], [-0.45, 0.65, 0.45], [0.45, 0.65, -0.45], [-0.45, 0.65, -0.45], [0, 0.7, 0.55], [0, 0.7, -0.55]].forEach(function (q) {
-        var sc = mesh(new T.CircleGeometry(0.2, 6), toon(pr.col3, { side: T.DoubleSide }), q[0] * tw * 0.75, q[1] * th * 1.6, q[2] * tl * 0.8, tw, 1, tl);
-        sc.lookAt(new T.Vector3(q[0] * 4, q[1] * 4 + 2, q[2] * 4)); sc.scale.set(tw * 1.2, tl * 1.2, 1); upper.add(sc);
-        var ln = mesh(new T.TorusGeometry(0.2, 0.012, 4, 6), pr.col2, 0, 0, 0.002); sc.add(ln);
-      });
+      if (!shTex) {
+        [[0, 0.9, 0], [0.45, 0.65, 0.45], [-0.45, 0.65, 0.45], [0.45, 0.65, -0.45], [-0.45, 0.65, -0.45], [0, 0.7, 0.55], [0, 0.7, -0.55]].forEach(function (q) {
+          var sc = mesh(new T.CircleGeometry(0.2, 6), mat('keratin', pr.col3, { side: T.DoubleSide }), q[0] * tw * 0.75, q[1] * th * 1.6, q[2] * tl * 0.8, tw, 1, tl);
+          sc.lookAt(new T.Vector3(q[0] * 4, q[1] * 4 + 2, q[2] * 4)); sc.scale.set(tw * 1.2, tl * 1.2, 1); upper.add(sc);
+          var ln = mesh(new T.TorusGeometry(0.2, 0.012, 4, 6), pr.col2, 0, 0, 0.002); sc.add(ln);
+        });
+      }
     }
 
+    var tSkinMat = mat('skin', pr.skin);
     [[-1, 1], [1, 1], [-1, -1], [1, -1]].forEach(function (lp) {
       var toes = isStriped ? [-0.9, -0.3, 0.3, 0.9] : [-0.6, 0, 0.6];
-      var pv = limb(g, U, pr, lp[0] * tw * 0.72, leg + 0.04, lp[1] * tl * 0.62, leg + 0.04, isStriped ? 0.056 : 0.05, pr.skin, lp[1] > 0, toes);
+      var pv = limb(g, U, pr, lp[0] * tw * 0.72, leg + 0.04, lp[1] * tl * 0.62, leg + 0.04, isStriped ? 0.056 : 0.05, tSkinMat, lp[1] > 0, toes);
       if (isStriped) {
-        // 深色彎爪＋四肢黃綠細縱紋
+        // 深色彎爪＋四肢黃綠細縱紋（不原地修改快取材質）
+        var darkClawMat = mat('keratin', '#2a231c');
         for (var ci = 1; ci < pv.children.length; ci++) {
-          if (pv.children[ci].material && pv.children[ci].material.color && pv.children[ci].material.color.set) {
-            pv.children[ci].material.color.set('#2a231c');
-          }
+          if (pv.children[ci].material) pv.children[ci].material = darkClawMat;
         }
         [-0.75, -0.25, 0.25, 0.75].forEach(function (ang) {
-          var stL = mesh(new T.CapsuleGeometry(0.0075, Math.max(0.03, leg * 0.72), 3, 6), pr.stripe, Math.sin(ang) * 0.052, -(leg + 0.04) * 0.48, Math.cos(ang) * 0.052);
+          var stL = mesh(new T.CapsuleGeometry(0.0075, Math.max(0.03, leg * 0.72), 3, 6), mat('skin', pr.stripe), Math.sin(ang) * 0.052, -(leg + 0.04) * 0.48, Math.cos(ang) * 0.052);
           pv.add(stL);
         });
       }
     });
 
     var head = new T.Group(); head.position.set(0, th * (isStriped ? 0.56 : 0.35), tl * (isStriped ? 1.08 : 1.0)); upper.add(head); U.head = head; U.headBase = head.position.y;
-    var neck = mesh(new T.CapsuleGeometry(hr * (isStriped ? 0.56 : 0.55), hr * (isStriped ? 1.15 : 0.8), 4, 10), pr.skin, 0, -hr * (isStriped ? 0.32 : 0.2), -hr * (isStriped ? 0.88 : 0.8), 1, 1, 1, 0.05);
+    var neck = mesh(new T.CapsuleGeometry(hr * (isStriped ? 0.56 : 0.55), hr * (isStriped ? 1.15 : 0.8), 4, 10), tSkinMat, 0, -hr * (isStriped ? 0.32 : 0.2), -hr * (isStriped ? 0.88 : 0.8), 1, 1, 1, 0.05);
     neck.rotation.x = Math.PI / 2 - (isStriped ? 0.48 : 0.3); head.add(neck);
-    head.add(mesh(sph(hr), pr.skin, 0, 0, 0, 0.92, 0.84, isStriped ? 1.32 : 1.25, 0.05));
+    head.add(mesh(sph(hr), tSkinMat, 0, 0, 0, 0.92, 0.84, isStriped ? 1.32 : 1.25, 0.05));
 
     if (isStriped) {
       // 略尖微翹吻端＋淡黃綠下巴
@@ -370,11 +1277,14 @@
     var g = new T.Group();
     var U = { pr: pr, th: th, tl: tl, tw: tw, leg: leg, hr: hr, legs: [], ears: [], brows: [], cheeks: [], eyes: [], reptile: true };
     var upper = new T.Group(); upper.position.y = leg * 0.75 + th * 0.6; g.add(upper); U.upper = upper; U.upperBase = upper.position.y;
-    var torso = mesh(sph(1), pr.col, 0, 0, 0, tw, th, tl, 0.04); upper.add(torso); U.torso = torso;
+    var gkTex = scaleTex({ style: 'gecko', base: pr.col, col2: pr.col2, col3: pr.col3 });
+    var torso = mesh(sph(1), gkTex ? texMat('skin', pr.col, gkTex) : pr.col, 0, 0, 0, tw, th, tl, 0.04); upper.add(torso); U.torso = torso;
     upper.add(mesh(sph(1), pr.col2, 0, -th * 0.35, 0, tw * 0.9, th * 0.7, tl * 0.95));
-    [[0.4, 0.5], [-0.5, 0.2], [0.2, -0.1], [-0.3, -0.45], [0.55, -0.4], [0, 0.75], [-0.2, 0.45]].forEach(function (q) {
-      upper.add(mesh(sph(0.022), pr.col3, q[0] * tw * 0.7, th * 0.86, q[1] * tl * 0.85, 1, 0.4, 1));
-    });
+    if (!gkTex) {
+      [[0.4, 0.5], [-0.5, 0.2], [0.2, -0.1], [-0.3, -0.45], [0.55, -0.4], [0, 0.75], [-0.2, 0.45]].forEach(function (q) {
+        upper.add(mesh(sph(0.022), pr.col3, q[0] * tw * 0.7, th * 0.86, q[1] * tl * 0.85, 1, 0.4, 1));
+      });
+    }
     [[-1, 1], [1, 1], [-1, -1], [1, -1]].forEach(function (lp) {
       var pv = limb(g, U, pr, lp[0] * tw * 0.95, leg * 0.9, lp[1] * tl * 0.55, leg, 0.032, pr.skin, lp[1] > 0, [-0.9, -0.3, 0.3, 0.9]);
       pv.children[0].rotation.z = -lp[0] * 0.5; pv.children[0].position.x = lp[0] * leg * 0.2;
@@ -386,7 +1296,7 @@
     faceKit(head, U, hr, [hr * 0.62, hr * 0.28, hr * 0.42], hr * 0.27, '#2a2420', null, '#d9c9a0');
     var tail = new T.Group(); tail.position.set(0, 0, -tl * 0.9); tail.rotation.order = 'YXZ'; upper.add(tail); U.tail = tail;
     var tg = new T.CapsuleGeometry(tw * 0.62, 0.42, 6, 12); tg.translate(0, 0.27, 0); tail.add(mesh(tg, pr.col, 0, 0, 0, 1, 1, 0.8, 0.05));
-    for (var i = 0; i < 3; i++) { var bd = mesh(new T.CylinderGeometry(tw * 0.62, tw * 0.62, 0.04, 14, 1, true), toon(pr.col3, { side: T.DoubleSide }), 0, 0.14 + i * 0.13, 0, 1.03 - i * 0.12, 1, 0.83 - i * 0.1); tail.add(bd); }
+    for (var i = 0; i < 3; i++) { var bd = mesh(new T.CylinderGeometry(tw * 0.62, tw * 0.62, 0.04, 14, 1, true), mat('skin', pr.col3, { side: T.DoubleSide }), 0, 0.14 + i * 0.13, 0, 1.03 - i * 0.12, 1, 0.83 - i * 0.1); tail.add(bd); }
     tail.rotation.x = -1.6; U.tailBase = tail.rotation.x;
     g.scale.setScalar(pr.s); U.scale = pr.s; g.userData = U;
     return g;
@@ -406,7 +1316,7 @@
       var hind = lp[1] < 0, pv = limb(g, U, pr, lp[0] * tw * (hind ? 0.85 : 0.7), leg + 0.02, lp[1] * tl * (hind ? 0.75 : 0.55), leg + 0.02, hind ? 0.05 : 0.035, pr.skin, !hind, [-0.9, -0.3, 0.3, 0.9]);
       pv.children[0].rotation.z = -lp[0] * 0.55; pv.children[0].position.x = lp[0] * leg * 0.25;
       if (hind) pv.add(mesh(sph(0.075), pr.skin, lp[0] * 0.02, 0.0, -0.02, 1, 0.75, 1.4, 0.05));
-      pv.children.forEach(function (c) { if (c.geometry && c.geometry.type === 'ConeGeometry') { c.material = toon(pr.col3); c.scale.set(1.3, 0.6, 1.3); } });
+      pv.children.forEach(function (c) { if (c.geometry && c.geometry.type === 'ConeGeometry') { c.material = mat('wet', pr.col3); c.scale.set(1.3, 0.6, 1.3); } });
     });
     U.claws = [[], []];
     var head = new T.Group(); head.position.set(0, th * 0.12, tl * 0.55); upper.add(head); U.head = head; U.headBase = head.position.y;
@@ -437,7 +1347,7 @@
   }
   function finMesh(w, h, col) {
     var sh = new T.Shape(); sh.moveTo(0, 0); sh.lineTo(-w, h * 0.5); sh.quadraticCurveTo(-w * 0.8, 0, -w, -h * 0.5); sh.lineTo(0, 0);
-    var m = new T.Mesh(new T.ShapeGeometry(sh), toon(col, { side: T.DoubleSide })); return m;
+    var m = new T.Mesh(new T.ShapeGeometry(sh), mat('wet', col, { side: T.DoubleSide })); return m;
   }
   function buildFish(p, pr) {
     var bc = p.bcs || 5, bw = 0.7 + 0.06 * bc;
@@ -446,15 +1356,15 @@
     var U = { pr: pr, th: th, tl: tl, tw: tw, leg: 0.05, hr: hr, legs: [], ears: [], brows: [], cheeks: [], eyes: [], fish: true, claws: [[], []], pawY: 0, legR: 0.03, legLen: 0.1 };
     var tank = new T.Group(); g.add(tank); U.tank = tank;
     var W = 1.3, H = 1.15, Dp = 1.75;
-    tank.add(mesh(new T.BoxGeometry(W + 0.06, 0.08, Dp + 0.06), '#3a3f4a', 0, 0.04, 0, 1, 1, 1, 0.03));
-    tank.add(mesh(new T.BoxGeometry(W * 0.96, 0.08, Dp * 0.96), '#d9c6a0', 0, 0.12, 0));
-    var wat = new T.Mesh(new T.BoxGeometry(W * 0.97, H * 0.85, Dp * 0.97), new T.MeshToonMaterial({ color: 0x8fd0f0, gradientMap: grad(), transparent: true, opacity: 0.25, depthWrite: false }));
+    tank.add(mesh(new T.BoxGeometry(W + 0.06, 0.08, Dp + 0.06), mat('metal', '#3a3f4a'), 0, 0.04, 0, 1, 1, 1, 0.03));
+    tank.add(mesh(new T.BoxGeometry(W * 0.96, 0.08, Dp * 0.96), mat('matte', '#d9c6a0'), 0, 0.12, 0));
+    var wat = new T.Mesh(new T.BoxGeometry(W * 0.97, H * 0.85, Dp * 0.97), mat('wet', 0x8fd0f0, { transparent: true, opacity: 0.25, depthWrite: false }));
     wat.position.y = 0.08 + H * 0.425; tank.add(wat);
-    var gl = new T.MeshToonMaterial({ color: 0xe6f6ff, gradientMap: grad(), transparent: true, opacity: 0.16, depthWrite: false, side: T.DoubleSide });
+    var gl = mat('glass', 0xe6f6ff, { opacity: 0.16, side: T.DoubleSide });
     [[0, Dp / 2, 0], [0, -Dp / 2, 0], [W / 2, 0, 1], [-W / 2, 0, 1]].forEach(function (q) {
       var pl = new T.Mesh(new T.PlaneGeometry(q[2] ? Dp : W, H), gl); pl.position.set(q[2] ? q[0] : 0, H / 2 + 0.04, q[2] ? 0 : q[1]); if (q[2]) pl.rotation.y = Math.PI / 2; tank.add(pl);
     });
-    tank.add(mesh(new T.BoxGeometry(W + 0.06, 0.05, Dp + 0.06), '#3a3f4a', 0, H + 0.06, 0, 1, 1, 1, 0.03).translateY(0));
+    tank.add(mesh(new T.BoxGeometry(W + 0.06, 0.05, Dp + 0.06), mat('metal', '#3a3f4a'), 0, H + 0.06, 0, 1, 1, 1, 0.03).translateY(0));
     tank.children[tank.children.length - 1].scale.set(1, 1, 1);
     [[-0.4, -0.55, 0.5], [0.42, -0.6, 0.38], [-0.45, 0.6, 0.3]].forEach(function (q) {
       for (var j = 0; j < 3; j++) { var lf = mesh(new T.ConeGeometry(0.04, q[2], 5), j % 2 ? '#3f9a4e' : '#5fb85a', q[0] + (j - 1) * 0.06, 0.15 + q[2] / 2, q[1] + (j - 1) * 0.03); lf.rotation.z = (j - 1) * 0.25; tank.add(lf); }
@@ -506,7 +1416,7 @@
       var u = (qi + 0.5) / 38, phi = Math.acos(1 - 0.85 * u), theta = qi * 2.399963;
       var qx = Math.sin(phi) * Math.cos(theta), qy = Math.cos(phi), qz = Math.sin(phi) * Math.sin(theta);
       if (qz > 0.62 && qy < 0.52) continue;
-      var qm = mesh(new T.ConeGeometry(0.032, 0.14, 5), qCols[qi % 3], qx * tw * 0.98, qy * th * 1.0 + th * 0.06, qz * tl * 0.92 - tl * 0.1);
+      var qm = mesh(new T.ConeGeometry(0.032, 0.14, 5), mat('keratin', qCols[qi % 3]), qx * tw * 0.98, qy * th * 1.0 + th * 0.06, qz * tl * 0.92 - tl * 0.1);
       qm.rotation.set(-0.65 - qz * 0.35, 0, -qx * 0.75);
       upper.add(qm);
     }
@@ -518,10 +1428,10 @@
     head.add(mesh(sph(hr), pr.skin, 0, 0, 0, 0.96, 0.86, 1.05, 0.045));
     var snout = mesh(new T.ConeGeometry(hr * 0.42, hr * 0.95, 12), pr.skin, 0, -hr * 0.14, hr * 0.95, 1, 0.82, 1, 0.05);
     snout.rotation.x = Math.PI / 2; head.add(snout);
-    head.add(mesh(sph(hr * 0.15), '#221816', 0, -hr * 0.14, hr * 1.4, 1.1, 0.95, 0.95));
+    head.add(mesh(sph(hr * 0.15), mat('wet', '#221816'), 0, -hr * 0.14, hr * 1.4, 1.1, 0.95, 0.95));
     [-1, 1].forEach(function (sd) {
       var er = mesh(sph(hr * 0.25), pr.skin, sd * hr * 0.86, hr * 0.34, -hr * 0.14, 0.42, 0.95, 0.9, 0.05);
-      er.add(mesh(sph(hr * 0.16), '#eab3b8', 0, 0, hr * 0.05, 0.5, 0.75, 0.5));
+      er.add(mesh(sph(hr * 0.16), mat('skin', '#eab3b8'), 0, 0, hr * 0.05, 0.5, 0.75, 0.5));
       head.add(er);
     });
     var jaw = mesh(sph(hr * 0.18), '#a84a5a', 0, -hr * 0.34, hr * 0.82, 1, 0.01, 0.7); head.add(jaw); U.jaw = jaw; U.jawR = hr * 0.18;
@@ -589,11 +1499,11 @@
       // Pointed cute rat muzzle + pink nose + large rounded pink ears
       var snout = mesh(new T.ConeGeometry(hr * 0.44, hr * 1.05, 12), pr.col, 0, -hr * 0.12, hr * 0.95, 1, 0.82, 1, 0.045);
       snout.rotation.x = Math.PI / 2; head.add(snout);
-      head.add(mesh(sph(hr * 0.14), pawCol, 0, -hr * 0.12, hr * 1.46, 1.1, 0.92, 0.9));
+      head.add(mesh(sph(hr * 0.14), mat('wet', pawCol), 0, -hr * 0.12, hr * 1.46, 1.1, 0.92, 0.9));
       [-1, 1].forEach(function (sd) {
-        var er = mesh(sph(hr * 0.44), pawCol, sd * hr * 0.76, hr * 0.64, -hr * 0.18, 0.28, 1.0, 0.96, 0.04);
+        var er = mesh(sph(hr * 0.44), mat('skin', pawCol), sd * hr * 0.76, hr * 0.64, -hr * 0.18, 0.28, 1.0, 0.96, 0.04);
         er.rotation.z = -sd * 0.38; er.rotation.y = sd * 0.35;
-        er.add(mesh(sph(hr * 0.3), '#f6cbd4', 0, 0, hr * 0.04, 0.35, 0.8, 0.7));
+        er.add(mesh(sph(hr * 0.3), mat('skin', '#f6cbd4'), 0, 0, hr * 0.04, 0.35, 0.8, 0.7));
         head.add(er); U.ears.push(er);
       });
     } else {
@@ -602,11 +1512,11 @@
         head.add(mesh(sph(hr * 0.42), pr.col2, sd * hr * 0.52, -hr * 0.22, hr * 0.56, 1.05, 0.86, 0.86, 0.045));
       });
       head.add(mesh(sph(hr * 0.28), pr.col2, 0, -hr * 0.18, hr * 0.82, 1.08, 0.82, 0.74, 0.04));
-      head.add(mesh(sph(hr * 0.12), pawCol, 0, -hr * 0.1, hr * 1.04, 1.15, 0.85, 0.8));
+      head.add(mesh(sph(hr * 0.12), mat('wet', pawCol), 0, -hr * 0.1, hr * 1.04, 1.15, 0.85, 0.8));
       [-1, 1].forEach(function (sd) {
         var er = mesh(sph(hr * 0.26), pr.col, sd * hr * 0.74, hr * 0.7, -hr * 0.1, 0.36, 0.96, 0.92, 0.05);
         er.rotation.z = -sd * 0.32;
-        er.add(mesh(sph(hr * 0.17), pawCol, 0, 0, hr * 0.05, 0.42, 0.75, 0.5));
+        er.add(mesh(sph(hr * 0.17), mat('skin', pawCol), 0, 0, hr * 0.05, 0.42, 0.75, 0.5));
         head.add(er); U.ears.push(er);
       });
     }
@@ -680,13 +1590,13 @@
     });
     // 尖巧奶油吻部與粉紅小鼻頭
     head.add(mesh(sph(hr * 0.44), pr.col2, 0, -hr * 0.14, hr * 0.88, 0.92, 0.76, 1.06, 0.04));
-    head.add(mesh(sph(hr * 0.14), pr.skin, 0, -hr * 0.08, hr * 1.32, 1.15, 0.88, 0.85));
+    head.add(mesh(sph(hr * 0.14), mat('wet', pr.skin), 0, -hr * 0.08, hr * 1.32, 1.15, 0.88, 0.85));
     // 圓潤小耳朵（深色耳背＋奶油耳緣＋粉紅耳內）
     [-1, 1].forEach(function (sd) {
       var er = mesh(sph(hr * 0.28), pr.col3, sd * hr * 0.74, hr * 0.62, -hr * 0.14, 0.42, 0.96, 0.92, 0.045);
       er.rotation.z = -sd * 0.34;
       er.add(mesh(sph(hr * 0.22), pr.col2, 0, 0, hr * 0.03, 0.48, 0.86, 0.78));
-      er.add(mesh(sph(hr * 0.15), pr.skin, 0, -hr * 0.02, hr * 0.06, 0.46, 0.72, 0.55));
+      er.add(mesh(sph(hr * 0.15), mat('skin', pr.skin), 0, -hr * 0.02, hr * 0.06, 0.46, 0.72, 0.55));
       head.add(er); U.ears.push(er);
     });
     // 細長白鬍鬚
@@ -721,16 +1631,19 @@
     var U = { pr: pr, th: th, tl: tl, tw: tw, leg: leg, hr: hr, legs: [], ears: [], brows: [], cheeks: [], eyes: [], reptile: true, iguana: true };
     var upper = new T.Group(); upper.position.y = leg * 0.76 + th * 0.68; g.add(upper); U.upper = upper; U.upperBase = upper.position.y;
 
-    // 翠綠厚實身軀＋淺嫩綠腹部＋深綠體側斑紋
-    var torso = mesh(sph(1), pr.col, 0, 0, 0, tw, th, tl, 0.04); upper.add(torso); U.torso = torso;
+    // 翠綠厚實身軀＋淺嫩綠腹部＋程式化鱗片微凹凸與深綠體側斑紋
+    var igTex = scaleTex({ style: 'iguana', base: pr.col, col2: pr.col2, col3: pr.col3 });
+    var torso = mesh(sph(1), igTex ? texMat('skin', pr.col, igTex) : pr.col, 0, 0, 0, tw, th, tl, 0.04); upper.add(torso); U.torso = torso;
     upper.add(mesh(sph(1), pr.col2, 0, -th * 0.34, tl * 0.02, tw * 0.90, th * 0.68, tl * 0.92));
-    [-0.36, 0.02, 0.38].forEach(function (zf) {
-      [-1, 1].forEach(function (sd) {
-        var stripe = mesh(sph(1), pr.col3, sd * tw * 0.86, th * 0.14, zf * tl, tw * 0.18, th * 0.52, tl * 0.08);
-        stripe.rotation.z = sd * 0.18;
-        upper.add(stripe);
+    if (!igTex) {
+      [-0.36, 0.02, 0.38].forEach(function (zf) {
+        [-1, 1].forEach(function (sd) {
+          var stripe = mesh(sph(1), pr.col3, sd * tw * 0.86, th * 0.14, zf * tl, tw * 0.18, th * 0.52, tl * 0.08);
+          stripe.rotation.z = sd * 0.18;
+          upper.add(stripe);
+        });
       });
-    });
+    }
 
     // 標誌性背脊棘刺冠（從頸背一路延伸至尾根）
     for (var si = 0; si < 8; si++) {
@@ -739,7 +1652,7 @@
       var spH = 0.075 + 0.048 * Math.sin(u * Math.PI * 0.85 + 0.2);
       var spR = 0.026 * (1 - u * 0.22);
       var spY = th * (0.92 - Math.abs(u - 0.35) * 0.28) + spH * 0.42;
-      var spine = mesh(new T.ConeGeometry(spR, spH, 5), pr.col4, 0, spY, spZ, 0.65, 1, 1.15, 0.04);
+      var spine = mesh(new T.ConeGeometry(spR, spH, 5), mat('keratin', pr.col4), 0, spY, spZ, 0.65, 1, 1.15, 0.04);
       spine.rotation.x = -0.32 - u * 0.16;
       spine.userData = { part: 'iguana_crest' };
       upper.add(spine);
@@ -764,7 +1677,7 @@
     });
     // 頸部小棘刺
     for (var ni = 0; ni < 3; ni++) {
-      var nsp = mesh(new T.ConeGeometry(hr * 0.11, hr * (0.34 - ni * 0.04), 5), pr.col4, 0, hr * (0.76 - ni * 0.06), -hr * (0.28 + ni * 0.30), 0.65, 1, 1.1);
+      var nsp = mesh(new T.ConeGeometry(hr * 0.11, hr * (0.34 - ni * 0.04), 5), mat('keratin', pr.col4), 0, hr * (0.76 - ni * 0.06), -hr * (0.28 + ni * 0.30), 0.65, 1, 1.1);
       nsp.rotation.x = -0.38;
       nsp.userData = { part: 'iguana_crest' };
       head.add(nsp);
@@ -897,10 +1810,10 @@
   }
   function goldGear(U, sp) {
     var hr = U.hr, head = U.head, k = SP_OUTFIT[sp] || SP_OUTFIT.dog, hs = k.hs;
-    var gMat = toon('#ffd34a', { side: T.DoubleSide }); gMat.emissive = new T.Color(0x996b00);
-    var gBright = toon('#ffe97a', { side: T.DoubleSide }); gBright.emissive = new T.Color(0xb8860b);
-    var wMat = toon('#fffdf5', { side: T.DoubleSide });
-    var ruby = toon('#e63946', { side: T.DoubleSide }); ruby.emissive = new T.Color(0x660011);
+    var gMat = mat('metal', '#ffd34a', { side: T.DoubleSide, emissive: 0x996b00, emissiveIntensity: 0.45 });
+    var gBright = mat('metal', '#ffe97a', { side: T.DoubleSide, emissive: 0xb8860b, emissiveIntensity: 0.5 });
+    var wMat = mat('fabric', '#fffdf5', { side: T.DoubleSide });
+    var ruby = mat('wet', '#e63946', { side: T.DoubleSide, emissive: 0x660011, emissiveIntensity: 0.45 });
     var mam = sp === 'dog' || sp === 'cat';
     if (mam) {
       addBodyWrap(U, sp, gMat, 0.1, 0.54, 1.055);
@@ -946,9 +1859,9 @@
     }
     var forePts = [[0.18, 0.25], [0.55, 0.68], [0.98, 0.84], [1.18, 0.65], [1.12, 0.28], [0.85, 0.02], [0.35, -0.05]];
     var hindPts = [[0.32, 0.02], [0.82, -0.04], [0.95, -0.34], [0.76, -0.68], [0.42, -0.78], [0.16, -0.52], [0.06, -0.18]];
-    var blkMat = toon('#15161f', { side: T.DoubleSide });
-    var blueMat = toon('#008cff', { side: T.DoubleSide }); blueMat.emissive = new T.Color(0x004499);
-    var cyanMat = toon('#42d9ff', { side: T.DoubleSide }); cyanMat.emissive = new T.Color(0x0077bb);
+    var blkMat = mat('fabric', '#15161f', { side: T.DoubleSide });
+    var blueMat = mat('keratin', '#008cff', { side: T.DoubleSide, emissive: 0x004499, emissiveIntensity: 0.5 });
+    var cyanMat = mat('keratin', '#42d9ff', { side: T.DoubleSide, emissive: 0x0077bb, emissiveIntensity: 0.5 });
     var dotMat = new T.MeshBasicMaterial({ color: 0xffffff, side: T.DoubleSide });
 
     // Outer black Morpho border
@@ -978,8 +1891,8 @@
   }
   function butterflyGear(U, sp) {
     var hr = U.hr, head = U.head, k = SP_OUTFIT[sp] || SP_OUTFIT.dog, hs = k.hs;
-    var navy = toon('#162447', { side: T.DoubleSide });
-    var blue = toon('#00a8ff', { side: T.DoubleSide }); blue.emissive = new T.Color(0x004488);
+    var navy = mat('fabric', '#162447', { side: T.DoubleSide });
+    var blue = mat('keratin', '#00a8ff', { side: T.DoubleSide, emissive: 0x004488, emissiveIntensity: 0.5 });
     addBodyWrap(U, sp, navy, sp === 'dog' || sp === 'cat' ? 0.1 : 0.15, sp === 'dog' || sp === 'cat' ? 0.46 : 0.3, 1.05);
     addBodyWrap(U, sp, blue, sp === 'dog' || sp === 'cat' ? 0.1 : 0.15, sp === 'dog' || sp === 'cat' ? 0.1 : 0.08, 1.065);
     var mount = new T.Group();
@@ -1012,8 +1925,8 @@
   }
   function angelWing(sd, ws) {
     var pv = new T.Group();
-    var wMat = toon('#ffffff', { side: T.DoubleSide }); wMat.emissive = new T.Color(0x283040);
-    var cMat = toon('#fff6e0', { side: T.DoubleSide }); cMat.emissive = new T.Color(0x2a2414);
+    var wMat = mat('fur', '#ffffff', { side: T.DoubleSide, emissive: 0x283040, emissiveIntensity: 0.35 });
+    var cMat = mat('fur', '#fff6e0', { side: T.DoubleSide, emissive: 0x2a2414, emissiveIntensity: 0.35 });
     var sh = new T.Shape();
     sh.moveTo(0, 0);
     sh.lineTo(sd * ws * 0.22, ws * 0.36);
@@ -1043,8 +1956,8 @@
   }
   function angelGear(U, sp) {
     var hr = U.hr, head = U.head, k = SP_OUTFIT[sp] || SP_OUTFIT.dog, hs = k.hs;
-    var wMat = toon('#ffffff', { side: T.DoubleSide }); wMat.emissive = new T.Color(0x222630);
-    var gMat = toon('#ffe066', { side: T.DoubleSide }); gMat.emissive = new T.Color(0xaa7c00);
+    var wMat = mat('fabric', '#ffffff', { side: T.DoubleSide, emissive: 0x222630, emissiveIntensity: 0.3 });
+    var gMat = mat('metal', '#ffe066', { side: T.DoubleSide, emissive: 0xaa7c00, emissiveIntensity: 0.5 });
     var mam = sp === 'dog' || sp === 'cat';
     addBodyWrap(U, sp, wMat, mam ? 0.1 : 0.15, mam ? 0.5 : 0.32, 1.05);
     addBodyWrap(U, sp, gMat, mam ? -0.14 : 0.0, mam ? 0.05 : 0.05, 1.065);
@@ -1081,10 +1994,10 @@
   }
   function addGlasses(head, hr, k, lensCol, frameCol, opaque) {
     var gg = new T.Group(), w = hr * k.eyeW, y = hr * k.eyeY, z = hr * k.eyeZ;
-    var fMat = toon(frameCol || '#22242a');
+    var fMat = mat('metal', frameCol || '#22242a');
     var lMat = opaque
-      ? toon(lensCol || '#14151a')
-      : new T.MeshToonMaterial({ color: new T.Color(lensCol || '#dff2ff'), gradientMap: grad(), transparent: true, opacity: 0.45 });
+      ? mat('glass', lensCol || '#14151a', { transparent: false, opacity: 1, depthWrite: true })
+      : mat('glass', lensCol || '#dff2ff', { opacity: 0.45 });
     var rw = w * 0.44, rh = w * 0.28;
     [-1, 1].forEach(function (sd) {
       gg.add(mesh(new T.BoxGeometry(rw + hr * 0.05, rh + hr * 0.05, hr * 0.04), fMat, sd * w * 0.44, y, z));
@@ -1096,10 +2009,10 @@
   }
   function salesGear(U, sp) {
     var hr = U.hr, head = U.head, k = SP_OUTFIT[sp] || SP_OUTFIT.dog, mam = sp === 'dog' || sp === 'cat';
-    var white = toon('#ffffff', { side: T.DoubleSide });
-    var navy = toon('#24344d', { side: T.DoubleSide });
-    var red = toon('#c92a2a', { side: T.DoubleSide });
-    var gold = toon('#f2c230', { side: T.DoubleSide });
+    var white = mat('fabric', '#ffffff', { side: T.DoubleSide });
+    var navy = mat('fabric', '#24344d', { side: T.DoubleSide });
+    var red = mat('fabric', '#c92a2a', { side: T.DoubleSide });
+    var gold = mat('metal', '#f2c230', { side: T.DoubleSide });
     addBodyWrap(U, sp, white, mam ? 0.14 : 0.16, mam ? 0.52 : 0.34, 1.05);
     addBodyWrap(U, sp, navy, mam ? -0.02 : 0.06, mam ? 0.28 : 0.16, 1.062);
     // Crisp white shirt collar around neck
@@ -1125,10 +2038,10 @@
   }
   function sailorGear(U, sp) {
     var hr = U.hr, head = U.head, k = SP_OUTFIT[sp] || SP_OUTFIT.dog, hs = k.hs, mam = sp === 'dog' || sp === 'cat';
-    var white = toon('#ffffff', { side: T.DoubleSide });
-    var navy = toon('#1d3566', { side: T.DoubleSide });
-    var red = toon('#e03c3c', { side: T.DoubleSide });
-    var gold = toon('#ffd34a', { side: T.DoubleSide });
+    var white = mat('fabric', '#ffffff', { side: T.DoubleSide });
+    var navy = mat('fabric', '#1d3566', { side: T.DoubleSide });
+    var red = mat('fabric', '#e03c3c', { side: T.DoubleSide });
+    var gold = mat('metal', '#ffd34a', { side: T.DoubleSide });
     addBodyWrap(U, sp, white, mam ? 0.12 : 0.15, mam ? 0.5 : 0.32, 1.05);
     addBodyWrap(U, sp, navy, mam ? -0.1 : 0.02, mam ? 0.14 : 0.1, 1.065);
     addBodyWrap(U, sp, white, mam ? -0.1 : 0.02, mam ? 0.035 : 0.03, 1.072);
@@ -1159,9 +2072,9 @@
   }
   function rockerGear(U, sp) {
     var hr = U.hr, head = U.head, k = SP_OUTFIT[sp] || SP_OUTFIT.dog, hs = k.hs, mam = sp === 'dog' || sp === 'cat';
-    var leather = toon('#1d1d24', { side: T.DoubleSide });
-    var silver = toon('#d5dce6', { side: T.DoubleSide }); silver.emissive = new T.Color(0x3a404a);
-    var red = toon('#d62839', { side: T.DoubleSide });
+    var leather = mat('keratin', '#1d1d24', { side: T.DoubleSide });
+    var silver = mat('metal', '#d5dce6', { side: T.DoubleSide, emissive: 0x3a404a, emissiveIntensity: 0.35 });
+    var red = mat('fabric', '#d62839', { side: T.DoubleSide });
     addBodyWrap(U, sp, leather, mam ? 0.1 : 0.15, mam ? 0.52 : 0.34, 1.055);
     addBodyWrap(U, sp, red, mam ? 0.1 : 0.15, mam ? 0.08 : 0.07, 1.068);
     // Studded punk collar
@@ -1198,10 +2111,10 @@
   }
   function vetGear(U, sp) {
     var hr = U.hr, head = U.head, k = SP_OUTFIT[sp] || SP_OUTFIT.dog, mam = sp === 'dog' || sp === 'cat';
-    var white = toon('#ffffff', { side: T.DoubleSide });
-    var teal = toon('#2a9d8f', { side: T.DoubleSide });
-    var silver = toon('#cfd6e0', { side: T.DoubleSide });
-    var red = toon('#e63946', { side: T.DoubleSide });
+    var white = mat('fabric', '#ffffff', { side: T.DoubleSide });
+    var teal = mat('fabric', '#2a9d8f', { side: T.DoubleSide });
+    var silver = mat('metal', '#cfd6e0', { side: T.DoubleSide });
+    var red = mat('fabric', '#e63946', { side: T.DoubleSide });
     addBodyWrap(U, sp, white, mam ? 0.1 : 0.15, mam ? 0.54 : 0.34, 1.055);
     addBodyWrap(U, sp, teal, mam ? 0.32 : 0.28, mam ? 0.08 : 0.07, 1.066);
     if (mam) [-1, 1].forEach(function (sd) {
@@ -1226,8 +2139,8 @@
   }
   function wizardGear(U, sp) {
     var hr = U.hr, head = U.head, k = SP_OUTFIT[sp] || SP_OUTFIT.dog, hs = k.hs, mam = sp === 'dog' || sp === 'cat';
-    var purple = toon('#3a1f6d', { side: T.DoubleSide }); purple.emissive = new T.Color(0x160830);
-    var gold = toon('#ffd34a', { side: T.DoubleSide }); gold.emissive = new T.Color(0x886600);
+    var purple = mat('fabric', '#3a1f6d', { side: T.DoubleSide, emissive: 0x160830, emissiveIntensity: 0.35 });
+    var gold = mat('metal', '#ffd34a', { side: T.DoubleSide, emissive: 0x886600, emissiveIntensity: 0.45 });
     addBodyWrap(U, sp, purple, mam ? 0.1 : 0.15, mam ? 0.54 : 0.34, 1.055);
     addBodyWrap(U, sp, gold, mam ? -0.15 : 0.0, mam ? 0.05 : 0.05, 1.068);
     addBodyWrap(U, sp, gold, mam ? 0.35 : 0.3, mam ? 0.05 : 0.05, 1.068);
@@ -1277,9 +2190,9 @@
   }
   function varsityGear(U, sp) {
     var hr = U.hr, head = U.head, k = SP_OUTFIT[sp] || SP_OUTFIT.dog, hs = k.hs, mam = sp === 'dog' || sp === 'cat';
-    var cream = toon('#f7eed8', { side: T.DoubleSide });
-    var blue = toon('#2456a8', { side: T.DoubleSide });
-    var navy = toon('#193d7a', { side: T.DoubleSide });
+    var cream = mat('fabric', '#f7eed8', { side: T.DoubleSide });
+    var blue = mat('fabric', '#2456a8', { side: T.DoubleSide });
+    var navy = mat('fabric', '#193d7a', { side: T.DoubleSide });
     // Cream varsity jacket body + varsity blue ribbed collar/hem trim & stripe accents
     addBodyWrap(U, sp, cream, mam ? 0.1 : 0.14, mam ? 0.54 : 0.36, 1.055);
     addBodyWrap(U, sp, blue, mam ? 0.36 : 0.32, mam ? 0.08 : 0.075, 1.068);
@@ -1299,7 +2212,7 @@
     var vmTex = makeVmTex();
     var badgeMat = vmTex
       ? new T.MeshBasicMaterial({ map: vmTex, side: T.DoubleSide })
-      : toon('#2456a8', { side: T.DoubleSide });
+      : mat('fabric', '#2456a8', { side: T.DoubleSide });
     var badges = [];
     if (U.upper) {
       var bW = Math.max(0.14, Math.min(U.tw, U.tl) * (mam ? 0.95 : 0.78));
@@ -1370,11 +2283,11 @@
   }
   function policeGear(U, sp) {
     var hr = U.hr, head = U.head, k = SP_OUTFIT[sp] || SP_OUTFIT.dog, hs = k.hs, mam = sp === 'dog' || sp === 'cat';
-    var navy = toon('#162b52', { side: T.DoubleSide });
-    var darkBelt = toon('#121620', { side: T.DoubleSide });
-    var gold = toon('#ffd34a', { side: T.DoubleSide }); gold.emissive = new T.Color(0x886600);
-    var silver = toon('#dce5f2', { side: T.DoubleSide }); silver.emissive = new T.Color(0x3a4658);
-    var white = toon('#f4f7fc', { side: T.DoubleSide });
+    var navy = mat('fabric', '#162b52', { side: T.DoubleSide });
+    var darkBelt = mat('keratin', '#121620', { side: T.DoubleSide });
+    var gold = mat('metal', '#ffd34a', { side: T.DoubleSide, emissive: 0x886600, emissiveIntensity: 0.45 });
+    var silver = mat('metal', '#dce5f2', { side: T.DoubleSide, emissive: 0x3a4658, emissiveIntensity: 0.35 });
+    var white = mat('fabric', '#f4f7fc', { side: T.DoubleSide });
 
     // Police uniform shirt + utility belt + reflective gold/silver trim
     addBodyWrap(U, sp, navy, mam ? 0.1 : 0.15, mam ? 0.56 : 0.36, 1.055);
@@ -1565,13 +2478,13 @@
     var hr = U.hr, head = U.head, k = SP_OUTFIT[sp] || SP_OUTFIT.dog, hs = k.hs, mam = sp === 'dog' || sp === 'cat';
     var fTex = makeFloralTex();
     var floralMat = fTex
-      ? new T.MeshToonMaterial({ map: fTex, color: new T.Color('#ffffff'), gradientMap: grad(), side: T.DoubleSide })
-      : toon('#18b6c9', { side: T.DoubleSide });
-    var coral = toon('#ff4d8d', { side: T.DoubleSide });
-    var sunny = toon('#ffe033', { side: T.DoubleSide });
-    var pantsMat = toon('#234ea8', { side: T.DoubleSide });
-    var trimCyan = toon('#00e5ff', { side: T.DoubleSide }); trimCyan.emissive = new T.Color(0x006688);
-    var gold = toon('#ffd43b', { side: T.DoubleSide });
+      ? mat('fabric', '#ffffff', { map: fTex, side: T.DoubleSide })
+      : mat('fabric', '#18b6c9', { side: T.DoubleSide });
+    var coral = mat('fabric', '#ff4d8d', { side: T.DoubleSide });
+    var sunny = mat('fabric', '#ffe033', { side: T.DoubleSide });
+    var pantsMat = mat('fabric', '#234ea8', { side: T.DoubleSide });
+    var trimCyan = mat('keratin', '#00e5ff', { side: T.DoubleSide, emissive: 0x006688, emissiveIntensity: 0.45 });
+    var gold = mat('metal', '#ffd43b', { side: T.DoubleSide });
 
     // 1. Floral Hawaiian shirt on front/upper torso
     addBodyWrap(U, sp, floralMat, mam ? 0.22 : 0.24, mam ? 0.42 : 0.24, 1.058);
@@ -1748,11 +2661,11 @@
   }
   function dinoGear(U, sp) {
     var hr = U.hr, head = U.head, k = SP_OUTFIT[sp] || SP_OUTFIT.dog, hs = k.hs, mam = sp === 'dog' || sp === 'cat';
-    var green = toon('#3ca84c', { side: T.DoubleSide });
-    var darkGreen = toon('#2a7d38', { side: T.DoubleSide });
-    var lime = toon('#a7e84b', { side: T.DoubleSide });
-    var belly = toon('#f3f1b8', { side: T.DoubleSide });
-    var white = toon('#ffffff', { side: T.DoubleSide });
+    var green = mat('fabric', '#3ca84c', { side: T.DoubleSide });
+    var darkGreen = mat('fabric', '#2a7d38', { side: T.DoubleSide });
+    var lime = mat('fabric', '#a7e84b', { side: T.DoubleSide });
+    var belly = mat('fabric', '#f3f1b8', { side: T.DoubleSide });
+    var white = mat('fabric', '#ffffff', { side: T.DoubleSide });
 
     // Full green dinosaur onesie covering torso + yellow-cream belly strip
     addBodyWrap(U, sp, green, mam ? 0.04 : 0.12, mam ? 0.74 : 0.44, 1.06);
@@ -1822,11 +2735,11 @@
   }
   function reindeerGear(U, sp) {
     var hr = U.hr, head = U.head, k = SP_OUTFIT[sp] || SP_OUTFIT.dog, hs = k.hs, mam = sp === 'dog' || sp === 'cat';
-    var brown = toon('#8c562c', { side: T.DoubleSide });
-    var antlerMat = toon('#4f2d14', { side: T.DoubleSide });
-    var cream = toon('#f6e4c8', { side: T.DoubleSide });
-    var red = toon('#d92632', { side: T.DoubleSide });
-    var gold = toon('#ffd34a', { side: T.DoubleSide }); gold.emissive = new T.Color(0x886600);
+    var brown = mat('fabric', '#8c562c', { side: T.DoubleSide });
+    var antlerMat = mat('keratin', '#4f2d14', { side: T.DoubleSide });
+    var cream = mat('fabric', '#f6e4c8', { side: T.DoubleSide });
+    var red = mat('fabric', '#d92632', { side: T.DoubleSide });
+    var gold = mat('metal', '#ffd34a', { side: T.DoubleSide, emissive: 0x886600, emissiveIntensity: 0.45 });
 
     // Full warm brown reindeer onesie + soft cream chest/belly + red holiday neck ribbon
     addBodyWrap(U, sp, brown, mam ? 0.04 : 0.12, mam ? 0.72 : 0.44, 1.06);
@@ -1886,7 +2799,7 @@
       noseY = hr * (k.eyeY - 0.12);
       noseZ = hr * (k.eyeZ + 0.14);
     }
-    var redNoseMat = toon('#ff1f2d'); redNoseMat.emissive = new T.Color(0xaa0814);
+    var redNoseMat = mat('wet', '#ff1f2d', { emissive: 0xaa0814, emissiveIntensity: 0.6 });
     var noseGrp = new T.Group();
     noseGrp.position.set(0, noseY, noseZ);
     var noseBall = mesh(sph(hr * 0.19 * Math.max(0.85, hs)), redNoseMat, 0, 0, 0, 1.06, 0.96, 1.0);
@@ -1916,16 +2829,16 @@
   }
   function chuckyGear(U, sp) {
     var hr = U.hr, head = U.head, k = SP_OUTFIT[sp] || SP_OUTFIT.dog, hs = k.hs;
-    var denim = toon('#2456a6', { side: T.DoubleSide });
-    var stripeBlue = toon('#1e64c8', { side: T.DoubleSide });
-    var stripeRed = toon('#e03131', { side: T.DoubleSide });
-    var stripeYellow = toon('#ffd43b', { side: T.DoubleSide });
-    var stripeGreen = toon('#37b24d', { side: T.DoubleSide });
-    var skin = toon('#f5cba7', { side: T.DoubleSide });
-    var wigCol = toon('#e04b18', { side: T.DoubleSide });
-    var wigDark = toon('#bf360c', { side: T.DoubleSide });
-    var bladeMat = toon('#e4ecf5', { side: T.DoubleSide }); bladeMat.emissive = new T.Color(0x526072);
-    var handleMat = toon('#1c1e24', { side: T.DoubleSide });
+    var denim = mat('fabric', '#2456a6', { side: T.DoubleSide });
+    var stripeBlue = mat('fabric', '#1e64c8', { side: T.DoubleSide });
+    var stripeRed = mat('fabric', '#e03131', { side: T.DoubleSide });
+    var stripeYellow = mat('fabric', '#ffd43b', { side: T.DoubleSide });
+    var stripeGreen = mat('fabric', '#37b24d', { side: T.DoubleSide });
+    var skin = mat('skin', '#f5cba7', { side: T.DoubleSide });
+    var wigCol = mat('fur', '#e04b18', { side: T.DoubleSide });
+    var wigDark = mat('fur', '#bf360c', { side: T.DoubleSide });
+    var bladeMat = mat('metal', '#e4ecf5', { side: T.DoubleSide, emissive: 0x526072, emissiveIntensity: 0.35 });
+    var handleMat = mat('keratin', '#1c1e24', { side: T.DoubleSide });
 
     // 1. Rainbow-striped Good Guys shirt + blue denim overalls on chest/body
     addBodyWrap(U, sp, denim, 0.08, 0.56, 1.06);
@@ -2038,12 +2951,12 @@
   }
   function sushiGear(U, sp) {
     var hr = U.hr, head = U.head, k = SP_OUTFIT[sp] || SP_OUTFIT.dog, hs = k.hs, mam = sp === 'dog' || sp === 'cat';
-    var rice = toon('#fbf7ee', { side: T.DoubleSide });
-    var salmon = toon('#fa7a52', { side: T.DoubleSide });
-    var fat = toon('#ffe0cc', { side: T.DoubleSide });
-    var nori = toon('#1b241c', { side: T.DoubleSide });
-    var wasabi = toon('#8ec957', { side: T.DoubleSide });
-    var ginger = toon('#f6a6ba', { side: T.DoubleSide });
+    var rice = mat('fabric', '#fbf7ee', { side: T.DoubleSide });
+    var salmon = mat('wet', '#fa7a52', { side: T.DoubleSide });
+    var fat = mat('fabric', '#ffe0cc', { side: T.DoubleSide });
+    var nori = mat('fabric', '#1b241c', { side: T.DoubleSide });
+    var wasabi = mat('fabric', '#8ec957', { side: T.DoubleSide });
+    var ginger = mat('fabric', '#f6a6ba', { side: T.DoubleSide });
     addBodyWrap(U, sp, rice, mam ? 0.08 : 0.14, mam ? 0.58 : 0.36, 1.06);
     addBodyWrap(U, sp, nori, mam ? 0.08 : 0.14, mam ? 0.16 : 0.12, 1.08);
     if (U.upper) {
@@ -2068,12 +2981,12 @@
   }
   function bobaGear(U, sp) {
     var hr = U.hr, head = U.head, k = SP_OUTFIT[sp] || SP_OUTFIT.dog, hs = k.hs, mam = sp === 'dog' || sp === 'cat';
-    var tea = toon('#e0b384', { side: T.DoubleSide });
-    var cream = toon('#f7ead4', { side: T.DoubleSide });
-    var syrup = toon('#5c3318', { side: T.DoubleSide });
-    var pearl = toon('#231712', { side: T.DoubleSide });
-    var strawPink = toon('#ff6b8b', { side: T.DoubleSide });
-    var lidMat = new T.MeshToonMaterial({ color: 0xf6f8fc, gradientMap: grad(), transparent: true, opacity: 0.72, side: T.DoubleSide });
+    var tea = mat('fabric', '#e0b384', { side: T.DoubleSide });
+    var cream = mat('fabric', '#f7ead4', { side: T.DoubleSide });
+    var syrup = mat('wet', '#5c3318', { side: T.DoubleSide });
+    var pearl = mat('wet', '#231712', { side: T.DoubleSide });
+    var strawPink = mat('fabric', '#ff6b8b', { side: T.DoubleSide });
+    var lidMat = mat('glass', 0xf6f8fc, { opacity: 0.72, side: T.DoubleSide });
     addBodyWrap(U, sp, tea, mam ? 0.08 : 0.14, mam ? 0.58 : 0.38, 1.06);
     addBodyWrap(U, sp, cream, mam ? 0.32 : 0.30, mam ? 0.10 : 0.08, 1.072);
     addBodyWrap(U, sp, syrup, mam ? -0.14 : -0.02, mam ? 0.09 : 0.07, 1.072);
@@ -2099,11 +3012,11 @@
   }
   function hotdogGear(U, sp) {
     var hr = U.hr, head = U.head, k = SP_OUTFIT[sp] || SP_OUTFIT.dog, hs = k.hs, mam = sp === 'dog' || sp === 'cat';
-    var bun = toon('#e3a154', { side: T.DoubleSide });
-    var crumb = toon('#f7ddb2', { side: T.DoubleSide });
-    var sausage = toon('#b8422a', { side: T.DoubleSide });
-    var mustard = toon('#ffd426', { side: T.DoubleSide });
-    var ketchup = toon('#e02d2d', { side: T.DoubleSide });
+    var bun = mat('fabric', '#e3a154', { side: T.DoubleSide });
+    var crumb = mat('fabric', '#f7ddb2', { side: T.DoubleSide });
+    var sausage = mat('fabric', '#b8422a', { side: T.DoubleSide });
+    var mustard = mat('wet', '#ffd426', { side: T.DoubleSide });
+    var ketchup = mat('wet', '#e02d2d', { side: T.DoubleSide });
     addBodyWrap(U, sp, sausage, mam ? 0.08 : 0.14, mam ? 0.62 : 0.40, 1.055);
     if (U.upper) {
       [-1, 1].forEach(function (sd) {
@@ -2127,11 +3040,11 @@
   }
   function cardboardGear(U, sp) {
     var hr = U.hr, head = U.head, k = SP_OUTFIT[sp] || SP_OUTFIT.dog, hs = k.hs, mam = sp === 'dog' || sp === 'cat';
-    var kraft = toon('#c99762', { side: T.DoubleSide });
-    var kraftDark = toon('#a67846', { side: T.DoubleSide });
-    var tape = toon('#e8d5a8', { side: T.DoubleSide });
-    var red = toon('#e03131', { side: T.DoubleSide });
-    var white = toon('#ffffff', { side: T.DoubleSide });
+    var kraft = mat('fabric', '#c99762', { side: T.DoubleSide });
+    var kraftDark = mat('fabric', '#a67846', { side: T.DoubleSide });
+    var tape = mat('fabric', '#e8d5a8', { side: T.DoubleSide });
+    var red = mat('fabric', '#e03131', { side: T.DoubleSide });
+    var white = mat('fabric', '#ffffff', { side: T.DoubleSide });
     if (U.upper) {
       var bw = Math.max(0.32, U.tw * 2.18), bh = Math.max(0.26, U.th * 1.95), bl = Math.max(0.38, U.tl * (mam ? 1.18 : 1.05));
       var boxG = new T.Group(); boxG.position.set(0, 0, U.tl * (mam ? 0.06 : 0.04));
@@ -2156,12 +3069,12 @@
   }
   function ramenGear(U, sp) {
     var hr = U.hr, head = U.head, k = SP_OUTFIT[sp] || SP_OUTFIT.dog, hs = k.hs, mam = sp === 'dog' || sp === 'cat';
-    var bowl = toon('#f4f1e6', { side: T.DoubleSide });
-    var redRim = toon('#c9332b', { side: T.DoubleSide });
-    var gold = toon('#f2c230', { side: T.DoubleSide });
-    var broth = toon('#e6b355', { side: T.DoubleSide });
-    var noodle = toon('#f7dc7e', { side: T.DoubleSide });
-    var nori = toon('#1c261d', { side: T.DoubleSide });
+    var bowl = mat('keratin', '#f4f1e6', { side: T.DoubleSide });
+    var redRim = mat('fabric', '#c9332b', { side: T.DoubleSide });
+    var gold = mat('metal', '#f2c230', { side: T.DoubleSide });
+    var broth = mat('wet', '#e6b355', { side: T.DoubleSide });
+    var noodle = mat('fabric', '#f7dc7e', { side: T.DoubleSide });
+    var nori = mat('fabric', '#1c261d', { side: T.DoubleSide });
     addBodyWrap(U, sp, bowl, mam ? 0.06 : 0.12, mam ? 0.56 : 0.36, 1.07);
     addBodyWrap(U, sp, redRim, mam ? 0.32 : 0.28, mam ? 0.09 : 0.075, 1.085);
     addBodyWrap(U, sp, gold, mam ? 0.22 : 0.20, mam ? 0.04 : 0.035, 1.088);
@@ -2199,10 +3112,10 @@
   }
   function pineappleGear(U, sp) {
     var hr = U.hr, head = U.head, k = SP_OUTFIT[sp] || SP_OUTFIT.dog, hs = k.hs, mam = sp === 'dog' || sp === 'cat';
-    var gold = toon('#f5b82e', { side: T.DoubleSide });
-    var amber = toon('#c97b18', { side: T.DoubleSide });
-    var leafDark = toon('#2d8a3e', { side: T.DoubleSide });
-    var leafLight = toon('#52b850', { side: T.DoubleSide });
+    var gold = mat('fabric', '#f5b82e', { side: T.DoubleSide });
+    var amber = mat('fabric', '#c97b18', { side: T.DoubleSide });
+    var leafDark = mat('fabric', '#2d8a3e', { side: T.DoubleSide });
+    var leafLight = mat('fabric', '#52b850', { side: T.DoubleSide });
     addBodyWrap(U, sp, gold, mam ? 0.08 : 0.14, mam ? 0.62 : 0.40, 1.065);
     addBodyWrap(U, sp, amber, mam ? 0.24 : 0.24, mam ? 0.045 : 0.04, 1.078);
     addBodyWrap(U, sp, amber, mam ? -0.08 : 0.04, mam ? 0.045 : 0.04, 1.078);
@@ -2226,11 +3139,11 @@
   }
   function toastGear(U, sp) {
     var hr = U.hr, head = U.head, k = SP_OUTFIT[sp] || SP_OUTFIT.dog, hs = k.hs, mam = sp === 'dog' || sp === 'cat';
-    var crust = toon('#c47c38', { side: T.DoubleSide });
-    var crumb = toon('#fae6bd', { side: T.DoubleSide });
-    var white = toon('#ffffff', { side: T.DoubleSide });
-    var yolk = toon('#ffae1a', { side: T.DoubleSide });
-    var butter = toon('#ffe066', { side: T.DoubleSide });
+    var crust = mat('fabric', '#c47c38', { side: T.DoubleSide });
+    var crumb = mat('fabric', '#fae6bd', { side: T.DoubleSide });
+    var white = mat('fabric', '#ffffff', { side: T.DoubleSide });
+    var yolk = mat('wet', '#ffae1a', { side: T.DoubleSide });
+    var butter = mat('fabric', '#ffe066', { side: T.DoubleSide });
     addBodyWrap(U, sp, white, mam ? 0.08 : 0.14, mam ? 0.54 : 0.34, 1.055);
     if (U.upper) {
       var backY = U.th * (sp === 'turtle' ? 1.24 : sp === 'hedgehog' ? 1.12 : 1.04);
@@ -2252,10 +3165,10 @@
   }
   function chefGear(U, sp) {
     var hr = U.hr, head = U.head, k = SP_OUTFIT[sp] || SP_OUTFIT.dog, hs = k.hs, mam = sp === 'dog' || sp === 'cat';
-    var white = toon('#ffffff', { side: T.DoubleSide });
-    var dark = toon('#22242a', { side: T.DoubleSide });
-    var red = toon('#d9332b', { side: T.DoubleSide });
-    var wood = toon('#b88248', { side: T.DoubleSide });
+    var white = mat('fabric', '#ffffff', { side: T.DoubleSide });
+    var dark = mat('fabric', '#22242a', { side: T.DoubleSide });
+    var red = mat('fabric', '#d9332b', { side: T.DoubleSide });
+    var wood = mat('wood', '#b88248', { side: T.DoubleSide });
     addBodyWrap(U, sp, white, mam ? 0.10 : 0.15, mam ? 0.56 : 0.36, 1.06);
     addBodyWrap(U, sp, dark, mam ? 0.36 : 0.32, mam ? 0.05 : 0.045, 1.072);
     addBodyWrap(U, sp, dark, mam ? -0.16 : -0.02, mam ? 0.05 : 0.045, 1.072);
@@ -2288,9 +3201,9 @@
   }
   function bananaGear(U, sp) {
     var hr = U.hr, head = U.head, k = SP_OUTFIT[sp] || SP_OUTFIT.dog, hs = k.hs, mam = sp === 'dog' || sp === 'cat';
-    var peel = toon('#ffd93b', { side: T.DoubleSide });
-    var inner = toon('#fff5cc', { side: T.DoubleSide });
-    var stem = toon('#4a321c', { side: T.DoubleSide });
+    var peel = mat('fabric', '#ffd93b', { side: T.DoubleSide });
+    var inner = mat('fabric', '#fff5cc', { side: T.DoubleSide });
+    var stem = mat('fabric', '#4a321c', { side: T.DoubleSide });
     addBodyWrap(U, sp, inner, mam ? 0.10 : 0.14, mam ? 0.54 : 0.34, 1.055);
     if (U.upper) {
       var plL = Math.max(0.24, U.tl * (mam ? 0.78 : 0.62)), plW = Math.max(0.10, U.tw * 0.58);
@@ -2311,11 +3224,11 @@
   }
   function cactusGear(U, sp) {
     var hr = U.hr, head = U.head, k = SP_OUTFIT[sp] || SP_OUTFIT.dog, hs = k.hs, mam = sp === 'dog' || sp === 'cat';
-    var green = toon('#3f9a4c', { side: T.DoubleSide });
-    var ridge = toon('#2a7036', { side: T.DoubleSide });
-    var spine = toon('#f6ecd4', { side: T.DoubleSide });
-    var flower = toon('#ff5e9c', { side: T.DoubleSide });
-    var center = toon('#ffe047', { side: T.DoubleSide });
+    var green = mat('fabric', '#3f9a4c', { side: T.DoubleSide });
+    var ridge = mat('fabric', '#2a7036', { side: T.DoubleSide });
+    var spine = mat('fabric', '#f6ecd4', { side: T.DoubleSide });
+    var flower = mat('fabric', '#ff5e9c', { side: T.DoubleSide });
+    var center = mat('fabric', '#ffe047', { side: T.DoubleSide });
     addBodyWrap(U, sp, green, mam ? 0.08 : 0.14, mam ? 0.60 : 0.38, 1.06);
     addBodyWrap(U, sp, ridge, mam ? 0.24 : 0.24, mam ? 0.045 : 0.04, 1.072);
     addBodyWrap(U, sp, ridge, mam ? -0.08 : 0.04, mam ? 0.045 : 0.04, 1.072);
@@ -2350,9 +3263,9 @@
   /* ---- 10 套動態創意衣服 ---- */
   function ufoGear(U, sp) {
     var hr = U.hr, head = U.head, k = SP_OUTFIT[sp] || SP_OUTFIT.dog, hs = k.hs, mam = sp === 'dog' || sp === 'cat';
-    var silver = toon('#c5d4e2', { side: T.DoubleSide });
-    var darkMet = toon('#5b6a7a', { side: T.DoubleSide });
-    var suit = toon('#233142', { side: T.DoubleSide });
+    var silver = mat('metal', '#c5d4e2', { side: T.DoubleSide });
+    var darkMet = mat('metal', '#5b6a7a', { side: T.DoubleSide });
+    var suit = mat('fabric', '#233142', { side: T.DoubleSide });
     var neon = new T.MeshBasicMaterial({ color: 0x39ff9e, side: T.DoubleSide });
     var domeMat = new T.MeshBasicMaterial({ color: 0x7ef7ff, transparent: true, opacity: 0.62, side: T.DoubleSide });
     var beamMat = new T.MeshBasicMaterial({ color: 0x52ffad, transparent: true, opacity: 0.28, side: T.DoubleSide, depthWrite: false });
@@ -2397,10 +3310,10 @@
   }
   function jetpackGear(U, sp) {
     var hr = U.hr, head = U.head, k = SP_OUTFIT[sp] || SP_OUTFIT.dog, mam = sp === 'dog' || sp === 'cat';
-    var red = toon('#d93b2b', { side: T.DoubleSide });
-    var metal = toon('#c7cfd9', { side: T.DoubleSide });
-    var dark = toon('#3b424d', { side: T.DoubleSide });
-    var strap = toon('#2c333d', { side: T.DoubleSide });
+    var red = mat('fabric', '#d93b2b', { side: T.DoubleSide });
+    var metal = mat('metal', '#c7cfd9', { side: T.DoubleSide });
+    var dark = mat('fabric', '#3b424d', { side: T.DoubleSide });
+    var strap = mat('fabric', '#2c333d', { side: T.DoubleSide });
     addBodyWrap(U, sp, strap, mam ? 0.12 : 0.15, mam ? 0.24 : 0.22, 1.055);
     addGlasses(head, hr, k, '#4ad6ff', '#4b5563', false);
     var flames = [], sparks = [];
@@ -2453,9 +3366,9 @@
   function propellerGear(U, sp) {
     var hr = U.hr, head = U.head, k = SP_OUTFIT[sp] || SP_OUTFIT.dog, hs = k.hs, mam = sp === 'dog' || sp === 'cat';
     var cols = ['#e84a5f', '#ffd166', '#3a86ff', '#4caf7a'];
-    var scarfMat = toon('#e84a5f', { side: T.DoubleSide });
-    var brass = toon('#f4c430', { side: T.DoubleSide });
-    var bladeMat = toon('#ffe047', { side: T.DoubleSide });
+    var scarfMat = mat('fabric', '#e84a5f', { side: T.DoubleSide });
+    var brass = mat('metal', '#f4c430', { side: T.DoubleSide });
+    var bladeMat = mat('fabric', '#ffe047', { side: T.DoubleSide });
     addBodyWrap(U, sp, scarfMat, mam ? 0.30 : 0.28, mam ? 0.16 : 0.14, 1.07);
     addGlasses(head, hr, k, '#a3e4ff', '#6b4c35', false);
     var cap = new T.Group();
@@ -2463,7 +3376,7 @@
     cap.position.set(0, capBaseY, -hr * 0.04);
     var r = hr * 0.62 * hs;
     for (var qi = 0; qi < 4; qi++) {
-      var panel = new T.Mesh(new T.SphereGeometry(r, 10, 8, qi * Math.PI / 2, Math.PI / 2, 0, Math.PI * 0.52), toon(cols[qi], { side: T.DoubleSide }));
+      var panel = new T.Mesh(new T.SphereGeometry(r, 10, 8, qi * Math.PI / 2, Math.PI / 2, 0, Math.PI * 0.52), mat('fabric', cols[qi], { side: T.DoubleSide }));
       cap.add(panel);
     }
     cap.add(mesh(new T.CylinderGeometry(r * 0.08, r * 0.10, r * 0.52, 8), brass, 0, r * 1.12, 0));
@@ -2495,10 +3408,10 @@
   }
   function raincloudGear(U, sp) {
     var hr = U.hr, head = U.head, k = SP_OUTFIT[sp] || SP_OUTFIT.dog, hs = k.hs, mam = sp === 'dog' || sp === 'cat';
-    var coat = toon('#ffd23f', { side: T.DoubleSide });
-    var trim = toon('#f4a21d', { side: T.DoubleSide });
-    var cloudDark = toon('#5b6c82', { side: T.DoubleSide });
-    var cloudMid = toon('#788ca4', { side: T.DoubleSide });
+    var coat = mat('fabric', '#ffd23f', { side: T.DoubleSide });
+    var trim = mat('fabric', '#f4a21d', { side: T.DoubleSide });
+    var cloudDark = mat('fabric', '#5b6c82', { side: T.DoubleSide });
+    var cloudMid = mat('fabric', '#788ca4', { side: T.DoubleSide });
     addBodyWrap(U, sp, coat, mam ? 0.08 : 0.14, mam ? 0.56 : 0.38, 1.06);
     addBodyWrap(U, sp, trim, mam ? 0.34 : 0.28, mam ? 0.06 : 0.05, 1.072);
     var storm = new T.Group();
@@ -2543,8 +3456,8 @@
   }
   function planetGear(U, sp) {
     var mam = sp === 'dog' || sp === 'cat';
-    var navy = toon('#191f45', { side: T.DoubleSide });
-    var gold = toon('#ffd452', { side: T.DoubleSide });
+    var navy = mat('fabric', '#191f45', { side: T.DoubleSide });
+    var gold = mat('metal', '#ffd452', { side: T.DoubleSide });
     addBodyWrap(U, sp, navy, mam ? 0.08 : 0.14, mam ? 0.56 : 0.38, 1.055);
     addBodyWrap(U, sp, gold, mam ? 0.26 : 0.24, mam ? 0.05 : 0.04, 1.068);
     var sys = new T.Group();
@@ -2568,7 +3481,7 @@
     ];
     specs.forEach(function (ps) {
       var pg = new T.Group();
-      pg.add(mesh(sph(ps.r), toon(ps.col, { side: T.DoubleSide }), 0, 0, 0, 1, 1, 1, 0.03));
+      pg.add(mesh(sph(ps.r), mat('fabric', ps.col, { side: T.DoubleSide }), 0, 0, 0, 1, 1, 1, 0.03));
       if (ps.col === '#ffd166') {
         var mr = new T.Mesh(new T.TorusGeometry(ps.r * 1.6, ps.r * 0.18, 6, 18), new T.MeshBasicMaterial({ color: 0xffe8a3 }));
         mr.rotation.x = Math.PI * 0.42; pg.add(mr);
@@ -2609,8 +3522,8 @@
     var pBaseY = k.hat * hr;
     pump.position.set(0, pBaseY, -hr * 0.02);
     var pr = hr * 0.42 * hs;
-    var org = toon('#ff7a18', { side: T.DoubleSide });
-    var stem = toon('#388e3c', { side: T.DoubleSide });
+    var org = mat('fabric', '#ff7a18', { side: T.DoubleSide });
+    var stem = mat('fabric', '#388e3c', { side: T.DoubleSide });
     var glow = new T.MeshBasicMaterial({ color: 0xfff159 });
     for (var ri = 0; ri < 5; ri++) {
       var ra = ri * Math.PI * 2 / 5;
@@ -2636,9 +3549,9 @@
   }
   function samuraiGear(U, sp) {
     var hr = U.hr, head = U.head, k = SP_OUTFIT[sp] || SP_OUTFIT.dog, hs = k.hs, mam = sp === 'dog' || sp === 'cat';
-    var crimson = toon('#b81d24', { side: T.DoubleSide });
-    var darkIron = toon('#2b2f38', { side: T.DoubleSide });
-    var gold = toon('#f4c430', { side: T.DoubleSide });
+    var crimson = mat('fabric', '#b81d24', { side: T.DoubleSide });
+    var darkIron = mat('metal', '#2b2f38', { side: T.DoubleSide });
+    var gold = mat('metal', '#f4c430', { side: T.DoubleSide });
     addBodyWrap(U, sp, crimson, mam ? 0.08 : 0.14, mam ? 0.56 : 0.38, 1.065);
     addBodyWrap(U, sp, gold, mam ? 0.24 : 0.24, mam ? 0.06 : 0.05, 1.078);
     addBodyWrap(U, sp, darkIron, mam ? -0.06 : 0.05, mam ? 0.08 : 0.06, 1.075);
@@ -2691,8 +3604,8 @@
   }
   function bubblesuitGear(U, sp) {
     var mam = sp === 'dog' || sp === 'cat';
-    var pink = toon('#ff9ec4', { side: T.DoubleSide });
-    var sky = toon('#7bdff2', { side: T.DoubleSide });
+    var pink = mat('fabric', '#ff9ec4', { side: T.DoubleSide });
+    var sky = mat('fabric', '#7bdff2', { side: T.DoubleSide });
     var tankMat = new T.MeshBasicMaterial({ color: 0xb8f3ff, transparent: true, opacity: 0.58, side: T.DoubleSide });
     addBodyWrap(U, sp, sky, mam ? 0.10 : 0.15, mam ? 0.38 : 0.28, 1.055);
     var wand = null, bubbles = [];
@@ -2705,7 +3618,7 @@
       pack.add(mesh(new T.CylinderGeometry(sc * 0.24, sc * 0.24, sc * 0.72, 12), tankMat, -sc * 0.24, sc * 0.12, 0));
       wand = new T.Group();
       wand.position.set(sc * 0.22, sc * 0.58, 0);
-      wand.add(mesh(new T.TorusGeometry(sc * 0.22, sc * 0.045, 8, 18), toon('#ffe066', { side: T.DoubleSide }), 0, 0, 0));
+      wand.add(mesh(new T.TorusGeometry(sc * 0.22, sc * 0.045, 8, 18), mat('fabric', '#ffe066', { side: T.DoubleSide }), 0, 0, 0));
       pack.add(wand);
       for (var bi = 0; bi < 8; bi++) {
         var bm = new T.MeshBasicMaterial({ color: bCols[bi % bCols.length], transparent: true, opacity: 0.65 });
@@ -2732,7 +3645,7 @@
   }
   function djGear(U, sp) {
     var hr = U.hr, head = U.head, k = SP_OUTFIT[sp] || SP_OUTFIT.dog, hs = k.hs, mam = sp === 'dog' || sp === 'cat';
-    var dark = toon('#1e2030', { side: T.DoubleSide });
+    var dark = mat('fabric', '#1e2030', { side: T.DoubleSide });
     var cyan = new T.MeshBasicMaterial({ color: 0x00f5ff });
     var mag = new T.MeshBasicMaterial({ color: 0xff2ec4 });
     addBodyWrap(U, sp, dark, mam ? 0.08 : 0.14, mam ? 0.52 : 0.36, 1.06);
@@ -2786,9 +3699,9 @@
   }
   function dragonGear(U, sp) {
     var hr = U.hr, head = U.head, k = SP_OUTFIT[sp] || SP_OUTFIT.dog, hs = k.hs, mam = sp === 'dog' || sp === 'cat';
-    var red = toon('#d62828', { side: T.DoubleSide });
-    var gold = toon('#f4c430', { side: T.DoubleSide });
-    var white = toon('#fff9ee', { side: T.DoubleSide });
+    var red = mat('fabric', '#d62828', { side: T.DoubleSide });
+    var gold = mat('metal', '#f4c430', { side: T.DoubleSide });
+    var white = mat('fabric', '#fff9ee', { side: T.DoubleSide });
     var lanternGlow = new T.MeshBasicMaterial({ color: 0xff3b2f });
     addBodyWrap(U, sp, red, mam ? 0.08 : 0.14, mam ? 0.56 : 0.38, 1.06);
     addBodyWrap(U, sp, gold, mam ? 0.30 : 0.26, mam ? 0.08 : 0.06, 1.074);
@@ -2842,9 +3755,9 @@
   }
   function briefsGear(U, sp) {
     var mam = sp === 'dog' || sp === 'cat';
-    var white = toon('#ffffff', { side: T.DoubleSide });
-    var band = toon('#eef2f7', { side: T.DoubleSide });
-    var trim = toon('#dce3ee', { side: T.DoubleSide });
+    var white = mat('fabric', '#ffffff', { side: T.DoubleSide });
+    var band = mat('fabric', '#eef2f7', { side: T.DoubleSide });
+    var trim = mat('fabric', '#dce3ee', { side: T.DoubleSide });
     // Pure-white briefs wrapping rear torso/pelvis
     addBodyWrap(U, sp, white, mam ? -0.18 : -0.02, mam ? 0.36 : 0.24, 1.065);
     // Elastic waistband at front edge of briefs
@@ -2871,8 +3784,8 @@
   }
   function balletGear(U, sp) {
     var hr = U.hr, head = U.head, k = SP_OUTFIT[sp] || SP_OUTFIT.dog, hs = k.hs, mam = sp === 'dog' || sp === 'cat';
-    var ivory = toon('#fffaf2', { side: T.DoubleSide });
-    var gold = toon('#e2b659', { side: T.DoubleSide });
+    var ivory = mat('fabric', '#fffaf2', { side: T.DoubleSide });
+    var gold = mat('metal', '#e2b659', { side: T.DoubleSide });
     var goldBright = new T.MeshBasicMaterial({ color: 0xffe484 });
     var tullePink = new T.MeshBasicMaterial({ color: 0xffdfe9, transparent: true, opacity: 0.72, side: T.DoubleSide });
     var tulleWhite = new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.82, side: T.DoubleSide });
@@ -2972,10 +3885,13 @@
     U.outfitTag = 'ballet';
   }
   function applyOutfit(U, sp, wear) {
+    return withMatKind('fabric', function () { return applyOutfitInner(U, sp, wear); });
+  }
+  function applyOutfitInner(U, sp, wear) {
     if (!wear) return;
     var mam = sp === 'dog' || sp === 'cat';
     if (wear === 'xmas') {
-      if (mam) addBodyWrap(U, sp, toon('#d92d2d', { side: T.DoubleSide }), 0.1, 0.5, 1.05);
+      if (mam) addBodyWrap(U, sp, mat('fabric', '#d92d2d', { side: T.DoubleSide }), 0.1, 0.5, 1.05);
       xmasGear(U, mam ? 'dog' : sp);
     } else if (wear === 'gold') {
       goldGear(U, sp);
@@ -3051,14 +3967,14 @@
       balletGear(U, sp);
     } else if (mam && (wear === 'normal' || wear === 'trend')) {
       var cols = { normal: '#4aa3df', trend: '#ff6fae' };
-      addBodyWrap(U, sp, toon(cols[wear], { side: T.DoubleSide }), 0.1, 0.5, 1.05);
-      if (wear === 'trend') addBodyWrap(U, sp, toon('#fff27a', { side: T.DoubleSide }), 0.12, 0.12, 1.06);
+      addBodyWrap(U, sp, mat('fabric', cols[wear], { side: T.DoubleSide }), 0.1, 0.5, 1.05);
+      if (wear === 'trend') addBodyWrap(U, sp, mat('fabric', '#fff27a', { side: T.DoubleSide }), 0.12, 0.12, 1.06);
     }
   }
   function xmasGear(U, sp) {
     var hr = U.hr, head = U.head, torso = U.torso;
-    var red = toon('#d92d2d', { side: T.DoubleSide }), green = toon('#1e824c', { side: T.DoubleSide });
-    var gold = toon('#ffd34a', { side: T.DoubleSide }); gold.emissive = new T.Color(0x886600);
+    var red = mat('fabric', '#d92d2d', { side: T.DoubleSide }), green = mat('fabric', '#1e824c', { side: T.DoubleSide });
+    var gold = mat('metal', '#ffd34a', { side: T.DoubleSide, emissive: 0x886600, emissiveIntensity: 0.45 });
     function starMesh(r) {
       var sg = new T.Group(), sh = new T.Shape(), i, a, rad;
       for (i = 0; i < 10; i++) {
@@ -3110,7 +4026,7 @@
     hat.add(mesh(sph(hr * 0.14 * hs), '#ffffff', 0, hr * 0.95 * hs, 0, 1, 1, 1, 0.05));
     head.add(hat);
     if (sp === 'dog') {
-      var tm = toon('#ffffff', { side: T.DoubleSide }), cg3 = new T.CylinderGeometry(1, 1, 1, 24, 1, true); cg3.rotateX(Math.PI / 2);
+      var tm = mat('fabric', '#ffffff', { side: T.DoubleSide }), cg3 = new T.CylinderGeometry(1, 1, 1, 24, 1, true); cg3.rotateX(Math.PI / 2);
       U.upper.add(mesh(cg3, tm, 0, 0.005, U.tl * -0.15, U.tw * 1.07, U.th * 1.07, U.tl * 0.05));
       U.upper.add(mesh(cg3, tm, 0, 0.005, U.tl * 0.35, U.tw * 1.07, U.th * 1.07, U.tl * 0.05));
       U.upper.add(mesh(cg3, green, 0, 0.005, U.tl * 0.1, U.tw * 1.07, U.th * 1.07, U.tl * 0.12));
@@ -3122,7 +4038,7 @@
       });
     } else if (torso) {
       var half = sp === 'turtle', rg = new T.CylinderGeometry(1, 1, 1, 24, 1, true, half ? Math.PI / 2 : 0, half ? Math.PI : Math.PI * 2); rg.rotateX(Math.PI / 2);
-      var wm = toon('#ffffff', { side: T.DoubleSide });
+      var wm = mat('fabric', '#ffffff', { side: T.DoubleSide });
       torso.add(mesh(rg, red, 0, 0, 0.15, 1.04, 1.04, 0.28));
       torso.add(mesh(rg, wm, 0, 0, 0.01, 1.06, 1.06, 0.06));
       torso.add(mesh(rg, wm, 0, 0, 0.29, 1.06, 1.06, 0.06));
@@ -3138,12 +4054,16 @@
   function buildPet(p, ageF) {
     var pr = PARAMS[p.breedId] || PARAMS.mixdog, eg0;
     var EXB = { bird: buildBird, turtle: buildTurtle, gecko: buildGecko, iguana: buildIguana, frog: buildFrog, fish: buildFish, hedgehog: buildHedgehog, ferret: buildFerret, rodent: buildRodent };
+    var EXK = { bird: 'fur', turtle: 'keratin', gecko: 'skin', iguana: 'skin', frog: 'wet', fish: 'wet', hedgehog: 'fur', ferret: 'fur', rodent: 'fur' };
     if (EXB[pr.sp]) {
-      eg0 = EXB[pr.sp](p, pr);
+      eg0 = withMatKind(EXK[pr.sp] || 'fur', function () { return EXB[pr.sp](p, pr); });
       var eWear = p.wear && p.items && p.items.clothes && p.items.clothes[p.wear] ? p.wear : '';
       if (eWear) applyOutfit(eg0.userData, pr.sp, eWear);
       var s0 = pr.s * ageF; eg0.scale.setScalar(s0); eg0.userData.scale = s0; return eg0;
     }
+    return withMatKind('fur', function () { return buildMammalPet(p, pr, ageF); });
+  }
+  function buildMammalPet(p, pr, ageF) {
     var bc = p.bcs || 5, mus = p.muscle || 0;
     var bw = (0.65 + 0.07 * bc) * (1 + 0.05 * mus) * (pr.fluffy ? 1.1 : 1);
     var bh = (0.84 + 0.032 * bc) * (1 + 0.03 * mus);
@@ -3154,26 +4074,36 @@
     var U = { pr: pr, th: th, tl: tl, tw: tw, leg: leg, hr: hr, legs: [], ears: [], brows: [], cheeks: [], eyes: [] };
     var upper = new T.Group(); upper.position.y = leg * 0.9 + th; g.add(upper); U.upper = upper; U.upperBase = upper.position.y;
 
-    var torso = mesh(sph(1), pr.col, 0, 0, 0, tw, th, tl, 0.04); upper.add(torso); U.torso = torso;
+    var bid = p && p.breedId ? p.breedId : '';
+    var torsoTex = null;
+    if (pr && pr.ashClassic) torsoTex = furTex({ pattern: 'ashClassic', base: pr.col, col2: pr.col2, col3: pr.col3 });
+    else if (pr.stripes && pr.col3) torsoTex = furTex({ pattern: 'tabby', base: pr.col, col2: pr.col2, col3: pr.col3 });
+    else if (pr.patches) torsoTex = furTex({ pattern: 'calico', base: pr.col, col2: pr.col2, patches: pr.patches });
+    else if (pr.ragdoll) torsoTex = furTex({ pattern: 'ragdoll', base: pr.col, col2: pr.col2, col3: '#cbb7a3' });
+    else if (pr.borderCollie) torsoTex = furTex({ pattern: 'bicolor', base: pr.col, col2: pr.col2, col3: pr.col3 });
+    else if (bid === 'shiba' || bid === 'akita' || (pr.tail === 'curl' && pr.chest)) torsoTex = furTex({ pattern: 'gradient', base: pr.col, col2: pr.col2 });
+    else if (bid === 'golden') torsoTex = furTex({ pattern: 'golden', base: pr.col, col2: pr.col2 });
+    else torsoTex = furTex({ bumpOnly: true });
+    var torso = mesh(sph(1), torsoTex ? texMat('fur', pr.col, torsoTex) : pr.col, 0, 0, 0, tw, th, tl, 0.04); upper.add(torso); U.torso = torso;
     if (pr.chest || pr.col2 !== pr.col && pr.sp === 'dog' && !pr.saddle) {
       upper.add(mesh(sph(1), pr.col2, 0, -th * 0.15, tl * 0.55, tw * 0.62, th * 0.62, tl * 0.5));
     }
     if (pr.saddle && pr.col3) {
       var cap = new T.SphereGeometry(1, 20, 10, 0, Math.PI * 2, 0, 1.15);
-      upper.add(mesh(cap, toon(pr.col3, { side: T.DoubleSide }), 0, 0.01, -tl * 0.05, tw * 1.03, th * 1.03, tl * 0.9));
+      upper.add(mesh(cap, mat('fur', pr.col3, { side: T.DoubleSide }), 0, 0.01, -tl * 0.05, tw * 1.03, th * 1.03, tl * 0.9));
     }
-    if (pr.stripes && pr.col3) {
+    if (pr.stripes && pr.col3 && !(torsoTex && torsoTex.map)) {
       [-0.3, 0, 0.3].forEach(function (f) {
         var k = Math.sqrt(Math.max(0.05, 1 - f * f / (0.62 * 0.62) * 0.4)) * 1.03;
         var cg = new T.CylinderGeometry(1, 1, 0.06 * pr.l, 20, 1, true); cg.rotateX(Math.PI / 2);
-        upper.add(mesh(cg, toon(pr.col3, { side: T.DoubleSide }), 0, 0, f * pr.l, tw * k, th * k, 1));
+        upper.add(mesh(cg, mat('fur', pr.col3, { side: T.DoubleSide }), 0, 0, f * pr.l, tw * k, th * k, 1));
       });
     }
-    if (pr.patches) {
+    if (pr.patches && !(torsoTex && torsoTex.map)) {
       var pos = [[0.5, -0.4], [-0.6, 0.3], [0.1, 0.8]];
       pr.patches.forEach(function (c, i) {
         var cp = new T.SphereGeometry(1, 14, 8, 0, Math.PI * 2, 0, 0.7);
-        var pm = mesh(cp, toon(c, { side: T.DoubleSide }), 0, 0, 0, tw * 1.02, th * 1.02, tl * 1.02);
+        var pm = mesh(cp, mat('fur', c, { side: T.DoubleSide }), 0, 0, 0, tw * 1.02, th * 1.02, tl * 1.02);
         pm.rotation.z = pos[i][0]; pm.rotation.x = pos[i][1]; upper.add(pm);
       });
     }
@@ -3191,7 +4121,7 @@
       if (lp[1] > 0) {
         var cl = [];
         [-0.55, 0, 0.55].forEach(function (cx) {
-          var c = mesh(new T.ConeGeometry(legR * 0.16, legR * 0.5, 6), '#fbfbf4', cx * legR, pwY - legR * 0.45, legR * 1.75);
+          var c = mesh(new T.ConeGeometry(legR * 0.16, legR * 0.5, 6), mat('keratin', '#fbfbf4'), cx * legR, pwY - legR * 0.45, legR * 1.75);
           c.rotation.x = Math.PI / 2 + 0.5; pv.add(c); cl.push(c);
         });
         (U.claws = U.claws || []).push(cl);
@@ -3235,7 +4165,7 @@
         }
       });
       // 高位平塌小圓鼻（與雙眼近乎齊平的招牌扁臉小鼻頭）
-      var flatNose = mesh(sph(hr * 0.085), pr.noseCol || '#df7b7b', 0, -hr * 0.01, hr * 0.77, 1.25, 0.62, 0.40);
+      var flatNose = mesh(sph(hr * 0.085), mat('wet', pr.noseCol || '#df7b7b'), 0, -hr * 0.01, hr * 0.77, 1.25, 0.62, 0.40);
       head.add(flatNose); ffDetails.push(flatNose);
       // 圓潤短下巴
       var chin = mesh(sph(hr * 0.15), pr.col2, 0, -hr * 0.35, hr * 0.65, 1.1, 0.68, 0.52);
@@ -3256,7 +4186,7 @@
       });
     } else {
       head.add(mesh(sph(sc), snCol, 0, snY, snZ, pr.bully ? 1.24 : 1, pr.bully ? 0.86 : 0.78, sz, 0.05));
-      head.add(mesh(sph(hr * 0.1), pr.noseCol || '#2a1a1a', 0, snY + sc * 0.5, tipZ - hr * 0.03, 1.2, 0.85, 0.9));
+      head.add(mesh(sph(hr * 0.1), mat('wet', pr.noseCol || '#2a1a1a'), 0, snY + sc * 0.5, tipZ - hr * 0.03, 1.2, 0.85, 0.9));
       if (pr.beard) head.add(mesh(sph(hr * 0.3), pr.col2, 0, -hr * 0.55, tipZ * 0.85, 1.1, 0.8, 0.8));
     }
 
@@ -3266,26 +4196,26 @@
       var e;
       if (pr.flatFace) {
         // 扁臉貓可愛清澈大圓眼：貼合扁平臉盤的亮黑水汪汪圓眼＋雙重高光＋細緻微琥珀眼圈（自然萌感不突兀）
-        e = mesh(sph(r), '#14100e', sd * hr * 0.46, hr * 0.07, hr * 0.65, 1, 1, 0.52);
-        e.add(mesh(sph(r * 0.38), '#ffffff', r * 0.3, r * 0.36, r * 0.62, 1, 1, 0.55));
-        e.add(mesh(sph(r * 0.18), '#ffffff', -r * 0.28, -r * 0.28, r * 0.64, 1, 1, 0.55));
-        e.add(mesh(sph(r * 1.14), pr.eyeCol || '#c98834', 0, 0, -r * 0.26, 1, 1, 0.42));
+        e = mesh(sph(r), mat('eye', '#14100e'), sd * hr * 0.46, hr * 0.07, hr * 0.65, 1, 1, 0.52);
+        e.add(mesh(sph(r * 0.38), mat('eye', '#ffffff'), r * 0.3, r * 0.36, r * 0.62, 1, 1, 0.55));
+        e.add(mesh(sph(r * 0.18), mat('eye', '#ffffff'), -r * 0.28, -r * 0.28, r * 0.64, 1, 1, 0.55));
+        e.add(mesh(sph(r * 1.14), mat('eye', pr.eyeCol || '#c98834'), 0, 0, -r * 0.26, 1, 1, 0.42));
       } else {
-        e = mesh(sph(r), '#14100e', sd * hr * (pr.bully ? 0.48 : 0.43), hr * 0.12, hr * 0.86, 1, 1, 0.6);
-        e.add(mesh(sph(r * 0.38), '#ffffff', r * 0.3, r * 0.36, r * 0.62, 1, 1, 0.6));
-        e.add(mesh(sph(r * 0.18), '#ffffff', -r * 0.3, -r * 0.3, r * 0.65, 1, 1, 0.6));
+        e = mesh(sph(r), mat('eye', '#14100e'), sd * hr * (pr.bully ? 0.48 : 0.43), hr * 0.12, hr * 0.86, 1, 1, 0.6);
+        e.add(mesh(sph(r * 0.38), mat('eye', '#ffffff'), r * 0.3, r * 0.36, r * 0.62, 1, 1, 0.6));
+        e.add(mesh(sph(r * 0.18), mat('eye', '#ffffff'), -r * 0.3, -r * 0.3, r * 0.65, 1, 1, 0.6));
         if (pr.eyeCol) {
           e.scale.setScalar(0.88);
-          e.add(mesh(sph(r * 1.28), pr.eyeCol, 0, 0, -r * 0.25, 1, 1, 0.46));
+          e.add(mesh(sph(r * 1.28), mat('eye', pr.eyeCol), 0, 0, -r * 0.25, 1, 1, 0.46));
         } else if (luma(pr.col) < 80 || pr.mask || pr.borderCollie) {
           e.scale.setScalar(0.85);
-          e.add(mesh(sph(r * 1.3), pr.borderCollie ? '#9a5d24' : '#8a5a32', 0, 0, -r * 0.25, 1, 1, 0.45));
+          e.add(mesh(sph(r * 1.3), mat('eye', pr.borderCollie ? '#9a5d24' : '#8a5a32'), 0, 0, -r * 0.25, 1, 1, 0.45));
         }
       }
       head.add(e); U.eyes.push(e);
       var bg = new T.Group(); bg.position.set(sd * hr * (pr.flatFace ? 0.46 : 0.43), hr * (pr.flatFace ? 0.36 : 0.42), hr * (pr.flatFace ? 0.64 : 0.8));
       var cap2 = new T.CapsuleGeometry(hr * 0.035, hr * 0.2, 4, 8); cap2.rotateZ(Math.PI / 2);
-      bg.add(new T.Mesh(cap2, toon(dark)));
+      bg.add(new T.Mesh(cap2, mat('fur', dark)));
       head.add(bg); U.brows.push(bg);
       var ch = new T.Mesh(new T.CircleGeometry(hr * 0.13, 16), new T.MeshBasicMaterial({ color: 0xff7aa2, transparent: true, opacity: 0.3 }));
       ch.position.set(sd * hr * (pr.flatFace ? 0.72 : 0.62), -hr * 0.08, hr * (pr.flatFace ? 0.62 : 0.7)); ch.rotation.y = sd * 0.8;
@@ -3297,7 +4227,7 @@
         var feh = hr * 0.34, fer = hr * 0.22;
         em.add(mesh(new T.ConeGeometry(fer, feh, 8), ec, 0, feh * 0.42, 0, 1.05, 0.95, 0.62, 0.055));
         em.add(mesh(sph(fer * 0.48), ec, 0, feh * 0.78, 0, 1.05, 0.65, 0.65));
-        em.add(mesh(new T.ConeGeometry(fer * 0.62, feh * 0.65, 6), '#ecc0bc', 0, feh * 0.36, hr * 0.06, 1, 1, 0.35));
+        em.add(mesh(new T.ConeGeometry(fer * 0.62, feh * 0.65, 6), mat('skin', '#ecc0bc'), 0, feh * 0.36, hr * 0.06, 1, 1, 0.35));
         em.add(mesh(sph(fer * 0.42), pr.col2, -sd * fer * 0.22, feh * 0.16, hr * 0.07, 0.85, 0.72, 0.55));
         eg.position.set(sd * hr * 0.78, hr * 0.52, -hr * 0.04);
         kind = 'up';
@@ -3498,7 +4428,7 @@
       upper.add(rgBib); rgDetails.push(rgBib);
       // 背部柔和奶咖披肩色塊
       var mantleCap = new T.SphereGeometry(1, 18, 10, 0, Math.PI * 2, 0, 1.05);
-      var rgMantle = mesh(mantleCap, toon('#cbb7a3', { side: T.DoubleSide }), 0, 0.01, -tl * 0.08, tw * 1.025, th * 1.025, tl * 0.84);
+      var rgMantle = mesh(mantleCap, mat('fur', '#cbb7a3', { side: T.DoubleSide }), 0, 0.01, -tl * 0.08, tw * 1.025, th * 1.025, tl * 0.84);
       upper.add(rgMantle); rgDetails.push(rgMantle);
       // 四肢雪白手套（mittens）
       U.legs.forEach(function (pv) {
@@ -3511,88 +4441,14 @@
     if (pr.ashClassic) {
       var ashDetails = [];
       var ashBullseyeRings = [];
-      var ashBlackMat = toon('#1a1d24');
-      var ashCharcoalMat = toon('#2c303a');
-      var ashSilverMat = toon('#d8dce2');
-      var ashCreamMat = toon('#f2f4f7');
-      var ashPinkMat = toon('#e8a8a4');
-      var ashWhiskerMat = toon('#f7f8fa');
+      var ashBlackMat = mat('fur', '#1a1d24');
+      var ashCharcoalMat = mat('fur', '#2c303a');
+      var ashSilverMat = mat('fur', '#d8dce2');
+      var ashCreamMat = mat('fur', '#f2f4f7');
+      var ashPinkMat = mat('skin', '#e8a8a4');
+      var ashWhiskerMat = mat('keratin', '#f7f8fa');
 
-      // Procedural 512x256 Classic Silver Tabby coat texture (safe in headless Node)
-      var makeAshCoatTex = function () {
-        if (typeof document === 'undefined' || !document.createElement || !T.CanvasTexture) return null;
-        var c = document.createElement('canvas');
-        if (!c || !c.getContext) return null;
-        c.width = 512;
-        c.height = 256;
-        var ctx = c.getContext('2d');
-        if (!ctx || !ctx.fillRect || !ctx.beginPath || !ctx.arc || !ctx.stroke || !ctx.ellipse) return null;
-        // Silver-gray coat base
-        ctx.fillStyle = '#c8ccd2';
-        ctx.fillRect(0, 0, 512, 256);
-        // Subtle silver sheen band along mid-flanks
-        ctx.fillStyle = '#d4d8de';
-        ctx.fillRect(0, 74, 512, 92);
-        // Soft silver-white belly (bottom pole v -> 0 => y -> 256)
-        ctx.fillStyle = '#eef0f3';
-        ctx.fillRect(0, 186, 512, 70);
-        // Soft silver-white chest bib (u = 0.25 => x = 128)
-        ctx.beginPath();
-        ctx.ellipse(128, 152, 52, 68, 0, 0, Math.PI * 2);
-        ctx.fill();
-        // 3 parallel black dorsal spine stripes near top pole
-        ctx.fillStyle = '#1a1d24';
-        ctx.fillRect(0, 12, 512, 14);
-        ctx.fillRect(0, 32, 512, 8);
-        ctx.fillRect(0, 46, 512, 7);
-        // Classic butterfly shoulder markings near u=0.14..0.36
-        ctx.strokeStyle = '#1e2128';
-        ctx.lineWidth = 7;
-        ctx.beginPath();
-        ctx.ellipse(92, 76, 22, 14, -0.35, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.ellipse(164, 76, 22, 14, 0.35, 0, Math.PI * 2);
-        ctx.stroke();
-        // Double broken black chest necklace arcs
-        ctx.lineWidth = 6;
-        ctx.beginPath();
-        ctx.arc(128, 108, 42, 0.25, Math.PI - 0.25);
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.arc(128, 126, 48, 0.35, Math.PI - 0.35);
-        ctx.stroke();
-        // Concentric black bullseye rings on BOTH flanks (left wraps at x=0/512, right at x=256)
-        var centers = [0, 256, 512];
-        var radii = [62, 42, 24];
-        var widths = [9, 8, 7];
-        for (var ci = 0; ci < centers.length; ci++) {
-          var cx = centers[ci];
-          var cy = 132;
-          for (var ri = 0; ri < radii.length; ri++) {
-            ctx.strokeStyle = '#1a1d24';
-            ctx.lineWidth = widths[ri];
-            ctx.beginPath();
-            ctx.arc(cx, cy, radii[ri], 0, Math.PI * 2);
-            ctx.stroke();
-          }
-          ctx.fillStyle = '#1a1d24';
-          ctx.beginPath();
-          ctx.arc(cx, cy, 10, 0, Math.PI * 2);
-          ctx.fill();
-        }
-        var tex = new T.CanvasTexture(c);
-        tex.needsUpdate = true;
-        return tex;
-      };
-      var ashTex = makeAshCoatTex();
-      if (ashTex && torso && torso.material) {
-        var ashTorsoMat = typeof torso.material.clone === 'function' ? torso.material.clone() : torso.material;
-        ashTorsoMat.map = ashTex;
-        if (ashTorsoMat.color && typeof ashTorsoMat.color.set === 'function') ashTorsoMat.color.set('#ffffff');
-        ashTorsoMat.needsUpdate = true;
-        torso.material = ashTorsoMat;
-      }
+      // Classic Silver Tabby procedural coat texture (diffuse sRGB + fur bumpMap) is now applied via cached furTex({ pattern: 'ashClassic' }) on torso above.
 
       // 1. Surface-hugging 3D concentric black bullseye rings on BOTH flanks (torso unit-sphere space)
       var R = 1.012;
@@ -3804,7 +4660,7 @@
     }
     if (pr.curly) {
       var CS = 0.25, CN = 18;
-      var cgeo = new T.SphereGeometry(1, 6, 4), cmat = toon(pr.col), cdum = new T.Object3D();
+      var cgeo = new T.SphereGeometry(1, 6, 4), cmat = mat('fur', pr.col), cdum = new T.Object3D();
       var hs = function (k) { var v = Math.sin(k * 12.9898) * 43758.5453; return v - Math.floor(v); };
       var fib = function (n) { var a = [], i, y, r, t; for (i = 0; i < n; i++) { y = 1 - 2 * (i + 0.5) / n; r = Math.sqrt(1 - y * y); t = i * 2.399963; a.push([Math.cos(t) * r, y, Math.sin(t) * r]); } return a; };
       var puff = function (par, cx, cy, cz, ax, ay, az, n, r, keep) {
@@ -3851,43 +4707,50 @@
     return g;
   }
 
-  function woodTex() {
-    var c = document.createElement('canvas'); c.width = 512; c.height = 512;
-    var x = c.getContext('2d'), rows = 8, i, j;
+  function woodTex(opts) {
+    if (!canMakeCanvasTex()) return null;
+    var o = opts || {};
+    var rep = o.repeat || [4, 2];
+    var key = 'woodDiff|' + rep[0] + 'x' + rep[1];
+    if (texCache[key]) return texCache[key];
+    var cv = createTexCanvas(512, 512);
+    if (!cv) return null;
+    var x = cv.ctx, rows = 8, i, j;
     for (i = 0; i < rows; i++) {
       var base = 150 + (i * 37 % 40);
       x.fillStyle = 'rgb(' + (base + 40) + ',' + (base) + ',' + (base - 55) + ')';
       x.fillRect(0, i * 64, 512, 64);
-      for (j = 0; j < 40; j++) {
-        x.fillStyle = 'rgba(90,50,20,' + (0.04 + ((i * 13 + j * 7) % 5) * 0.015) + ')';
-        x.fillRect((j * 97 + i * 53) % 512, i * 64 + (j * 11) % 60, 60 + (j * 5) % 90, 2);
+      for (j = 0; j < 44; j++) {
+        x.fillStyle = 'rgba(90,50,20,' + (0.045 + ((i * 13 + j * 7) % 5) * 0.015) + ')';
+        x.fillRect((j * 97 + i * 53) % 512, i * 64 + (j * 11) % 58 + 3, 60 + (j * 5) % 90, 2);
       }
       x.fillStyle = 'rgba(70,35,10,0.55)'; x.fillRect(0, i * 64, 512, 3);
       x.fillRect(((i * 211) % 480) + 20, i * 64, 3, 64);
     }
-    var t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(4, 2);
-    if (T.SRGBColorSpace) t.colorSpace = T.SRGBColorSpace;
+    var t = finalizeTex(cv.canvas, { srgb: true, repeat: rep });
+    texCache[key] = t; texCacheCount++;
     return t;
   }
 
-  function glass(op) { return new T.MeshToonMaterial({ color: 0xdff3ff, gradientMap: grad(), transparent: true, opacity: op || 0.28, depthWrite: false, side: T.DoubleSide }); }
+  function glass(op) { return mat('glass', 0xdff3ff, { opacity: op || 0.28, side: T.DoubleSide }); }
   function cageMesh(g, w, h, d, col, y0) {
     var bars = Math.round(w * 22), i;
-    g.add(mesh(new T.BoxGeometry(w, 0.06, d), col, 0, y0 + 0.03, 0, 1, 1, 1, 0.03));
-    g.add(mesh(new T.BoxGeometry(w + 0.02, 0.03, d + 0.02), col, 0, y0 + h, 0));
+    var cm = mat('metal', col);
+    g.add(mesh(new T.BoxGeometry(w, 0.06, d), cm, 0, y0 + 0.03, 0, 1, 1, 1, 0.03));
+    g.add(mesh(new T.BoxGeometry(w + 0.02, 0.03, d + 0.02), cm, 0, y0 + h, 0));
     var top = new T.SphereGeometry(1, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2);
-    g.add(mesh(top, toon(col, { side: T.DoubleSide, transparent: true, opacity: 0.18 }), 0, y0 + h, 0, w * 0.5, h * 0.2, d * 0.5));
+    g.add(mesh(top, mat('glass', col, { side: T.DoubleSide, opacity: 0.18 }), 0, y0 + h, 0, w * 0.5, h * 0.2, d * 0.5));
     for (i = 0; i <= bars; i++) {
       var x = -w / 2 + w * i / bars;
-      g.add(mesh(new T.CylinderGeometry(0.008, 0.008, h, 4), col, x, y0 + h / 2, d / 2));
-      g.add(mesh(new T.CylinderGeometry(0.008, 0.008, h, 4), col, x, y0 + h / 2, -d / 2));
+      g.add(mesh(new T.CylinderGeometry(0.008, 0.008, h, 4), cm, x, y0 + h / 2, d / 2));
+      g.add(mesh(new T.CylinderGeometry(0.008, 0.008, h, 4), cm, x, y0 + h / 2, -d / 2));
     }
     for (i = 0; i <= Math.round(d * 22); i++) {
       var z = -d / 2 + d * i / Math.round(d * 22);
-      g.add(mesh(new T.CylinderGeometry(0.008, 0.008, h, 4), col, w / 2, y0 + h / 2, z));
-      g.add(mesh(new T.CylinderGeometry(0.008, 0.008, h, 4), col, -w / 2, y0 + h / 2, z));
+      g.add(mesh(new T.CylinderGeometry(0.008, 0.008, h, 4), cm, w / 2, y0 + h / 2, z));
+      g.add(mesh(new T.CylinderGeometry(0.008, 0.008, h, 4), cm, -w / 2, y0 + h / 2, z));
     }
-    var pc = mesh(new T.CylinderGeometry(0.02, 0.02, w * 0.9, 6), '#a57b4a', 0, y0 + h * 0.35, 0); pc.rotation.z = Math.PI / 2; g.add(pc);
+    var pc = mesh(new T.CylinderGeometry(0.02, 0.02, w * 0.9, 6), mat('wood', '#a57b4a'), 0, y0 + h * 0.35, 0); pc.rotation.z = Math.PI / 2; g.add(pc);
   }
   function boxMesh(g, w, h, d, y0, wallMat, frame, extra) {
     g.add(mesh(new T.BoxGeometry(w, 0.05, d), frame, 0, y0 + 0.025, 0, 1, 1, 1, 0.03));
@@ -3901,7 +4764,7 @@
       [-1, 1].forEach(function (sd) { g.add(mesh(new T.BoxGeometry(w, 0.03, 0.03), frame, 0, y0 + h, sd * d / 2)); g.add(mesh(new T.BoxGeometry(0.03, 0.03, d), frame, sd * w / 2, y0 + h, 0)); });
     }
     if (extra === 'soil' || extra === 'water') {
-      g.add(mesh(new T.BoxGeometry(w * 0.96, 0.06, d * 0.96), extra === 'soil' ? '#b5814a' : '#7cc4e8', 0, y0 + 0.08, 0));
+      g.add(mesh(new T.BoxGeometry(w * 0.96, 0.06, d * 0.96), extra === 'soil' ? mat('matte', '#b5814a') : mat('wet', '#7cc4e8'), 0, y0 + 0.08, 0));
     }
     if (extra === 'soil') {
       g.add(mesh(new T.SphereGeometry(0.13, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), '#7a5a3a', w * 0.28, y0 + 0.1, -d * 0.25, 1, 0.9, 1, 0.04));
@@ -3910,10 +4773,10 @@
     if (extra === 'water') g.add(mesh(new T.BoxGeometry(w * 0.3, 0.12, d * 0.3), '#9a9aa0', -w * 0.25, y0 + 0.12, -d * 0.2, 1, 1, 1, 0.03));
   }
   function wheelBase(g, w, d, y, handle) {
-    var frame = '#3a3f4a';
-    g.add(mesh(new T.BoxGeometry(w, 0.05, d), '#5a606c', 0, y, 0, 1, 1, 1, 0.03));
+    var frame = mat('metal', '#3a3f4a');
+    g.add(mesh(new T.BoxGeometry(w, 0.05, d), mat('metal', '#5a606c'), 0, y, 0, 1, 1, 1, 0.03));
     [[-1, 1], [1, 1], [-1, -1], [1, -1]].forEach(function (c) {
-      var wh = mesh(new T.TorusGeometry(0.11, 0.04, 8, 16), '#22252b', c[0] * (w / 2 + 0.02), 0.15, c[1] * d * 0.38); wh.rotation.y = Math.PI / 2; g.add(wh);
+      var wh = mesh(new T.TorusGeometry(0.11, 0.04, 8, 16), mat('keratin', '#22252b'), c[0] * (w / 2 + 0.02), 0.15, c[1] * d * 0.38); wh.rotation.y = Math.PI / 2; g.add(wh);
       g.add(mesh(new T.CylinderGeometry(0.02, 0.02, y - 0.15, 6), frame, c[0] * w * 0.45, (y + 0.15) / 2, c[1] * d * 0.38));
     });
     if (handle) {
@@ -3929,15 +4792,15 @@
       if (!home) { w *= 0.9; h *= 0.75; d *= 0.95; }
       else {
         y = L ? 0.35 : 0.6;
-        g.add(mesh(new T.BoxGeometry(w + 0.12, 0.05, d + 0.12), '#a57b4a', 0, y - 0.025, 0, 1, 1, 1, 0.03));
-        [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (c) { g.add(mesh(new T.CylinderGeometry(0.03, 0.03, y, 6), '#8a6236', c[0] * w * 0.45, y / 2, c[1] * d * 0.45)); });
+        g.add(mesh(new T.BoxGeometry(w + 0.12, 0.05, d + 0.12), mat('wood', '#a57b4a'), 0, y - 0.025, 0, 1, 1, 1, 0.03));
+        [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (c) { g.add(mesh(new T.CylinderGeometry(0.03, 0.03, y, 6), mat('wood', '#8a6236'), c[0] * w * 0.45, y / 2, c[1] * d * 0.45)); });
       }
       cageMesh(g, w, h, d, L ? '#e8e8f0' : '#c9a96a', y);
       g.userData = { seatY: y + 0.06, w: w, d: d, perchY: y + h * 0.35 };
     } else if (k === 'tankS' || k === 'tankL') {
       var TL = k === 'tankL', tw2 = TL ? 0.85 : 0.7, th2 = TL ? 0.62 : 0.5, td2 = TL ? 1.15 : 0.95;
       boxMesh(g, tw2, th2, td2, y, glass(0.16), TL ? '#c9ced6' : '#3a3f4a', '');
-      var wb = new T.Mesh(new T.BoxGeometry(tw2 * 0.96, th2 * 0.86, td2 * 0.96), new T.MeshToonMaterial({ color: 0x8fd0f0, gradientMap: grad(), transparent: true, opacity: 0.28, depthWrite: false }));
+      var wb = new T.Mesh(new T.BoxGeometry(tw2 * 0.96, th2 * 0.86, td2 * 0.96), mat('wet', 0x8fd0f0, { transparent: true, opacity: 0.28, depthWrite: false }));
       wb.position.y = y + 0.05 + th2 * 0.43; g.add(wb);
       g.add(mesh(new T.BoxGeometry(tw2 * 0.94, 0.04, td2 * 0.94), '#d9c6a0', 0, y + 0.07, 0));
       if (TL) {
@@ -3946,14 +4809,14 @@
       }
       g.userData = { seatY: y + 0.04 };
     } else if (k === 'tub') {
-      boxMesh(g, 0.75, 0.4, 1.0, y, new T.MeshToonMaterial({ color: 0x9ad0f0, gradientMap: grad(), transparent: true, opacity: 0.45, depthWrite: false, side: T.DoubleSide }), '#4a8ac8', home ? 'water' : '');
+      boxMesh(g, 0.75, 0.4, 1.0, y, mat('glass', 0x9ad0f0, { opacity: 0.45, side: T.DoubleSide }), mat('keratin', '#4a8ac8'), home ? 'water' : '');
       g.userData = { seatY: y + 0.05 + (home ? 0.06 : 0) };
     } else if (k === 'steel') {
       boxMesh(g, 0.8, 0.45, 1.05, y, glass(0.22), '#c9ced6', 'water');
       g.userData = { seatY: y + 0.11 };
     } else if (k === 'box') {
-      boxMesh(g, 0.55, 0.32, 0.75, y, new T.MeshToonMaterial({ color: 0xf2e6c8, gradientMap: grad(), transparent: true, opacity: 0.5, depthWrite: false, side: T.DoubleSide }), '#c9a96a', '');
-      g.add(mesh(new T.BoxGeometry(0.57, 0.03, 0.77), toon('#f2e6c8', { transparent: true, opacity: 0.5 }), 0, y + 0.33, 0));
+      boxMesh(g, 0.55, 0.32, 0.75, y, mat('glass', 0xf2e6c8, { opacity: 0.5, side: T.DoubleSide }), mat('wood', '#c9a96a'), '');
+      g.add(mesh(new T.BoxGeometry(0.57, 0.03, 0.77), mat('glass', '#f2e6c8', { opacity: 0.5 }), 0, y + 0.33, 0));
       g.userData = { seatY: y + 0.05 };
     } else {
       boxMesh(g, 0.8, 0.5, 1.05, y, glass(0.22), '#2f2f33', 'soil');
@@ -3965,13 +4828,18 @@
   }
   function buildRoom(scene) {
     var r = new T.Group();
-    var floor = new T.Mesh(new T.PlaneGeometry(14, 9), new T.MeshBasicMaterial({ map: woodTex() }));
-    floor.rotation.x = -Math.PI / 2; floor.position.set(0, 0, 1); r.add(floor);
+    var wDiff = woodTex(), wBump = woodBumpTex();
+    var floorEx = { roughness: 0.46, metalness: 0.0 };
+    if (wDiff) floorEx.map = wDiff;
+    if (wBump) { floorEx.bumpMap = wBump.bumpMap; floorEx.roughnessMap = wBump.roughnessMap; floorEx.bumpScale = wBump.bumpScale; }
+    var floorMat = mat('wood', wDiff ? '#ffffff' : '#d9b88a', floorEx);
+    var floor = new T.Mesh(new T.PlaneGeometry(14, 9), floorMat);
+    floor.rotation.x = -Math.PI / 2; floor.position.set(0, 0, 1); floor.receiveShadow = true; floor.castShadow = false; r.add(floor);
     var wallCol = '#f6e7cf';
-    var back = mesh(new T.PlaneGeometry(14, 5), toon(wallCol), 0, 2.5, -3.5); r.add(back);
-    var lw = mesh(new T.PlaneGeometry(9, 5), toon('#f1dfc4'), -7, 2.5, 1); lw.rotation.y = Math.PI / 2; r.add(lw);
-    var rw = mesh(new T.PlaneGeometry(9, 5), toon('#f1dfc4'), 7, 2.5, 1); rw.rotation.y = -Math.PI / 2; r.add(rw);
-    r.add(mesh(new T.BoxGeometry(14, 0.25, 0.1), '#c9a27a', 0, 0.12, -3.45));
+    var back = mesh(new T.PlaneGeometry(14, 5), mat('matte', wallCol), 0, 2.5, -3.5); r.add(back);
+    var lw = mesh(new T.PlaneGeometry(9, 5), mat('matte', '#f1dfc4'), -7, 2.5, 1); lw.rotation.y = Math.PI / 2; r.add(lw);
+    var rw = mesh(new T.PlaneGeometry(9, 5), mat('matte', '#f1dfc4'), 7, 2.5, 1); rw.rotation.y = -Math.PI / 2; r.add(rw);
+    r.add(mesh(new T.BoxGeometry(14, 0.25, 0.1), mat('wood', '#c9a27a'), 0, 0.12, -3.45));
     var win = new T.Group(); win.position.set(-1.8, 2.5, -3.45);
     win.add(mesh(new T.PlaneGeometry(2.2, 1.6), new T.MeshBasicMaterial({ color: 0xbfe6ff }), 0, 0, 0.01));
     win.add(mesh(new T.BoxGeometry(2.4, 0.1, 0.12), '#fff', 0, 0.85, 0.05));
@@ -3983,41 +4851,46 @@
     r.add(win);
     [[2.2, 2.7, '#ffb7a8'], [3.2, 2.3, '#a8d8ff']].forEach(function (f) {
       var fr = new T.Group(); fr.position.set(f[0], f[1], -3.45);
-      fr.add(mesh(new T.BoxGeometry(0.9, 0.7, 0.06), '#8a5a2b', 0, 0, 0.03));
+      fr.add(mesh(new T.BoxGeometry(0.9, 0.7, 0.06), mat('wood', '#8a5a2b'), 0, 0, 0.03));
       fr.add(mesh(new T.PlaneGeometry(0.75, 0.55), new T.MeshBasicMaterial({ color: new T.Color(f[2]) }), 0, 0, 0.07));
       r.add(fr);
     });
-    r.add(mesh(new T.BoxGeometry(2.2, 0.08, 0.5), '#b57d4a', 4.5, 1.7, -3.2));
+    r.add(mesh(new T.BoxGeometry(2.2, 0.08, 0.5), mat('wood', '#b57d4a'), 4.5, 1.7, -3.2));
     [['#e74c3c', 0], ['#3498db', 0.18], ['#f1c40f', 0.36]].forEach(function (b) {
       r.add(mesh(new T.BoxGeometry(0.14, 0.5, 0.35), b[0], 3.9 + b[1], 1.99, -3.2));
     });
-    var rug = mesh(new T.CylinderGeometry(2.3, 2.3, 0.03, 40), '#eab5a8', 0, 0.02, 0.4); r.add(rug);
-    r.add(mesh(new T.CylinderGeometry(1.7, 1.7, 0.04, 40), '#fff0e6', 0, 0.03, 0.4));
+    var rugOuterTex = fabricTex({ style: 'rug', color: '#eab5a8', repeat: [3, 3] });
+    var rugInnerTex = fabricTex({ style: 'rug', color: '#fff0e6', repeat: [2, 2] });
+    var rug = mesh(new T.CylinderGeometry(2.3, 2.3, 0.03, 40), texMat('fabric', '#eab5a8', rugOuterTex), 0, 0.02, 0.4); r.add(rug);
+    r.add(mesh(new T.CylinderGeometry(1.7, 1.7, 0.04, 40), texMat('fabric', '#fff0e6', rugInnerTex), 0, 0.03, 0.4));
     var bed = new T.Group(); bed.position.set(-3.6, 0, -1.8);
-    bed.add(mesh(new T.CylinderGeometry(0.95, 1.0, 0.28, 28), '#7da7d9', 0, 0.14, 0, 1, 1, 1, 0.03));
-    bed.add(mesh(new T.CylinderGeometry(0.75, 0.75, 0.2, 28), '#fff5e0', 0, 0.28, 0));
+    var bedTex = fabricTex({ style: 'weave', color: '#7da7d9', repeat: [2, 2] });
+    bed.add(mesh(new T.CylinderGeometry(0.95, 1.0, 0.28, 28), texMat('fabric', '#7da7d9', bedTex), 0, 0.14, 0, 1, 1, 1, 0.03));
+    bed.add(mesh(new T.CylinderGeometry(0.75, 0.75, 0.2, 28), mat('fabric', '#fff5e0'), 0, 0.28, 0));
     r.add(bed);
-    var bowl1 = mesh(new T.CylinderGeometry(0.28, 0.2, 0.16, 20), '#e8e8f0', 3.2, 0.08, -1.3, 1, 1, 1, 0.06);
-    bowl1.add(mesh(sph(0.22), '#8b5a2b', 0, 0.09, 0, 1, 0.35, 1));
-    var bowl2 = mesh(new T.CylinderGeometry(0.28, 0.2, 0.16, 20), '#e8e8f0', 3.2, 0.08, -0.6, 1, 1, 1, 0.06);
-    bowl2.add(mesh(new T.CylinderGeometry(0.22, 0.22, 0.02, 20), '#6fc3ff', 0, 0.07, 0));
+    var bowl1 = mesh(new T.CylinderGeometry(0.28, 0.2, 0.16, 20), mat('metal', '#e8e8f0'), 3.2, 0.08, -1.3, 1, 1, 1, 0.06);
+    bowl1.add(mesh(sph(0.22), mat('matte', '#8b5a2b'), 0, 0.09, 0, 1, 0.35, 1));
+    var bowl2 = mesh(new T.CylinderGeometry(0.28, 0.2, 0.16, 20), mat('metal', '#e8e8f0'), 3.2, 0.08, -0.6, 1, 1, 1, 0.06);
+    bowl2.add(mesh(new T.CylinderGeometry(0.22, 0.22, 0.02, 20), mat('wet', '#6fc3ff'), 0, 0.07, 0));
     r.add(bowl1); r.add(bowl2); r.userData.water = bowl2;
     var pot = mesh(new T.CylinderGeometry(0.4, 0.3, 0.55, 16), '#c0714a', 5.4, 0.28, -2.6, 1, 1, 1, 0.04);
     [[0, 0.55, 0], [0.2, 0.75, 0.1], [-0.2, 0.7, -0.1]].forEach(function (q) { pot.add(mesh(sph(0.3), '#4caf50', q[0], q[1], q[2], 1, 1.2, 1)); });
     r.add(pot);
     r.add(mesh(sph(0.16), '#e74c3c', 1.6, 0.16, 2.2, 1, 1, 1, 0.08));
     var sofa = new T.Group(); sofa.position.set(-1.2, 0, -2.7);
-    sofa.add(mesh(new T.BoxGeometry(2.8, 0.55, 1.0), '#9fb8a1', 0, 0.3, 0, 1, 1, 1, 0.02));
-    sofa.add(mesh(new T.BoxGeometry(2.8, 0.9, 0.3), '#8aa58d', 0, 0.75, -0.4, 1, 1, 1, 0.02));
+    var sofaSeatTex = fabricTex({ style: 'weave', color: '#9fb8a1', repeat: [3, 2] });
+    var sofaBackTex = fabricTex({ style: 'weave', color: '#8aa58d', repeat: [3, 2] });
+    sofa.add(mesh(new T.BoxGeometry(2.8, 0.55, 1.0), texMat('fabric', '#9fb8a1', sofaSeatTex), 0, 0.3, 0, 1, 1, 1, 0.02));
+    sofa.add(mesh(new T.BoxGeometry(2.8, 0.9, 0.3), texMat('fabric', '#8aa58d', sofaBackTex), 0, 0.75, -0.4, 1, 1, 1, 0.02));
     r.add(sofa);
     var toy = new T.Group(); toy.position.set(-1.9, 0, 1.9);
     toy.add(mesh(new T.IcosahedronGeometry(0.24, 1), '#4fc1a6', 0, 0.24, 0, 1, 1, 1, 0.05));
     [[0.2, 0.3, 0.1], [-0.15, 0.35, 0.15], [0.05, 0.42, -0.18], [-0.1, 0.18, -0.2]].forEach(function (q) { toy.add(mesh(sph(0.05), '#2a6b5a', q[0], q[1], q[2])); });
     toy.visible = false; r.add(toy); r.userData.toy = toy;
     var scr = new T.Group(); scr.position.set(-2.9, 0, -0.6); scr.rotation.y = 0.7;
-    var ramp = mesh(new T.BoxGeometry(0.7, 0.08, 1.2), '#c9a070', 0, 0.32, 0, 1, 1, 1, 0.03); ramp.rotation.x = -0.5; scr.add(ramp);
-    for (var si = 0; si < 7; si++) { var ln = mesh(new T.BoxGeometry(0.66, 0.012, 0.03), '#8a6236', 0, 0.37 + (si - 3) * 0.075, (si - 3) * -0.14); ln.rotation.x = -0.5; scr.add(ln); }
-    scr.add(mesh(new T.BoxGeometry(0.72, 0.06, 1.15), '#a57b4a', 0, 0.03, 0.05));
+    var ramp = mesh(new T.BoxGeometry(0.7, 0.08, 1.2), mat('wood', '#c9a070'), 0, 0.32, 0, 1, 1, 1, 0.03); ramp.rotation.x = -0.5; scr.add(ramp);
+    for (var si = 0; si < 7; si++) { var ln = mesh(new T.BoxGeometry(0.66, 0.012, 0.03), mat('wood', '#8a6236'), 0, 0.37 + (si - 3) * 0.075, (si - 3) * -0.14); ln.rotation.x = -0.5; scr.add(ln); }
+    scr.add(mesh(new T.BoxGeometry(0.72, 0.06, 1.15), mat('wood', '#a57b4a'), 0, 0.03, 0.05));
     scr.visible = false; r.add(scr); r.userData.scr = scr;
     r.userData.bowl = bowl1; r.userData.food = bowl1.children[bowl1.children.length - 1];
     r.userData.bed = bed;
@@ -4026,33 +4899,33 @@
     r.userData.cageS = homeAt(container('cageSHome')); r.userData.cageL = homeAt(container('cageLHome'));
     r.userData.tub = homeAt(container('tubHome')); r.userData.box = homeAt(container('boxHome')); r.userData.terra = homeAt(container('terraHome'));
     var perch = new T.Group(); perch.position.set(-1.6, 0, -1.9);
-    perch.add(mesh(new T.CylinderGeometry(0.35, 0.4, 0.06, 16), '#8a6236', 0, 0.03, 0));
-    perch.add(mesh(new T.CylinderGeometry(0.035, 0.035, 1.0, 8), '#a57b4a', 0, 0.5, 0));
-    var bar2 = mesh(new T.CylinderGeometry(0.03, 0.03, 0.8, 8), '#a57b4a', 0, 1.0, 0); bar2.rotation.z = Math.PI / 2; perch.add(bar2);
+    perch.add(mesh(new T.CylinderGeometry(0.35, 0.4, 0.06, 16), mat('wood', '#8a6236'), 0, 0.03, 0));
+    perch.add(mesh(new T.CylinderGeometry(0.035, 0.035, 1.0, 8), mat('wood', '#a57b4a'), 0, 0.5, 0));
+    var bar2 = mesh(new T.CylinderGeometry(0.03, 0.03, 0.8, 8), mat('wood', '#a57b4a'), 0, 1.0, 0); bar2.rotation.z = Math.PI / 2; perch.add(bar2);
     perch.visible = false; r.add(perch); r.userData.perch = perch;
     var uvb = new T.Group(); uvb.position.set(-3.6, 0, -1.8);
-    uvb.add(mesh(new T.CylinderGeometry(0.02, 0.02, 1.6, 6), '#3a3a42', 0.75, 0.8, -0.5));
-    var arm = mesh(new T.CylinderGeometry(0.018, 0.018, 0.75, 6), '#3a3a42', 0.4, 1.6, -0.5); arm.rotation.z = Math.PI / 2; uvb.add(arm);
-    uvb.add(mesh(new T.ConeGeometry(0.16, 0.18, 14, 1, true), toon('#c9c9cf', { side: T.DoubleSide }), 0.05, 1.5, -0.5));
+    uvb.add(mesh(new T.CylinderGeometry(0.02, 0.02, 1.6, 6), mat('metal', '#3a3a42'), 0.75, 0.8, -0.5));
+    var arm = mesh(new T.CylinderGeometry(0.018, 0.018, 0.75, 6), mat('metal', '#3a3a42'), 0.4, 1.6, -0.5); arm.rotation.z = Math.PI / 2; uvb.add(arm);
+    uvb.add(mesh(new T.ConeGeometry(0.16, 0.18, 14, 1, true), mat('metal', '#c9c9cf', { side: T.DoubleSide }), 0.05, 1.5, -0.5));
     uvb.add(new T.Mesh(new T.SphereGeometry(0.07, 10, 8), new T.MeshBasicMaterial({ color: 0xd9c8ff })).translateX(0.05).translateY(1.45).translateZ(-0.5));
     uvb.visible = false; r.add(uvb); r.userData.uvb = uvb;
     var stp = new T.Group(); stp.position.set(-2.2, 0, 0.2); stp.rotation.y = 0.65;
-    stp.add(mesh(new T.BoxGeometry(0.9, 0.42, 1.25), '#e8833a', 0, 0.62, 0, 1, 1, 1, 0.03));
-    stp.add(mesh(new T.BoxGeometry(0.8, 0.06, 1.15), '#fff3e0', 0, 0.84, 0));
-    var shood = new T.Mesh(new T.SphereGeometry(0.5, 14, 8, 0, Math.PI, 0, Math.PI / 2), toon('#c96a2a', { side: T.DoubleSide }));
+    stp.add(mesh(new T.BoxGeometry(0.9, 0.42, 1.25), mat('fabric', '#e8833a'), 0, 0.62, 0, 1, 1, 1, 0.03));
+    stp.add(mesh(new T.BoxGeometry(0.8, 0.06, 1.15), mat('fabric', '#fff3e0'), 0, 0.84, 0));
+    var shood = new T.Mesh(new T.SphereGeometry(0.5, 14, 8, 0, Math.PI, 0, Math.PI / 2), mat('fabric', '#c96a2a', { side: T.DoubleSide }));
     shood.scale.set(0.95, 0.8, 0.85); shood.position.set(0, 0.83, -0.45); shood.rotation.y = Math.PI; stp.add(shood);
     [[-0.42, 0.5], [0.42, 0.5], [-0.42, -0.5], [0.42, -0.5]].forEach(function (w) {
-      var wh = mesh(new T.TorusGeometry(0.15, 0.05, 8, 16), '#22252b', w[0] * 1.05, 0.18, w[1]); wh.rotation.y = Math.PI / 2; stp.add(wh);
-      stp.add(mesh(new T.CylinderGeometry(0.02, 0.02, 0.36, 6), '#3a3f4a', w[0], 0.36, w[1]));
+      var wh = mesh(new T.TorusGeometry(0.15, 0.05, 8, 16), mat('keratin', '#22252b'), w[0] * 1.05, 0.18, w[1]); wh.rotation.y = Math.PI / 2; stp.add(wh);
+      stp.add(mesh(new T.CylinderGeometry(0.02, 0.02, 0.36, 6), mat('metal', '#3a3f4a'), w[0], 0.36, w[1]));
     });
-    var shd = mesh(new T.CylinderGeometry(0.025, 0.025, 0.9, 8), '#3a3f4a', 0, 1.15, -0.85); shd.rotation.z = Math.PI / 2; stp.add(shd);
+    var shd = mesh(new T.CylinderGeometry(0.025, 0.025, 0.9, 8), mat('metal', '#3a3f4a'), 0, 1.15, -0.85); shd.rotation.z = Math.PI / 2; stp.add(shd);
     stp.visible = false; r.add(stp); r.userData.stroller = stp;
     var feeders = [];
-    var fBodyMat = toon('#f8f6f2', { side: T.DoubleSide });
-    var fLidMat = toon('#e8833a', { side: T.DoubleSide });
-    var fSteelMat = toon('#c5ced8', { side: T.DoubleSide });
-    var fHopperMat = new T.MeshBasicMaterial({ color: 0xeaf6ff, transparent: true, opacity: 0.42, side: T.DoubleSide });
-    var fKibbleMat = toon('#a3652e', { side: T.DoubleSide });
+    var fBodyMat = mat('keratin', '#f8f6f2', { side: T.DoubleSide });
+    var fLidMat = mat('keratin', '#e8833a', { side: T.DoubleSide });
+    var fSteelMat = mat('metal', '#c5ced8', { side: T.DoubleSide });
+    var fHopperMat = mat('glass', 0xeaf6ff, { opacity: 0.42, side: T.DoubleSide });
+    var fKibbleMat = mat('matte', '#a3652e', { side: T.DoubleSide });
     for (var fi = 0; fi < 5; fi++) {
       var fg = new T.Group();
       fg.position.set(1.95 + fi * 0.62, 0, -2.35);
@@ -4133,10 +5006,10 @@
   }
 
   function tongsMesh() {
-    var g = new T.Group(), c = '#c9ced6';
+    var g = new T.Group(), c = mat('metal', '#c9ced6');
     [-1, 1].forEach(function (sd) {
       var a = mesh(new T.BoxGeometry(0.014, 0.01, 0.46), c, sd * 0.014, 0, 0.23, 1, 1, 1, 0.08); a.rotation.y = -sd * 0.03; g.add(a);
-      g.add(mesh(new T.BoxGeometry(0.02, 0.014, 0.12), '#2f7de1', sd * 0.02, 0, 0.4));
+      g.add(mesh(new T.BoxGeometry(0.02, 0.014, 0.12), mat('keratin', '#2f7de1'), sd * 0.02, 0, 0.4));
     });
     g.add(mesh(new T.TorusGeometry(0.018, 0.006, 4, 10), c, 0, 0, 0.47).rotateY(Math.PI / 2));
     return g;
@@ -4157,8 +5030,8 @@
       g.add(food);
     } else if (style === 'dish' || style === 'float') {
       var fw = style === 'float';
-      g.add(mesh(new T.CylinderGeometry(fw ? 0.3 : 0.18, fw ? 0.28 : 0.14, fw ? 0.06 : 0.07, 20), fw ? '#4a8ac8' : '#f2e6c8', 0, fw ? 0.03 : 0.035, 0, 1, 1, 1, 0.06));
-      if (fw) g.add(mesh(new T.CylinderGeometry(0.27, 0.27, 0.02, 20), toon('#8fd0f0', { transparent: true, opacity: 0.8 }), 0, 0.055, 0));
+      g.add(mesh(new T.CylinderGeometry(fw ? 0.3 : 0.18, fw ? 0.28 : 0.14, fw ? 0.06 : 0.07, 20), mat('keratin', fw ? '#4a8ac8' : '#f2e6c8'), 0, fw ? 0.03 : 0.035, 0, 1, 1, 1, 0.06));
+      if (fw) g.add(mesh(new T.CylinderGeometry(0.27, 0.27, 0.02, 20), mat('wet', '#8fd0f0', { transparent: true, opacity: 0.8 }), 0, 0.055, 0));
       for (i = 0; i < 9; i++) {
         var b = i * 2.2, rr = 0.02 + (i % 3) * (fw ? 0.07 : 0.04), pc;
         if (fw && canned) { pc = mesh(new T.TorusGeometry(0.03, 0.012, 5, 10, Math.PI * 1.3), '#ef8a4a', 0, 0, 0); pc.rotation.x = Math.PI / 2; }
@@ -4169,7 +5042,7 @@
       }
       g.add(food);
     } else {
-      g.add(mesh(new T.CylinderGeometry(0.28, 0.2, 0.16, 20), '#e8e8f0', 0, 0.08, 0, 1, 1, 1, 0.06));
+      g.add(mesh(new T.CylinderGeometry(0.28, 0.2, 0.16, 20), mat('metal', '#e8e8f0'), 0, 0.08, 0, 1, 1, 1, 0.06));
       food = mesh(sph(0.22), canned ? '#d98a7a' : '#8b5a2b', 0, 0.17, 0, 1, 0.35, 1); g.add(food);
     }
     g.userData = { style: style, food: food };
@@ -4205,6 +5078,9 @@
   }
 
   function buildWildBirdMesh(species, variant) {
+    return withMatKind('fur', function () { return buildWildBirdMeshInner(species, variant); });
+  }
+  function buildWildBirdMeshInner(species, variant) {
     var rootG = new T.Group();
     var info = WILD_BIRD_INFO[species] || WILD_BIRD_INFO.sparrow;
     var sc = info.scale;
@@ -4235,26 +5111,27 @@
     function addEyes(headG, r, ex, ey, ez, irisC, ringC) {
       [-1, 1].forEach(function (sd) {
         if (ringC) {
-          var rg = new T.Mesh(new T.TorusGeometry(r * 1.48, r * 0.42, 6, 12), toon(ringC));
+          var rg = new T.Mesh(new T.TorusGeometry(r * 1.48, r * 0.42, 6, 12), mat('fur', ringC));
           rg.position.set(sd * ex, ey, ez);
           rg.rotation.y = sd * Math.PI / 2;
           headG.add(rg);
         }
         if (irisC) {
-          headG.add(mesh(sph(r * 1.28), irisC, sd * ex, ey, ez));
-          headG.add(mesh(sph(r * 0.72), '#141418', sd * (ex + 0.008), ey, ez + 0.004));
+          headG.add(mesh(sph(r * 1.28), mat('eye', irisC), sd * ex, ey, ez));
+          headG.add(mesh(sph(r * 0.72), mat('eye', '#141418'), sd * (ex + 0.008), ey, ez + 0.004));
         } else {
-          headG.add(mesh(sph(r), '#141418', sd * ex, ey, ez));
+          headG.add(mesh(sph(r), mat('eye', '#141418'), sd * ex, ey, ez));
         }
       });
     }
 
     function addLegs(legH, xOff, col) {
+      var legM = mat('keratin', col);
       [-1, 1].forEach(function (sd) {
         var lg = new T.Group();
         lg.position.set(sd * xOff, legH, 0.01);
-        lg.add(mesh(new T.CylinderGeometry(0.012, 0.014, legH, 6), col, 0, -legH * 0.5, 0));
-        lg.add(mesh(new T.BoxGeometry(0.042, 0.012, 0.075), col, 0, -legH + 0.006, 0.02));
+        lg.add(mesh(new T.CylinderGeometry(0.012, 0.014, legH, 6), legM, 0, -legH * 0.5, 0));
+        lg.add(mesh(new T.BoxGeometry(0.042, 0.012, 0.075), legM, 0, -legH + 0.006, 0.02));
         rootG.add(lg);
         if (sd < 0) U.legL = lg; else U.legR = lg;
       });
@@ -4317,8 +5194,8 @@
       });
       addEyes(headH, 0.017, 0.055, 0.018, 0.038, '#f5c831', null);
       // 粗壯鷺嘴
-      headH.add(mesh(new T.ConeGeometry(0.026, 0.145, 6), '#3d4538', 0, 0.008, 0.125).rotateX(Math.PI / 2));
-      headH.add(mesh(new T.ConeGeometry(0.02, 0.12, 6), '#c9b763', 0, -0.006, 0.115).rotateX(Math.PI / 2));
+      headH.add(mesh(new T.ConeGeometry(0.026, 0.145, 6), mat('keratin', '#3d4538'), 0, 0.008, 0.125).rotateX(Math.PI / 2));
+      headH.add(mesh(new T.ConeGeometry(0.02, 0.12, 6), mat('keratin', '#c9b763'), 0, -0.006, 0.115).rotateX(Math.PI / 2));
       // 咬住的粉紅蚯蚓（衝刺吃東西時顯示）
       var worm = new T.Group(); worm.position.set(0, -0.01, 0.18); worm.visible = false;
       worm.add(mesh(new T.CylinderGeometry(0.01, 0.01, 0.06, 6), '#e87d8b', 0, -0.02, 0.01).rotateZ(0.35));
@@ -4353,7 +5230,7 @@
         });
         headS.add(mesh(sph(0.028), '#1d1d22', 0, -0.048, 0.052, 0.95, 0.85, 0.65));
         addEyes(headS, 0.015, 0.058, 0.012, 0.038, null, null);
-        headS.add(mesh(new T.ConeGeometry(0.02, 0.06, 6), '#2f2822', 0, -0.008, 0.086).rotateX(Math.PI / 2));
+        headS.add(mesh(new T.ConeGeometry(0.02, 0.06, 6), mat('keratin', '#2f2822'), 0, -0.008, 0.086).rotateX(Math.PI / 2));
         bodyPivot.add(headS); U.head = headS;
 
         // 砂浴揚塵微粒群
@@ -4385,7 +5262,7 @@
         headP.add(mesh(sph(0.068), pHead, 0, 0, 0, 0.92, 0.95, 1.05));
         addEyes(headP, 0.013, 0.052, 0.012, 0.032, '#eb8c26', null);
         headP.add(mesh(sph(0.018), '#efeee8', 0, 0.008, 0.068, 1.0, 0.7, 0.8));
-        headP.add(mesh(new T.ConeGeometry(0.016, 0.062, 6), '#2e3238', 0, -0.004, 0.09).rotateX(Math.PI / 2));
+        headP.add(mesh(new T.ConeGeometry(0.016, 0.062, 6), mat('keratin', '#2e3238'), 0, -0.004, 0.09).rotateX(Math.PI / 2));
         bodyPivot.add(headP); U.head = headP;
       } else if (species === 'spotted_dove') {
         // 朱頸環鳩（珠頸斑鳩）：溫潤灰褐羽、粉灰胸、招牌黑底白珍珠點頸環、長尾
@@ -4408,7 +5285,7 @@
         var headD = new T.Group(); headD.position.set(0, 0.145, 0.098);
         headD.add(mesh(sph(0.062), '#8c939e', 0, 0, 0, 0.92, 0.94, 1.06));
         addEyes(headD, 0.012, 0.048, 0.01, 0.03, '#d97a40', null);
-        headD.add(mesh(new T.ConeGeometry(0.014, 0.062, 6), '#2c2928', 0, -0.004, 0.082).rotateX(Math.PI / 2));
+        headD.add(mesh(new T.ConeGeometry(0.014, 0.062, 6), mat('keratin', '#2c2928'), 0, -0.004, 0.082).rotateX(Math.PI / 2));
         bodyPivot.add(headD); U.head = headD;
       } else if (species === 'white_eye') {
         // 綠繡眼：亮黃綠羽、檸檬黃喉部、白腹、招牌雪白眼圈！
@@ -4424,7 +5301,7 @@
         headW.add(mesh(sph(0.068), '#7bc034', 0, 0, 0, 0.95, 0.94, 1.04));
         headW.add(mesh(sph(0.045), '#f8e046', 0, -0.032, 0.04, 0.92, 0.72, 0.8));
         addEyes(headW, 0.014, 0.052, 0.01, 0.032, null, '#ffffff');
-        headW.add(mesh(new T.ConeGeometry(0.013, 0.062, 6), '#2a2a28', 0, -0.005, 0.084).rotateX(Math.PI / 2));
+        headW.add(mesh(new T.ConeGeometry(0.013, 0.062, 6), mat('keratin', '#2a2a28'), 0, -0.005, 0.084).rotateX(Math.PI / 2));
         bodyPivot.add(headW); U.head = headW;
       } else {
         // 白頭翁：招牌雪白後腦枕部、黑頭頂與黑臉頰、橄欖綠翅背、長尾
@@ -4445,7 +5322,7 @@
         });
         headB.add(mesh(sph(0.036), '#f5f4ee', 0, -0.044, 0.04, 0.9, 0.7, 0.78));
         addEyes(headB, 0.014, 0.056, 0.012, 0.036, null, null);
-        headB.add(mesh(new T.ConeGeometry(0.015, 0.068, 6), '#242426', 0, -0.006, 0.088).rotateX(Math.PI / 2));
+        headB.add(mesh(new T.ConeGeometry(0.015, 0.068, 6), mat('keratin', '#242426'), 0, -0.006, 0.088).rotateX(Math.PI / 2));
         bodyPivot.add(headB); U.head = headB;
       }
     }
@@ -4474,9 +5351,9 @@
     dustPatches.forEach(function (dp) {
       var dg = new T.Group();
       dg.position.set(dp.x, 0, dp.z);
-      var outer = new T.Mesh(new T.CircleGeometry((dp.r || 1.5) * 1.16, 18), toon('#cbb586'));
+      var outer = new T.Mesh(new T.CircleGeometry((dp.r || 1.5) * 1.16, 18), mat('matte', '#cbb586'));
       outer.rotation.x = -Math.PI / 2; outer.position.y = 0.024; dg.add(outer);
-      var inner = new T.Mesh(new T.CircleGeometry(dp.r || 1.5, 18), toon('#e3cfa0'));
+      var inner = new T.Mesh(new T.CircleGeometry(dp.r || 1.5, 18), mat('matte', '#e3cfa0'));
       inner.rotation.x = -Math.PI / 2; inner.position.y = 0.028; dg.add(inner);
       group.add(dg);
     });
@@ -5003,6 +5880,9 @@
   ];
 
   function buildWildSquirrelMesh(variant) {
+    return withMatKind('fur', function () { return buildWildSquirrelMeshInner(variant); });
+  }
+  function buildWildSquirrelMeshInner(variant) {
     var pal = WILD_SQUIRREL_PALETTES[(variant || 0) % WILD_SQUIRREL_PALETTES.length];
     var rootG = new T.Group();
     var bodyPivot = new T.Group();
@@ -5023,12 +5903,12 @@
     head.add(mesh(sph(0.088), pal.head, 0, 0, 0, 0.96, 0.92, 1.05, 0.04));
     // 吻部與小鼻頭
     head.add(mesh(sph(0.042), pal.cheek, 0, -0.018, 0.076, 1.0, 0.82, 0.96));
-    head.add(mesh(sph(0.018), '#261a16', 0, -0.004, 0.112, 1.15, 0.85, 0.85));
+    head.add(mesh(sph(0.018), mat('wet', '#261a16'), 0, -0.004, 0.112, 1.15, 0.85, 0.85));
     // 兩側臉頰與眼睛
     [-1, 1].forEach(function (sd) {
       head.add(mesh(sph(0.034), pal.cheek, sd * 0.056, -0.022, 0.042, 0.95, 0.82, 0.9));
-      var eye = mesh(sph(0.021), '#14100e', sd * 0.062, 0.024, 0.056, 0.9, 1.05, 0.85);
-      eye.add(mesh(sph(0.008), '#ffffff', sd * 0.005, 0.008, 0.014));
+      var eye = mesh(sph(0.021), mat('eye', '#14100e'), sd * 0.062, 0.024, 0.056, 0.9, 1.05, 0.85);
+      eye.add(mesh(sph(0.008), mat('eye', '#ffffff'), sd * 0.005, 0.008, 0.014));
       head.add(eye);
       // 豎起圓耳＋耳內淡粉棕
       var ear = new T.Group();
@@ -5042,9 +5922,9 @@
     // 可愛小橡實（啃果實狀態顯示在前爪間）
     var acorn = new T.Group();
     acorn.position.set(0, -0.032, 0.135);
-    acorn.add(mesh(sph(0.032), '#c4863c', 0, -0.008, 0, 0.85, 1.05, 0.85, 0.04));
-    acorn.add(mesh(new T.SphereGeometry(0.034, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.52), '#6d4724', 0, 0.006, 0));
-    acorn.add(mesh(new T.CylinderGeometry(0.005, 0.006, 0.022, 6), '#52341a', 0, 0.042, 0));
+    acorn.add(mesh(sph(0.032), mat('wood', '#c4863c'), 0, -0.008, 0, 0.85, 1.05, 0.85, 0.04));
+    acorn.add(mesh(new T.SphereGeometry(0.034, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.52), mat('wood', '#6d4724'), 0, 0.006, 0));
+    acorn.add(mesh(new T.CylinderGeometry(0.005, 0.006, 0.022, 6), mat('wood', '#52341a'), 0, 0.042, 0));
     acorn.visible = false;
     bodyPivot.add(acorn);
 
@@ -5411,6 +6291,249 @@
     };
   }
 
+  // ===== 共用渲染管線與光影基底（Phase 1） =====
+  function getQuality() { return renderQuality; }
+  function setQuality(q) {
+    if (q === 'realistic' || q === 'toon') renderQuality = q;
+    return renderQuality;
+  }
+
+  function setupRenderer(ren, opts) {
+    if (!ren) return ren;
+    opts = opts || {};
+    var q = opts.quality || renderQuality;
+    var isToon = q === 'toon';
+    if (T && T.SRGBColorSpace !== undefined) ren.outputColorSpace = T.SRGBColorSpace;
+    if (!isToon) {
+      if (T && T.ACESFilmicToneMapping !== undefined) ren.toneMapping = T.ACESFilmicToneMapping;
+      ren.toneMappingExposure = typeof opts.toneMappingExposure === 'number'
+        ? opts.toneMappingExposure
+        : (typeof opts.exposure === 'number' ? opts.exposure : 1.05);
+    } else {
+      if (T && T.NoToneMapping !== undefined) ren.toneMapping = T.NoToneMapping;
+      ren.toneMappingExposure = typeof opts.toneMappingExposure === 'number' ? opts.toneMappingExposure : 1.0;
+    }
+    var wantShadows = !isToon && opts.shadows !== false;
+    if (ren.shadowMap) {
+      ren.shadowMap.enabled = wantShadows;
+      if (T && T.PCFSoftShadowMap !== undefined) ren.shadowMap.type = T.PCFSoftShadowMap;
+    }
+    return ren;
+  }
+
+  function createProceduralEnv(ren, mode) {
+    if (!ren || !T || typeof T.PMREMGenerator !== 'function' || renderQuality === 'toon') return null;
+    mode = mode || 'indoor';
+    var pmrem = null, disposables = [];
+    try {
+      pmrem = new T.PMREMGenerator(ren);
+      var envScene = new T.Scene();
+      var bgHex = mode === 'outdoor' ? 0xb7dcff : (mode === 'preview' ? 0xf2ede6 : 0xf2e4cf);
+      if (typeof T.Color === 'function') envScene.background = new T.Color(bgHex);
+      function addPanel(geo, hex, x, y, z, rx, ry, rz) {
+        var matOpts = { color: hex };
+        if (T.DoubleSide !== undefined) matOpts.side = T.DoubleSide;
+        var mat = new T.MeshBasicMaterial(matOpts);
+        var m = new T.Mesh(geo, mat);
+        if (m.position && m.position.set) m.position.set(x, y, z);
+        if (m.rotation && m.rotation.set) m.rotation.set(rx || 0, ry || 0, rz || 0);
+        envScene.add(m);
+        disposables.push(geo, mat);
+      }
+      if (typeof T.PlaneGeometry === 'function' && typeof T.MeshBasicMaterial === 'function') {
+        if (mode === 'outdoor') {
+          addPanel(new T.PlaneGeometry(24, 24), 0x8cc8ff, 0, 10, 0, Math.PI / 2, 0, 0);
+          addPanel(new T.PlaneGeometry(24, 24), 0x7ea862, 0, -6, 0, -Math.PI / 2, 0, 0);
+          addPanel(new T.PlaneGeometry(8, 8), 0xfff4d6, 8, 8, 6, Math.PI / 4, -Math.PI / 4, 0);
+          addPanel(new T.PlaneGeometry(14, 10), 0xcde6ff, -10, 4, -8, 0, Math.PI / 4, 0);
+        } else if (mode === 'preview') {
+          addPanel(new T.PlaneGeometry(18, 18), 0xf8f3eb, 0, 8, 0, Math.PI / 2, 0, 0);
+          addPanel(new T.PlaneGeometry(18, 18), 0xc7bba8, 0, -6, 0, -Math.PI / 2, 0, 0);
+          addPanel(new T.PlaneGeometry(7, 7), 0xfff1dc, 7, 5, 6, 0, -Math.PI / 4, 0);
+          addPanel(new T.PlaneGeometry(9, 7), 0xd4e6ff, -7, 4, 2, 0, Math.PI / 2.2, 0);
+          addPanel(new T.PlaneGeometry(8, 6), 0xe4efff, -4, 5, -7, 0, 0.4, 0);
+        } else {
+          addPanel(new T.PlaneGeometry(20, 20), 0xfff4e0, 0, 9, 0, Math.PI / 2, 0, 0);
+          addPanel(new T.PlaneGeometry(20, 20), 0xb8936a, 0, -6, 0, -Math.PI / 2, 0, 0);
+          addPanel(new T.PlaneGeometry(8, 7), 0xffe3bd, 8, 5, 7, 0, -Math.PI / 4, 0);
+          addPanel(new T.PlaneGeometry(10, 7), 0xcfe8ff, -8, 5, -5, 0, Math.PI / 3, 0);
+        }
+      }
+      var rt = pmrem.fromScene(envScene, 0.04);
+      for (var di = 0; di < disposables.length; di++) {
+        if (disposables[di] && typeof disposables[di].dispose === 'function') disposables[di].dispose();
+      }
+      if (typeof pmrem.dispose === 'function') pmrem.dispose();
+      if (!rt || !rt.texture) return null;
+      return {
+        texture: rt.texture,
+        renderTarget: rt,
+        mode: mode,
+        dispose: function () {
+          try { if (rt && typeof rt.dispose === 'function') rt.dispose(); } catch (e) {}
+        }
+      };
+    } catch (e) {
+      for (var dj = 0; dj < disposables.length; dj++) {
+        try { if (disposables[dj] && typeof disposables[dj].dispose === 'function') disposables[dj].dispose(); } catch (err) {}
+      }
+      try { if (pmrem && typeof pmrem.dispose === 'function') pmrem.dispose(); } catch (err2) {}
+      return null;
+    }
+  }
+
+  function disposeEnv(scene) {
+    if (!scene) return;
+    if (scene.userData && scene.userData._envHandle) {
+      if (typeof scene.userData._envHandle.dispose === 'function') scene.userData._envHandle.dispose();
+      scene.userData._envHandle = null;
+    }
+    if ('environment' in scene) scene.environment = null;
+  }
+
+  function applyEnvMap(ren, scene, mode) {
+    if (!scene) return null;
+    disposeEnv(scene);
+    var env = createProceduralEnv(ren, mode);
+    if (env && env.texture) {
+      scene.environment = env.texture;
+      if (scene.userData) scene.userData._envHandle = env;
+    }
+    return env;
+  }
+
+  var LIGHT_PRESETS = {
+    stage: {
+      keyColor: 0xfff2dc, keyIntensity: 1.35, keyPos: [3.5, 6.5, 5],
+      hemiSky: 0xdcebff, hemiGround: 0xd6b892, hemiIntensity: 0.95,
+      rimColor: 0xcfe4ff, rimIntensity: 0.38, rimPos: [-4.5, 4.2, -4.5],
+      shadowExtent: 6, shadowNear: 0.5, shadowFar: 22, shadowMapSize: 1024, shadowBias: -0.0005, shadowNormalBias: 0.02
+    },
+    indoor: {
+      keyColor: 0xfff1d8, keyIntensity: 1.3, keyPos: [4, 9, 6],
+      hemiSky: 0xddeeff, hemiGround: 0xd4b58f, hemiIntensity: 1.05,
+      rimColor: 0xcfe2ff, rimIntensity: 0.35, rimPos: [-5, 5.5, -5.5],
+      shadowExtent: 10, shadowNear: 0.5, shadowFar: 32, shadowMapSize: 1024, shadowBias: -0.0005, shadowNormalBias: 0.025
+    },
+    outdoor: {
+      keyColor: 0xfff4dd, keyIntensity: 1.35, keyPos: [20, 40, 15],
+      hemiSky: 0xcfe7ff, hemiGround: 0x9ec482, hemiIntensity: 1.05,
+      rimColor: 0xc8e0ff, rimIntensity: 0.32, rimPos: [-18, 22, -16],
+      shadowExtent: 32, shadowNear: 1, shadowFar: 120, shadowMapSize: 1024, shadowBias: -0.0006, shadowNormalBias: 0.04
+    },
+    preview: {
+      keyColor: 0xfff3df, keyIntensity: 1.3, keyPos: [2.4, 4.2, 3.2],
+      hemiSky: 0xe0eeff, hemiGround: 0xd4bc9c, hemiIntensity: 1.05,
+      rimColor: 0xd4e6ff, rimIntensity: 0.42, rimPos: [-2.5, 2.8, -2.8],
+      shadowExtent: 2.2, shadowNear: 0.2, shadowFar: 14, shadowMapSize: 512, shadowBias: -0.0008, shadowNormalBias: 0.02
+    }
+  };
+
+  function setupLights(scene, opts) {
+    opts = opts || {};
+    var presetName = opts.preset || 'indoor';
+    var cfg = LIGHT_PRESETS[presetName] || LIGHT_PRESETS.indoor;
+    var isToon = (opts.quality || renderQuality) === 'toon';
+    var wantShadows = !isToon && opts.shadows !== false;
+
+    var hemi = new T.HemisphereLight(
+      opts.hemiSky !== undefined ? opts.hemiSky : cfg.hemiSky,
+      opts.hemiGround !== undefined ? opts.hemiGround : cfg.hemiGround,
+      opts.hemiIntensity !== undefined ? opts.hemiIntensity : cfg.hemiIntensity
+    );
+    scene.add(hemi);
+
+    var key = new T.DirectionalLight(
+      opts.keyColor !== undefined ? opts.keyColor : cfg.keyColor,
+      opts.keyIntensity !== undefined ? opts.keyIntensity : cfg.keyIntensity
+    );
+    var kp = opts.keyPos || cfg.keyPos;
+    if (key.position && key.position.set) key.position.set(kp[0], kp[1], kp[2]);
+    key.castShadow = wantShadows;
+    if (wantShadows && key.shadow) {
+      var ms = opts.shadowMapSize || cfg.shadowMapSize;
+      if (key.shadow.mapSize && typeof key.shadow.mapSize.set === 'function') key.shadow.mapSize.set(ms, ms);
+      if (key.shadow.camera) {
+        var ext = opts.shadowExtent || cfg.shadowExtent;
+        key.shadow.camera.left = -ext;
+        key.shadow.camera.right = ext;
+        key.shadow.camera.top = ext;
+        key.shadow.camera.bottom = -ext;
+        key.shadow.camera.near = opts.shadowNear !== undefined ? opts.shadowNear : cfg.shadowNear;
+        key.shadow.camera.far = opts.shadowFar !== undefined ? opts.shadowFar : cfg.shadowFar;
+        if (typeof key.shadow.camera.updateProjectionMatrix === 'function') key.shadow.camera.updateProjectionMatrix();
+      }
+      key.shadow.bias = opts.shadowBias !== undefined ? opts.shadowBias : cfg.shadowBias;
+      if ('normalBias' in key.shadow) key.shadow.normalBias = opts.shadowNormalBias !== undefined ? opts.shadowNormalBias : cfg.shadowNormalBias;
+    }
+    scene.add(key);
+
+    var rim = new T.DirectionalLight(
+      opts.rimColor !== undefined ? opts.rimColor : cfg.rimColor,
+      opts.rimIntensity !== undefined ? opts.rimIntensity : cfg.rimIntensity
+    );
+    var rp = opts.rimPos || cfg.rimPos;
+    if (rim.position && rim.position.set) rim.position.set(rp[0], rp[1], rp[2]);
+    rim.castShadow = false;
+    scene.add(rim);
+
+    var out = { key: key, hemi: hemi, rim: rim, preset: presetName };
+    if (scene.userData) {
+      scene.userData.lights = out;
+      scene.userData.rimLight = rim;
+    }
+    return out;
+  }
+
+  function walkNodes(node, fn) {
+    if (!node) return;
+    if (typeof node.traverse === 'function') { node.traverse(fn); return; }
+    fn(node);
+    var ch = node.children;
+    if (ch && ch.length) {
+      for (var i = 0; i < ch.length; i++) walkNodes(ch[i], fn);
+    }
+  }
+
+  function enableShadows(obj, opts) {
+    if (!obj) return obj;
+    opts = opts || {};
+    var hasCast = opts.cast !== undefined;
+    var hasReceive = opts.receive !== undefined;
+    var cast = hasCast ? !!opts.cast : true;
+    var receive = hasReceive ? !!opts.receive : true;
+    walkNodes(obj, function (n) {
+      if (!n || n.isSprite || n.kind === 'Sprite') return;
+      var isMesh = !!(n.isMesh || n.kind === 'Mesh' || n.kind === 'InstancedMesh');
+      if (!isMesh) return;
+      var m = n.material;
+      var isBasic = !!(m && (m.isMeshBasicMaterial || (typeof T.MeshBasicMaterial === 'function' && m instanceof T.MeshBasicMaterial)));
+      var isShadowMat = !!(m && (m.isShadowMaterial || (typeof T.ShadowMaterial === 'function' && m instanceof T.ShadowMaterial)));
+      var isTransparent = !!(m && m.transparent);
+      var isBackSide = !!(m && T && T.BackSide !== undefined && m.side === T.BackSide);
+      if (cast && !isBasic && !isShadowMat && !isTransparent && !isBackSide) n.castShadow = true;
+      else if (hasCast && !cast) n.castShadow = false;
+      if (receive && (!isBasic || opts.forceBasicReceive)) n.receiveShadow = true;
+      else if (hasReceive && !receive) n.receiveShadow = false;
+    });
+    return obj;
+  }
+
+  function initSceneRendering(ren, scene, opts) {
+    opts = opts || {};
+    setupRenderer(ren, opts);
+    var envMode = opts.envMode || (opts.preset === 'outdoor' ? 'outdoor' : (opts.preset === 'preview' ? 'preview' : 'indoor'));
+    var env = opts.env === false ? null : applyEnvMap(ren, scene, envMode);
+    var lights = setupLights(scene, opts);
+    return {
+      key: lights.key,
+      hemi: lights.hemi,
+      rim: lights.rim,
+      env: env,
+      dispose: function () { disposeEnv(scene); }
+    };
+  }
+
   var MOOD_KEYS = EK;
   function Stage(container, opts) {
     var self = this; opts = opts || {};
@@ -5422,9 +6545,10 @@
     this.ren.setPixelRatio(Math.min(root.devicePixelRatio || 1, 2));
     this.ren.domElement.style.cssText = 'display:block;width:100%;height:100%;touch-action:pan-y;cursor:grab';
     this.el.appendChild(this.ren.domElement);
-    this.scene.add(new T.HemisphereLight(0xffffff, 0xd9c2a0, 1.1));
-    var dl = new T.DirectionalLight(0xffffff, 1.4); dl.position.set(3, 6, 5); this.scene.add(dl);
+    this._renderCtx = initSceneRendering(this.ren, this.scene, { preset: 'stage', envMode: 'indoor' });
+    this.hemi = this._renderCtx.hemi; this.keyLight = this._renderCtx.key; this.rimLight = this._renderCtx.rim;
     this.room = buildRoom(this.scene);
+    enableShadows(this.room, { cast: true, receive: true });
     this.camP = new T.Vector3(0, 3.1, 6.6); this.camL = new T.Vector3(0, 0.95, 0); this.camGoal = null; this.camK = 2.5; this.zoomScale = 1; this.panX = 0;
     this.firstPerson = false; this.fpYaw = 0; this.fpPitch = -0.05;
     this.parts = []; this.heartG = heartGeo(); this.tr = null; this.food = 'kibble';
@@ -5567,6 +6691,7 @@
     var ageF = 1;
     if (root.PetCore) ageF = clamp(0.65 + 0.35 * (root.PetCore.ageDays(p, Date.now()) / 365), 0.65, 1);
     this.pet = buildPet(p, ageF);
+    enableShadows(this.pet, { cast: true, receive: true });
     this.pet.position.set(pos ? pos.x : 0, 0, pos ? pos.z : 0.8); this.pet.rotation.y = yaw;
     this.scene.add(this.pet);
     var U = this.pet.userData; this.blob.scale.set(U.tw * U.scale * 1.6, U.tl * U.scale * 1.5, 1);
@@ -5627,7 +6752,7 @@
     var U = this.pet.userData, R = this.room.userData, bw = R.bowl.position, reach = (U.tl * 0.85 + U.hr * 0.75) * U.scale;
     this.food = food || 'kibble'; this.tr = null;
     this.mode = 'toBowl'; this.tx = bw.x - reach - 0.05; this.tz = bw.z; this.act = 'walk';
-    R.food.material = toon(this.food === 'canned' ? '#d98a7a' : '#8b5a2b'); R.food.scale.set(1, 0.05, 1); R.food.visible = false; this.fill = 0;
+    R.food.material = mat('matte', this.food === 'canned' ? '#d98a7a' : '#8b5a2b'); R.food.scale.set(1, 0.05, 1); R.food.visible = false; this.fill = 0;
     var S = U.scale, self = this;
     this.camGoal = { p: new T.Vector3(bw.x + 1.2, 0.55 + 0.35 * S, bw.z + 0.95), l: new T.Vector3(bw.x - 0.35 * S, 0.22 + 0.22 * S, bw.z) }; this.camK = 2.2;
     for (var i = 0; i < 16; i++) (function (i) {
@@ -5790,6 +6915,7 @@
     if (this.zoomBar && this.zoomBar.parentNode) this.zoomBar.parentNode.removeChild(this.zoomBar);
     if (this.camModeBtn && this.camModeBtn.parentNode) this.camModeBtn.parentNode.removeChild(this.camModeBtn);
     if (this.panHint && this.panHint.parentNode) this.panHint.parentNode.removeChild(this.panHint);
+    if (this._renderCtx && typeof this._renderCtx.dispose === 'function') this._renderCtx.dispose();
     if (this.ren.domElement.parentNode) this.ren.domElement.parentNode.removeChild(this.ren.domElement);
     this.ren.dispose();
   };
@@ -6164,7 +7290,7 @@
       else if (d.type === 'nails') stage.trick('nails');
       else if (d.type === 'toy') stage.trick('toy');
       else if (d.type === 'scratch') stage.trick('scratch');
-      else if (d.type === 'bubble') { var hp0 = stage.headPos(); for (var bi = 0; bi < 14; bi++) { var bm = new T.Mesh(sph(0.02 + Math.random() * 0.025), new T.MeshToonMaterial({ color: 0xffffff, gradientMap: grad(), transparent: true, opacity: 0.7 })); bm.position.set(hp0.x + (Math.random() - 0.5) * 0.2, hp0.y - 0.2, hp0.z + (Math.random() - 0.5) * 0.2); stage.spawn(bm, { noGrav: true, vy: 0.25 + Math.random() * 0.25, vx: (Math.random() - 0.5) * 0.1, life: 1.4 + Math.random(), delay: Math.random() * 1.2 }); } stage.hearts(3, hp0.add(new T.Vector3(0, 0.4, 0))); }
+      else if (d.type === 'bubble') { var hp0 = stage.headPos(); for (var bi = 0; bi < 14; bi++) { var bm = new T.Mesh(sph(0.02 + Math.random() * 0.025), mat('glass', 0xffffff, { opacity: 0.7 })); bm.position.set(hp0.x + (Math.random() - 0.5) * 0.2, hp0.y - 0.2, hp0.z + (Math.random() - 0.5) * 0.2); stage.spawn(bm, { noGrav: true, vy: 0.25 + Math.random() * 0.25, vx: (Math.random() - 0.5) * 0.1, life: 1.4 + Math.random(), delay: Math.random() * 1.2 }); } stage.hearts(3, hp0.add(new T.Vector3(0, 0.4, 0))); }
       else if (d.type === 'bask') { stage.jump(); stage.hearts(3, stage.headPos().add(new T.Vector3(0, 0.3, 0))); }
       else if (d.type === 'play') stage.jump();
     });
@@ -6177,8 +7303,13 @@
     }, 250);
   }
 
-  root.Pet3D = { mount: mount, autoMood: autoMood, loadThree: loadThree, PARAMS: PARAMS, createWildBirds: createWildBirds, createWildSquirrels: createWildSquirrels, _setThree: function (m) { T = m; },
-    _i: function () { return { T: T, container: container, buildPet: buildPet, toon: toon, mesh: mesh, sph: sph, snackMesh: snackMesh, heartGeo: heartGeo, feedProp: feedProp, createWildBirds: createWildBirds, createWildSquirrels: createWildSquirrels }; } };
+  root.Pet3D = { mount: mount, autoMood: autoMood, loadThree: loadThree, PARAMS: PARAMS, createWildBirds: createWildBirds, createWildSquirrels: createWildSquirrels, getQuality: getQuality, setQuality: setQuality, getOutlines: getOutlines, setOutlines: setOutlines, mat: mat, clearMatCache: clearMatCache, getMatCacheSize: getMatCacheSize, MAT_PRESETS: MAT_PRESETS, furTex: furTex, scaleTex: scaleTex, shellTex: shellTex, featherTex: featherTex, woodTex: woodTex, woodBumpTex: woodBumpTex, fabricTex: fabricTex, texMat: texMat, clearTexCache: clearTexCache, getTexCacheSize: getTexCacheSize, _setThree: function (m) { T = m; },
+    _i: function () { return { T: T, container: container, buildPet: buildPet, toon: toon, mat: mat, clearMatCache: clearMatCache, getMatCacheSize: getMatCacheSize, MAT_PRESETS: MAT_PRESETS, furTex: furTex, scaleTex: scaleTex, shellTex: shellTex, featherTex: featherTex, woodTex: woodTex, woodBumpTex: woodBumpTex, fabricTex: fabricTex, texMat: texMat, clearTexCache: clearTexCache, getTexCacheSize: getTexCacheSize, outline: outline, getOutlines: getOutlines, setOutlines: setOutlines, withMatKind: withMatKind, mesh: mesh, sph: sph, snackMesh: snackMesh, heartGeo: heartGeo, feedProp: feedProp, createWildBirds: createWildBirds, createWildSquirrels: createWildSquirrels, getQuality: getQuality, setQuality: setQuality, setupRenderer: setupRenderer, createProceduralEnv: createProceduralEnv, applyEnvMap: applyEnvMap, disposeEnv: disposeEnv, setupLights: setupLights, enableShadows: enableShadows, initSceneRendering: initSceneRendering }; } };
+  if (typeof Object.defineProperty === 'function') {
+    Object.defineProperty(root.Pet3D, 'quality', { get: getQuality, set: setQuality, enumerable: true, configurable: true });
+  } else {
+    root.Pet3D.quality = renderQuality;
+  }
   if (typeof document !== 'undefined') {
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
   }
