@@ -37,7 +37,7 @@
     mixdog: D({ ear: 'floppy', col: '#a9835a', col2: '#f1e3cf', chest: true }),
     twdog: D({ s: 1.05, leg: 1.1, snout: 0.26, tail: 'curl', col: '#3a3029', col2: '#c9a27a' }),
     corgi: D({ s: 0.85, l: 1.1, leg: 0.5, es: 1.3, tail: 'stub', col: '#e0953c', col2: '#ffffff', chest: true }),
-    beagle: D({ s: 0.9, snout: 0.22, ear: 'floppy', col: '#f2e4c4', col2: '#ffffff', col3: '#a0602a', earCol: '#9a5a26', saddle: true }),
+    beagle: D({ s: 0.9, snout: 0.22, ear: 'beagle', col: '#f2e4c4', col2: '#ffffff', col3: '#a0602a', earCol: '#8b4e22', saddle: true }),
     maltese: D({ s: 0.55, l: 0.85, leg: 0.7, head: 1.15, snout: 0.1, ear: 'long', earCol: '#fff0d8', tail: 'curl', col: '#fffaf0', col2: '#fffaf0', fluffy: true }),
     pom: D({ s: 0.5, l: 0.8, leg: 0.65, head: 1.2, snout: 0.08, es: 0.6, tail: 'curl', col: '#e8963c', col2: '#ffd9a0', fluffy: true }),
     yorkie: D({ s: 0.5, l: 0.9, leg: 0.7, head: 1.1, snout: 0.12, es: 0.7, tail: 'stub', col: '#5f5a66', col2: '#d9a860' }),
@@ -51,14 +51,15 @@
     orange: D({ sp: 'cat', s: 1.1, w: 1.2, h: 1.1, leg: 0.8, snout: 0.03, ear: 'cat', col: '#f0922b', col2: '#ffd9a8', col3: '#d9741a', eyeCol: '#d48c2c', stripes: true }),
     bsh: D({ sp: 'cat', s: 0.95, w: 1.1, leg: 0.8, head: 1.1, snout: 0.02, ear: 'cat', col: '#8c9bab', col2: '#a9b6c4', eyeCol: '#cc7e24' }),
     ash: D({ sp: 'cat', s: 0.95, w: 1.02, h: 1.0, l: 1.02, leg: 0.8, head: 1.06, snout: 0.03, ear: 'cat', earCol: '#b8bcc4', col: '#c8ccd2', col2: '#eef0f3', col3: '#1e2128', eyeCol: '#8a9a48', noseCol: '#d4827d', stripes: false, ashClassic: true }),
-    tabby: D({ sp: 'cat', s: 0.9, w: 0.9, leg: 0.8, snout: 0.03, ear: 'cat', col: '#a08560', col2: '#e0cfae', col3: '#6a5238', eyeCol: '#9c943c', stripes: true }),
-    persian: D({ sp: 'cat', s: 0.95, w: 1.1, leg: 0.7, head: 1.15, snout: 0, ear: 'cat', col: '#f5efe6', col2: '#f5efe6', eyeCol: '#d69430', fluffy: true }),
-    calico: D({ sp: 'cat', s: 0.9, w: 0.9, leg: 0.8, snout: 0.03, ear: 'cat', col: '#ffffff', col2: '#ffffff', eyeCol: '#a8983a', patches: ['#f0922b', '#2a2a2e', '#f0922b'] }),
-    siamese: D({ sp: 'cat', s: 0.9, w: 0.8, leg: 1.0, snout: 0.05, ear: 'cat', col: '#f2e6d0', col2: '#5a4636', eyeCol: '#3a8ae8', pts: true }),
-    rblue: D({ sp: 'cat', s: 0.9, w: 0.85, leg: 0.9, snout: 0.03, ear: 'cat', col: '#7d8da0', col2: '#7d8da0', eyeCol: '#4ea85c' }),
-    abys: D({ sp: 'cat', s: 0.9, w: 0.85, leg: 0.95, snout: 0.03, ear: 'cat', col: '#b5733a', col2: '#c98a52', eyeCol: '#c48e2c' }),
-    singa: D({ sp: 'cat', s: 0.75, w: 0.8, leg: 0.8, snout: 0.03, ear: 'cat', es: 1.2, col: '#d8b890', col2: '#f0e0c8', eyeCol: '#86a244' }),
-    bombay: D({ sp: 'cat', s: 0.9, w: 0.9, leg: 0.8, snout: 0.02, ear: 'cat', col: '#1f1f24', col2: '#1f1f24', eyeCol: '#d89226' })
+    tabby: D({ sp: 'cat', s: 0.9, w: 0.9, leg: 0.8, snout: 0.03, ear: 'cat', col: '#a08560', col2: '#e0cfae', col3: '#5a422b', eyeCol: '#9c943c', noseCol: '#c97b74', stripes: true }),
+    twWhiteTabby: D({ sp: 'cat', s: 0.92, w: 0.94, h: 0.98, l: 1.0, leg: 0.82, head: 1.02, snout: 0.03, ear: 'cat', earCol: '#7b644a', col: '#f7f5f0', col2: '#ffffff', col3: '#3c2e22', tabbyCol: '#9a7e5c', eyeCol: '#989e40', noseCol: '#d98a84', whiteTabby: true }),
+    persian: D({ sp: 'cat', s: 0.95, w: 1.1, leg: 0.7, head: 1.15, snout: 0, ear: 'cat', col: '#f5efe6', col2: '#f5efe6', eyeCol: '#d69430', noseCol: '#e4a0a0', fluffy: true }),
+    calico: D({ sp: 'cat', s: 0.9, w: 0.9, leg: 0.8, snout: 0.03, ear: 'cat', col: '#fbf9f4', col2: '#ffffff', col3: '#2a2a2e', eyeCol: '#a8983a', noseCol: '#e29696', patches: ['#e8872b', '#26262c', '#e8872b'] }),
+    siamese: D({ sp: 'cat', s: 0.9, w: 0.8, leg: 1.0, snout: 0.05, ear: 'cat', col: '#f2e6d0', col2: '#4d3a2c', col3: '#35261c', eyeCol: '#3a8ae8', noseCol: '#36271d', pts: true }),
+    rblue: D({ sp: 'cat', s: 0.9, w: 0.85, leg: 0.9, snout: 0.03, ear: 'cat', col: '#7d8da0', col2: '#9baabb', eyeCol: '#4ea85c', noseCol: '#46505c' }),
+    abys: D({ sp: 'cat', s: 0.9, w: 0.85, leg: 0.95, snout: 0.03, ear: 'cat', col: '#b5733a', col2: '#dfab78', col3: '#4e2d16', eyeCol: '#c48e2c', noseCol: '#b85c4a', ticked: true }),
+    singa: D({ sp: 'cat', s: 0.75, w: 0.8, leg: 0.8, snout: 0.03, ear: 'cat', es: 1.2, col: '#d8b890', col2: '#f4e8d4', col3: '#6f5236', eyeCol: '#86a244', noseCol: '#c47c6c', ticked: true }),
+    bombay: D({ sp: 'cat', s: 0.9, w: 0.9, leg: 0.8, snout: 0.02, ear: 'cat', col: '#1f1f24', col2: '#2d2d34', eyeCol: '#d89226', noseCol: '#18181c' })
   };
   var MOODS = {
     neutral: { joy: 0.25 }, happy: { joy: 0.9 }, excited: { joy: 0.85, excited: 1 },
@@ -386,18 +387,44 @@
       return bOnly;
     }
 
-    var W = 512, H = 256;
+    var isCatHiRes = (pat === 'ashClassic' || pat === 'whiteTabby' || pat === 'tabby' || pat === 'calico' || pat === 'ticked' || pat === 'siamese' || pat === 'ragdoll' || pat === 'solidCat');
+    var W = isCatHiRes ? 1024 : 512, H = isCatHiRes ? 512 : 256;
+    var sx = W / 512, sy = H / 256;
     var cv = createTexCanvas(W, H);
     if (!cv) return null;
     var ctx = cv.ctx, rng = texRand(seed + pat.length * 97);
     var bRgb = parseHexRgb(base), c2Rgb = parseHexRgb(col2), c3Rgb = parseHexRgb(col3);
+    var tRgb = o.tabbyCol ? parseHexRgb(normTexCol(o.tabbyCol, base)) : bRgb;
+
+    // Soft feathered organic stripe helper for fine fur markings
+    var drawSoftCurve = function (pts, rgb, width, alpha) {
+      if (typeof ctx.beginPath !== 'function' || typeof ctx.moveTo !== 'function' || typeof ctx.stroke !== 'function') return;
+      ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      // Outer soft fur halo
+      ctx.strokeStyle = rgbCss(rgb, alpha * 0.34);
+      ctx.lineWidth = width * 1.55;
+      ctx.beginPath();
+      ctx.moveTo(pts[0][0], pts[0][1]);
+      for (var pi = 1; pi < pts.length; pi++) {
+        if (pts[pi].length === 4 && typeof ctx.quadraticCurveTo === 'function') {
+          ctx.quadraticCurveTo(pts[pi][0], pts[pi][1], pts[pi][2], pts[pi][3]);
+        } else if (typeof ctx.lineTo === 'function') {
+          ctx.lineTo(pts[pi][0], pts[pi][1]);
+        }
+      }
+      ctx.stroke();
+      // Crisp inner pigment core
+      ctx.strokeStyle = rgbCss(rgb, alpha);
+      ctx.lineWidth = width * 0.82;
+      ctx.stroke();
+    };
 
     // Base coat fill with subtle dorsal-ventral vertical gradient
     if (typeof ctx.createLinearGradient === 'function') {
       var bg = ctx.createLinearGradient(0, 0, 0, H);
-      bg.addColorStop(0, rgbCss(mixRgb(bRgb, [20, 15, 10], 0.10)));
-      bg.addColorStop(0.58, rgbCss(bRgb));
-      bg.addColorStop(1, rgbCss(mixRgb(bRgb, c2Rgb, pat === 'gradient' ? 0.92 : (pat === 'golden' ? 0.55 : 0.35))));
+      bg.addColorStop(0, rgbCss(mixRgb(bRgb, [20, 15, 10], 0.11)));
+      bg.addColorStop(0.55, rgbCss(bRgb));
+      bg.addColorStop(1, rgbCss(mixRgb(bRgb, c2Rgb, pat === 'gradient' ? 0.92 : (pat === 'golden' ? 0.55 : (pat === 'solidCat' ? 0.25 : 0.35)))));
       ctx.fillStyle = bg;
     } else {
       ctx.fillStyle = base;
@@ -405,60 +432,234 @@
     ctx.fillRect(0, 0, W, H);
 
     if (pat === 'tabby') {
-      // Soft cream belly & chest bib
-      ctx.fillStyle = rgbCss(c2Rgb, 0.85);
-      ctx.fillRect(0, 186, W, 70);
-      if (typeof ctx.beginPath === 'function' && typeof ctx.ellipse === 'function') {
-        ctx.beginPath(); ctx.ellipse(128, 165, 56, 62, 0, 0, Math.PI * 2); ctx.fill();
+      // Refined mackerel tabby: agouti warm undercoat, soft cream belly & chest bib (u=0.5),
+      // tapered wavy broken flank stripes, dorsal spine line, subtle chest necklaces & belly spots
+      var midTabby = mixRgb(bRgb, c3Rgb, 0.42);
+      if (typeof ctx.createLinearGradient === 'function') {
+        var tb = ctx.createLinearGradient(0, 0, 0, H);
+        tb.addColorStop(0.0, rgbCss(mixRgb(bRgb, c3Rgb, 0.24)));
+        tb.addColorStop(0.45, rgbCss(bRgb));
+        tb.addColorStop(0.70, rgbCss(mixRgb(bRgb, c2Rgb, 0.65)));
+        tb.addColorStop(1.0, rgbCss(c2Rgb));
+        ctx.fillStyle = tb;
+        ctx.fillRect(0, 0, W, H);
       }
-      // Dorsal spine stripe
+      // Front chest bib centered at u=0.5 (W*0.5)
+      if (typeof ctx.beginPath === 'function' && typeof ctx.ellipse === 'function') {
+        ctx.fillStyle = rgbCss(c2Rgb, 0.92);
+        ctx.beginPath(); ctx.ellipse(W * 0.5, H * 0.64, W * 0.13, H * 0.26, 0, 0, Math.PI * 2); ctx.fill();
+      }
+      // Dorsal spine stripe (layered soft halo + dark core)
+      ctx.fillStyle = rgbCss(midTabby, 0.55);
+      ctx.fillRect(0, 0, W, H * 0.11);
       ctx.fillStyle = rgbCss(c3Rgb, 0.88);
-      ctx.fillRect(0, 8, W, 18);
-      // Curved mackerel tabby flank stripes (natural tapered organic bands)
-      if (typeof ctx.beginPath === 'function' && typeof ctx.moveTo === 'function' && typeof ctx.quadraticCurveTo === 'function' && typeof ctx.stroke === 'function') {
-        ctx.lineCap = 'round';
-        for (var si = 0; si < 11; si++) {
-          var sx = 22 + si * 46;
-          ctx.strokeStyle = rgbCss(c3Rgb, 0.78 + (si % 3) * 0.06);
-          ctx.lineWidth = 10 + (si % 2) * 4;
+      ctx.fillRect(0, H * 0.015, W, H * 0.055);
+      // Organic wavy mackerel stripes along both flanks (avoiding pure chest bib center)
+      for (var si = 0; si < 18; si++) {
+        var uFrac = (si + 0.5) / 18;
+        var distChest = Math.abs(uFrac - 0.5);
+        if (distChest < 0.085) continue; // keep chest bib clean for necklaces
+        var x0 = uFrac * W;
+        var sway = ((si % 2 === 0) ? 1 : -1) * (10 + (si % 3) * 4) * sx;
+        var yEnd = H * (0.64 + (si % 3) * 0.04);
+        var wBase = (5.5 + (si % 3) * 1.8) * sx;
+        drawSoftCurve([
+          [x0, H * 0.05],
+          [x0 + sway, H * 0.34, x0 + sway * 0.45, yEnd]
+        ], c3Rgb, wBase, 0.78 + (si % 3) * 0.06);
+        // Fine secondary broken-mackerel tick below main stripe
+        if (typeof ctx.beginPath === 'function' && typeof ctx.ellipse === 'function') {
+          ctx.fillStyle = rgbCss(c3Rgb, 0.58);
           ctx.beginPath();
-          ctx.moveTo(sx, 16);
-          ctx.quadraticCurveTo(sx + ((si % 2 === 0) ? 14 : -12), 98, sx + ((si % 3) - 1) * 8, 178);
+          ctx.ellipse(x0 + sway * 0.42, yEnd + H * 0.055, wBase * 0.62, H * 0.028, (si % 2 === 0 ? 0.2 : -0.2), 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      // Subtle broken chest necklace arcs at u=0.5
+      if (typeof ctx.beginPath === 'function' && typeof ctx.arc === 'function' && typeof ctx.stroke === 'function') {
+        ctx.lineCap = 'round';
+        for (var ni = 0; ni < 2; ni++) {
+          ctx.strokeStyle = rgbCss(c3Rgb, 0.62 - ni * 0.12);
+          ctx.lineWidth = (4.5 - ni * 0.8) * sx;
+          ctx.beginPath();
+          ctx.arc(W * 0.5, H * (0.34 + ni * 0.09), W * (0.085 + ni * 0.018), 0.25, Math.PI - 0.25);
           ctx.stroke();
         }
       }
-      drawFurStrokes(ctx, W, H, bRgb, rng, 900, 8, 16, 0.24);
-    } else if (pat === 'calico') {
-      // Natural creamy-white coat with soft organic orange & charcoal patches
+      // Soft belly tabby spots
+      if (typeof ctx.beginPath === 'function' && typeof ctx.ellipse === 'function') {
+        for (var bsi = 0; bsi < 12; bsi++) {
+          var bsx = (0.12 + ((bsi * 0.073) % 0.76)) * W;
+          var bsy = H * (0.76 + (bsi % 3) * 0.055);
+          ctx.fillStyle = rgbCss(midTabby, 0.38);
+          ctx.beginPath(); ctx.ellipse(bsx, bsy, 9 * sx, 5.5 * sy, 0, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+      drawFurStrokes(ctx, W, H, bRgb, rng, 1800, 7 * sy, 15 * sy, 0.20);
+      drawFurStrokes(ctx, W, H, c3Rgb, rng, 500, 6 * sy, 12 * sy, 0.12);
+    } else if (pat === 'whiteTabby') {
+      // 白底虎斑貓（台灣米克斯）：純淨暖白胸腹與下側身 + 自然羽化邊緣的棕灰虎斑背披（saddle）與尾根斑
       ctx.fillStyle = base;
       ctx.fillRect(0, 0, W, H);
-      var pCols = (patches && patches.length) ? patches : ['#f0922b', '#2a2a2e'];
+      // Warm white subtle shading
+      if (typeof ctx.createLinearGradient === 'function') {
+        var wg = ctx.createLinearGradient(0, 0, 0, H);
+        wg.addColorStop(0.0, rgbCss(mixRgb(bRgb, [215, 208, 198], 0.12)));
+        wg.addColorStop(0.55, rgbCss(bRgb));
+        wg.addColorStop(1.0, rgbCss(c2Rgb));
+        ctx.fillStyle = wg;
+        ctx.fillRect(0, 0, W, H);
+      }
+      // Build organic feathered tabby saddle mask over dorsal back (y=0..0.52*H) & upper flanks,
+      // leaving front chest (u=0.40..0.60) and belly (y>0.55*H) cleanly white
+      if (typeof ctx.beginPath === 'function' && typeof ctx.ellipse === 'function') {
+        // Soft tabby saddle patches (left flank u=0.25, right flank u=0.75, rump u=0 & u=1)
+        var wtBlobs = [
+          [0.24, 0.24, 0.21, 0.24, 0.12],
+          [0.76, 0.24, 0.21, 0.24, -0.12],
+          [0.0,  0.22, 0.18, 0.25, 0.0],
+          [1.0,  0.22, 0.18, 0.25, 0.0],
+          [0.14, 0.34, 0.13, 0.15, 0.25],
+          [0.86, 0.34, 0.13, 0.15, -0.25],
+          [0.32, 0.14, 0.12, 0.14, -0.18],
+          [0.68, 0.14, 0.12, 0.14, 0.18]
+        ];
+        // Outer feathered fur fringe
+        for (var wfi = 0; wfi < wtBlobs.length; wfi++) {
+          var wb = wtBlobs[wfi];
+          ctx.fillStyle = rgbCss(mixRgb(tRgb, bRgb, 0.35), 0.62);
+          ctx.beginPath();
+          ctx.ellipse(wb[0] * W, wb[1] * H, wb[2] * W * 1.07, wb[3] * H * 1.07, wb[4], 0, Math.PI * 2);
+          ctx.fill();
+        }
+        // Main warm brown-gray tabby base coat inside saddle
+        for (var wbi = 0; wbi < wtBlobs.length; wbi++) {
+          var wb2 = wtBlobs[wbi];
+          ctx.fillStyle = rgbCss(tRgb, 0.96);
+          ctx.beginPath();
+          ctx.ellipse(wb2[0] * W, wb2[1] * H, wb2[2] * W, wb2[3] * H, wb2[4], 0, Math.PI * 2);
+          ctx.fill();
+        }
+        // Crisp dorsal spine band across tabby saddle (skipping front white neck)
+        ctx.fillStyle = rgbCss(c3Rgb, 0.85);
+        ctx.fillRect(0, H * 0.01, W * 0.38, H * 0.055);
+        ctx.fillRect(W * 0.62, H * 0.01, W * 0.38, H * 0.055);
+        // Fine mackerel tabby stripes painted INSIDE the tabby saddle zones
+        var stripeUs = [0.04, 0.10, 0.16, 0.22, 0.28, 0.34, 0.66, 0.72, 0.78, 0.84, 0.90, 0.96];
+        for (var wsi = 0; wsi < stripeUs.length; wsi++) {
+          var su0 = stripeUs[wsi];
+          var sx0 = su0 * W;
+          var sideSign = su0 < 0.5 ? 1 : -1;
+          var maxY = (su0 > 0.30 && su0 < 0.70) ? H * 0.25 : H * 0.44;
+          drawSoftCurve([
+            [sx0, H * 0.03],
+            [sx0 + sideSign * 12 * sx, maxY * 0.55, sx0 + sideSign * 5 * sx, maxY]
+          ], c3Rgb, (5.2 + (wsi % 2) * 1.8) * sx, 0.84);
+        }
+        // Re-assert crisp feathered white chest bib (u=0.5) & clean white belly
+        ctx.fillStyle = rgbCss(c2Rgb, 0.96);
+        ctx.beginPath(); ctx.ellipse(W * 0.5, H * 0.56, W * 0.16, H * 0.34, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = rgbCss(bRgb, 0.94);
+        ctx.fillRect(0, H * 0.54, W, H * 0.46);
+      }
+      // Fine blended fur strokes across both white and tabby areas for organic fur boundary
+      drawFurStrokes(ctx, W, H, tRgb, rng, 650, 6 * sy, 14 * sy, 0.13);
+      drawFurStrokes(ctx, W, H, bRgb, rng, 1500, 7 * sy, 16 * sy, 0.22);
+    } else if (pat === 'calico') {
+      // Natural warm ivory-white coat with feathered organic orange-ginger (with subtle tabby ghost stripes) & charcoal patches
+      ctx.fillStyle = base;
+      ctx.fillRect(0, 0, W, H);
+      var pCols = (patches && patches.length) ? patches : ['#e8872b', '#26262c'];
       var blobs = [
-        [76, 78, 72, 48, 0.2, 0], [218, 92, 82, 54, -0.3, 1],
-        [352, 74, 76, 52, 0.25, 0], [462, 108, 66, 46, -0.2, 1],
-        [146, 132, 52, 34, 0.15, 0], [296, 134, 58, 36, -0.25, 1],
-        [34, 126, 48, 36, 0.3, 1], [418, 54, 56, 36, -0.1, 0]
+        [0.14, 0.26, 0.13, 0.18, 0.22, 0], [0.30, 0.32, 0.14, 0.19, -0.28, 1],
+        [0.70, 0.28, 0.14, 0.19, 0.24, 0], [0.88, 0.36, 0.12, 0.17, -0.22, 1],
+        [0.22, 0.46, 0.09, 0.12, 0.16, 0], [0.78, 0.48, 0.10, 0.13, -0.24, 1],
+        [0.03, 0.30, 0.10, 0.15, 0.15, 1], [0.97, 0.30, 0.10, 0.15, -0.15, 1],
+        [0.37, 0.16, 0.09, 0.11, -0.12, 0], [0.62, 0.18, 0.09, 0.12, 0.14, 1]
       ];
       for (var bi = 0; bi < blobs.length; bi++) {
         var bl = blobs[bi], pc = pCols[bl[5] % pCols.length], pRgb = parseHexRgb(pc);
+        var bx = bl[0] * W, by = bl[1] * H, brx = bl[2] * W, bry = bl[3] * H;
         if (typeof ctx.beginPath === 'function' && typeof ctx.ellipse === 'function') {
+          // Soft outer fur transition
+          ctx.fillStyle = rgbCss(pRgb, 0.45);
+          ctx.beginPath(); ctx.ellipse(bx, by, brx * 1.08, bry * 1.08, bl[4], 0, Math.PI * 2); ctx.fill();
           ctx.fillStyle = rgbCss(pRgb, 0.94);
-          ctx.beginPath(); ctx.ellipse(bl[0], bl[1], bl[2], bl[3], bl[4], 0, Math.PI * 2); ctx.fill();
-          // Feather edge with sub-blobs for natural fur boundary
-          for (var fi = 0; fi < 5; fi++) {
-            var ang = (fi / 5) * Math.PI * 2 + bl[4];
-            ctx.fillStyle = rgbCss(pRgb, 0.72);
+          ctx.beginPath(); ctx.ellipse(bx, by, brx, bry, bl[4], 0, Math.PI * 2); ctx.fill();
+          for (var fi = 0; fi < 7; fi++) {
+            var ang = (fi / 7) * Math.PI * 2 + bl[4];
+            ctx.fillStyle = rgbCss(pRgb, 0.70);
             ctx.beginPath();
-            ctx.ellipse(bl[0] + Math.cos(ang) * bl[2] * 0.72, bl[1] + Math.sin(ang) * bl[3] * 0.72, bl[2] * 0.34, bl[3] * 0.32, ang, 0, Math.PI * 2);
+            ctx.ellipse(bx + Math.cos(ang) * brx * 0.72, by + Math.sin(ang) * bry * 0.72, brx * 0.32, bry * 0.30, ang, 0, Math.PI * 2);
             ctx.fill();
+          }
+          // Subtle ghost-tabby striping inside orange patches (authentic calico genetics)
+          if (bl[5] === 0) {
+            var gDark = mixRgb(pRgb, [145, 58, 12], 0.38);
+            for (var gi = -1; gi <= 1; gi++) {
+              drawSoftCurve([
+                [bx + gi * brx * 0.36, by - bry * 0.65],
+                [bx + gi * brx * 0.42 + 6 * sx, by, bx + gi * brx * 0.34, by + bry * 0.65]
+              ], gDark, 4.2 * sx, 0.42);
+            }
           }
         }
       }
-      // Keep belly cleanly white
-      ctx.fillStyle = rgbCss(parseHexRgb(col2), 0.92);
-      ctx.fillRect(0, 198, W, 58);
-      drawFurStrokes(ctx, W, H, parseHexRgb(pCols[0]), rng, 420, 8, 15, 0.18);
-      drawFurStrokes(ctx, W, H, bRgb, rng, 580, 8, 15, 0.22);
+      // Clean white chest bib (u=0.5) & belly
+      if (typeof ctx.beginPath === 'function' && typeof ctx.ellipse === 'function') {
+        ctx.fillStyle = rgbCss(c2Rgb, 0.96);
+        ctx.beginPath(); ctx.ellipse(W * 0.5, H * 0.60, W * 0.14, H * 0.28, 0, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.fillStyle = rgbCss(c2Rgb, 0.94);
+      ctx.fillRect(0, H * 0.72, W, H * 0.28);
+      drawFurStrokes(ctx, W, H, parseHexRgb(pCols[0]), rng, 650, 7 * sy, 15 * sy, 0.16);
+      drawFurStrokes(ctx, W, H, bRgb, rng, 1100, 7 * sy, 15 * sy, 0.22);
+    } else if (pat === 'ticked') {
+      // Abyssinian / Singapura ticked agouti coat: warm banded hairs, rich dorsal ticking, soft apricot-cream belly & chest
+      if (typeof ctx.createLinearGradient === 'function') {
+        var ag = ctx.createLinearGradient(0, 0, 0, H);
+        ag.addColorStop(0.0, rgbCss(mixRgb(bRgb, c3Rgb, 0.45)));
+        ag.addColorStop(0.22, rgbCss(mixRgb(bRgb, c3Rgb, 0.16)));
+        ag.addColorStop(0.56, rgbCss(bRgb));
+        ag.addColorStop(0.80, rgbCss(mixRgb(bRgb, c2Rgb, 0.68)));
+        ag.addColorStop(1.0, rgbCss(c2Rgb));
+        ctx.fillStyle = ag;
+        ctx.fillRect(0, 0, W, H);
+      }
+      if (typeof ctx.beginPath === 'function' && typeof ctx.ellipse === 'function') {
+        ctx.fillStyle = rgbCss(c2Rgb, 0.72);
+        ctx.beginPath(); ctx.ellipse(W * 0.5, H * 0.64, W * 0.12, H * 0.24, 0, 0, Math.PI * 2); ctx.fill();
+      }
+      // Fine multi-band ticked hairs (dark tips + warm golden undercoat)
+      drawFurStrokes(ctx, W, H, c3Rgb, rng, 1100, 5 * sy, 11 * sy, 0.18);
+      drawFurStrokes(ctx, W, H, bRgb, rng, 1300, 6 * sy, 13 * sy, 0.22);
+      drawFurStrokes(ctx, W, H, c2Rgb, rng, 600, 6 * sy, 12 * sy, 0.14);
+    } else if (pat === 'siamese') {
+      // Silky cream-fawn coat with warm toasted dorsal shading & soft point-darkened flanks
+      if (typeof ctx.createLinearGradient === 'function') {
+        var smg = ctx.createLinearGradient(0, 0, 0, H);
+        smg.addColorStop(0.0, rgbCss(mixRgb(bRgb, c2Rgb, 0.34)));
+        smg.addColorStop(0.32, rgbCss(mixRgb(bRgb, c2Rgb, 0.14)));
+        smg.addColorStop(0.66, rgbCss(bRgb));
+        smg.addColorStop(1.0, rgbCss(mixRgb(bRgb, [255, 250, 240], 0.32)));
+        ctx.fillStyle = smg;
+        ctx.fillRect(0, 0, W, H);
+      }
+      drawFurStrokes(ctx, W, H, mixRgb(bRgb, c2Rgb, 0.25), rng, 1400, 6 * sy, 14 * sy, 0.16);
+      drawFurStrokes(ctx, W, H, bRgb, rng, 900, 6 * sy, 13 * sy, 0.18);
+    } else if (pat === 'solidCat') {
+      // Plush solid coat (BSH, Russian Blue, Persian, Bombay) with rich undercoat depth & velvety fur sheen
+      if (typeof ctx.createLinearGradient === 'function') {
+        var scg = ctx.createLinearGradient(0, 0, 0, H);
+        scg.addColorStop(0.0, rgbCss(mixRgb(bRgb, [14, 14, 18], 0.14)));
+        scg.addColorStop(0.48, rgbCss(bRgb));
+        scg.addColorStop(0.84, rgbCss(mixRgb(bRgb, c2Rgb, 0.35)));
+        scg.addColorStop(1.0, rgbCss(mixRgb(bRgb, c2Rgb, 0.52)));
+        ctx.fillStyle = scg;
+        ctx.fillRect(0, 0, W, H);
+      }
+      drawFurStrokes(ctx, W, H, bRgb, rng, 1700, 7 * sy, 16 * sy, 0.22);
+      drawFurStrokes(ctx, W, H, c2Rgb, rng, 700, 6 * sy, 13 * sy, 0.14);
     } else if (pat === 'gradient') {
       // Shiba / Akita urajiro dorsal-ventral coat gradient
       if (typeof ctx.createLinearGradient === 'function') {
@@ -473,21 +674,19 @@
       }
       if (typeof ctx.beginPath === 'function' && typeof ctx.ellipse === 'function') {
         ctx.fillStyle = rgbCss(c2Rgb, 0.86);
-        ctx.beginPath(); ctx.ellipse(128, 154, 72, 74, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(W * 0.5, H * 0.60, W * 0.15, H * 0.29, 0, 0, Math.PI * 2); ctx.fill();
       }
       drawFurStrokes(ctx, W, H, bRgb, rng, 950, 7, 15, 0.22);
     } else if (pat === 'bicolor') {
-      // Border Collie chest/neck Irish white collar & belly transition
+      // Border Collie chest/neck Irish white collar & belly transition (aligned to u=0.5 front)
       if (typeof ctx.beginPath === 'function' && typeof ctx.ellipse === 'function') {
         ctx.fillStyle = rgbCss(c2Rgb, 0.95);
-        // Chest & front neck bib centered at u=0.25 (x=128)
-        ctx.beginPath(); ctx.ellipse(128, 158, 76, 86, 0, 0, Math.PI * 2); ctx.fill();
-        // Soft collar wrap tapering toward shoulders
+        ctx.beginPath(); ctx.ellipse(W * 0.5, H * 0.62, W * 0.15, H * 0.34, 0, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = rgbCss(c2Rgb, 0.85);
-        ctx.beginPath(); ctx.ellipse(128, 84, 96, 30, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(W * 0.5, H * 0.33, W * 0.19, H * 0.12, 0, 0, Math.PI * 2); ctx.fill();
       }
       ctx.fillStyle = rgbCss(c2Rgb, 0.90);
-      ctx.fillRect(0, 198, W, 58);
+      ctx.fillRect(0, H * 0.77, W, H * 0.23);
       drawFurStrokes(ctx, W, H, bRgb, rng, 700, 10, 20, 0.24);
       drawFurStrokes(ctx, W, H, c2Rgb, rng, 350, 9, 18, 0.16);
     } else if (pat === 'ragdoll') {
@@ -501,7 +700,7 @@
         ctx.fillStyle = rg;
         ctx.fillRect(0, 0, W, H);
       }
-      drawFurStrokes(ctx, W, H, mixRgb(bRgb, c3Rgb, 0.35), rng, 1000, 11, 22, 0.20);
+      drawFurStrokes(ctx, W, H, mixRgb(bRgb, c3Rgb, 0.35), rng, 1600, 10 * sy, 22 * sy, 0.18);
     } else if (pat === 'golden') {
       // Golden Retriever layered honey-gold feathered coat
       if (typeof ctx.createLinearGradient === 'function') {
@@ -515,44 +714,100 @@
       }
       drawFurStrokes(ctx, W, H, bRgb, rng, 1100, 10, 22, 0.25);
     } else if (pat === 'ashClassic') {
-      // Classic Silver Tabby (upgraded makeAshCoatTex with fur strokes + SRGBColorSpace + cache)
-      ctx.fillStyle = '#c8ccd2';
-      ctx.fillRect(0, 0, W, H);
-      ctx.fillStyle = '#d4d8de';
-      ctx.fillRect(0, 74, W, 92);
-      ctx.fillStyle = '#eef0f3';
-      ctx.fillRect(0, 186, W, 70);
-      if (typeof ctx.beginPath === 'function' && typeof ctx.ellipse === 'function') {
-        ctx.beginPath(); ctx.ellipse(128, 152, 52, 68, 0, 0, Math.PI * 2); ctx.fill();
+      // Classic Silver Tabby (American Shorthair): ALL markings painted directly on high-res fur texture
+      // Aligned to sculptedTorsoGeo UVs: u=0.5 (W*0.5) front chest, u=0.25 & u=0.75 flanks, y=0 spine, y=H belly
+      if (typeof ctx.createLinearGradient === 'function') {
+        var ag2 = ctx.createLinearGradient(0, 0, 0, H);
+        ag2.addColorStop(0.0, '#aeb4be');
+        ag2.addColorStop(0.35, '#cdd1d8');
+        ag2.addColorStop(0.66, '#d9dde3');
+        ag2.addColorStop(0.84, '#edf0f4');
+        ag2.addColorStop(1.0, '#f3f5f8');
+        ctx.fillStyle = ag2;
+        ctx.fillRect(0, 0, W, H);
+      } else {
+        ctx.fillStyle = '#c8ccd2';
+        ctx.fillRect(0, 0, W, H);
       }
-      ctx.fillStyle = '#1a1d24';
-      ctx.fillRect(0, 12, W, 14);
-      ctx.fillRect(0, 32, W, 8);
-      ctx.fillRect(0, 46, W, 7);
+      var ink = [26, 30, 38];
+      var inkSoft = [56, 62, 74];
+      // Silver-white chest bib at front (u=0.5)
+      if (typeof ctx.beginPath === 'function' && typeof ctx.ellipse === 'function') {
+        ctx.fillStyle = 'rgba(241,243,246,0.92)';
+        ctx.beginPath(); ctx.ellipse(W * 0.5, H * 0.62, W * 0.13, H * 0.25, 0, 0, Math.PI * 2); ctx.fill();
+      }
+      // 3 parallel classic tabby dorsal spine stripes (thick center + twin flanking lines)
+      ctx.fillStyle = rgbCss(inkSoft, 0.45);
+      ctx.fillRect(0, H * 0.015, W, H * 0.155);
+      ctx.fillStyle = rgbCss(ink, 0.90);
+      ctx.fillRect(0, H * 0.025, W, H * 0.048);
+      ctx.fillStyle = rgbCss(ink, 0.80);
+      ctx.fillRect(0, H * 0.095, W, H * 0.028);
+      ctx.fillRect(0, H * 0.140, W, H * 0.024);
+
       if (typeof ctx.beginPath === 'function' && typeof ctx.stroke === 'function') {
-        ctx.strokeStyle = '#1e2128';
-        ctx.lineWidth = 7;
+        ctx.lineCap = 'round';
+        // Classic butterfly markings on both upper shoulders (flanking front chest u=0.5)
         if (typeof ctx.ellipse === 'function') {
-          ctx.beginPath(); ctx.ellipse(92, 76, 22, 14, -0.35, 0, Math.PI * 2); ctx.stroke();
-          ctx.beginPath(); ctx.ellipse(164, 76, 22, 14, 0.35, 0, Math.PI * 2); ctx.stroke();
-        }
-        if (typeof ctx.arc === 'function') {
-          ctx.lineWidth = 6;
-          ctx.beginPath(); ctx.arc(128, 108, 42, 0.25, Math.PI - 0.25); ctx.stroke();
-          ctx.beginPath(); ctx.arc(128, 126, 48, 0.35, Math.PI - 0.35); ctx.stroke();
-          var centers = [0, 256, 512], radii = [62, 42, 24], widths = [9, 8, 7];
-          for (var ci = 0; ci < centers.length; ci++) {
-            for (var ri = 0; ri < radii.length; ri++) {
-              ctx.strokeStyle = '#1a1d24';
-              ctx.lineWidth = widths[ri];
-              ctx.beginPath(); ctx.arc(centers[ci], 132, radii[ri], 0, Math.PI * 2); ctx.stroke();
-            }
-            ctx.fillStyle = '#1a1d24';
-            ctx.beginPath(); ctx.arc(centers[ci], 132, 10, 0, Math.PI * 2); ctx.fill();
+          var shPos = [[W * 0.38, H * 0.27, -0.38], [W * 0.62, H * 0.27, 0.38], [W * 0.42, H * 0.36, -0.22], [W * 0.58, H * 0.36, 0.22]];
+          for (var shi = 0; shi < shPos.length; shi++) {
+            var sp2 = shPos[shi];
+            ctx.strokeStyle = rgbCss(inkSoft, 0.40); ctx.lineWidth = 11 * sx;
+            ctx.beginPath(); ctx.ellipse(sp2[0], sp2[1], 28 * sx, 16 * sy, sp2[2], 0, Math.PI * 2); ctx.stroke();
+            ctx.strokeStyle = rgbCss(ink, 0.84); ctx.lineWidth = 6 * sx;
+            ctx.stroke();
           }
         }
+        // Double broken chest necklace arcs across front chest (u=0.5)
+        if (typeof ctx.arc === 'function') {
+          for (var nci = 0; nci < 2; nci++) {
+            ctx.strokeStyle = rgbCss(inkSoft, 0.36); ctx.lineWidth = (9 - nci) * sx;
+            ctx.beginPath(); ctx.arc(W * 0.5, H * (0.37 + nci * 0.085), W * (0.082 + nci * 0.018), 0.22, Math.PI - 0.22); ctx.stroke();
+            ctx.strokeStyle = rgbCss(ink, 0.84); ctx.lineWidth = (5.2 - nci * 0.6) * sx;
+            ctx.stroke();
+          }
+          // Classic oyster / bullseye marbled swirls on BOTH flanks (u=0.25 & u=0.75)
+          var flankCenters = [W * 0.25, W * 0.75];
+          var swirlRadii = [64 * sx, 43 * sx, 23 * sx];
+          var swirlWidths = [8.5 * sx, 7.2 * sx, 6.0 * sx];
+          for (var ci = 0; ci < flankCenters.length; ci++) {
+            var fcx = flankCenters[ci], fcy = H * 0.50;
+            for (var ri = 0; ri < swirlRadii.length; ri++) {
+              // Feathered charcoal halo + crisp dark classic tabby swirl band
+              ctx.strokeStyle = rgbCss(inkSoft, 0.38);
+              ctx.lineWidth = swirlWidths[ri] * 1.6;
+              ctx.beginPath(); ctx.arc(fcx, fcy, swirlRadii[ri], 0, Math.PI * 2); ctx.stroke();
+              ctx.strokeStyle = rgbCss(ink, 0.86);
+              ctx.lineWidth = swirlWidths[ri] * 0.88;
+              ctx.beginPath(); ctx.arc(fcx, fcy, swirlRadii[ri], 0, Math.PI * 2); ctx.stroke();
+            }
+            // Marbled dark oyster center
+            ctx.fillStyle = rgbCss(inkSoft, 0.45);
+            ctx.beginPath(); ctx.arc(fcx, fcy, 13 * sx, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = rgbCss(ink, 0.88);
+            ctx.beginPath(); ctx.arc(fcx, fcy, 9 * sx, 0, Math.PI * 2); ctx.fill();
+          }
+          // Rump marbled curves near u=0 & u=1 so rear has seamless pattern wrap
+          [0, W].forEach(function (rx) {
+            ctx.strokeStyle = rgbCss(ink, 0.76);
+            ctx.lineWidth = 6.5 * sx;
+            ctx.beginPath(); ctx.arc(rx, H * 0.46, 38 * sx, 0, Math.PI * 2); ctx.stroke();
+            ctx.beginPath(); ctx.arc(rx, H * 0.46, 18 * sx, 0, Math.PI * 2); ctx.stroke();
+          });
+        }
       }
-      drawFurStrokes(ctx, W, H, bRgb, rng, 820, 7, 14, 0.16);
+      // Subtle spotted belly markings
+      if (typeof ctx.beginPath === 'function' && typeof ctx.ellipse === 'function') {
+        for (var abi = 0; abi < 12; abi++) {
+          var abx = (0.14 + ((abi * 0.068) % 0.72)) * W;
+          var aby = H * (0.78 + (abi % 3) * 0.055);
+          ctx.fillStyle = rgbCss(inkSoft, 0.34);
+          ctx.beginPath(); ctx.ellipse(abx, aby, 9 * sx, 5.5 * sy, 0, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+      // Fine silver-gray directional fur strokes softening every stripe edge into the coat
+      drawFurStrokes(ctx, W, H, bRgb, rng, 1750, 6 * sy, 14 * sy, 0.19);
+      drawFurStrokes(ctx, W, H, inkSoft, rng, 450, 5 * sy, 11 * sy, 0.11);
     } else {
       drawFurStrokes(ctx, W, H, bRgb, rng, 850, 8, 16, 0.22);
     }
@@ -561,6 +816,363 @@
     var res = { map: map, bumpMap: bumpMap, bumpScale: bScale };
     texCache[key] = res; texCacheCount++;
     return res;
+  }
+
+  // Fine surface-hugging procedural facial/head coat texture for cats (SphereGeometry UVs: u=0.25 front +Z, u=0.75 back -Z)
+  function catHeadTex(opts) {
+    if (!canMakeCanvasTex()) return null;
+    var o = opts || {};
+    var pat = o.pattern || 'solidCat';
+    var base = normTexCol(o.base, '#c8ccd2');
+    var col2 = normTexCol(o.col2, '#eef0f3');
+    var col3 = normTexCol(o.col3, '#1e2128');
+    var tabbyCol = normTexCol(o.tabbyCol || base, '#9a7e5c');
+    var patches = Array.isArray(o.patches) ? o.patches.map(function (c) { return normTexCol(c, '#e8872b'); }) : null;
+    var seed = (o.seed | 0) || 233;
+    var key = 'catHead|' + pat + '|' + base + '|' + col2 + '|' + col3 + '|' + tabbyCol + '|' + (patches ? patches.join(',') : '') + '|' + seed;
+    if (texCache[key]) return texCache[key];
+
+    var bumpMap = getSharedFurBump(seed, null);
+    if (!bumpMap) return null;
+    var W = 512, H = 256;
+    var cv = createTexCanvas(W, H);
+    if (!cv) return null;
+    var ctx = cv.ctx, rng = texRand(seed + pat.length * 41);
+    var bRgb = parseHexRgb(base), c2Rgb = parseHexRgb(col2), c3Rgb = parseHexRgb(col3), tRgb = parseHexRgb(tabbyCol);
+    var cx = W * 0.25; // Front face center (+Z on SphereGeometry)
+
+    // Base head fill
+    if (typeof ctx.createLinearGradient === 'function') {
+      var hg = ctx.createLinearGradient(0, 0, 0, H);
+      hg.addColorStop(0.0, rgbCss(mixRgb(bRgb, [18, 16, 14], 0.12)));
+      hg.addColorStop(0.52, rgbCss(bRgb));
+      hg.addColorStop(1.0, rgbCss(mixRgb(bRgb, c2Rgb, pat === 'solidCat' ? 0.22 : 0.45)));
+      ctx.fillStyle = hg;
+    } else {
+      ctx.fillStyle = base;
+    }
+    ctx.fillRect(0, 0, W, H);
+
+    var drawForeheadM = function (inkRgb, alpha) {
+      if (typeof ctx.beginPath !== 'function' || typeof ctx.moveTo !== 'function' || typeof ctx.stroke !== 'function') return;
+      ctx.lineCap = 'round';
+      // 5 crisp tapered forehead 'M' strokes centered at cx=128 above eyes (y=58..104)
+      var strokes = [
+        [cx - 24, 96, cx - 20, 62],
+        [cx - 11, 90, cx - 18, 62],
+        [cx,      98, cx,      60],
+        [cx + 11, 90, cx + 18, 62],
+        [cx + 24, 96, cx + 20, 62]
+      ];
+      for (var i = 0; i < strokes.length; i++) {
+        var s = strokes[i];
+        ctx.strokeStyle = rgbCss(inkRgb, alpha * 0.38); ctx.lineWidth = 7.5;
+        ctx.beginPath(); ctx.moveTo(s[0], s[1]);
+        if (typeof ctx.lineTo === 'function') ctx.lineTo(s[2], s[3]);
+        ctx.stroke();
+        ctx.strokeStyle = rgbCss(inkRgb, alpha); ctx.lineWidth = 4.0;
+        ctx.stroke();
+      }
+      // 3 crown-to-nape lines sweeping over top of head (y=0..64) and back of head (x=384)
+      [-18, 0, 18].forEach(function (dx, di) {
+        ctx.strokeStyle = rgbCss(inkRgb, alpha * (di === 1 ? 0.88 : 0.72));
+        ctx.lineWidth = di === 1 ? 5.2 : 3.6;
+        ctx.beginPath(); ctx.moveTo(cx + dx, 60);
+        if (typeof ctx.lineTo === 'function') ctx.lineTo(cx + dx * 0.7, 4);
+        ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(W * 0.75 + dx, 4);
+        if (typeof ctx.lineTo === 'function') ctx.lineTo(W * 0.75 + dx * 1.15, 118);
+        ctx.stroke();
+      });
+    };
+
+    var drawCheekMascara = function (inkRgb, alpha) {
+      if (typeof ctx.beginPath !== 'function' || typeof ctx.moveTo !== 'function' || typeof ctx.quadraticCurveTo !== 'function' || typeof ctx.stroke !== 'function') return;
+      ctx.lineCap = 'round';
+      [-1, 1].forEach(function (sd) {
+        [0, 1].forEach(function (mi) {
+          var sx0 = cx + sd * (42 + mi * 4);
+          var sy0 = 122 + mi * 18;
+          var ex0 = cx + sd * (98 - mi * 6);
+          var ey0 = 132 + mi * 22;
+          ctx.strokeStyle = rgbCss(inkRgb, alpha * 0.36); ctx.lineWidth = 6.5;
+          ctx.beginPath(); ctx.moveTo(sx0, sy0); ctx.quadraticCurveTo((sx0 + ex0) * 0.5, sy0 + 6, ex0, ey0); ctx.stroke();
+          ctx.strokeStyle = rgbCss(inkRgb, alpha); ctx.lineWidth = 3.6;
+          ctx.stroke();
+        });
+      });
+    };
+
+    if (pat === 'ashClassic' || pat === 'tabby') {
+      // Pale spectacles around eyes + soft light muzzle/chin
+      if (typeof ctx.beginPath === 'function' && typeof ctx.ellipse === 'function') {
+        ctx.fillStyle = rgbCss(c2Rgb, 0.55);
+        ctx.beginPath(); ctx.ellipse(cx - 28, 116, 18, 14, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(cx + 28, 116, 18, 14, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = rgbCss(c2Rgb, 0.85);
+        ctx.beginPath(); ctx.ellipse(cx, 168, 44, 34, 0, 0, Math.PI * 2); ctx.fill();
+      }
+      drawForeheadM(c3Rgb, pat === 'ashClassic' ? 0.92 : 0.82);
+      drawCheekMascara(c3Rgb, pat === 'ashClassic' ? 0.86 : 0.74);
+      drawFurStrokes(ctx, W, H, bRgb, rng, 950, 5, 11, 0.18);
+    } else if (pat === 'whiteTabby') {
+      // 台灣白底虎斑米克斯「八字開臉」：頭頂與雙頰外側虎斑帽 + 額頭 M 字紋 + 鼻樑至下巴純白倒 V
+      ctx.fillStyle = base;
+      ctx.fillRect(0, 0, W, H);
+      // Warm brown-gray tabby cap covering crown, ears, upper temples, and nape
+      if (typeof ctx.beginPath === 'function' && typeof ctx.ellipse === 'function') {
+        ctx.fillStyle = rgbCss(tRgb, 0.96);
+        ctx.fillRect(0, 0, W, 108);
+        // Side temple/cheek tabby sweeps framing the white inverted-V face
+        ctx.beginPath(); ctx.ellipse(cx - 72, 114, 58, 44, 0.25, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(cx + 72, 114, 58, 44, -0.25, 0, Math.PI * 2); ctx.fill();
+        // Back of head tabby continuation
+        ctx.beginPath(); ctx.ellipse(W * 0.75, 120, 128, 72, 0, 0, Math.PI * 2); ctx.fill();
+      }
+      drawForeheadM(c3Rgb, 0.88);
+      drawCheekMascara(c3Rgb, 0.72);
+      // Pure warm-white inverted-V blaze (鼻樑頂端往下擴展至嘴邊肉與下巴)
+      if (typeof ctx.beginPath === 'function' && typeof ctx.moveTo === 'function' && typeof ctx.lineTo === 'function' && typeof ctx.fill === 'function') {
+        ctx.fillStyle = rgbCss(c2Rgb, 0.98);
+        ctx.beginPath();
+        ctx.moveTo(cx, 94);
+        ctx.lineTo(cx - 58, 152);
+        ctx.lineTo(cx - 78, 256);
+        ctx.lineTo(cx + 78, 256);
+        ctx.lineTo(cx + 58, 152);
+        ctx.closePath();
+        ctx.fill();
+      }
+      drawFurStrokes(ctx, W, H, tRgb, rng, 420, 5, 10, 0.14);
+      drawFurStrokes(ctx, W, H, bRgb, rng, 720, 5, 11, 0.18);
+    } else if (pat === 'calico') {
+      // Asymmetric feathered calico patches on crown & temples with clean white face center/muzzle
+      var pCols2 = (patches && patches.length) ? patches : ['#e8872b', '#26262c'];
+      var c0 = parseHexRgb(pCols2[0]), c1 = parseHexRgb(pCols2[1] || '#26262c');
+      if (typeof ctx.beginPath === 'function' && typeof ctx.ellipse === 'function') {
+        ctx.fillStyle = rgbCss(c0, 0.94);
+        ctx.beginPath(); ctx.ellipse(cx - 56, 78, 66, 54, 0.2, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = rgbCss(c1, 0.94);
+        ctx.beginPath(); ctx.ellipse(cx + 58, 72, 62, 52, -0.22, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = rgbCss(c0, 0.88);
+        ctx.beginPath(); ctx.ellipse(W * 0.72, 92, 74, 58, 0.15, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = rgbCss(c1, 0.88);
+        ctx.beginPath(); ctx.ellipse(W * 0.86, 116, 56, 48, -0.2, 0, Math.PI * 2); ctx.fill();
+      }
+      drawFurStrokes(ctx, W, H, bRgb, rng, 850, 5, 11, 0.20);
+    } else if (pat === 'siamese') {
+      // Smooth velvety seal-point facial mask radiating outward from nose/muzzle across eyes
+      if (typeof ctx.createRadialGradient === 'function' && typeof ctx.beginPath === 'function' && typeof ctx.ellipse === 'function') {
+        var mg = ctx.createRadialGradient(cx, 134, 14, cx, 128, 92);
+        mg.addColorStop(0.0, rgbCss(c3Rgb, 0.96));
+        mg.addColorStop(0.52, rgbCss(c2Rgb, 0.88));
+        mg.addColorStop(0.82, rgbCss(mixRgb(c2Rgb, bRgb, 0.55), 0.52));
+        mg.addColorStop(1.0, rgbCss(bRgb, 0.0));
+        ctx.fillStyle = mg;
+        ctx.fillRect(0, 0, W, H);
+      }
+      drawFurStrokes(ctx, W, H, mixRgb(bRgb, c2Rgb, 0.35), rng, 850, 5, 11, 0.16);
+    } else if (pat === 'ticked') {
+      // Delicate Abyssinian/Singapura forehead M, pale spectacles & fine cheek lines
+      if (typeof ctx.beginPath === 'function' && typeof ctx.ellipse === 'function') {
+        ctx.fillStyle = rgbCss(c2Rgb, 0.65);
+        ctx.beginPath(); ctx.ellipse(cx, 168, 42, 32, 0, 0, Math.PI * 2); ctx.fill();
+      }
+      drawForeheadM(c3Rgb, 0.62);
+      drawCheekMascara(c3Rgb, 0.48);
+      drawFurStrokes(ctx, W, H, c3Rgb, rng, 500, 4, 9, 0.14);
+      drawFurStrokes(ctx, W, H, bRgb, rng, 750, 5, 10, 0.18);
+    } else {
+      drawFurStrokes(ctx, W, H, bRgb, rng, 850, 5, 11, 0.20);
+    }
+
+    var map = finalizeTex(cv.canvas, { srgb: true, wrapRepeat: true });
+    var res = { map: map, bumpMap: bumpMap, bumpScale: 0.02 };
+    texCache[key] = res; texCacheCount++;
+    return res;
+  }
+
+  // Surface-hugging procedural limb texture for cats (LatheGeometry: y=0 shoulder, y=H ankle/paw)
+  function catLimbTex(opts) {
+    if (!canMakeCanvasTex()) return null;
+    var o = opts || {};
+    var pat = o.pattern || 'solidCat';
+    var base = normTexCol(o.base, '#c8ccd2');
+    var col2 = normTexCol(o.col2, '#eef0f3');
+    var col3 = normTexCol(o.col3, '#1e2128');
+    var tabbyCol = normTexCol(o.tabbyCol || base, '#9a7e5c');
+    var key = 'catLimb|' + pat + '|' + base + '|' + col2 + '|' + col3 + '|' + tabbyCol;
+    if (texCache[key]) return texCache[key];
+
+    var bumpMap = getSharedFurBump(311, null);
+    if (!bumpMap) return null;
+    var W = 256, H = 256;
+    var cv = createTexCanvas(W, H);
+    if (!cv) return null;
+    var ctx = cv.ctx, rng = texRand(311 + pat.length * 29);
+    var bRgb = parseHexRgb(base), c2Rgb = parseHexRgb(col2), c3Rgb = parseHexRgb(col3), tRgb = parseHexRgb(tabbyCol);
+
+    ctx.fillStyle = base;
+    ctx.fillRect(0, 0, W, H);
+    if (pat === 'ashClassic' || pat === 'tabby') {
+      // Softly feathered tabby bracelet rings + cream/silver lower sock
+      if (typeof ctx.createLinearGradient === 'function') {
+        var lg = ctx.createLinearGradient(0, 0, 0, H);
+        lg.addColorStop(0.0, rgbCss(bRgb));
+        lg.addColorStop(0.72, rgbCss(bRgb));
+        lg.addColorStop(0.88, rgbCss(c2Rgb));
+        lg.addColorStop(1.0, rgbCss(c2Rgb));
+        ctx.fillStyle = lg;
+        ctx.fillRect(0, 0, W, H);
+      }
+      var bands = [0.22, 0.42, 0.62];
+      for (var bi = 0; bi < bands.length; bi++) {
+        var by = H * bands[bi];
+        ctx.fillStyle = rgbCss(c3Rgb, 0.34);
+        ctx.fillRect(0, by - 11, W, 22);
+        ctx.fillStyle = rgbCss(c3Rgb, pat === 'ashClassic' ? 0.84 : 0.72);
+        ctx.fillRect(0, by - 5.5, W, 11);
+      }
+      drawFurStrokes(ctx, W, H, bRgb, rng, 520, 5, 11, 0.18);
+    } else if (pat === 'whiteTabby') {
+      // Clean white legs with a soft upper-haunch tabby smudge near shoulder/hip
+      if (typeof ctx.createLinearGradient === 'function') {
+        var wlg = ctx.createLinearGradient(0, 0, 0, H);
+        wlg.addColorStop(0.0, rgbCss(mixRgb(tRgb, bRgb, 0.35)));
+        wlg.addColorStop(0.24, rgbCss(bRgb));
+        wlg.addColorStop(1.0, rgbCss(c2Rgb));
+        ctx.fillStyle = wlg;
+        ctx.fillRect(0, 0, W, H);
+      }
+      drawFurStrokes(ctx, W, H, bRgb, rng, 460, 5, 11, 0.16);
+    } else if (pat === 'siamese') {
+      // Smooth seal-point gradient darkening toward lower leg & paw
+      if (typeof ctx.createLinearGradient === 'function') {
+        var slg = ctx.createLinearGradient(0, 0, 0, H);
+        slg.addColorStop(0.0, rgbCss(bRgb));
+        slg.addColorStop(0.35, rgbCss(mixRgb(bRgb, c2Rgb, 0.45)));
+        slg.addColorStop(0.70, rgbCss(c2Rgb));
+        slg.addColorStop(1.0, rgbCss(c3Rgb));
+        ctx.fillStyle = slg;
+        ctx.fillRect(0, 0, W, H);
+      }
+      drawFurStrokes(ctx, W, H, c2Rgb, rng, 460, 5, 11, 0.16);
+    } else {
+      drawFurStrokes(ctx, W, H, bRgb, rng, 480, 5, 11, 0.18);
+    }
+
+    var map = finalizeTex(cv.canvas, { srgb: true, wrapRepeat: true });
+    var res = { map: map, bumpMap: bumpMap, bumpScale: 0.018 };
+    texCache[key] = res; texCacheCount++;
+    return res;
+  }
+
+  // Surface-hugging procedural tail texture for cats (TubeGeometry: u=0 base x=0 -> u=1 tip x=W)
+  function catTailTex(opts) {
+    if (!canMakeCanvasTex()) return null;
+    var o = opts || {};
+    var pat = o.pattern || 'solidCat';
+    var base = normTexCol(o.base, '#c8ccd2');
+    var col2 = normTexCol(o.col2, '#eef0f3');
+    var col3 = normTexCol(o.col3, '#1e2128');
+    var patches = Array.isArray(o.patches) ? o.patches.map(function (c) { return normTexCol(c, '#e8872b'); }) : null;
+    var key = 'catTail|' + pat + '|' + base + '|' + col2 + '|' + col3 + '|' + (patches ? patches.join(',') : '');
+    if (texCache[key]) return texCache[key];
+
+    var bumpMap = getSharedFurBump(359, null);
+    if (!bumpMap) return null;
+    var W = 256, H = 128;
+    var cv = createTexCanvas(W, H);
+    if (!cv) return null;
+    var ctx = cv.ctx, rng = texRand(359 + pat.length * 31);
+    var bRgb = parseHexRgb(base), c2Rgb = parseHexRgb(col2), c3Rgb = parseHexRgb(col3);
+
+    ctx.fillStyle = base;
+    ctx.fillRect(0, 0, W, H);
+    if (pat === 'ashClassic' || pat === 'tabby' || pat === 'whiteTabby') {
+      // 6 softly feathered alternating dark tabby rings + solid dark tail tip
+      var ringCount = 6;
+      for (var ri = 0; ri < ringCount; ri++) {
+        var rx = W * (0.10 + ri * 0.13);
+        ctx.fillStyle = rgbCss(c3Rgb, 0.36);
+        ctx.fillRect(rx - 10, 0, 20, H);
+        ctx.fillStyle = rgbCss(c3Rgb, pat === 'ashClassic' ? 0.88 : 0.82);
+        ctx.fillRect(rx - 5.5, 0, 11, H);
+      }
+      // Solid dark tail tip
+      ctx.fillStyle = rgbCss(c3Rgb, 0.94);
+      ctx.fillRect(W * 0.84, 0, W * 0.16, H);
+      drawFurStrokes(ctx, W, H, bRgb, rng, 420, 4, 9, 0.16);
+    } else if (pat === 'calico') {
+      var pc0 = parseHexRgb((patches && patches[0]) || '#e8872b');
+      var pc1 = parseHexRgb((patches && patches[1]) || '#26262c');
+      ctx.fillStyle = rgbCss(pc0, 0.92); ctx.fillRect(W * 0.12, 0, W * 0.28, H);
+      ctx.fillStyle = rgbCss(pc1, 0.92); ctx.fillRect(W * 0.54, 0, W * 0.32, H);
+      drawFurStrokes(ctx, W, H, bRgb, rng, 380, 4, 9, 0.18);
+    } else if (pat === 'siamese' || pat === 'ticked') {
+      if (typeof ctx.createLinearGradient === 'function') {
+        var tg = ctx.createLinearGradient(0, 0, W, 0);
+        tg.addColorStop(0.0, rgbCss(bRgb));
+        tg.addColorStop(0.45, rgbCss(mixRgb(bRgb, c3Rgb, pat === 'siamese' ? 0.65 : 0.25)));
+        tg.addColorStop(1.0, rgbCss(c3Rgb));
+        ctx.fillStyle = tg;
+        ctx.fillRect(0, 0, W, H);
+      }
+      drawFurStrokes(ctx, W, H, bRgb, rng, 380, 4, 9, 0.16);
+    } else {
+      drawFurStrokes(ctx, W, H, bRgb, rng, 380, 4, 9, 0.18);
+    }
+
+    var map = finalizeTex(cv.canvas, { srgb: true, wrapRepeat: true });
+    var res = { map: map, bumpMap: bumpMap, bumpScale: 0.018 };
+    texCache[key] = res; texCacheCount++;
+    return res;
+  }
+
+  // Shared cat whisker builder: delicate tapered whiskers fanning clearly OUTWARD from both whisker pads
+  function addCatWhiskers(head, opts) {
+    var o = opts || {};
+    var hr = o.hr || 0.3;
+    var rootX = o.rootX !== undefined ? o.rootX : hr * 0.20;
+    var rootY = o.rootY !== undefined ? o.rootY : -hr * 0.34;
+    var rootZ = o.rootZ !== undefined ? o.rootZ : hr * 0.74;
+    var baseLen = o.len !== undefined ? o.len : hr * 0.68;
+    var col = o.color || '#f6f4ee';
+    var wMat = mat('keratin', col);
+    var out = [];
+    // 3 whiskers per side: upper fans UP-outward (+0.24 rad), middle straight outward (+0.02 rad), lower fans DOWN-outward (-0.22 rad)
+    var specs = [
+      { dy: hr * 0.036, dz: hr * 0.015, pitch: 0.24, yaw: 0.20, lenMul: 0.94 },
+      { dy: 0.0,        dz: hr * 0.025, pitch: 0.02, yaw: 0.24, lenMul: 1.08 },
+      { dy: -hr * 0.036, dz: hr * 0.010, pitch: -0.22, yaw: 0.28, lenMul: 0.92 }
+    ];
+    [-1, 1].forEach(function (sd) {
+      specs.forEach(function (sp, wi) {
+        var wLen = baseLen * sp.lenMul;
+        // CylinderGeometry(topRadius=thin tip at +Y, bottomRadius=thicker root at -Y)
+        var geo = new T.CylinderGeometry(hr * 0.0045, hr * 0.0115, wLen, 5);
+        var rz = -sd * (Math.PI / 2 - sp.pitch);
+        var ry = sd * sp.yaw;
+        // Unit direction of local +Y after Euler(0, ry, rz) [XYZ order]:
+        // (-sin(rz)*cos(ry), cos(rz), sin(rz)*sin(ry))
+        var dx = -Math.sin(rz) * Math.cos(ry);
+        var dy = Math.cos(rz);
+        var dz = Math.sin(rz) * Math.sin(ry);
+        var rx = sd * rootX;
+        var ryy = rootY + sp.dy;
+        var rzz = rootZ + sp.dz;
+        var wh = mesh(geo, wMat, rx + dx * wLen * 0.5, ryy + dy * wLen * 0.5, rzz + dz * wLen * 0.5);
+        wh.rotation.set(0, ry, rz);
+        wh.userData = {
+          isWhisker: true, side: sd, index: wi,
+          root: [rx, ryy, rzz],
+          tip: [rx + dx * wLen, ryy + dy * wLen, rzz + dz * wLen]
+        };
+        head.add(wh);
+        out.push(wh);
+      });
+    });
+    return out;
   }
 
   function scaleTex(opts) {
@@ -1159,6 +1771,8 @@
     var o = opts || {};
     var type = o.type || 'long';
     var col = o.color || '#c98845';
+    var tailMat = o.material || col;
+    var tipMat = o.tipColor ? mat('fur', o.tipColor) : tailMat;
     var sp = o.sp === 'cat' ? 'cat' : 'dog';
     var flatFace = !!o.flatFace;
     var fluffy = !!o.fluffy;
@@ -1249,9 +1863,9 @@
         tPos.needsUpdate = true;
         if (typeof tGeo.computeVertexNormals === 'function') tGeo.computeVertexNormals();
       }
-      grp.add(mesh(tGeo, col, 0, 0, 0, 1, 1, 1, 0.05));
+      grp.add(mesh(tGeo, tailMat, 0, 0, 0, 1, 1, 1, 0.05));
       var endPt = curvePts[curvePts.length - 1];
-      grp.add(mesh(sph(tipR * (type === 'fluffy' ? 1.15 : 1.0)), col, endPt[0], endPt[1], endPt[2]));
+      grp.add(mesh(sph(tipR * (type === 'fluffy' ? 1.15 : 1.0)), tipMat, endPt[0], endPt[1], endPt[2]));
     } else {
       // Headless / minimal-mock fallback: 5-segment tapered curved chain
       var segCount = curvePts.length - 1;
@@ -1262,12 +1876,12 @@
         var f0 = si / segCount, f1 = (si + 1) / segCount;
         var r0 = (baseR + (tipR - baseR) * f0) * (type === 'fluffy' ? (1 + 0.35 * Math.sin(f0 * Math.PI)) : 1);
         var r1 = (baseR + (tipR - baseR) * f1) * (type === 'fluffy' ? (1 + 0.35 * Math.sin(f1 * Math.PI)) : 1);
-        var segM = mesh(new T.CylinderGeometry(r1, r0, segLen * 1.12, 8), col, (p0[0] + p1[0]) * 0.5, (p0[1] + p1[1]) * 0.5, (p0[2] + p1[2]) * 0.5);
+        var segM = mesh(new T.CylinderGeometry(r1, r0, segLen * 1.12, 8), tailMat, (p0[0] + p1[0]) * 0.5, (p0[1] + p1[1]) * 0.5, (p0[2] + p1[2]) * 0.5);
         segM.rotation.x = Math.atan2(dz2, dy2);
         grp.add(segM);
       }
       var lastP = curvePts[curvePts.length - 1];
-      grp.add(mesh(sph(tipR * 1.05), col, lastP[0], lastP[1], lastP[2]));
+      grp.add(mesh(sph(tipR * 1.05), tipMat, lastP[0], lastP[1], lastP[2]));
     }
     return grp;
   }
@@ -1511,18 +2125,51 @@
       em.add(lInner);
       return { em: em, pos: [sd * hr * 0.86, hr * 0.5, -hr * 0.02], kind: 'hang' };
     }
-    // 'fold' or 'floppy'
-    var fs = type === 'fold' ? 0.62 : 1.0;
-    var fh = hr * 0.66 * fs, fr = hr * 0.26 * fs;
-    var fShell = mesh(makeShell(fr, fh, true, Math.PI * 1.06), outerMat, sd * hr * 0.06, -hr * 0.02, 0, 0.62, 1.0, 0.92, 0.05);
-    fShell.rotation.x = Math.PI;
-    if (type === 'fold') fShell.rotation.z = sd * 0.28;
-    em.add(fShell);
-    var fInner = mesh(makeShell(fr * 0.74, fh * 0.78, true, Math.PI * 0.88), innerMat, sd * hr * 0.04, -hr * 0.06, 0.01, 0.54, 0.94, 0.70);
-    fInner.rotation.x = Math.PI;
-    if (type === 'fold') fInner.rotation.z = sd * 0.28;
-    em.add(fInner);
-    return { em: em, pos: [sd * hr * 0.68, hr * (type === 'fold' ? 0.7 : 0.5), 0], kind: 'hang' };
+    if (type === 'beagle') {
+      // 米格魯專屬：兩片寬大圓潤、自然下垂過臉頰的長垂耳（完整突出於頭部外側）
+      var bh = hr * 1.04, br = hr * 0.34;
+      var bRoot = mesh(sph(hr * 0.22), ec, sd * hr * 0.04, -hr * 0.04, 0, 0.72, 0.86, 1.12, 0.04);
+      em.add(bRoot);
+      var bShell = mesh(makeShell(br, bh, true, Math.PI * 1.06), outerMat, sd * hr * 0.14, -hr * 0.04, hr * 0.02, 0.54, 1.0, 0.96, 0.05);
+      bShell.rotation.set(Math.PI - 0.06, sd * 0.18, sd * 0.10);
+      em.add(bShell);
+      var bFlap = mesh(sph(hr * 0.34), ec, sd * hr * 0.16, -hr * 0.48, hr * 0.04, 0.42, 1.48, 0.98, 0.045);
+      bFlap.rotation.set(-0.06, sd * 0.14, sd * 0.10);
+      em.add(bFlap);
+      var bTip = mesh(sph(hr * 0.24), ec, sd * hr * 0.20, -hr * 0.92, hr * 0.08, 0.36, 0.74, 0.88, 0.04);
+      em.add(bTip);
+      var bInner = mesh(makeShell(br * 0.74, bh * 0.80, true, Math.PI * 0.86), innerMat, sd * hr * 0.08, -hr * 0.08, hr * 0.02, 0.46, 0.94, 0.74);
+      bInner.rotation.set(Math.PI - 0.06, sd * 0.18, sd * 0.10);
+      em.add(bInner);
+      return { em: em, pos: [sd * hr * 0.90, hr * 0.44, -hr * 0.02], kind: 'hang' };
+    }
+    if (type === 'floppy') {
+      // 拉布拉多／黃金／貴賓／米克斯：兩片立體下垂垂耳瓣，自然垂掛於臉頰兩側
+      var fh = hr * 0.84, fr = hr * 0.30;
+      var fRoot = mesh(sph(hr * 0.20), ec, sd * hr * 0.03, -hr * 0.02, 0, 0.74, 0.82, 1.04, 0.04);
+      em.add(fRoot);
+      var fShell = mesh(makeShell(fr, fh, true, Math.PI * 1.06), outerMat, sd * hr * 0.12, -hr * 0.04, hr * 0.03, 0.52, 1.0, 0.94, 0.05);
+      fShell.rotation.set(Math.PI - 0.08, sd * 0.22, sd * 0.14);
+      em.add(fShell);
+      var fFlap = mesh(sph(hr * 0.30), ec, sd * hr * 0.14, -hr * 0.38, hr * 0.04, 0.40, 1.28, 0.92, 0.045);
+      fFlap.rotation.set(-0.08, sd * 0.16, sd * 0.14);
+      em.add(fFlap);
+      var fTip = mesh(sph(hr * 0.19), ec, sd * hr * 0.19, -hr * 0.72, hr * 0.08, 0.34, 0.78, 0.76, 0.04);
+      em.add(fTip);
+      var fInner = mesh(makeShell(fr * 0.74, fh * 0.78, true, Math.PI * 0.86), innerMat, sd * hr * 0.07, -hr * 0.08, hr * 0.03, 0.44, 0.94, 0.72);
+      fInner.rotation.set(Math.PI - 0.08, sd * 0.22, sd * 0.14);
+      em.add(fInner);
+      return { em: em, pos: [sd * hr * 0.88, hr * 0.48, -hr * 0.02], kind: 'hang' };
+    }
+    // 'fold' (e.g. Schnauzer)
+    var fdh = hr * 0.44, fdr = hr * 0.20;
+    var fdShell = mesh(makeShell(fdr, fdh, true, Math.PI * 1.06), outerMat, sd * hr * 0.08, -hr * 0.02, hr * 0.02, 0.62, 1.0, 0.92, 0.05);
+    fdShell.rotation.set(Math.PI, 0, sd * 0.28);
+    em.add(fdShell);
+    var fdInner = mesh(makeShell(fdr * 0.74, fdh * 0.78, true, Math.PI * 0.88), innerMat, sd * hr * 0.05, -hr * 0.05, hr * 0.03, 0.54, 0.94, 0.70);
+    fdInner.rotation.set(Math.PI, 0, sd * 0.28);
+    em.add(fdInner);
+    return { em: em, pos: [sd * hr * 0.82, hr * 0.62, 0], kind: 'hang' };
   }
 
   // 8. Sculpted muzzle with smooth nasal bridge, 3D wet nose + nostril dimples, and natural mouth corners
@@ -5110,11 +5757,26 @@
     var upper = new T.Group(); upper.position.y = leg * 0.9 + th; g.add(upper); U.upper = upper; U.upperBase = upper.position.y;
 
     var bid = p && p.breedId ? p.breedId : '';
+    var catCoatPat = null;
+    if (pr.sp === 'cat') {
+      if (pr.ashClassic) catCoatPat = 'ashClassic';
+      else if (pr.whiteTabby) catCoatPat = 'whiteTabby';
+      else if (pr.stripes && pr.col3) catCoatPat = 'tabby';
+      else if (pr.patches) catCoatPat = 'calico';
+      else if (pr.ragdoll) catCoatPat = 'ragdoll';
+      else if (pr.pts) catCoatPat = 'siamese';
+      else if (pr.ticked) catCoatPat = 'ticked';
+      else catCoatPat = 'solidCat';
+    }
     var torsoTex = null;
-    if (pr && pr.ashClassic) torsoTex = furTex({ pattern: 'ashClassic', base: pr.col, col2: pr.col2, col3: pr.col3 });
-    else if (pr.stripes && pr.col3) torsoTex = furTex({ pattern: 'tabby', base: pr.col, col2: pr.col2, col3: pr.col3 });
-    else if (pr.patches) torsoTex = furTex({ pattern: 'calico', base: pr.col, col2: pr.col2, patches: pr.patches });
-    else if (pr.ragdoll) torsoTex = furTex({ pattern: 'ragdoll', base: pr.col, col2: pr.col2, col3: '#cbb7a3' });
+    if (catCoatPat === 'ashClassic') torsoTex = furTex({ pattern: 'ashClassic', base: pr.col, col2: pr.col2, col3: pr.col3 });
+    else if (catCoatPat === 'whiteTabby') torsoTex = furTex({ pattern: 'whiteTabby', base: pr.col, col2: pr.col2, col3: pr.col3, tabbyCol: pr.tabbyCol });
+    else if (catCoatPat === 'tabby' || (pr.stripes && pr.col3)) torsoTex = furTex({ pattern: 'tabby', base: pr.col, col2: pr.col2, col3: pr.col3 });
+    else if (catCoatPat === 'calico' || pr.patches) torsoTex = furTex({ pattern: 'calico', base: pr.col, col2: pr.col2, patches: pr.patches });
+    else if (catCoatPat === 'ragdoll') torsoTex = furTex({ pattern: 'ragdoll', base: pr.col, col2: pr.col2, col3: '#cbb7a3' });
+    else if (catCoatPat === 'siamese') torsoTex = furTex({ pattern: 'siamese', base: pr.col, col2: pr.col2, col3: pr.col3 });
+    else if (catCoatPat === 'ticked') torsoTex = furTex({ pattern: 'ticked', base: pr.col, col2: pr.col2, col3: pr.col3 });
+    else if (catCoatPat === 'solidCat') torsoTex = furTex({ pattern: 'solidCat', base: pr.col, col2: pr.col2, col3: pr.col3 });
     else if (pr.borderCollie) torsoTex = furTex({ pattern: 'bicolor', base: pr.col, col2: pr.col2, col3: pr.col3 });
     else if (bid === 'shiba' || bid === 'akita' || (pr.tail === 'curl' && pr.chest)) torsoTex = furTex({ pattern: 'gradient', base: pr.col, col2: pr.col2 });
     else if (bid === 'golden') torsoTex = furTex({ pattern: 'golden', base: pr.col, col2: pr.col2 });
@@ -5144,6 +5806,8 @@
       });
     }
 
+    var catLimbBundle = catCoatPat ? catLimbTex({ pattern: catCoatPat, base: pr.col, col2: pr.col2, col3: pr.col3, tabbyCol: pr.tabbyCol }) : null;
+    var catLimbMat = catLimbBundle ? texMat('fur', pr.col, catLimbBundle) : pr.col;
     var legPos = [[-1, 1], [1, 1], [-1, -1], [1, -1]];
     legPos.forEach(function (lp) {
       var isFront = lp[1] > 0;
@@ -5151,7 +5815,7 @@
       var pv = new T.Group(); pv.position.set(lx, pvY, lz);
       var len = Math.max(0.05, pvY - legR * 1.6);
       var shaftGeo = taperedLimbGeo({ legR: legR, len: len, isFront: isFront, muscle: mus });
-      pv.add(mesh(shaftGeo, pr.col, 0, (-pvY + legR * 0.6) / 2, 0, 1, 1, 1, 0.07));
+      pv.add(mesh(shaftGeo, catLimbMat, 0, (-pvY + legR * 0.6) / 2, 0, 1, 1, 1, 0.07));
       // Sculpted shoulder scapula (front) / muscular thigh haunch (hind) bridging torso to limb
       var haunch = mesh(sph(legR * (isFront ? 1.42 : 1.56)), pr.col, lx, -th * (isFront ? 0.36 : 0.32), lz + (isFront ? tl * 0.02 : -tl * 0.03), 1.02 + 0.08 * mus, isFront ? 1.38 : 1.46, isFront ? 1.18 : 1.36, 0.05);
       haunch.rotation.x = isFront ? -0.22 : 0.28;
@@ -5174,10 +5838,13 @@
     });
 
     var head = new T.Group(); head.position.set(0, th * 0.6, tl * 0.85); upper.add(head); U.head = head; U.headBase = head.position.y;
-    head.add(mesh(sph(hr), pr.col, 0, 0, 0, pr.flatFace ? 1.18 : 1, pr.flatFace ? 0.94 : 0.92, pr.flatFace ? 0.78 : 1, 0.045));
+    var catHeadBundle = (catCoatPat && !pr.ragdoll) ? catHeadTex({ pattern: catCoatPat, base: pr.col, col2: pr.col2, col3: pr.col3, tabbyCol: pr.tabbyCol, patches: pr.patches }) : null;
+    var headMat = catHeadBundle ? texMat('fur', pr.col, catHeadBundle) : pr.col;
+    head.add(mesh(sph(hr), headMat, 0, 0, 0, pr.flatFace ? 1.18 : 1, pr.flatFace ? 0.94 : 0.92, pr.flatFace ? 0.78 : 1, 0.045));
     if (pr.mask) [-1, 1].forEach(function (sd) {
-      var mk = mesh(sph(hr * 0.36), pr.mask, sd * hr * 0.45, hr * 0.12, hr * 0.8, 1, 0.95, 0.4); mk.rotation.y = sd * 0.5; head.add(mk);
-      var tp = mesh(sph(hr * 0.32), pr.mask, sd * hr * 0.8, hr * 0.28, hr * 0.3, 0.45, 1, 0.9); head.add(tp);
+      // Keep facial mask patch flush on the skull surface cleanly BEHIND the eye (front Z <= 0.833*hr < eyeZ 0.85*hr)
+      var mk = mesh(sph(hr * 0.38), pr.mask, sd * hr * 0.46, hr * 0.14, hr * 0.62, 1.0, 0.96, 0.56); mk.rotation.y = sd * 0.38; head.add(mk);
+      var tp = mesh(sph(hr * 0.32), pr.mask, sd * hr * 0.78, hr * 0.28, hr * 0.28, 0.45, 1, 0.9); head.add(tp);
     });
     var sn = pr.snout, sz = 1 + sn * 4, sc = hr * 0.4;
     var snCol = pr.pts ? pr.col2 : (pr.sp === 'cat' ? pr.col2 : pr.col2);
@@ -5196,17 +5863,16 @@
         head.add(pad); ffDetails.push(pad);
         var jowl = mesh(sph(hr * 0.42), pr.col, sd * hr * 0.76, -hr * 0.16, hr * 0.16, 0.78, 0.76, 0.72, 0.035);
         head.add(jowl); ffDetails.push(jowl);
-        // 嘴邊肉細緻鬍鬚點與三根立體鬍鬚
+        // 嘴邊肉細緻鬍鬚點（外散觸鬚統一由 addCatWhiskers 建立）
         for (var wi = 0; wi < 3; wi++) {
           var wy = -hr * (0.12 + wi * 0.055);
           var wdot = mesh(sph(hr * 0.018), pr.col3, sd * hr * (0.28 + (wi % 2) * 0.06), wy, hr * 0.81);
           head.add(wdot); ffDetails.push(wdot);
-          var wh = mesh(new T.CapsuleGeometry(hr * 0.008, hr * 0.34, 3, 5), '#f8f5ef', sd * hr * 0.46, wy - hr * 0.01, hr * 0.73);
-          wh.rotation.z = Math.PI / 2 - sd * (0.14 - wi * 0.12);
-          wh.rotation.y = -sd * 0.22;
-          head.add(wh); ffDetails.push(wh);
         }
       });
+      var ffWhiskers = addCatWhiskers(head, { hr: hr, rootX: hr * 0.28, rootY: -hr * 0.18, rootZ: hr * 0.76, len: hr * 0.62, color: '#f8f5ef' });
+      U.whiskers = ffWhiskers;
+      ffWhiskers.forEach(function (wm) { ffDetails.push(wm); });
       // 高位平塌小圓鼻（與雙眼近乎齊平的招牌扁臉小鼻頭＋微凹鼻孔）
       var flatNose = mesh(sph(hr * 0.085), mat('wet', pr.noseCol || '#df7b7b'), 0, -hr * 0.01, hr * 0.77, 1.25, 0.62, 0.40);
       head.add(flatNose); ffDetails.push(flatNose);
@@ -5293,27 +5959,31 @@
     [-1, 1].forEach(function (sd) { var f = mesh(new T.ConeGeometry(hr * 0.03, hr * 0.1, 5), '#ffffff', sd * hr * 0.1, -hr * 0.06, 0); f.rotation.x = Math.PI; teeth.add(f); });
     head.add(teeth); U.teeth = teeth;
 
+    // Standard cat outward-fanning whiskers (for all non-flatFace cats; flatFace already added above)
+    if (pr.sp === 'cat' && !pr.flatFace) {
+      var wCol = luma(pr.col) < 60 ? '#dcdad4' : '#f7f5ef';
+      U.whiskers = addCatWhiskers(head, { hr: hr, rootX: hr * 0.21, rootY: snY - hr * 0.05, rootZ: snZ + hr * 0.14, len: hr * 0.70, color: wCol });
+    }
+
     var tail = new T.Group(); tail.position.set(0, th * 0.3, -tl * 0.95); tail.rotation.order = 'YXZ'; upper.add(tail); U.tail = tail;
-    var tc = pr.ragdoll ? pr.col3 : (pr.pts ? pr.col2 : pr.col), tt = pr.tail;
+    var tc = pr.ragdoll ? pr.col3 : (pr.whiteTabby ? (pr.tabbyCol || '#9a7e5c') : (pr.pts ? pr.col2 : pr.col)), tt = pr.tail;
     if (tt === 'long') tail.rotation.x = pr.sp === 'cat' ? -0.35 : -0.95;
     else if (tt === 'fluffy') tail.rotation.x = pr.flatFace ? -0.45 : -0.9;
     else if (tt === 'curl') tail.rotation.x = -0.2;
     else tail.rotation.x = -0.7;
-    var tailMeshGrp = curvedTail({ type: tt, color: tc, sp: pr.sp, flatFace: pr.flatFace, fluffy: pr.fluffy });
+    var catTailBundle = catCoatPat ? catTailTex({ pattern: catCoatPat, base: tc, col2: pr.col2, col3: pr.col3 || '#2a221b', patches: pr.patches }) : null;
+    var catTailMat = catTailBundle ? texMat('fur', tc, catTailBundle) : null;
+    var catTailTipCol = (catCoatPat === 'ashClassic' || catCoatPat === 'tabby' || catCoatPat === 'whiteTabby' || catCoatPat === 'siamese' || catCoatPat === 'ticked') ? (pr.col3 || '#22242a') : null;
+    var tailMeshGrp = curvedTail({ type: tt, color: tc, material: catTailMat, tipColor: catTailTipCol, sp: pr.sp, flatFace: pr.flatFace, fluffy: pr.fluffy });
     tail.add(tailMeshGrp);
     U.tailBase = tail.rotation.x;
     if (pr.flatFace && ffDetails) {
-      // 扁臉貓專屬：蓬鬆胸圍毛領、圓滾厚實白襪腳掌與虎斑環紋絨毛尾
+      // 扁臉貓專屬：蓬鬆胸圍毛領與柔軟胸毛（尾巴環紋已由 catTailTex 貼合毛皮繪製，不再使用懸空圓環）
       var ffChest = mesh(sph(1), pr.col2, 0, -th * 0.24, tl * 0.72, tw * 0.62, th * 0.56, tl * 0.38, 0.03);
       upper.add(ffChest); ffDetails.push(ffChest);
       var ffRuff = mesh(new T.TorusGeometry(1, 0.18, 10, 24), pr.col2, 0, -hr * 0.60, -hr * 0.10, hr * 1.06, hr * 1.06, hr * 0.80);
       ffRuff.rotation.x = 1.18;
       head.add(ffRuff); ffDetails.push(ffRuff);
-      [0.18, 0.32, 0.45].forEach(function (ty) {
-        var tring = mesh(new T.TorusGeometry(0.115, 0.026, 6, 16), pr.col3, 0, ty, 0);
-        tring.rotation.x = Math.PI / 2;
-        tail.add(tring); ffDetails.push(tring);
-      });
       U.flatFaceDetails = ffDetails;
     }
     if (pr.borderCollie) {
@@ -5430,224 +6100,93 @@
       U.ragdollDetails = rgDetails;
     }
     if (pr.ashClassic) {
+      // American Shorthair (Classic Silver Tabby): ALL tabby stripes, bullseye swirls, spine lines,
+      // shoulder butterflies, forehead 'M', cheek mascara, leg bracelets & tail rings are painted
+      // directly onto the high-res fur textures (zero floating 3D barcode rings/bars!).
+      // Only soft anatomical cheek/whisker-pad/ear-tuft sculpting is added here.
       var ashDetails = [];
-      var ashBullseyeRings = [];
-      var ashBlackMat = mat('fur', '#1a1d24');
-      var ashCharcoalMat = mat('fur', '#2c303a');
-      var ashSilverMat = mat('fur', '#d8dce2');
+      var ashSilverMat = mat('fur', '#d2d6dc');
       var ashCreamMat = mat('fur', '#f2f4f7');
+      var ashCharcoalMat = mat('fur', '#2c303a');
       var ashPinkMat = mat('skin', '#e8a8a4');
-      var ashWhiskerMat = mat('keratin', '#f7f8fa');
 
-      // Classic Silver Tabby procedural coat texture (diffuse sRGB + fur bumpMap) is now applied via cached furTex({ pattern: 'ashClassic' }) on torso above.
-
-      // 1. Surface-hugging 3D concentric black bullseye rings on BOTH flanks (torso unit-sphere space)
-      var R = 1.012;
-      var ringSpecs = [
-        { phi: 0.72, tube: 0.046 },
-        { phi: 0.48, tube: 0.042 },
-        { phi: 0.26, tube: 0.036 }
-      ];
       [-1, 1].forEach(function (sd) {
-        var flankG = new T.Group();
-        flankG.rotation.y = sd * 0.08;
-        flankG.rotation.z = -sd * 0.04;
-        ringSpecs.forEach(function (rs, idx) {
-          var ringR = Math.sin(rs.phi) * R;
-          var ringX = sd * Math.cos(rs.phi) * R;
-          var ring = mesh(new T.TorusGeometry(ringR, rs.tube, 10, 32), ashBlackMat);
-          ring.rotation.y = Math.PI / 2;
-          ring.position.set(ringX, 0, 0);
-          ring.userData = { ashSide: sd, ashRingIndex: idx };
-          flankG.add(ring);
-          ashBullseyeRings.push(ring);
-          ashDetails.push(ring);
-        });
-        // Center black bullseye core dot
-        var core = mesh(sph(0.115, 12, 10), ashBlackMat);
-        core.position.set(sd * 0.996, 0, 0);
-        core.scale.set(0.22, 1.0, 1.0);
-        core.userData = { ashSide: sd, ashCore: true };
-        flankG.add(core);
-        ashBullseyeRings.push(core);
-        ashDetails.push(core);
-        torso.add(flankG);
-        ashDetails.push(flankG);
-      });
-
-      // 2. 3 parallel black dorsal spine stripes on torso (unit-sphere space)
-      [-1, 0, 1].forEach(function (ds) {
-        var spineR = Math.cos(Math.abs(ds) * 0.19) * R;
-        var spineX = ds * Math.sin(0.19) * R;
-        var spineTube = ds === 0 ? 0.048 : 0.032;
-        var spineArc = mesh(new T.TorusGeometry(spineR, spineTube, 8, 24, Math.PI * 0.68), ashBlackMat);
-        spineArc.rotation.y = Math.PI / 2;
-        spineArc.rotation.z = Math.PI * 0.16;
-        spineArc.position.set(spineX, 0, 0);
-        torso.add(spineArc);
-        ashDetails.push(spineArc);
-      });
-
-      // 3. Butterfly shoulder arches + double broken chest necklace arcs on torso
-      [-1, 1].forEach(function (sd) {
-        var shWing = mesh(new T.TorusGeometry(0.32, 0.036, 8, 20, Math.PI * 0.85), ashBlackMat);
-        shWing.position.set(sd * 0.44, 0.56, 0.68);
-        shWing.rotation.set(0.55, sd * 0.65, sd * 0.4);
-        torso.add(shWing);
-        ashDetails.push(shWing);
-      });
-      [0, 1].forEach(function (ni) {
-        var neckArc = mesh(new T.TorusGeometry(0.46 + ni * 0.14, 0.032, 8, 24, Math.PI * 0.68), ashBlackMat);
-        neckArc.position.set(0, 0.18 - ni * 0.22, 0.86 - ni * 0.06);
-        neckArc.rotation.set(0.32, 0, Math.PI + Math.PI * 0.16);
-        torso.add(neckArc);
-        ashDetails.push(neckArc);
-      });
-
-
-      // 5. Head & Face: plump round cheeks, forehead 'M' tabby mark, crown stripes, eyeliner, whisker pads & whiskers
-      [-1, 1].forEach(function (sd) {
-        // Plump round American Shorthair jowl/cheek
-        var cheek = mesh(sph(hr * 0.42, 14, 10), ashSilverMat);
-        cheek.position.set(sd * hr * 0.56, -hr * 0.16, hr * 0.34);
-        cheek.scale.set(0.92, 0.84, 0.82);
+        // Plump round American Shorthair cheeks
+        var cheek = mesh(sph(hr * 0.38, 14, 10), ashSilverMat);
+        cheek.position.set(sd * hr * 0.54, -hr * 0.16, hr * 0.34);
+        cheek.scale.set(0.90, 0.82, 0.80);
         head.add(cheek);
         ashDetails.push(cheek);
-        // Plump silver-white whisker pad
-        var wPad = mesh(sph(hr * 0.22, 12, 10), ashCreamMat);
-        wPad.position.set(sd * hr * 0.18, snY - hr * 0.08, snZ + hr * 0.10);
-        wPad.scale.set(1.08, 0.88, 0.84);
+        // Soft silver-white whisker pad + delicate whisker dots
+        var wPad = mesh(sph(hr * 0.20, 12, 10), ashCreamMat);
+        wPad.position.set(sd * hr * 0.18, snY - hr * 0.07, snZ + hr * 0.10);
+        wPad.scale.set(1.06, 0.86, 0.82);
         head.add(wPad);
         ashDetails.push(wPad);
-        // 3 charcoal whisker dots + 3 tapered white whiskers per side
         for (var wi = 0; wi < 3; wi++) {
-          var wDot = mesh(sph(hr * 0.024, 6, 6), ashCharcoalMat);
-          wDot.position.set(sd * (hr * 0.22 + wi * hr * 0.055), snY - hr * 0.05 - (wi === 1 ? hr * 0.035 : 0), snZ + hr * 0.26 - wi * hr * 0.02);
+          var wDot = mesh(sph(hr * 0.017, 6, 6), ashCharcoalMat);
+          wDot.position.set(sd * (hr * 0.20 + wi * hr * 0.048), snY - hr * 0.05 - (wi === 1 ? hr * 0.028 : 0), snZ + hr * 0.25 - wi * hr * 0.018);
           head.add(wDot);
           ashDetails.push(wDot);
-          var wLen = hr * (0.64 + (wi === 1 ? 0.10 : 0));
-          var whisker = mesh(new T.CylinderGeometry(hr * 0.006, hr * 0.015, wLen, 5), ashWhiskerMat);
-          whisker.position.set(sd * (hr * 0.48 + wi * hr * 0.03), snY - hr * 0.06 - (wi - 1) * hr * 0.05, snZ + hr * 0.12 - wi * hr * 0.02);
-          whisker.rotation.z = sd * (Math.PI / 2 - 0.10 + (wi - 1) * 0.14);
-          whisker.rotation.y = -sd * 0.18;
-          head.add(whisker);
-          ashDetails.push(whisker);
-        }
-        // Black eyeliner rim framing each emerald eye
-        var liner = mesh(new T.TorusGeometry(hr * 0.175, hr * 0.024, 8, 20), ashBlackMat);
-        liner.position.set(sd * hr * 0.36, hr * 0.09, hr * 0.80);
-        liner.rotation.y = sd * 0.26;
-        head.add(liner);
-        ashDetails.push(liner);
-        // 2 curved cheek mascara bars sweeping back from outer eye corner
-        for (var mi = 0; mi < 2; mi++) {
-          var masc = mesh(new T.CylinderGeometry(hr * 0.016, hr * 0.024, hr * 0.34, 6), ashBlackMat);
-          masc.position.set(sd * hr * 0.64, hr * (0.04 - mi * 0.13), hr * (0.58 - mi * 0.04));
-          masc.rotation.z = sd * (Math.PI / 2 + 0.18 + mi * 0.12);
-          masc.rotation.y = sd * 0.58;
-          head.add(masc);
-          ashDetails.push(masc);
         }
       });
-      // Rounded silver-white chin + charcoal nose rim
-      var chin = mesh(sph(hr * 0.18, 10, 8), ashCreamMat);
-      chin.position.set(0, snY - hr * 0.22, snZ + hr * 0.08);
-      chin.scale.set(1.15, 0.72, 0.86);
-      head.add(chin);
-      ashDetails.push(chin);
-      var noseRim = mesh(new T.TorusGeometry(hr * 0.095, hr * 0.018, 6, 16), ashCharcoalMat);
-      noseRim.position.set(0, snY + hr * 0.02, snZ + hr * 0.20);
-      head.add(noseRim);
-      ashDetails.push(noseRim);
+      var ashChin = mesh(sph(hr * 0.16, 10, 8), ashCreamMat);
+      ashChin.position.set(0, snY - hr * 0.21, snZ + hr * 0.08);
+      ashChin.scale.set(1.12, 0.70, 0.84);
+      head.add(ashChin);
+      ashDetails.push(ashChin);
 
-      // Forehead classic 'M' tabby mark (5 crisp black strokes)
-      var mStrokes = [
-        { x: -0.22, y: 0.44, z: 0.78, h: 0.26, rz: 0.22, rx: -0.35 },
-        { x: -0.10, y: 0.46, z: 0.82, h: 0.22, rz: -0.34, rx: -0.32 },
-        { x: 0.0,   y: 0.40, z: 0.85, h: 0.18, rz: 0.0,   rx: -0.28 },
-        { x: 0.10,  y: 0.46, z: 0.82, h: 0.22, rz: 0.34,  rx: -0.32 },
-        { x: 0.22,  y: 0.44, z: 0.78, h: 0.26, rz: -0.22, rx: -0.35 }
-      ];
-      mStrokes.forEach(function (ms) {
-        var st = mesh(new T.CylinderGeometry(hr * 0.018, hr * 0.024, hr * ms.h, 6), ashBlackMat);
-        st.position.set(hr * ms.x, hr * ms.y, hr * ms.z);
-        st.rotation.set(ms.rx, 0, ms.rz);
-        head.add(st);
-        ashDetails.push(st);
-      });
-      // 3 crown-to-nape black stripes over top of head
-      [-1, 0, 1].forEach(function (cs) {
-        var crownStripe = mesh(new T.TorusGeometry(hr * 0.99, hr * (cs === 0 ? 0.036 : 0.026), 8, 20, Math.PI * 0.56), ashBlackMat);
-        crownStripe.rotation.y = Math.PI / 2;
-        crownStripe.rotation.z = Math.PI * 0.22;
-        crownStripe.position.set(cs * hr * 0.18, 0, 0);
-        head.add(crownStripe);
-        ashDetails.push(crownStripe);
-      });
-
-      // 6. Ears: charcoal outer tip/rim, warm dusty-pink inner ear, fluffy silver-white ear-base tufts
       if (U.ears && U.ears.length) {
         U.ears.forEach(function (ear, ei) {
           var sd = ei === 0 ? -1 : 1;
-          var earTip = mesh(new T.ConeGeometry(hr * 0.13, hr * 0.18, 8), ashCharcoalMat);
-          earTip.position.set(0, hr * 0.28, -hr * 0.01);
-          ear.add(earTip);
-          ashDetails.push(earTip);
-          var innerEar = mesh(new T.ConeGeometry(hr * 0.18, hr * 0.36, 8), ashPinkMat);
+          var innerEar = mesh(new T.ConeGeometry(hr * 0.17, hr * 0.34, 8), ashPinkMat);
           innerEar.position.set(0, hr * 0.08, hr * 0.07);
-          innerEar.scale.set(0.85, 0.88, 0.35);
+          innerEar.scale.set(0.84, 0.86, 0.34);
           ear.add(innerEar);
           ashDetails.push(innerEar);
-          var earTuft = mesh(sph(hr * 0.13, 8, 6), ashCreamMat);
+          var earTuft = mesh(sph(hr * 0.12, 8, 6), ashCreamMat);
           earTuft.position.set(-sd * hr * 0.05, -hr * 0.08, hr * 0.10);
-          earTuft.scale.set(1.1, 0.72, 0.55);
+          earTuft.scale.set(1.08, 0.70, 0.54);
           ear.add(earTuft);
           ashDetails.push(earTuft);
         });
       }
-
-      // 7. Legs: 3 charcoal tabby bracelet rings per leg + silver-white mittens with toe dividers
-      if (U.legs && U.legs.length) {
-        U.legs.forEach(function (lg) {
-          [0.26, 0.48, 0.70].forEach(function (frac) {
-            var br = mesh(new T.TorusGeometry(legR * 1.04, legR * 0.16, 6, 16), ashCharcoalMat);
-            br.rotation.x = Math.PI / 2;
-            br.position.set(0, -leg * frac, 0);
-            lg.add(br);
-            ashDetails.push(br);
-          });
-          var pawMitten = mesh(sph(legR * 1.18, 10, 8), ashCreamMat);
-          pawMitten.position.set(0, -leg * 0.92, legR * 0.26);
-          pawMitten.scale.set(1.02, 0.56, 1.18);
-          lg.add(pawMitten);
-          ashDetails.push(pawMitten);
-          [-1, 1].forEach(function (td) {
-            var toeLine = mesh(new T.BoxGeometry(legR * 0.08, legR * 0.26, legR * 0.42), ashCharcoalMat);
-            toeLine.position.set(td * legR * 0.34, -leg * 0.94, legR * 0.92);
-            lg.add(toeLine);
-            ashDetails.push(toeLine);
-          });
+      U.ashPaintedCoat = true;
+      U.ashDetails = ashDetails;
+    }
+    if (pr.whiteTabby) {
+      // 白底虎斑貓（台灣米克斯）：純白圓潤嘴邊肉、下巴與耳基白絨毛
+      var wtDetails = [];
+      var wtWhiteMat = mat('fur', '#fbfaf7');
+      var wtPinkMat = mat('skin', '#e8a4a0');
+      [-1, 1].forEach(function (sd) {
+        var wPad = mesh(sph(hr * 0.19, 10, 8), wtWhiteMat);
+        wPad.position.set(sd * hr * 0.17, snY - hr * 0.07, snZ + hr * 0.10);
+        wPad.scale.set(1.06, 0.84, 0.82);
+        head.add(wPad);
+        wtDetails.push(wPad);
+      });
+      var wtChin = mesh(sph(hr * 0.15, 10, 8), wtWhiteMat);
+      wtChin.position.set(0, snY - hr * 0.20, snZ + hr * 0.08);
+      wtChin.scale.set(1.10, 0.68, 0.82);
+      head.add(wtChin);
+      wtDetails.push(wtChin);
+      if (U.ears && U.ears.length) {
+        U.ears.forEach(function (ear, ei) {
+          var sd = ei === 0 ? -1 : 1;
+          var innerEar = mesh(new T.ConeGeometry(hr * 0.16, hr * 0.32, 8), wtPinkMat);
+          innerEar.position.set(0, hr * 0.08, hr * 0.07);
+          innerEar.scale.set(0.82, 0.84, 0.32);
+          ear.add(innerEar);
+          wtDetails.push(innerEar);
+          var earTuft = mesh(sph(hr * 0.11, 8, 6), wtWhiteMat);
+          earTuft.position.set(-sd * hr * 0.05, -hr * 0.08, hr * 0.10);
+          earTuft.scale.set(1.05, 0.68, 0.52);
+          ear.add(earTuft);
+          wtDetails.push(earTuft);
         });
       }
-
-      // 8. Tail: 6 alternating charcoal tabby rings + solid black rounded tip
-      if (tail) {
-        for (var ti = 0; ti < 6; ti++) {
-          var tFrac = (ti + 1) / 7.2;
-          var tRing = mesh(new T.TorusGeometry(sc * (0.058 - ti * 0.004), sc * 0.015, 6, 14), ashBlackMat);
-          tRing.position.set(0, sc * (0.04 + tFrac * 0.22), tipZ * tFrac);
-          tRing.rotation.x = -0.35;
-          tail.add(tRing);
-          ashDetails.push(tRing);
-        }
-        var tailTip = mesh(sph(sc * 0.052, 10, 8), ashBlackMat);
-        tailTip.position.set(0, sc * 0.27, tipZ * 0.96);
-        tail.add(tailTip);
-        ashDetails.push(tailTip);
-      }
-
-      U.ashBullseyeRings = ashBullseyeRings;
-      U.ashDetails = ashDetails;
+      U.whiteTabbyDetails = wtDetails;
     }
     if (pr.curly) {
       var CS = 0.25, CN = 18;
