@@ -80,7 +80,7 @@
     fur:     { roughness: 0.92, metalness: 0.0,  envMapIntensity: 0.52, physical: true, sheen: 0.14, sheenRoughness: 0.92, sheenColor: 0xd8cfc2 },
     fabric:  { roughness: 0.90, metalness: 0.0,  envMapIntensity: 0.48, physical: true, sheen: 0.12, sheenRoughness: 0.94, sheenColor: 0xd6cfc6 },
     wet:     { roughness: 0.12, metalness: 0.02, envMapIntensity: 0.72, physical: true, clearcoat: 1.0, clearcoatRoughness: 0.08 },
-    eye:     { roughness: 0.10, metalness: 0.05, envMapIntensity: 0.85, physical: true, clearcoat: 1.0, clearcoatRoughness: 0.05 },
+    eye:     { roughness: 0.14, metalness: 0.02, envMapIntensity: 0.42, physical: true, clearcoat: 1.0, clearcoatRoughness: 0.14 },
     keratin: { roughness: 0.46, metalness: 0.02, envMapIntensity: 0.55 },
     wood:    { roughness: 0.48, metalness: 0.0,  envMapIntensity: 0.52 },
     skin:    { roughness: 0.70, metalness: 0.0,  envMapIntensity: 0.50 },
@@ -1285,17 +1285,17 @@
     if (!cv) return null;
     var ctx = cv.ctx, cx = S * 0.5, cy = S * 0.5, R = S * 0.48;
     var iRgb = parseHexRgb(irisCol);
-    var outerRgb = mixRgb(iRgb, [18, 12, 10], 0.62);
-    var brightRgb = mixRgb(iRgb, [255, 244, 215], 0.28);
+    var outerRgb = mixRgb(iRgb, [14, 10, 8], 0.72);
+    var brightRgb = mixRgb(iRgb, [255, 244, 215], 0.10);
 
     // Base dark limbal ring
     ctx.fillStyle = '#120e0c';
     ctx.fillRect(0, 0, S, S);
     if (typeof ctx.createRadialGradient === 'function' && typeof ctx.beginPath === 'function' && typeof ctx.arc === 'function') {
-      var rg = ctx.createRadialGradient(cx, cy, R * 0.14, cx, cy, R);
+      var rg = ctx.createRadialGradient(cx, cy, R * 0.18, cx, cy, R);
       rg.addColorStop(0.0, rgbCss(brightRgb));
-      rg.addColorStop(0.46, rgbCss(iRgb));
-      rg.addColorStop(0.82, rgbCss(outerRgb));
+      rg.addColorStop(0.50, rgbCss(iRgb));
+      rg.addColorStop(0.80, rgbCss(outerRgb));
       rg.addColorStop(1.0, '#120e0c');
       ctx.fillStyle = rg;
       ctx.beginPath();
@@ -1306,31 +1306,31 @@
       ctx.fillRect(10, 10, S - 20, S - 20);
     }
 
-    // Subtle radial iris fibers for realistic depth
+    // Subtle radial iris fibers for organic depth without harsh glare
     if (typeof ctx.beginPath === 'function' && typeof ctx.moveTo === 'function' && typeof ctx.lineTo === 'function' && typeof ctx.stroke === 'function') {
-      ctx.lineWidth = 1.2;
+      ctx.lineWidth = 1.1;
       for (var fi = 0; fi < 28; fi++) {
         var ang = (fi / 28) * Math.PI * 2;
-        ctx.strokeStyle = fi % 2 === 0 ? rgbCss(brightRgb, 0.22) : rgbCss(outerRgb, 0.24);
+        ctx.strokeStyle = fi % 2 === 0 ? rgbCss(brightRgb, 0.14) : rgbCss(outerRgb, 0.18);
         ctx.beginPath();
-        ctx.moveTo(cx + Math.cos(ang) * R * 0.30, cy + Math.sin(ang) * R * 0.30);
-        ctx.lineTo(cx + Math.cos(ang) * R * 0.86, cy + Math.sin(ang) * R * 0.86);
+        ctx.moveTo(cx + Math.cos(ang) * R * 0.34, cy + Math.sin(ang) * R * 0.34);
+        ctx.lineTo(cx + Math.cos(ang) * R * 0.84, cy + Math.sin(ang) * R * 0.84);
         ctx.stroke();
       }
     }
 
-    // Pupil: vertical elliptical slit for cats, round for dogs
+    // Pupil: natural warm oval-slit for indoor cats, large soulful round pupil for dogs
     ctx.fillStyle = '#0c0908';
     if (pupilShape === 'slit' && typeof ctx.beginPath === 'function' && typeof ctx.ellipse === 'function') {
       ctx.beginPath();
-      ctx.ellipse(cx, cy, R * (flatFace ? 0.32 : 0.22), R * (flatFace ? 0.66 : 0.72), 0, 0, Math.PI * 2);
+      ctx.ellipse(cx, cy, R * (flatFace ? 0.48 : 0.40), R * 0.72, 0, 0, Math.PI * 2);
       ctx.fill();
     } else if (typeof ctx.beginPath === 'function' && typeof ctx.arc === 'function') {
       ctx.beginPath();
-      ctx.arc(cx, cy, R * 0.48, 0, Math.PI * 2);
+      ctx.arc(cx, cy, R * 0.64, 0, Math.PI * 2);
       ctx.fill();
     } else {
-      ctx.fillRect(cx - 18, cy - 18, 36, 36);
+      ctx.fillRect(cx - 22, cy - 22, 44, 44);
     }
 
     var t = finalizeTex(cv.canvas, { srgb: true, repeat: [1, 1] });
@@ -1338,74 +1338,73 @@
     return t;
   }
 
-  // 6. Double-layered 3D eyeball (inner iris+pupil sphere + outer glossy cornea dome + sculpted eyelids)
+  // 6. Double-layered 3D eyeball (flush recessed iris+pupil + clear non-milky cornea + subtle eyelids)
   function buildLayeredEye(opts) {
     var o = opts || {};
     var r = o.radius || 0.068;
     var sd = o.side || 1;
     var sp = o.sp === 'cat' ? 'cat' : 'dog';
     var pupilShape = o.pupilShape || (sp === 'cat' ? 'slit' : 'round');
-    var irisCol = o.irisCol || (sp === 'cat' ? '#b88934' : '#4a311e');
+    var irisCol = o.irisCol || (sp === 'cat' ? '#b87d2e' : '#352216');
     var lidCol = o.lidCol || '#2a1d17';
     var flatFace = !!o.flatFace;
 
     var eyeGroup = new T.Group();
     eyeGroup.position.set(o.x || 0, o.y || 0, o.z || 0);
-    eyeGroup.scale.set(1, 1, flatFace ? 0.52 : 0.6);
+    eyeGroup.scale.set(1, 1, flatFace ? 0.40 : 0.44);
     eyeGroup.userData = { sculpted: 'layeredEye', pupilShape: pupilShape, irisCol: irisCol };
 
-    // Inner eyeball core (dark limbal sclera base)
-    var innerBase = mesh(sph(r * 0.94), mat('eye', '#181210'));
+    // Inner eyeball core (deep dark limbal base, restrained specular)
+    var innerBase = mesh(sph(r * 0.96), mat('eye', '#14100e', { roughness: 0.24, clearcoat: 0.20, envMapIntensity: 0.25 }));
     eyeGroup.add(innerBase);
 
-    // Iris + pupil front layer (radial CanvasTexture when available + 3D depth iris/pupil fallback)
+    // Iris + pupil front layer (sized flush within sphere cross-section so edges never poke out)
     var iTex = irisTex({ irisCol: irisCol, pupilShape: pupilShape, flatFace: flatFace });
     var irisMesh;
     if (iTex) {
-      var irisMat = mat('eye', '#ffffff', { map: iTex, roughness: 0.28, clearcoat: 0.25 });
-      irisMesh = new T.Mesh(new T.CircleGeometry(r * 0.91, 20), irisMat);
-      irisMesh.position.set(0, 0, r * 0.44);
+      var irisMat = mat('eye', '#ffffff', { map: iTex, roughness: 0.50, clearcoat: 0.0, envMapIntensity: 0.22 });
+      irisMesh = new T.Mesh(new T.CircleGeometry(r * 0.80, 20), irisMat);
+      irisMesh.position.set(0, 0, r * 0.52);
       eyeGroup.add(irisMesh);
     } else {
-      irisMesh = mesh(sph(r * 0.95), mat('eye', irisCol), 0, 0, r * 0.04, 1, 1, 0.92);
+      irisMesh = mesh(sph(r * 0.94), mat('eye', irisCol, { roughness: 0.42, clearcoat: 0.0, envMapIntensity: 0.25 }), 0, 0, r * 0.04, 1, 1, 0.88);
       eyeGroup.add(irisMesh);
     }
-    // 3D sculpted pupil depth (cat vertical slit vs dog round pupil)
+    // Flush dark pupil core (cat oval-slit vs dog round pupil)
     var pupilMesh = mesh(
-      sph(r * 0.52),
-      mat('eye', '#0b0807'),
-      0, 0, r * (iTex ? 0.43 : 0.56),
-      pupilShape === 'slit' ? (flatFace ? 0.56 : 0.40) : 0.88,
-      pupilShape === 'slit' ? 1.28 : 0.88,
-      0.32
+      sph(r * 0.54),
+      mat('eye', '#0c0908', { roughness: 0.20, clearcoat: 0.15, envMapIntensity: 0.20 }),
+      0, 0, r * (iTex ? 0.50 : 0.54),
+      pupilShape === 'slit' ? (flatFace ? 0.72 : 0.60) : 0.96,
+      pupilShape === 'slit' ? 1.18 : 0.96,
+      0.20
     );
     pupilMesh.userData = { pupilShape: pupilShape };
     eyeGroup.add(pupilMesh);
 
-    // Outer transparent glossy cornea dome (eye PBR preset: clearcoat 1.0, roughness 0.10)
-    var corneaMat = mat('eye', '#ffffff', { transparent: true, opacity: 0.22, depthWrite: false });
-    var corneaMesh = new T.Mesh(sph(r * 1.04), corneaMat);
+    // Outer clear cornea layer (dark-neutral tint + low opacity = zero milky white haze, subtle natural gloss)
+    var corneaMat = mat('eye', '#101216', { transparent: true, opacity: 0.055, roughness: 0.14, clearcoat: 1.0, clearcoatRoughness: 0.14, envMapIntensity: 0.32, depthWrite: false });
+    var corneaMesh = new T.Mesh(sph(r * 0.985), corneaMat);
+    corneaMesh.scale.set(1, 1, 0.90);
     corneaMesh.userData = { cornea: true };
     eyeGroup.add(corneaMesh);
 
-    // Dual crisp specular catchlights on cornea surface
-    eyeGroup.add(mesh(sph(r * 0.26), mat('eye', '#ffffff'), r * 0.30, r * 0.34, r * 0.82, 1, 1, 0.52));
-    eyeGroup.add(mesh(sph(r * 0.12), mat('eye', '#ffffff'), -r * 0.28, -r * 0.28, r * 0.84, 1, 1, 0.52));
+    // Clean, small, flush catchlights (no bulging glossy white spheres)
+    eyeGroup.add(mesh(sph(r * 0.19), new T.MeshBasicMaterial({ color: 0xf7f5f0 }), r * 0.26, r * 0.28, r * 0.66, 1, 1, 0.22));
+    eyeGroup.add(mesh(sph(r * 0.085), new T.MeshBasicMaterial({ color: 0xebe8e0 }), -r * 0.24, -r * 0.22, r * 0.66, 1, 1, 0.22));
 
-    // Sculpted upper & lower eyelid arcs (mounted on head at socket so they frame blinking smoothly)
+    // Subtle, flush upper & lower eyelid lash-line arcs (sit cleanly at socket without protruding)
     var eyelids = new T.Group();
-    eyelids.position.set(o.x || 0, o.y || 0, (o.z || 0) + r * (flatFace ? 0.06 : 0.10));
+    eyelids.position.set(o.x || 0, o.y || 0, (o.z || 0) - r * 0.02);
     eyelids.userData = { sculpted: 'eyelids' };
     var lidMat = mat('fur', lidCol);
-    var upperLid = new T.Mesh(new T.TorusGeometry(r * 1.03, r * 0.105, 7, 16, Math.PI * 0.92), lidMat);
-    upperLid.rotation.z = Math.PI * 0.04 - sd * 0.08;
-    upperLid.rotation.y = sd * 0.22;
-    upperLid.scale.set(1.02, 1.0, 0.65);
+    var upperLid = new T.Mesh(new T.TorusGeometry(r * 0.97, r * 0.055, 7, 16, Math.PI * 0.86), lidMat);
+    upperLid.rotation.z = Math.PI * 0.07 - sd * 0.06;
+    upperLid.scale.set(1.0, 0.98, 0.42);
     eyelids.add(upperLid);
-    var lowerLid = new T.Mesh(new T.TorusGeometry(r * 1.01, r * 0.055, 6, 14, Math.PI * 0.72), lidMat);
-    lowerLid.rotation.z = Math.PI + Math.PI * 0.14 - sd * 0.06;
-    lowerLid.rotation.y = sd * 0.20;
-    lowerLid.scale.set(1.0, 0.96, 0.58);
+    var lowerLid = new T.Mesh(new T.TorusGeometry(r * 0.96, r * 0.030, 6, 14, Math.PI * 0.64), lidMat);
+    lowerLid.rotation.z = Math.PI + Math.PI * 0.18 - sd * 0.04;
+    lowerLid.scale.set(1.0, 0.95, 0.36);
     eyelids.add(lowerLid);
 
     return { group: eyeGroup, eyelids: eyelids, irisMesh: irisMesh, corneaMesh: corneaMesh, pupilMesh: pupilMesh };
@@ -1920,8 +1919,8 @@
   function faceKit(head, U, hr, eyeAt, eyeR, eyeCol, ckCol, ringCol, eyeOpts) {
     eyeOpts = eyeOpts || {};
     [-1, 1].forEach(function (sd) {
-      var r = eyeR * 1.28, ex = eyeAt[0], ey = eyeAt[1], ez = eyeAt[2];
-      var el = Math.sqrt(ex * ex + ey * ey + ez * ez), ek = el < hr * 0.93 ? hr * 0.93 / el : 1;
+      var r = eyeR * 1.14, ex = eyeAt[0], ey = eyeAt[1], ez = eyeAt[2];
+      var el = Math.sqrt(ex * ex + ey * ey + ez * ez), ek = el < hr * 0.89 ? hr * 0.89 / el : 1;
       var px = sd * ex * ek, py = ey * ek, pz = ez * ek;
       var eyeRes = buildLayeredEye({
         radius: r,
@@ -5238,19 +5237,23 @@
     }
 
     var dark = luma(pr.col) < 80 ? '#d9a86a' : '#3a2a22';
-    var defaultIris = pr.eyeCol || (pr.ashClassic ? '#4aa858' : (pr.borderCollie ? '#9a5d24' : (pr.sp === 'cat' ? '#c98834' : (luma(pr.col) < 80 || pr.mask ? '#8a5a32' : '#4a311e'))));
+    var lidCol = luma(pr.col) < 80 ? '#1e1a18' : '#3a2a22';
+    var defaultIris = pr.eyeCol || (pr.ashClassic ? '#4a9654' : (pr.borderCollie ? '#7a481c' : (pr.sp === 'cat' ? '#b87d2e' : (luma(pr.col) < 80 || pr.mask ? '#6b4526' : '#352216'))));
     U.eyelids = [];
     [-1, 1].forEach(function (sd) {
-      var r = hr * (pr.flatFace ? 0.235 : 0.225);
+      var r = hr * (pr.flatFace ? 0.215 : 0.205);
       var eyeX = sd * hr * (pr.flatFace ? 0.46 : (pr.bully ? 0.48 : 0.43));
       var eyeY = hr * (pr.flatFace ? 0.07 : 0.12);
-      var eyeZ = hr * (pr.flatFace ? 0.65 : 0.86);
+      var eyeZ = hr * (pr.flatFace ? 0.61 : 0.81);
+      var eyeYaw = sd * (pr.flatFace ? 0.14 : (pr.bully ? 0.30 : 0.26));
       var eyeRes = buildLayeredEye({
         radius: r, side: sd, sp: pr.sp,
         pupilShape: pr.sp === 'cat' ? 'slit' : 'round',
-        irisCol: defaultIris, lidCol: dark,
+        irisCol: defaultIris, lidCol: lidCol,
         flatFace: pr.flatFace, x: eyeX, y: eyeY, z: eyeZ
       });
+      eyeRes.group.rotation.y = eyeYaw;
+      eyeRes.eyelids.rotation.y = eyeYaw;
       head.add(eyeRes.group); U.eyes.push(eyeRes.group);
       head.add(eyeRes.eyelids); U.eyelids.push(eyeRes.eyelids);
       var bg = new T.Group(); bg.position.set(sd * hr * (pr.flatFace ? 0.46 : 0.43), hr * (pr.flatFace ? 0.36 : 0.42), hr * (pr.flatFace ? 0.64 : 0.8));
