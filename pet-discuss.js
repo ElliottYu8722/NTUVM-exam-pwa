@@ -1757,10 +1757,15 @@
 
     this.scene = new T.Scene(); this.scene.background = new T.Color('#efe7dc');
     this.cam = new T.PerspectiveCamera(52, 1.6, 0.1, 80);
-    this.scene.add(new T.HemisphereLight(0xffffff, 0xd8c8b0, 1.2));
-    var dl = new T.DirectionalLight(0xffffff, 1.25); dl.position.set(3, 8, 5); this.scene.add(dl);
+    if (I && I.initSceneRendering) {
+      this._renderCtx = I.initSceneRendering(this.ren, this.scene, { preset: 'indoor', envMode: 'indoor' });
+    } else {
+      this.scene.add(new T.HemisphereLight(0xe6effa, 0xc0a88b, 0.95));
+      var dl = new T.DirectionalLight(0xfff3de, 1.22); dl.position.set(4, 9, 6); this.scene.add(dl);
+    }
 
     this.world = buildMeetingRoom(this.room.seatCount, this.room.name, this.room.id);
+    if (I && I.enableShadows) I.enableShadows(this.world.group, { cast: true, receive: true });
     this.scene.add(this.world.group);
 
     var allMyPets = (s && Array.isArray(s.pets) ? s.pets : []).slice();
@@ -3137,6 +3142,7 @@
     if (this.onUnload) window.removeEventListener('beforeunload', this.onUnload);
     if (this.onResize) window.removeEventListener('resize', this.onResize);
     this.unblockUi();
+    if (this._renderCtx && this._renderCtx.dispose) { this._renderCtx.dispose(); this._renderCtx = null; }
     if (this.ren) { this.ren.dispose(); if (this.ren.forceContextLoss) this.ren.forceContextLoss(); }
     if (this.el) this.el.remove();
     document.body.style.overflow = this.prevOverflow || '';

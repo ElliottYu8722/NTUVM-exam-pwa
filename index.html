@@ -833,7 +833,7 @@
         flex: 1 1 100%;
         max-width: 100%;
       }
-      /* 左右欄改成抽屜，預設在螢幕外 */
+      /* 左右欄改成抽屜，預設在螢幕外（關閉時不顯示陰影以免螢幕左右邊緣出現黑影） */
       .left.panel,
       .right.panel {
         position: fixed;
@@ -844,10 +844,12 @@
         z-index: 100001;
         background: var(--bg);
         border-radius: 0;
-        box-shadow: var(--shadow-float);
+        box-shadow: none;
+        visibility: hidden;
+        pointer-events: none;
         overflow-x: hidden;
         overflow-y: auto;
-        transition: transform .28s var(--ease);
+        transition: transform .28s var(--ease), visibility 0s linear .28s;
       }
       .left.panel {
         left: 0;
@@ -862,8 +864,14 @@
         transform: translateX(100%);
       }
       /* 抽屜開啟（body class） */
-      body.show-left-panel .left.panel { transform: translateX(0); }
-      body.show-right-panel .right.panel { transform: translateX(0); }
+      body.show-left-panel .left.panel,
+      body.show-right-panel .right.panel {
+        transform: translateX(0);
+        box-shadow: var(--shadow-float);
+        visibility: visible;
+        pointer-events: auto;
+        transition: transform .28s var(--ease), visibility 0s linear 0s;
+      }
 
       /* 手機版上方按鈕 */
       .mobile-toggle-bar {

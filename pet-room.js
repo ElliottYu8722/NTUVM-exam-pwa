@@ -2688,19 +2688,19 @@
     var lightRgb = rgb;
     var lightMult = mult;
     if (this.onBalcony() && sky) {
-      lightMult = 0.22 + (typeof sky.brightness === 'number' ? sky.brightness : 1) * 0.96;
+      lightMult = 0.32 + (typeof sky.brightness === 'number' ? sky.brightness : 1) * 0.72;
       if (sky.outLightRgb) lightRgb = sky.outLightRgb;
     }
     if (this.hemi) {
-      this.hemi.intensity = 1.15 * this.dim * lightMult;
+      this.hemi.intensity = 0.95 * this.dim * lightMult;
       setObjColor(this.hemi, lightRgb);
     }
     if (this.sun) {
-      this.sun.intensity = 1.3 * this.dim * lightMult;
+      this.sun.intensity = 1.22 * this.dim * lightMult;
       setObjColor(this.sun, lightRgb);
     }
     if (this.rim) {
-      this.rim.intensity = 0.35 * this.dim * lightMult;
+      this.rim.intensity = 0.36 * this.dim * lightMult;
     }
     var swu = this.world && this.world.lightSwitch && this.world.lightSwitch.userData;
     if (swu && swu.ledMat) {

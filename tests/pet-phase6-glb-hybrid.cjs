@@ -397,7 +397,8 @@ async function runTests() {
   // 4. Service Worker Runtime Cache Routing for models/*.glb + v182
   {
     const swCode = fs.readFileSync(path.join(ROOT, 'service-worker.js'), 'utf8');
-    assert.ok(swCode.includes("const CACHE_CORE = 'ntuvm-core-v182'"), 'CACHE_CORE must be bumped to ntuvm-core-v182');
+    const coreVer = swCode.match(/const CACHE_CORE = 'ntuvm-core-v(\d+)'/);
+    assert.ok(coreVer && Number(coreVer[1]) >= 182, 'CACHE_CORE must be >= ntuvm-core-v182');
     assert.ok(swCode.includes("const CACHE_MODELS = 'ntuvm-models-v1'"), 'CACHE_MODELS must be defined');
     const coreBlock = swCode.match(/const CORE = \[([^\]]*)\]/);
     assert.ok(coreBlock && !coreBlock[1].includes('.glb'), 'models/*.glb must NOT be in CORE precache');

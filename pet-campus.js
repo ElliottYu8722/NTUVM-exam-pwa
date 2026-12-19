@@ -1359,12 +1359,12 @@
       if (hemiLight) {
         if (hemiLight.color && hemiLight.color.set) hemiLight.color.set(st.hemiSky);
         if (hemiLight.groundColor && hemiLight.groundColor.set) hemiLight.groundColor.set(st.hemiGround);
-        hemiLight.intensity = st.hemiInt * 0.58;
+        hemiLight.intensity = Math.max(0.58, st.hemiInt * 0.85);
       }
       var fx = focusPos ? focusPos.x : 0, fz = focusPos ? focusPos.z : 0;
       if (dirLight) {
         if (dirLight.color && dirLight.color.set) dirLight.color.set(st.dirCol);
-        dirLight.intensity = st.dirInt * 0.82;
+        dirLight.intensity = Math.max(0.55, st.dirInt * 1.00);
         if (dirLight.position) {
           var src = st.nightFactor > 0.65 ? st.moonPos : st.sunPos;
           var ox = src.x * 0.25, oy = Math.max(25, Math.abs(src.y) * 0.45), oz = src.z * 0.25;
@@ -1379,9 +1379,9 @@
       }
       var rimLight = scene && scene.userData && scene.userData.rimLight;
       if (rimLight) {
-        rimLight.intensity = st.nightFactor > 0.65 ? 0.10 : (0.18 * (1 - st.nightFactor * 0.40));
+        rimLight.intensity = st.nightFactor > 0.65 ? 0.28 : (0.42 * (1 - st.nightFactor * 0.30));
         if (rimLight.color && rimLight.color.set) {
-          rimLight.color.set(st.nightFactor > 0.65 ? '#7ea4e8' : (st.nightFactor > 0.25 ? '#ffd6b8' : '#bed6f5'));
+          rimLight.color.set(st.nightFactor > 0.65 ? '#9ec0f5' : (st.nightFactor > 0.25 ? '#ffe0c7' : '#d6e8ff'));
         }
       }
       sunMesh.position.set(fx + st.sunPos.x, st.sunPos.y, fz + st.sunPos.z);

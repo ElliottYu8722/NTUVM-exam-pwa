@@ -77,16 +77,16 @@
   function setOutlines(v) { outlinesEnabled = (v === null || v === undefined) ? null : !!v; return getOutlines(); }
 
   var MAT_PRESETS = {
-    fur:     { roughness: 0.92, metalness: 0.0,  envMapIntensity: 0.35, physical: true, sheen: 0.14, sheenRoughness: 0.92, sheenColor: 0xd8cfc2 },
-    fabric:  { roughness: 0.90, metalness: 0.0,  envMapIntensity: 0.32, physical: true, sheen: 0.12, sheenRoughness: 0.94, sheenColor: 0xd6cfc6 },
+    fur:     { roughness: 0.92, metalness: 0.0,  envMapIntensity: 0.52, physical: true, sheen: 0.14, sheenRoughness: 0.92, sheenColor: 0xd8cfc2 },
+    fabric:  { roughness: 0.90, metalness: 0.0,  envMapIntensity: 0.48, physical: true, sheen: 0.12, sheenRoughness: 0.94, sheenColor: 0xd6cfc6 },
     wet:     { roughness: 0.12, metalness: 0.02, envMapIntensity: 0.72, physical: true, clearcoat: 1.0, clearcoatRoughness: 0.08 },
     eye:     { roughness: 0.10, metalness: 0.05, envMapIntensity: 0.85, physical: true, clearcoat: 1.0, clearcoatRoughness: 0.05 },
-    keratin: { roughness: 0.46, metalness: 0.02, envMapIntensity: 0.48 },
-    wood:    { roughness: 0.48, metalness: 0.0,  envMapIntensity: 0.42 },
-    skin:    { roughness: 0.70, metalness: 0.0,  envMapIntensity: 0.35 },
+    keratin: { roughness: 0.46, metalness: 0.02, envMapIntensity: 0.55 },
+    wood:    { roughness: 0.48, metalness: 0.0,  envMapIntensity: 0.52 },
+    skin:    { roughness: 0.70, metalness: 0.0,  envMapIntensity: 0.50 },
     metal:   { roughness: 0.24, metalness: 0.88, envMapIntensity: 0.85 },
     glass:   { roughness: 0.08, metalness: 0.05, envMapIntensity: 0.85, physical: true, clearcoat: 1.0, clearcoatRoughness: 0.06, transparent: true, opacity: 0.28, depthWrite: false },
-    matte:   { roughness: 0.82, metalness: 0.0,  envMapIntensity: 0.30 }
+    matte:   { roughness: 0.82, metalness: 0.0,  envMapIntensity: 0.46 }
   };
   var matCache = Object.create(null);
   var matCacheCount = 0;
@@ -7340,7 +7340,7 @@
       if (T && T.ACESFilmicToneMapping !== undefined) ren.toneMapping = T.ACESFilmicToneMapping;
       ren.toneMappingExposure = typeof opts.toneMappingExposure === 'number'
         ? opts.toneMappingExposure
-        : (typeof opts.exposure === 'number' ? opts.exposure : 0.86);
+        : (typeof opts.exposure === 'number' ? opts.exposure : 1.02);
     } else {
       if (T && T.NoToneMapping !== undefined) ren.toneMapping = T.NoToneMapping;
       ren.toneMappingExposure = typeof opts.toneMappingExposure === 'number' ? opts.toneMappingExposure : 1.0;
@@ -7360,7 +7360,7 @@
     try {
       pmrem = new T.PMREMGenerator(ren);
       var envScene = new T.Scene();
-      var bgHex = mode === 'outdoor' ? 0x5a7b9c : (mode === 'preview' ? 0x756c60 : 0x6b5d4d);
+      var bgHex = mode === 'outdoor' ? 0xa8c8e8 : (mode === 'preview' ? 0xb5afa6 : 0xb3a594);
       if (typeof T.Color === 'function') envScene.background = new T.Color(bgHex);
       function addPanel(geo, hex, x, y, z, rx, ry, rz) {
         var matOpts = { color: hex };
@@ -7374,21 +7374,22 @@
       }
       if (typeof T.PlaneGeometry === 'function' && typeof T.MeshBasicMaterial === 'function') {
         if (mode === 'outdoor') {
-          addPanel(new T.PlaneGeometry(24, 24), 0x6c96bd, 0, 10, 0, Math.PI / 2, 0, 0);
-          addPanel(new T.PlaneGeometry(24, 24), 0x465e38, 0, -6, 0, -Math.PI / 2, 0, 0);
-          addPanel(new T.PlaneGeometry(8, 8), 0xc9ba96, 8, 8, 6, Math.PI / 4, -Math.PI / 4, 0);
-          addPanel(new T.PlaneGeometry(14, 10), 0x6e89a6, -10, 4, -8, 0, Math.PI / 4, 0);
+          addPanel(new T.PlaneGeometry(24, 24), 0xcce4ff, 0, 10, 0, Math.PI / 2, 0, 0);
+          addPanel(new T.PlaneGeometry(24, 24), 0x8ea378, 0, -6, 0, -Math.PI / 2, 0, 0);
+          addPanel(new T.PlaneGeometry(10, 10), 0xfff4de, 8, 8, 6, Math.PI / 4, -Math.PI / 4, 0);
+          addPanel(new T.PlaneGeometry(14, 10), 0xdbeaff, -10, 4, -8, 0, Math.PI / 4, 0);
+          addPanel(new T.PlaneGeometry(12, 8), 0xe8e2d8, 0, 3, -10, 0, 0, 0);
         } else if (mode === 'preview') {
-          addPanel(new T.PlaneGeometry(18, 18), 0xa39a8e, 0, 8, 0, Math.PI / 2, 0, 0);
-          addPanel(new T.PlaneGeometry(18, 18), 0x574f45, 0, -6, 0, -Math.PI / 2, 0, 0);
-          addPanel(new T.PlaneGeometry(7, 7), 0xc2b29b, 7, 5, 6, 0, -Math.PI / 4, 0);
-          addPanel(new T.PlaneGeometry(9, 7), 0x6f8299, -7, 4, 2, 0, Math.PI / 2.2, 0);
-          addPanel(new T.PlaneGeometry(8, 6), 0x7a8ca3, -4, 5, -7, 0, 0.4, 0);
+          addPanel(new T.PlaneGeometry(18, 18), 0xe3ddd4, 0, 8, 0, Math.PI / 2, 0, 0);
+          addPanel(new T.PlaneGeometry(18, 18), 0x9c9286, 0, -6, 0, -Math.PI / 2, 0, 0);
+          addPanel(new T.PlaneGeometry(8, 8), 0xfff2de, 7, 5, 6, 0, -Math.PI / 4, 0);
+          addPanel(new T.PlaneGeometry(10, 8), 0xd4e2f2, -7, 4, 2, 0, Math.PI / 2.2, 0);
+          addPanel(new T.PlaneGeometry(9, 7), 0xdce6f2, -4, 5, -7, 0, 0.4, 0);
         } else {
-          addPanel(new T.PlaneGeometry(20, 20), 0x9e8f7a, 0, 9, 0, Math.PI / 2, 0, 0);
-          addPanel(new T.PlaneGeometry(20, 20), 0x52402e, 0, -6, 0, -Math.PI / 2, 0, 0);
-          addPanel(new T.PlaneGeometry(8, 7), 0xbfa88a, 8, 5, 7, 0, -Math.PI / 4, 0);
-          addPanel(new T.PlaneGeometry(10, 7), 0x6a7f96, -8, 5, -5, 0, Math.PI / 3, 0);
+          addPanel(new T.PlaneGeometry(20, 20), 0xe0d5c5, 0, 9, 0, Math.PI / 2, 0, 0);
+          addPanel(new T.PlaneGeometry(20, 20), 0x94836f, 0, -6, 0, -Math.PI / 2, 0, 0);
+          addPanel(new T.PlaneGeometry(9, 8), 0xffefd8, 8, 5, 7, 0, -Math.PI / 4, 0);
+          addPanel(new T.PlaneGeometry(11, 8), 0xcad8e8, -8, 5, -5, 0, Math.PI / 3, 0);
         }
       }
       var rt = pmrem.fromScene(envScene, 0.04);
@@ -7436,27 +7437,27 @@
 
   var LIGHT_PRESETS = {
     stage: {
-      keyColor: 0xfff0d4, keyIntensity: 1.05, keyPos: [3.5, 6.5, 5],
-      hemiSky: 0xcfe0f5, hemiGround: 0x9c7f5c, hemiIntensity: 0.58,
-      rimColor: 0xc5daf5, rimIntensity: 0.20, rimPos: [-4.5, 4.2, -4.5],
+      keyColor: 0xfff5e4, keyIntensity: 1.25, keyPos: [3.5, 6.5, 5],
+      hemiSky: 0xe6f0fc, hemiGround: 0xc2ab8e, hemiIntensity: 0.92,
+      rimColor: 0xdce9fa, rimIntensity: 0.38, rimPos: [-4.5, 4.2, -4.5],
       shadowExtent: 6, shadowNear: 0.5, shadowFar: 22, shadowMapSize: 1024, shadowBias: -0.0005, shadowNormalBias: 0.02
     },
     indoor: {
-      keyColor: 0xffefd0, keyIntensity: 1.00, keyPos: [4, 9, 6],
-      hemiSky: 0xd0e2f5, hemiGround: 0x9a7d5c, hemiIntensity: 0.62,
-      rimColor: 0xc4d8f2, rimIntensity: 0.18, rimPos: [-5, 5.5, -5.5],
+      keyColor: 0xfff3de, keyIntensity: 1.22, keyPos: [4, 9, 6],
+      hemiSky: 0xe6effa, hemiGround: 0xc0a88b, hemiIntensity: 0.95,
+      rimColor: 0xdbe8f8, rimIntensity: 0.36, rimPos: [-5, 5.5, -5.5],
       shadowExtent: 10, shadowNear: 0.5, shadowFar: 32, shadowMapSize: 1024, shadowBias: -0.0005, shadowNormalBias: 0.025
     },
     outdoor: {
-      keyColor: 0xfff1d4, keyIntensity: 1.08, keyPos: [20, 40, 15],
-      hemiSky: 0xc2dcf5, hemiGround: 0x6d8c57, hemiIntensity: 0.60,
-      rimColor: 0xbed6f5, rimIntensity: 0.18, rimPos: [-18, 22, -16],
+      keyColor: 0xfff5e2, keyIntensity: 1.32, keyPos: [20, 40, 15],
+      hemiSky: 0xdceeff, hemiGround: 0xaab592, hemiIntensity: 1.00,
+      rimColor: 0xd6e8ff, rimIntensity: 0.42, rimPos: [-18, 22, -16],
       shadowExtent: 32, shadowNear: 1, shadowFar: 120, shadowMapSize: 1024, shadowBias: -0.0006, shadowNormalBias: 0.04
     },
     preview: {
-      keyColor: 0xfff0d6, keyIntensity: 1.02, keyPos: [2.4, 4.2, 3.2],
-      hemiSky: 0xd4e2f5, hemiGround: 0x9c866b, hemiIntensity: 0.62,
-      rimColor: 0xc8dbf5, rimIntensity: 0.22, rimPos: [-2.5, 2.8, -2.8],
+      keyColor: 0xfff4e2, keyIntensity: 1.22, keyPos: [2.4, 4.2, 3.2],
+      hemiSky: 0xe8f0fa, hemiGround: 0xc4b096, hemiIntensity: 0.95,
+      rimColor: 0xdce9fa, rimIntensity: 0.40, rimPos: [-2.5, 2.8, -2.8],
       shadowExtent: 2.2, shadowNear: 0.2, shadowFar: 14, shadowMapSize: 512, shadowBias: -0.0008, shadowNormalBias: 0.02
     }
   };

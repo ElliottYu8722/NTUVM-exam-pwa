@@ -450,8 +450,8 @@ function makeState() {
 {
   const ren = new THREE.WebGLRenderer();
   I.setupRenderer(ren);
-  assert(ren.toneMappingExposure <= 0.90 && ren.toneMappingExposure >= 0.80,
-    `Phase 4B toneMappingExposure invariant violated: ${ren.toneMappingExposure}`);
+  assert(ren.toneMappingExposure <= 1.10 && ren.toneMappingExposure >= 0.95,
+    `Balanced toneMappingExposure invariant violated: ${ren.toneMappingExposure}`);
 }
 
 console.log('PASS: pet-phase5-bio-motion.cjs (all Phase 5 biological motion, secondary physics, FK/IK isolation & zero-GC checks passed)');

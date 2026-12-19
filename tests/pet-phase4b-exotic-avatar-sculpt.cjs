@@ -181,8 +181,8 @@ function countBy(root, pred) {
   assert(P3.MAT_PRESETS.fur.envMapIntensity <= 0.60, 'fur envMapIntensity should be calibrated <= 0.60');
   const mockRen = { shadowMap: {}, toneMapping: 0, toneMappingExposure: 1.0, setPixelRatio() {} };
   I.setupRenderer(mockRen);
-  assert(mockRen.toneMappingExposure <= 0.90 && mockRen.toneMappingExposure >= 0.78,
-    'toneMappingExposure should be calibrated around 0.86, got ' + mockRen.toneMappingExposure);
+  assert(mockRen.toneMappingExposure <= 1.10 && mockRen.toneMappingExposure >= 0.95,
+    'toneMappingExposure should be calibrated around 1.02, got ' + mockRen.toneMappingExposure);
 
   // Sculpted carapace geometry (striped & regular)
   const carStripe = P3.sculptedCarapaceGeo({ striped: true });

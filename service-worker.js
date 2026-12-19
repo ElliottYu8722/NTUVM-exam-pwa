@@ -1,5 +1,5 @@
 // 更新檔案時改版本字串，強制更新快取
-const CACHE_CORE = 'ntuvm-core-v182';
+const CACHE_CORE = 'ntuvm-core-v183';
 // 離線資料庫快取（跨版本保留，不隨 CACHE_CORE 升級清空）
 const CACHE_OFFLINE = 'ntuvm-offline-data-v1';
 // 3D 模型按需動態快取（Runtime Cache，Cache-First + 上限控制，不放進 CACHE_CORE 避免拖慢首次載入）
