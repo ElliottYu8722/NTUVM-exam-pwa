@@ -48,17 +48,17 @@
     poodleCream: D({ l: 0.85, w: 0.95, leg: 1.1, snout: 0.2, ear: 'floppy', tail: 'stub', col: '#ecd6af', col2: '#ecd6af', curly: true }),
     poodleRed: D({ l: 0.85, w: 0.95, leg: 1.1, snout: 0.2, ear: 'floppy', tail: 'stub', col: '#b34722', col2: '#b34722', curly: true }),
     chiBW: D({ s: 0.45, l: 0.8, leg: 0.8, head: 1.35, snout: 0.1, es: 1.6, tail: 'fluffy', col: '#f7f7fa', col2: '#fbfbfd', earCol: '#8d96a8', fluffy: true, patches: ['#5b6270', '#8d96a8'], mask: '#4a5060' }),
-    orange: D({ sp: 'cat', s: 1.1, w: 1.2, h: 1.1, leg: 0.8, snout: 0.03, ear: 'cat', col: '#f0922b', col2: '#ffd9a8', col3: '#d9741a', stripes: true }),
-    bsh: D({ sp: 'cat', s: 0.95, w: 1.1, leg: 0.8, head: 1.1, snout: 0.02, ear: 'cat', col: '#8c9bab', col2: '#a9b6c4' }),
-    ash: D({ sp: 'cat', s: 0.95, w: 1.02, h: 1.0, l: 1.02, leg: 0.8, head: 1.06, snout: 0.03, ear: 'cat', earCol: '#b8bcc4', col: '#c8ccd2', col2: '#eef0f3', col3: '#1e2128', noseCol: '#d4827d', stripes: false, ashClassic: true }),
-    tabby: D({ sp: 'cat', s: 0.9, w: 0.9, leg: 0.8, snout: 0.03, ear: 'cat', col: '#a08560', col2: '#e0cfae', col3: '#6a5238', stripes: true }),
-    persian: D({ sp: 'cat', s: 0.95, w: 1.1, leg: 0.7, head: 1.15, snout: 0, ear: 'cat', col: '#f5efe6', col2: '#f5efe6', fluffy: true }),
-    calico: D({ sp: 'cat', s: 0.9, w: 0.9, leg: 0.8, snout: 0.03, ear: 'cat', col: '#ffffff', col2: '#ffffff', patches: ['#f0922b', '#2a2a2e', '#f0922b'] }),
-    siamese: D({ sp: 'cat', s: 0.9, w: 0.8, leg: 1.0, snout: 0.05, ear: 'cat', col: '#f2e6d0', col2: '#5a4636', pts: true }),
-    rblue: D({ sp: 'cat', s: 0.9, w: 0.85, leg: 0.9, snout: 0.03, ear: 'cat', col: '#7d8da0', col2: '#7d8da0' }),
-    abys: D({ sp: 'cat', s: 0.9, w: 0.85, leg: 0.95, snout: 0.03, ear: 'cat', col: '#b5733a', col2: '#c98a52' }),
-    singa: D({ sp: 'cat', s: 0.75, w: 0.8, leg: 0.8, snout: 0.03, ear: 'cat', es: 1.2, col: '#d8b890', col2: '#f0e0c8' }),
-    bombay: D({ sp: 'cat', s: 0.9, w: 0.9, leg: 0.8, snout: 0.02, ear: 'cat', col: '#1f1f24', col2: '#1f1f24' })
+    orange: D({ sp: 'cat', s: 1.1, w: 1.2, h: 1.1, leg: 0.8, snout: 0.03, ear: 'cat', col: '#f0922b', col2: '#ffd9a8', col3: '#d9741a', eyeCol: '#d48c2c', stripes: true }),
+    bsh: D({ sp: 'cat', s: 0.95, w: 1.1, leg: 0.8, head: 1.1, snout: 0.02, ear: 'cat', col: '#8c9bab', col2: '#a9b6c4', eyeCol: '#cc7e24' }),
+    ash: D({ sp: 'cat', s: 0.95, w: 1.02, h: 1.0, l: 1.02, leg: 0.8, head: 1.06, snout: 0.03, ear: 'cat', earCol: '#b8bcc4', col: '#c8ccd2', col2: '#eef0f3', col3: '#1e2128', eyeCol: '#8a9a48', noseCol: '#d4827d', stripes: false, ashClassic: true }),
+    tabby: D({ sp: 'cat', s: 0.9, w: 0.9, leg: 0.8, snout: 0.03, ear: 'cat', col: '#a08560', col2: '#e0cfae', col3: '#6a5238', eyeCol: '#9c943c', stripes: true }),
+    persian: D({ sp: 'cat', s: 0.95, w: 1.1, leg: 0.7, head: 1.15, snout: 0, ear: 'cat', col: '#f5efe6', col2: '#f5efe6', eyeCol: '#d69430', fluffy: true }),
+    calico: D({ sp: 'cat', s: 0.9, w: 0.9, leg: 0.8, snout: 0.03, ear: 'cat', col: '#ffffff', col2: '#ffffff', eyeCol: '#a8983a', patches: ['#f0922b', '#2a2a2e', '#f0922b'] }),
+    siamese: D({ sp: 'cat', s: 0.9, w: 0.8, leg: 1.0, snout: 0.05, ear: 'cat', col: '#f2e6d0', col2: '#5a4636', eyeCol: '#3a8ae8', pts: true }),
+    rblue: D({ sp: 'cat', s: 0.9, w: 0.85, leg: 0.9, snout: 0.03, ear: 'cat', col: '#7d8da0', col2: '#7d8da0', eyeCol: '#4ea85c' }),
+    abys: D({ sp: 'cat', s: 0.9, w: 0.85, leg: 0.95, snout: 0.03, ear: 'cat', col: '#b5733a', col2: '#c98a52', eyeCol: '#c48e2c' }),
+    singa: D({ sp: 'cat', s: 0.75, w: 0.8, leg: 0.8, snout: 0.03, ear: 'cat', es: 1.2, col: '#d8b890', col2: '#f0e0c8', eyeCol: '#86a244' }),
+    bombay: D({ sp: 'cat', s: 0.9, w: 0.9, leg: 0.8, snout: 0.02, ear: 'cat', col: '#1f1f24', col2: '#1f1f24', eyeCol: '#d89226' })
   };
   var MOODS = {
     neutral: { joy: 0.25 }, happy: { joy: 0.9 }, excited: { joy: 0.85, excited: 1 },
@@ -1285,18 +1285,18 @@
     if (!cv) return null;
     var ctx = cv.ctx, cx = S * 0.5, cy = S * 0.5, R = S * 0.48;
     var iRgb = parseHexRgb(irisCol);
-    var outerRgb = mixRgb(iRgb, [14, 10, 8], 0.72);
-    var brightRgb = mixRgb(iRgb, [255, 244, 215], 0.10);
+    var outerRgb = mixRgb(iRgb, [18, 14, 10], 0.52);
+    var brightRgb = mixRgb(iRgb, [255, 244, 210], 0.22);
 
-    // Base dark limbal ring
-    ctx.fillStyle = '#120e0c';
+    // Thin dark limbal eyeliner rim around clear iris ring
+    ctx.fillStyle = '#14110e';
     ctx.fillRect(0, 0, S, S);
     if (typeof ctx.createRadialGradient === 'function' && typeof ctx.beginPath === 'function' && typeof ctx.arc === 'function') {
-      var rg = ctx.createRadialGradient(cx, cy, R * 0.18, cx, cy, R);
+      var rg = ctx.createRadialGradient(cx, cy, R * 0.25, cx, cy, R);
       rg.addColorStop(0.0, rgbCss(brightRgb));
-      rg.addColorStop(0.50, rgbCss(iRgb));
-      rg.addColorStop(0.80, rgbCss(outerRgb));
-      rg.addColorStop(1.0, '#120e0c');
+      rg.addColorStop(0.62, rgbCss(iRgb));
+      rg.addColorStop(0.86, rgbCss(outerRgb));
+      rg.addColorStop(1.0, '#14110e');
       ctx.fillStyle = rg;
       ctx.beginPath();
       ctx.arc(cx, cy, R, 0, Math.PI * 2);
@@ -1306,31 +1306,31 @@
       ctx.fillRect(10, 10, S - 20, S - 20);
     }
 
-    // Subtle radial iris fibers for organic depth without harsh glare
+    // Fine organic radial iris fibers
     if (typeof ctx.beginPath === 'function' && typeof ctx.moveTo === 'function' && typeof ctx.lineTo === 'function' && typeof ctx.stroke === 'function') {
       ctx.lineWidth = 1.1;
       for (var fi = 0; fi < 28; fi++) {
         var ang = (fi / 28) * Math.PI * 2;
-        ctx.strokeStyle = fi % 2 === 0 ? rgbCss(brightRgb, 0.14) : rgbCss(outerRgb, 0.18);
+        ctx.strokeStyle = fi % 2 === 0 ? rgbCss(brightRgb, 0.18) : rgbCss(outerRgb, 0.22);
         ctx.beginPath();
-        ctx.moveTo(cx + Math.cos(ang) * R * 0.34, cy + Math.sin(ang) * R * 0.34);
-        ctx.lineTo(cx + Math.cos(ang) * R * 0.84, cy + Math.sin(ang) * R * 0.84);
+        ctx.moveTo(cx + Math.cos(ang) * R * 0.42, cy + Math.sin(ang) * R * 0.42);
+        ctx.lineTo(cx + Math.cos(ang) * R * 0.86, cy + Math.sin(ang) * R * 0.86);
         ctx.stroke();
       }
     }
 
-    // Pupil: natural warm oval-slit for indoor cats, large soulful round pupil for dogs
+    // Pupil: natural large indoor-cat oval pupil (clear iris ring around it) vs warm dog round pupil
     ctx.fillStyle = '#0c0908';
     if (pupilShape === 'slit' && typeof ctx.beginPath === 'function' && typeof ctx.ellipse === 'function') {
       ctx.beginPath();
-      ctx.ellipse(cx, cy, R * (flatFace ? 0.48 : 0.40), R * 0.72, 0, 0, Math.PI * 2);
+      ctx.ellipse(cx, cy, R * (flatFace ? 0.54 : 0.48), R * 0.68, 0, 0, Math.PI * 2);
       ctx.fill();
     } else if (typeof ctx.beginPath === 'function' && typeof ctx.arc === 'function') {
       ctx.beginPath();
-      ctx.arc(cx, cy, R * 0.64, 0, Math.PI * 2);
+      ctx.arc(cx, cy, R * 0.54, 0, Math.PI * 2);
       ctx.fill();
     } else {
-      ctx.fillRect(cx - 22, cy - 22, 44, 44);
+      ctx.fillRect(cx - 20, cy - 20, 40, 40);
     }
 
     var t = finalizeTex(cv.canvas, { srgb: true, repeat: [1, 1] });
@@ -1338,71 +1338,71 @@
     return t;
   }
 
-  // 6. Double-layered 3D eyeball (flush recessed iris+pupil + clear non-milky cornea + subtle eyelids)
+  // 6. Double-layered 3D eyeball (flattened dark limbal base + clearly visible front iris/pupil + subtle clear cornea)
   function buildLayeredEye(opts) {
     var o = opts || {};
     var r = o.radius || 0.068;
     var sd = o.side || 1;
     var sp = o.sp === 'cat' ? 'cat' : 'dog';
     var pupilShape = o.pupilShape || (sp === 'cat' ? 'slit' : 'round');
-    var irisCol = o.irisCol || (sp === 'cat' ? '#b87d2e' : '#352216');
+    var irisCol = o.irisCol || (sp === 'cat' ? '#8a9a48' : '#5a381e');
     var lidCol = o.lidCol || '#2a1d17';
     var flatFace = !!o.flatFace;
 
     var eyeGroup = new T.Group();
     eyeGroup.position.set(o.x || 0, o.y || 0, o.z || 0);
-    eyeGroup.scale.set(1, 1, flatFace ? 0.40 : 0.44);
+    eyeGroup.scale.set(1, 1, flatFace ? 0.45 : 0.48);
     eyeGroup.userData = { sculpted: 'layeredEye', pupilShape: pupilShape, irisCol: irisCol };
 
-    // Inner eyeball core (deep dark limbal base, restrained specular)
-    var innerBase = mesh(sph(r * 0.96), mat('eye', '#14100e', { roughness: 0.24, clearcoat: 0.20, envMapIntensity: 0.25 }));
+    // Flattened inner eyeball base (front surface at z = 0.432r, cleanly BEHIND iris/pupil/catchlights)
+    var innerBase = mesh(sph(r * 0.96), mat('eye', '#151210', { roughness: 0.35, clearcoat: 0.10, envMapIntensity: 0.20 }), 0, 0, 0, 1, 1, 0.45);
     eyeGroup.add(innerBase);
 
-    // Iris + pupil front layer (sized flush within sphere cross-section so edges never poke out)
+    // Iris front disc at z = 0.48r (100% in front of innerBase, subtle self-illumination keeps iris color legible in shade)
     var iTex = irisTex({ irisCol: irisCol, pupilShape: pupilShape, flatFace: flatFace });
     var irisMesh;
     if (iTex) {
-      var irisMat = mat('eye', '#ffffff', { map: iTex, roughness: 0.50, clearcoat: 0.0, envMapIntensity: 0.22 });
-      irisMesh = new T.Mesh(new T.CircleGeometry(r * 0.80, 20), irisMat);
-      irisMesh.position.set(0, 0, r * 0.52);
+      var irisMat = mat('eye', '#ffffff', { map: iTex, emissiveMap: iTex, emissive: '#ffffff', emissiveIntensity: 0.16, roughness: 0.38, clearcoat: 0.0, envMapIntensity: 0.22 });
+      irisMesh = new T.Mesh(new T.CircleGeometry(r * 0.87, 24), irisMat);
+      irisMesh.position.set(0, 0, r * 0.48);
       eyeGroup.add(irisMesh);
     } else {
-      irisMesh = mesh(sph(r * 0.94), mat('eye', irisCol, { roughness: 0.42, clearcoat: 0.0, envMapIntensity: 0.25 }), 0, 0, r * 0.04, 1, 1, 0.88);
+      irisMesh = mesh(sph(r * 0.88), mat('eye', irisCol, { roughness: 0.38, clearcoat: 0.0, envMapIntensity: 0.25 }), 0, 0, r * 0.18, 1, 1, 0.42);
       eyeGroup.add(irisMesh);
     }
-    // Flush dark pupil core (cat oval-slit vs dog round pupil)
+    // Dark pupil core in front of iris (front at z = 0.576r, leaves clear colored iris ring visible)
     var pupilMesh = mesh(
       sph(r * 0.54),
-      mat('eye', '#0c0908', { roughness: 0.20, clearcoat: 0.15, envMapIntensity: 0.20 }),
-      0, 0, r * (iTex ? 0.50 : 0.54),
-      pupilShape === 'slit' ? (flatFace ? 0.72 : 0.60) : 0.96,
-      pupilShape === 'slit' ? 1.18 : 0.96,
-      0.20
+      mat('eye', '#0a0807', { roughness: 0.18, clearcoat: 0.10, envMapIntensity: 0.15 }),
+      0, 0, r * (iTex ? 0.50 : 0.55),
+      pupilShape === 'slit' ? (flatFace ? 0.84 : 0.78) : 0.86,
+      pupilShape === 'slit' ? 1.02 : 0.86,
+      0.14
     );
     pupilMesh.userData = { pupilShape: pupilShape };
     eyeGroup.add(pupilMesh);
 
-    // Outer clear cornea layer (dark-neutral tint + low opacity = zero milky white haze, subtle natural gloss)
-    var corneaMat = mat('eye', '#101216', { transparent: true, opacity: 0.055, roughness: 0.14, clearcoat: 1.0, clearcoatRoughness: 0.14, envMapIntensity: 0.32, depthWrite: false });
-    var corneaMesh = new T.Mesh(sph(r * 0.985), corneaMat);
-    corneaMesh.scale.set(1, 1, 0.90);
+    // Subtle clear glossy cornea dome (front at z = 0.832r, low opacity = zero milky haze, natural eye sheen)
+    var corneaMat = mat('eye', '#ffffff', { transparent: true, opacity: 0.06, roughness: 0.12, clearcoat: 1.0, clearcoatRoughness: 0.12, envMapIntensity: 0.35, depthWrite: false });
+    var corneaMesh = new T.Mesh(sph(r * 0.99), corneaMat);
+    corneaMesh.scale.set(1, 1, 0.84);
     corneaMesh.userData = { cornea: true };
     eyeGroup.add(corneaMesh);
 
-    // Clean, small, flush catchlights (no bulging glossy white spheres)
-    eyeGroup.add(mesh(sph(r * 0.19), new T.MeshBasicMaterial({ color: 0xf7f5f0 }), r * 0.26, r * 0.28, r * 0.66, 1, 1, 0.22));
-    eyeGroup.add(mesh(sph(r * 0.085), new T.MeshBasicMaterial({ color: 0xebe8e0 }), -r * 0.24, -r * 0.22, r * 0.66, 1, 1, 0.22));
+    // Crisp, natural catchlights cleanly in front of pupil (z = 0.62r) and inside cornea
+    eyeGroup.add(mesh(sph(r * 0.18), new T.MeshBasicMaterial({ color: 0xfbfaf6 }), r * 0.26, r * 0.28, r * 0.62, 1, 1, 0.22));
+    eyeGroup.add(mesh(sph(r * 0.08), new T.MeshBasicMaterial({ color: 0xe8e6de }), -r * 0.24, -r * 0.22, r * 0.62, 1, 1, 0.22));
 
-    // Subtle, flush upper & lower eyelid lash-line arcs (sit cleanly at socket without protruding)
+    // Subtle, flush upper & lower eyelid lash-line arcs framing the eye socket
     var eyelids = new T.Group();
-    eyelids.position.set(o.x || 0, o.y || 0, (o.z || 0) - r * 0.02);
+    eyelids.position.set(o.x || 0, o.y || 0, (o.z || 0) + r * 0.02);
     eyelids.userData = { sculpted: 'eyelids' };
     var lidMat = mat('fur', lidCol);
     var upperLid = new T.Mesh(new T.TorusGeometry(r * 0.97, r * 0.055, 7, 16, Math.PI * 0.86), lidMat);
     upperLid.rotation.z = Math.PI * 0.07 - sd * 0.06;
     upperLid.scale.set(1.0, 0.98, 0.42);
     eyelids.add(upperLid);
-    var lowerLid = new T.Mesh(new T.TorusGeometry(r * 0.96, r * 0.030, 6, 14, Math.PI * 0.64), lidMat);
+    var lowerLid = new T.Mesh(new T.TorusGeometry(r * 0.96, r * 0.032, 6, 14, Math.PI * 0.64), lidMat);
     lowerLid.rotation.z = Math.PI + Math.PI * 0.18 - sd * 0.04;
     lowerLid.scale.set(1.0, 0.95, 0.36);
     eyelids.add(lowerLid);
@@ -1909,7 +1909,7 @@
     tai: { sp: 'fish', s: 0.6, col: '#ef8a86', col2: '#fbe3da', col3: '#5ab4ec', fin: '#f4a6a0' }
   };
   for (var ek in EXO) PARAMS[ek] = EXO[ek];
-  PARAMS.munchkin = D({ sp: 'cat', s: SIZE.C, w: 0.95, leg: 0.42, snout: 0.03, ear: 'cat', col: '#f2c26b', col2: '#fbe3b0', col3: '#d99a3a', stripes: true });
+  PARAMS.munchkin = D({ sp: 'cat', s: SIZE.C, w: 0.95, leg: 0.42, snout: 0.03, ear: 'cat', col: '#f2c26b', col2: '#fbe3b0', col3: '#d99a3a', eyeCol: '#cf9234', stripes: true });
   PARAMS.flatCatOrange = D({ sp: 'cat', s: SIZE.C, w: 1.22, h: 1.08, l: 0.92, leg: 0.68, head: 1.28, snout: -0.08, ear: 'flatcat', tail: 'fluffy', col: '#eb9338', col2: '#fff1d9', col3: '#c86416', eyeCol: '#e38a1b', noseCol: '#df7b7b', fluffy: true, stripes: true, flatFace: true });
   PARAMS.flatCatGray = D({ sp: 'cat', s: SIZE.C, w: 1.22, h: 1.08, l: 0.92, leg: 0.68, head: 1.28, snout: -0.08, ear: 'flatcat', tail: 'fluffy', col: '#7d8592', col2: '#dbe0e8', col3: '#4c5360', eyeCol: '#dca026', noseCol: '#69585e', fluffy: true, stripes: true, flatFace: true });
   PARAMS.cockerBrown = D({ s: SIZE.M, l: 1.04, w: 0.98, h: 0.98, leg: 0.84, head: 1.06, snout: 0.22, ear: 'cocker', es: 1.15, tail: 'fluffy', col: '#5c3622', col2: '#8e5b3a', col3: '#3e2214', earCol: '#482817', noseCol: '#381e14', eyeCol: '#6e3f1d', fluffy: true, chest: true, cocker: true });
@@ -5238,13 +5238,13 @@
 
     var dark = luma(pr.col) < 80 ? '#d9a86a' : '#3a2a22';
     var lidCol = luma(pr.col) < 80 ? '#1e1a18' : '#3a2a22';
-    var defaultIris = pr.eyeCol || (pr.ashClassic ? '#4a9654' : (pr.borderCollie ? '#7a481c' : (pr.sp === 'cat' ? '#b87d2e' : (luma(pr.col) < 80 || pr.mask ? '#6b4526' : '#352216'))));
+    var defaultIris = pr.eyeCol || (pr.ashClassic ? '#8a9a48' : (pr.borderCollie ? '#8e5520' : (pr.sp === 'cat' ? '#c98c2e' : (luma(pr.col) < 80 || pr.mask ? '#7d502a' : '#5a381e'))));
     U.eyelids = [];
     [-1, 1].forEach(function (sd) {
-      var r = hr * (pr.flatFace ? 0.215 : 0.205);
+      var r = hr * (pr.flatFace ? 0.22 : 0.21);
       var eyeX = sd * hr * (pr.flatFace ? 0.46 : (pr.bully ? 0.48 : 0.43));
       var eyeY = hr * (pr.flatFace ? 0.07 : 0.12);
-      var eyeZ = hr * (pr.flatFace ? 0.61 : 0.81);
+      var eyeZ = hr * (pr.flatFace ? 0.67 : (pr.bully ? 0.83 : 0.85));
       var eyeYaw = sd * (pr.flatFace ? 0.14 : (pr.bully ? 0.30 : 0.26));
       var eyeRes = buildLayeredEye({
         radius: r, side: sd, sp: pr.sp,
