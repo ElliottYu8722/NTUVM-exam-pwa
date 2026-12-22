@@ -705,7 +705,49 @@ function collectTextNodes(root) {
   document.dispatchEvent('touchend', { target: docBody, changedTouches: [{ clientX: 280, clientY: 305 }] });
   assert.strictEqual(docBody.classList.contains('show-right-panel'), true, 'Right-edge swipe should open right drawer again after closing 完整觀念');
 
-  console.log('PASS: concept-notes-annotations tests passed (block drawer swipes in concept notes, inclusive start-char & long-press highlight, 0.55s hold-to-straight-line pen & marker, pinch zoom + aligned ink, pen-safe buttons, stylus/finger separation, straight marker, color PDF, clear warning + undo)');
+  // 15. Verify service-worker.js networkFirstData does NOT clone() response when offline cache does not exist (prevents tee'd ReadableStream backpressure deadlock on large concept HTML files)
+  const swSrc = fs.readFileSync(path.join(__dirname, '..', 'service-worker.js'), 'utf8');
+  let swHasOffline = false;
+  let swCloneCalls = 0;
+  let swPutCalls = 0;
+  const swCtx = {
+    self: {
+      location: { origin: 'https://example.test' },
+      addEventListener() {},
+      skipWaiting() {},
+      clients: { claim: async () => {} }
+    },
+    caches: {
+      has: async () => swHasOffline,
+      open: async () => ({
+        put: async () => { swPutCalls++; },
+        delete: async () => {},
+        match: async () => null
+      }),
+      keys: async () => [],
+      delete: async () => {}
+    },
+    fetch: async () => ({
+      ok: true,
+      status: 200,
+      body: { cancel() {} },
+      clone() { swCloneCalls++; return { body: { cancel() {} } }; }
+    }),
+    URL,
+    Response: class { constructor(body, init) { this.body = body; this.status = init && init.status; } },
+    console
+  };
+  vm.runInNewContext(swSrc + '\nthis.__networkFirstData = networkFirstData;', swCtx);
+  await swCtx.__networkFirstData({ method: 'GET', url: 'https://example.test/NTUVM-exam-pwa/data/%E8%A7%80%E5%BF%B5/a115_1.html?v=1' });
+  assert.strictEqual(swCloneCalls, 0, 'networkFirstData must NOT call netRes.clone() when CACHE_OFFLINE does not exist');
+  assert.strictEqual(swPutCalls, 0, 'networkFirstData must NOT put into CACHE_OFFLINE when it does not exist');
+
+  swHasOffline = true;
+  await swCtx.__networkFirstData({ method: 'GET', url: 'https://example.test/NTUVM-exam-pwa/data/%E8%A7%80%E5%BF%B5/a115_1.html?v=2' });
+  assert.strictEqual(swCloneCalls, 1, 'networkFirstData must clone() once when CACHE_OFFLINE exists');
+  assert.strictEqual(swPutCalls, 1, 'networkFirstData must update CACHE_OFFLINE when it exists');
+
+  console.log('PASS: concept-notes-annotations tests passed (SW no-deadlock clone guard, block drawer swipes in concept notes, inclusive start-char & long-press highlight, 0.55s hold-to-straight-line pen & marker, pinch zoom + aligned ink, pen-safe buttons, stylus/finger separation, straight marker, color PDF, clear warning + undo)');
 })().catch((e) => {
   console.error('FAIL: concept-notes-annotations.cjs', e);
   process.exit(1);
