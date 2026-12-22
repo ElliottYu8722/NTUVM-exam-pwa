@@ -11820,18 +11820,10 @@ function setupMobileDrawers(){
       if (!b || b.id === 'add-group-btn') return false;
       return !b.classList.contains('group-item-del');
     };
-    let tStart = null;
-    leftPanel.addEventListener('touchstart', (e) => {
-      const t = e.touches[0]; tStart = t ? { x: t.clientX, y: t.clientY } : null;
-    }, { capture: true, passive: true });
-    leftPanel.addEventListener('touchend', (e) => {
-      const t = e.changedTouches[0];
-      if (!tStart || !t || Math.abs(t.clientX - tStart.x) > 10 || Math.abs(t.clientY - tStart.y) > 10) return;
-      if (shouldClose(e.target)) setTimeout(closeAll, 0);
-    }, { capture: true, passive: true });
+    // 僅在 click 階段關閉抽屜，避免在 touchend 提前隱藏 .left.panel 導致手機端點擊穿透至底層搜尋欄（#questionSearch）且按鈕 click 失效
     leftPanel.addEventListener('click', (e) => {
       if (shouldClose(e.target)) setTimeout(closeAll, 0);
-    }, true);
+    }, false);
   }
 
   window.addEventListener('keydown', (e)=>{

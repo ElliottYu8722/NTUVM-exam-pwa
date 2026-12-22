@@ -747,7 +747,12 @@ function collectTextNodes(root) {
   assert.strictEqual(swCloneCalls, 1, 'networkFirstData must clone() once when CACHE_OFFLINE exists');
   assert.strictEqual(swPutCalls, 1, 'networkFirstData must update CACHE_OFFLINE when it exists');
 
-  console.log('PASS: concept-notes-annotations tests passed (SW no-deadlock clone guard, block drawer swipes in concept notes, inclusive start-char & long-press highlight, 0.55s hold-to-straight-line pen & marker, pinch zoom + aligned ink, pen-safe buttons, stylus/finger separation, straight marker, color PDF, clear warning + undo)');
+  // 16. Verify mobile left drawer does NOT close on touchend before click (prevents click-through to #questionSearch on mobile)
+  const leftDrawerBlock = appSrc.slice(appSrc.indexOf("const leftPanel = document.querySelector('aside.left');"), appSrc.indexOf("window.addEventListener('keydown', (e)=>{"));
+  assert.ok(!leftDrawerBlock.includes("'touchend'") && !leftDrawerBlock.includes('"touchend"'), 'leftPanel must NOT close on touchend before click (causes mobile ghost-click onto #questionSearch)');
+  assert.ok(leftDrawerBlock.includes("leftPanel.addEventListener('click'"), 'leftPanel should still close on button click');
+
+  console.log('PASS: concept-notes-annotations tests passed (mobile no-ghost-click drawer, SW no-deadlock clone guard, block drawer swipes in concept notes, inclusive start-char & long-press highlight, 0.55s hold-to-straight-line pen & marker, pinch zoom + aligned ink, pen-safe buttons, stylus/finger separation, straight marker, color PDF, clear warning + undo)');
 })().catch((e) => {
   console.error('FAIL: concept-notes-annotations.cjs', e);
   process.exit(1);
