@@ -469,6 +469,15 @@
       backdrop-filter:blur(var(--card-blur));
       -webkit-backdrop-filter:blur(var(--card-blur));
     }
+    .question-card-head{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:10px;
+      margin-bottom:12px;
+      box-sizing:border-box;
+      max-width:100%;
+    }
     #qNum{
       background:var(--accent-soft);
       border-color:color-mix(in srgb, var(--accent) 32%, transparent);
@@ -476,8 +485,60 @@
       font-weight:700;
       font-size:13px;
       padding:5px 13px;
-      margin-bottom:12px !important;
+      margin-bottom:0 !important;
       font-variant-numeric:tabular-nums;
+      flex:0 0 auto;
+    }
+    .qcard-ans-toggle{
+      position:relative;
+      display:inline-flex;
+      align-items:center;
+      justify-content:center;
+      box-sizing:border-box;
+      max-width:100%;
+      padding:5px 13px;
+      border-radius:9999px;
+      border:1px solid color-mix(in srgb, var(--accent) 32%, transparent);
+      background:var(--accent-soft);
+      color:var(--accent);
+      font-size:13px;
+      font-weight:700;
+      line-height:normal;
+      cursor:pointer;
+      white-space:nowrap;
+      flex:0 0 auto;
+      user-select:none;
+      -webkit-user-select:none;
+      transition:background .16s var(--ease), border-color .16s var(--ease), color .16s var(--ease), transform .12s var(--ease);
+    }
+    .qcard-ans-toggle:hover{
+      border-color:color-mix(in srgb, var(--accent) 55%, transparent);
+      filter:brightness(1.06);
+    }
+    .qcard-ans-toggle:active{
+      transform:scale(0.96);
+    }
+    .qcard-ans-toggle.is-active,
+    .qcard-ans-toggle:has(input:checked){
+      border-color:var(--accent);
+      background:var(--accent);
+      color:var(--accent-fg, #fff);
+    }
+    .qcard-ans-toggle input[type="checkbox"]{
+      position:absolute;
+      opacity:0;
+      width:1px;
+      height:1px;
+      margin:0;
+      padding:0;
+      pointer-events:none;
+    }
+    .qcard-ans-toggle:has(input:focus-visible){
+      outline:2px solid var(--accent);
+      outline-offset:2px;
+    }
+    body.quiz-mode .qcard-ans-toggle{
+      display:none;
     }
     .qtext{
       font-size:18px;
@@ -520,6 +581,24 @@
       border-radius: 14px;
       background: var(--surface-subtle);
       padding: 14px 16px;
+      box-sizing: border-box;
+      max-width: 100%;
+    }
+    .qexplain-wrap.is-collapsed{
+      padding: 10px 14px;
+    }
+    .qexplain-head{
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+      cursor: pointer;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .qexplain-wrap.is-collapsed .qexplain-head{
+      margin-bottom: 0;
     }
     .qexplain-title{
       display: inline-flex;
@@ -531,7 +610,46 @@
       background: var(--accent-soft);
       padding: 3px 10px;
       border-radius: 9999px;
-      margin-bottom: 10px;
+      margin-bottom: 0;
+      flex: 0 0 auto;
+    }
+    .qexplain-toggle{
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      box-sizing: border-box;
+      max-width: 100%;
+      padding: 5px 12px;
+      border-radius: 9999px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--fg);
+      font-size: 12.5px;
+      font-weight: 600;
+      line-height: 1.2;
+      cursor: pointer;
+      white-space: nowrap;
+      flex: 0 0 auto;
+      transition: background .16s var(--ease), border-color .16s var(--ease), color .16s var(--ease), transform .12s var(--ease);
+    }
+    .qexplain-toggle:hover{
+      border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+    .qexplain-toggle:active{
+      transform: scale(0.97);
+    }
+    .qexplain-toggle-icon{
+      display: inline-block;
+      font-size: 11px;
+      line-height: 1;
+      transition: transform .18s var(--ease);
+      transform: rotate(180deg);
+    }
+    .qexplain-wrap.is-collapsed .qexplain-toggle-icon{
+      transform: rotate(0deg);
     }
 
     /* 詳解內容本體 */
@@ -642,6 +760,10 @@
     @media (max-width: 768px),
            (max-width: 1024px) and (orientation: portrait) {
       .question-card{padding:18px 16px 14px;border-radius:18px;}
+      .qcard-ans-toggle{padding:5px 13px;}
+      .qexplain-wrap{padding:12px 14px;}
+      .qexplain-wrap.is-collapsed{padding:10px 14px;}
+      .qexplain-toggle{min-height:32px;padding:6px 12px;}
       .navrow{
         padding-bottom: max(24px, calc(16px + env(safe-area-inset-bottom, 0px)));
       }
@@ -1255,7 +1377,6 @@
           <option value="獸醫公共衛生學">獸醫公共衛生學</option>
         </select>
         <button id="btnConceptNotes" class="btn" type="button">本考題完整觀念</button>
-        <label class="checkbox left-toggle"><input id="showAns" type="checkbox">顯示答案</label>
       </div>
 
       <div class="group left-section">
@@ -1346,14 +1467,26 @@
       </div>
 
       <div class="question-card">
-        <div id="qNum" class="badge" style="margin-bottom:8px">第 1 題</div>
+        <div class="question-card-head">
+          <div id="qNum" class="badge">第 1 題</div>
+          <label id="qShowAnsToggle" class="qcard-ans-toggle" for="showAns">
+            <input id="showAns" type="checkbox">
+            <span class="qcard-ans-toggle-label">顯示答案</span>
+          </label>
+        </div>
         <div id="qText" class="qtext">請先載入題目</div>
         <div id="question-images" class="question-images"></div>
         <img id="qImg" class="qimg hidden" alt="">
         <div id="qOpts" class="options"></div>
         <!-- 詳解 -->
         <div id="qExplainWrap" class="qexplain-wrap hidden">
-          <div class="qexplain-title">詳解</div>
+          <div id="qExplainHead" class="qexplain-head">
+            <div class="qexplain-title">詳解</div>
+            <button id="btnToggleExplain" class="qexplain-toggle" type="button" aria-expanded="true" aria-controls="qExplain">
+              <span class="qexplain-toggle-label">收合詳解</span>
+              <span class="qexplain-toggle-icon" aria-hidden="true">▾</span>
+            </button>
+          </div>
           <div id="qExplain" class="qexplain-body"></div>
         </div>
 

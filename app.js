@@ -1779,6 +1779,8 @@ const btnToggleAns = $("#btnToggleAns");
 const qNum = $("#qNum"), qText = $("#qText"), qImg = $("#qImg"), qOpts = $("#qOpts");
 const qExplain = $("#qExplain");   // 詳解容器
 const qExplainWrap = $("#qExplainWrap");
+const qExplainHead = $("#qExplainHead");
+const btnToggleExplain = $("#btnToggleExplain");
 const qList = $("#qList");
 
 // 全卷搜尋結果列表（含「+」加入群組按鈕）
@@ -7272,6 +7274,63 @@ function autoFixExplanationContrast(rootEl, wrapEl, opts) {
 }
 
 
+const EXPLAIN_COLLAPSED_KEY = 'ntuvm_explain_collapsed_v1';
+let explainCollapsed = (() => {
+  try {
+    return localStorage.getItem(EXPLAIN_COLLAPSED_KEY) === '1';
+  } catch {
+    return false;
+  }
+})();
+
+function syncExplainCollapseUI(opts) {
+  if (!qExplain || !qExplainWrap) return;
+  const hasExplain = !qExplainWrap.classList.contains('hidden');
+  const collapsed = !!explainCollapsed;
+  qExplainWrap.classList.toggle('is-collapsed', collapsed);
+  qExplain.classList.toggle('hidden', !hasExplain || collapsed);
+
+  if (btnToggleExplain) {
+    btnToggleExplain.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+    const labelEl = btnToggleExplain.querySelector('.qexplain-toggle-label');
+    if (labelEl) {
+      labelEl.textContent = collapsed ? '展開詳解' : '收合詳解';
+    } else {
+      btnToggleExplain.textContent = collapsed ? '展開詳解 ▾' : '收合詳解 ▴';
+    }
+  }
+
+  if (opts && opts.refreshContrast && hasExplain && !collapsed) {
+    try {
+      autoFixExplanationContrast(qExplain, qExplainWrap, { threshold: 3.5 });
+    } catch (e) {
+      console.warn('autoFixExplanationContrast failed', e);
+    }
+  }
+}
+
+function setExplainCollapsed(nextCollapsed) {
+  explainCollapsed = !!nextCollapsed;
+  try {
+    localStorage.setItem(EXPLAIN_COLLAPSED_KEY, explainCollapsed ? '1' : '0');
+  } catch {}
+  syncExplainCollapseUI({ refreshContrast: !explainCollapsed });
+}
+
+if (btnToggleExplain) {
+  btnToggleExplain.addEventListener('click', (e) => {
+    e.stopPropagation();
+    setExplainCollapsed(!explainCollapsed);
+  });
+}
+if (qExplainHead) {
+  qExplainHead.addEventListener('click', (e) => {
+    if (e.target && e.target.closest && e.target.closest('#btnToggleExplain')) return;
+    setExplainCollapsed(!explainCollapsed);
+  });
+}
+
+
 function renderExplanation(q) {
   if (!qExplain || !qExplainWrap) return;
 
@@ -7280,11 +7339,12 @@ function renderExplanation(q) {
   const has = exp.length > 0;
 
   qExplainWrap.classList.toggle('hidden', !has);
-  qExplain.classList.toggle('hidden', !has);
 
   if (!has) {
+    qExplain.classList.add('hidden');
     qExplain.innerHTML = '';
     try { clearExplainAutoContrast(qExplain); } catch (e) {}
+    syncExplainCollapseUI();
     return;
   }
 
@@ -7307,11 +7367,15 @@ function renderExplanation(q) {
 
   try { neutralizeOfficeVML(qExplain); } catch (e) {}
 
+  syncExplainCollapseUI();
+
   // 修正文字色跟背景色相同或太接近
-  try {
-    autoFixExplanationContrast(qExplain, qExplainWrap, { threshold: 3.5 });
-  } catch (e) {
-    console.warn('autoFixExplanationContrast failed', e);
+  if (!explainCollapsed) {
+    try {
+      autoFixExplanationContrast(qExplain, qExplainWrap, { threshold: 3.5 });
+    } catch (e) {
+      console.warn('autoFixExplanationContrast failed', e);
+    }
   }
 }
 
@@ -7837,8 +7901,23 @@ function stepReview(delta){
   try { highlightList(); } catch {}
 }
 
-/* 顯示答案：只用左側核取方塊，移除舊的切換按鈕 */
-showAns.onchange = ()=> renderQuestion();
+/* 顯示答案：題目卡右上角切換按鈕（與題號同風格，按一下顯示／再按隱藏） */
+const qShowAnsToggle = $("#qShowAnsToggle");
+function syncShowAnsToggleUI() {
+  if (qShowAnsToggle && showAns) {
+    const active = !!showAns.checked;
+    qShowAnsToggle.classList.toggle("is-active", active);
+    const labelEl = qShowAnsToggle.querySelector(".qcard-ans-toggle-label");
+    if (labelEl) labelEl.textContent = active ? "隱藏答案" : "顯示答案";
+  }
+}
+if (showAns) {
+  showAns.onchange = () => {
+    syncShowAnsToggleUI();
+    renderQuestion();
+  };
+  syncShowAnsToggleUI();
+}
 
 (function killToggleAns(){
   try{
