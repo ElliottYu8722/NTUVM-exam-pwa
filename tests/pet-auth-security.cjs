@@ -199,5 +199,17 @@ function findAll(root, pred, out = []) {
   assert.strictEqual(cloud.petThreadMsgs[pair][0].text, '哈囉私訊測試');
   assert.strictEqual(cloud.petMsg.length, 0, 'Signed-in private chat must NOT leak into public petMsg');
 
-  console.log('PASS: pet-auth login gate, UID auto-backup migration, ownerUid binding, and private petThread/messages subcollection tests passed');
+  // 5. roomPhoto must strictly allow only safe base64 image data URLs (block external URLs / SVG)
+  const validPng = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
+  cloud.petUsers['EVIL0001'] = { name: '惡意網址', ownerUid: 'uid-evil-1', roomPhoto: 'https://tracker.example/pixel.png' };
+  cloud.petUsers['EVIL0002'] = { name: '惡意SVG', ownerUid: 'uid-evil-2', roomPhoto: 'data:image/svg+xml;base64,PHN2Zy8+' };
+  cloud.petUsers['GOOD0001'] = { name: '正常圖', ownerUid: 'uid-good-1', roomPhoto: validPng };
+  const rEvil1 = await win.PetSocial.fetchFriendRoom('EVIL0001', '惡意網址');
+  const rEvil2 = await win.PetSocial.fetchFriendRoom('EVIL0002', '惡意SVG');
+  const rGood = await win.PetSocial.fetchFriendRoom('GOOD0001', '正常圖');
+  assert.strictEqual(rEvil1.room.roomPhoto, '', 'External HTTPS roomPhoto must be stripped');
+  assert.strictEqual(rEvil2.room.roomPhoto, '', 'SVG data URL roomPhoto must be stripped');
+  assert.strictEqual(rGood.room.roomPhoto, validPng, 'Valid base64 PNG roomPhoto must be preserved');
+
+  console.log('PASS: pet-auth login gate, UID auto-backup migration, ownerUid binding, private petThread/messages, and roomPhoto sanitization tests passed');
 })();

@@ -2483,28 +2483,35 @@
     }
     this.camDist = SH.clamp(d, 2.2, 9.5);
   };
+  function isSafeRoomPhotoDataUrl(v) {
+    if (typeof v !== 'string') return false;
+    var s = v.trim();
+    if (!s || s.length > 150000) return false;
+    return /^data:image\/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=\s]+$/i.test(s);
+  }
   Room.prototype.applyFramePhoto = function (dataUrl) {
     if (!this.world || !this.world.frame || !this.world.frame.userData) return;
     var pm = this.world.frame.userData.photoMesh;
     if (!pm) return;
-    if (!dataUrl) {
-      var defTex = makeFrameTex('點我新增相片', null);
+    var safeUrl = isSafeRoomPhotoDataUrl(dataUrl) ? String(dataUrl).trim() : '';
+    if (!safeUrl) {
+      var defTex = makeFrameTex(this.visit ? ((this.visit.name || '朋友') + ' 的相框') : '點我新增相片', null);
       if (pm.material && defTex) { pm.material.map = defTex; pm.material.needsUpdate = true; }
       this.world.frame.userData.photoUrl = '';
       return;
     }
-    this.world.frame.userData.photoUrl = dataUrl;
+    this.world.frame.userData.photoUrl = safeUrl;
     if (typeof Image === 'undefined') return;
     var img = new Image();
     img.onload = function () {
       var tex = makeFrameTex('', img);
       if (pm.material && tex) { pm.material.map = tex; pm.material.needsUpdate = true; }
     };
-    img.src = dataUrl;
+    img.src = safeUrl;
   };
   Room.prototype.setRoomPhoto = function (dataUrl) {
     var S = this.S();
-    S.roomPhoto = dataUrl || '';
+    S.roomPhoto = isSafeRoomPhotoDataUrl(dataUrl) ? String(dataUrl).trim() : '';
     if (root.PetStore && root.PetStore.save) root.PetStore.save(S);
     this.applyFramePhoto(S.roomPhoto);
     this.toast(S.roomPhoto ? '已放上房間相片' : '已移除相片');
@@ -3355,7 +3362,7 @@
     if (this.photoModal) { this.photoModal.remove(); this.photoModal = null; }
   };
   Room.prototype.openPhotoModal = function () {
-    var self = this, S = this.S(), cur = S.roomPhoto || '';
+    var self = this, S = this.S(), cur = isSafeRoomPhotoDataUrl(S.roomPhoto) ? String(S.roomPhoto).trim() : '';
     this.closePhotoModal();
     var mk = div('position:fixed;inset:0;z-index:10025;background:rgba(20,16,12,.58);display:flex;align-items:center;justify-content:center;padding:18px');
     mk.addEventListener('pointerdown', function (e) { e.stopPropagation(); });

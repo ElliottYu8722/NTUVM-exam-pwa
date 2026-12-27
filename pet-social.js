@@ -50,11 +50,18 @@
   }
   function markRead(pair) { var m = readMap(); m[pair] = Date.now(); try { localStorage.setItem('vetpet_read', JSON.stringify(m)); } catch (e) {} }
 
+  function safeRoomPhoto(v) {
+    if (typeof v !== 'string') return '';
+    var s = v.trim();
+    if (!s || s.length > 120000) return '';
+    return /^data:image\/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=\s]+$/i.test(s) ? s : '';
+  }
+
   function publish(extra) {
     var d = db(), o = me(); if (!d || !o) return Promise.resolve(false);
     var s = S(), p = root.PetUI.current ? root.PetUI.current() : (s.pets[0] || null);
     var pets = (s.pets || []).map(petSummary).filter(Boolean);
-    var rp = s.roomPhoto && s.roomPhoto.length <= 120000 ? s.roomPhoto : '';
+    var rp = safeRoomPhoto(s.roomPhoto);
     var rd = s.roomDecor || lsGet('vetpet_room_decor');
     if (rd && !Object.keys(rd).length) rd = null;
     var rl = s.roomLight || lsGet('vetpet_room_light');
@@ -69,7 +76,7 @@
   function buildRoomInfo(code, v, fallbackName) {
     v = v || {};
     var list = Array.isArray(v.pets) && v.pets.length ? v.pets : (v.pet ? [v.pet] : []);
-    return { code: code, name: clean(v.name, 20) || clean(fallbackName, 20) || code, look: v.look || null, pets: list, roomPhoto: v.roomPhoto || '', roomDecor: v.roomDecor || null, roomLight: v.roomLight || null, roomExpanded: !!v.roomExpanded, roomItems: (v.roomItems && typeof v.roomItems === 'object') ? v.roomItems : {}, goldTitle: clean(v.goldTitle, 30) || '' };
+    return { code: code, name: clean(v.name, 20) || clean(fallbackName, 20) || code, look: v.look || null, pets: list, roomPhoto: safeRoomPhoto(v.roomPhoto), roomDecor: v.roomDecor || null, roomLight: v.roomLight || null, roomExpanded: !!v.roomExpanded, roomItems: (v.roomItems && typeof v.roomItems === 'object') ? v.roomItems : {}, goldTitle: clean(v.goldTitle, 30) || '' };
   }
   function fetchFriendRoom(code, fallbackName) {
     var d = db(), cached = profiles[code];
