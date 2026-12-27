@@ -62,6 +62,11 @@ function findAll(root, pred, out = []) {
               cloud[col][id] = Object.assign({}, cloud[col][id] || {}, JSON.parse(JSON.stringify(v)));
               return Promise.resolve();
             },
+            update: (patch) => {
+              if (!cloud[col] || !cloud[col][id]) return Promise.reject(new Error('not-found'));
+              Object.assign(cloud[col][id], JSON.parse(JSON.stringify(patch)));
+              return Promise.resolve();
+            },
             collection(sub) {
               assert.strictEqual(col, 'petThread');
               assert.strictEqual(sub, 'messages');
@@ -160,18 +165,23 @@ function findAll(root, pred, out = []) {
   assert(doc.getElementById('petAuthModal'), 'Login modal must appear');
 
   // 2. Simulate Google sign-in -> modal closes, callback fires, local save auto-uploads to petUserSaves/{uid}
-  authCb({ uid: 'uid-me-1', email: 'student@ntu.edu.tw', isAnonymous: false });
+  authCb({ uid: 'uid-me-1', email: 'student@ntu.edu.tw', displayName: 'Student', providerData: [{ providerId: 'google.com' }], isAnonymous: false });
   await new Promise((r) => setTimeout(r, 20));
   assert.strictEqual(authed, true, 'Callback must fire after sign-in');
   assert.strictEqual(doc.getElementById('petAuthModal'), null, 'Login modal must close after sign-in');
+  assert.strictEqual(win.PetAuth.provider(), 'google.com', 'Provider must resolve to google.com');
   assert(cloud.petUserSaves['uid-me-1'], 'Existing local save must auto-upload to petUserSaves/{uid}');
+  assert.strictEqual(cloud.petUserSaves['uid-me-1'].email, 'student@ntu.edu.tw', 'Private save stores account email');
+  assert.strictEqual(cloud.petUserSaves['uid-me-1'].authProvider, 'google.com', 'Private save stores auth provider');
   const uploaded = JSON.parse(cloud.petUserSaves['uid-me-1'].payload);
   assert.strictEqual(uploaded.coins, 1234, 'Existing coins must be preserved');
   assert.strictEqual(uploaded.owner.friendCode, 'AAAABBBB', 'Existing friendCode must be preserved');
 
-  // 3. petUsers/{friendCode} must record ownerUid
+  // 3. petUsers/{friendCode} must record ownerUid and NEVER expose private fields
   assert(cloud.petUsers['AAAABBBB'], 'petUsers profile must be published');
   assert.strictEqual(cloud.petUsers['AAAABBBB'].ownerUid, 'uid-me-1', 'petUsers must bind ownerUid');
+  assert.strictEqual(cloud.petUsers['AAAABBBB'].email, undefined, 'Public petUsers must NOT contain email');
+  assert.strictEqual(cloud.petUsers['AAAABBBB'].recoveryCode, undefined, 'Public petUsers must NOT contain recoveryCode');
 
   // 4. Private chat must write memberUids to petThread/{pair} and message to petThread/{pair}/messages
   win.PetSocial.openChat('CCCCDDDD', '同學');

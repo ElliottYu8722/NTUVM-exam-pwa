@@ -26,6 +26,18 @@
   function uid() { return currentUser && !currentUser.isAnonymous ? (currentUser.uid || '') : ''; }
   function email() { return currentUser ? (currentUser.email || '') : ''; }
   function displayName() { return currentUser ? (currentUser.displayName || '') : ''; }
+  function provider() {
+    if (!currentUser) return '';
+    var list = currentUser.providerData;
+    if (Array.isArray(list) && list.length) {
+      for (var i = 0; i < list.length; i++) {
+        var pid = list[i] && list[i].providerId;
+        if (pid === 'google.com') return 'google.com';
+      }
+      if (list[0] && list[0].providerId) return String(list[0].providerId);
+    }
+    return '';
+  }
   function isSignedIn() { return !!(currentUser && !currentUser.isAnonymous); }
   function isReady() { return authReady; }
   var GUEST_KEY = 'pet_auth_guest_mode';
@@ -535,6 +547,7 @@
     expectedUid: expectedUid,
     email: email,
     displayName: displayName,
+    provider: provider,
     isSignedIn: isSignedIn,
     isGuest: isGuest,
     signInWithGoogle: signInWithGoogle,
